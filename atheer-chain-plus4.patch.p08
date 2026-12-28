@@ -1,0 +1,1128 @@
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(5px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(11px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -505,21 +487,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.98)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(3.5px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(9px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -569,21 +551,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(0.9400000000000001) rotate(-1.2deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(7.8px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-3.5999999999999996deg)",
++       "transform": "translateX(0px) translateY(18.2px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -595,26 +577,20 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-11.7px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(-18.2px,-10.4px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(0px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(-36.4px,-20.8px) scale(0.97)",
+-       "opacity": 0,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
+        "filter": "blur(0px)"
+       }
+      ]
+@@ -627,19 +603,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.72)",
++       "transform": "translateX(0px) translateY(-20.8px) scale(1)",
+        "opacity": 0.55,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-3.9px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -653,21 +629,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(13px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(28.6px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -679,21 +655,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.9299999999999999)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(9.1px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(23.4px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -743,21 +719,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(1.012) rotate(-0.0deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(9px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
++       "transform": "translateX(0px) translateY(21px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(10px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -769,27 +745,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-13.5px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(-21.0px,-12.0px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(10px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(-42.0px,-24.0px) scale(0.97)",
+-       "opacity": 0,
+-       "filter": "blur(10px)"
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
++       "filter": "blur(0px)"
+       }
+      ]
+     },
+@@ -801,19 +771,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.72)",
++       "transform": "translateX(0px) translateY(-24px) scale(1)",
+        "opacity": 0.55,
+-       "filter": "blur(10px)"
++       "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-4.5px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -827,21 +797,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(15px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(33px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(10px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -853,21 +823,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.99)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(10.5px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(27px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(10px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -917,21 +887,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(1.0) rotate(-0.0deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(10.2px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
++       "transform": "translateX(0px) translateY(23.8px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -943,26 +913,20 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-15.3px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(-23.799999999999997px,-13.600000000000001px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(0px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(-47.599999999999994px,-27.200000000000003px) scale(0.97)",
+-       "opacity": 0,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
+        "filter": "blur(0px)"
+       }
+      ]
+@@ -975,19 +939,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.72)",
++       "transform": "translateX(0px) translateY(-27.2px) scale(1)",
+        "opacity": 0.55,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-5.1px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -1001,21 +965,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(17px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(37.4px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -1027,21 +991,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.98)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(11.9px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(30.6px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -1065,7 +1029,7 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateX(0px) scale(0.82)",
++       "transform": "translateX(-6px) scale(0.82)",
+        "opacity": 0.35,
+        "filter": "blur(2px)"
+       },
+@@ -1091,21 +1055,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(0.892) rotate(-0.0deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(5.4px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
++       "transform": "translateX(0px) translateY(12.6px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(2px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -1117,27 +1081,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-8.1px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(0.0px,-0.0px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(2px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(0.0px,-0.0px) scale(0.97)",
+-       "opacity": 0,
+-       "filter": "blur(2px)"
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
++       "filter": "blur(0px)"
+       }
+      ]
+     },
+@@ -1149,19 +1107,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.72)",
++       "transform": "translateX(0px) translateY(-14.4px) scale(1)",
+        "opacity": 0.55,
+-       "filter": "blur(2px)"
++       "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-2.7px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -1175,21 +1133,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(9px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(19.8px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(2px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -1201,21 +1159,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.8899999999999999)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(6.3px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(16.2px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(2px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -1265,21 +1223,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(0.982) rotate(-0.0deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(3.6px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
++       "transform": "translateX(0px) translateY(8.4px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(14px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -1291,27 +1249,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-5.4px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(-8.399999999999999px,-4.800000000000001px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(14px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(-16.799999999999997px,-9.600000000000001px) scale(0.97)",
+-       "opacity": 0,
+-       "filter": "blur(14px)"
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
++       "filter": "blur(0px)"
+       }
+      ]
+     },
+@@ -1323,19 +1275,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.72)",
++       "transform": "translateX(0px) translateY(-9.6px) scale(1)",
+        "opacity": 0.55,
+-       "filter": "blur(14px)"
++       "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-1.8px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -1349,21 +1301,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(6px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(13.2px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(14px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -1375,21 +1327,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.965)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(4.2px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(10.8px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(14px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -1413,7 +1365,7 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateX(0px) scale(1.0)",
++       "transform": "translateX(-4px) scale(1.0)",
+        "opacity": 0.35,
+        "filter": "blur(0px)"
+       },
+@@ -1439,21 +1391,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(1.0) rotate(-0.0deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(5.4px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
++       "transform": "translateX(0px) translateY(12.6px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -1465,26 +1417,20 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-8.1px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(0.0px,-0.0px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(0px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(0.0px,-0.0px) scale(0.97)",
+-       "opacity": 0,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
+        "filter": "blur(0px)"
+       }
+      ]
+@@ -1497,19 +1443,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.84)",
++       "transform": "translateX(0px) translateY(-14.4px) scale(1)",
+        "opacity": 0.55,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-2.7px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -1523,21 +1469,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(9px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(19.8px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -1549,21 +1495,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.98)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(6.3px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(16.2px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -1613,21 +1559,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(0.964) rotate(-1.4deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(4.2px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-4.199999999999999deg)",
++       "transform": "translateX(0px) translateY(9.8px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(3px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -1639,27 +1585,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-6.3px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(-9.799999999999999px,-5.6000000000000005px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(3px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(-19.599999999999998px,-11.200000000000001px) scale(0.97)",
+-       "opacity": 0,
+-       "filter": "blur(3px)"
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
++       "filter": "blur(0px)"
+       }
+      ]
+     },
+@@ -1671,19 +1611,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.72)",
++       "transform": "translateX(0px) translateY(-11.2px) scale(1)",
+        "opacity": 0.55,
+-       "filter": "blur(3px)"
++       "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-2.1px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -1697,21 +1637,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(7px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(15.4px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(3px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -1723,25 +1663,25 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.95)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(4.9px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(12.6px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(3px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+-}
++}
+\ No newline at end of file
+diff --git a/crates/ui/src/motion/pack.rs b/crates/ui/src/motion/pack.rs
+index 6958fc1..efa900a 100644
+--- a/crates/ui/src/motion/pack.rs
++++ b/crates/ui/src/motion/pack.rs
+@@ -680,6 +680,69 @@ pub fn paced(
+ mod tests {
+     use super::*;
+ 
++    /// What the app can actually draw of a pack: the duration, and where the window is at the
++    /// start, the middle and the end. Scale, rotation and blur are not in it — GPUI draws none of
++    /// them, so two packs that differ only in those two are one animation to the user.
++    fn drawn(pack: &Package, event: Event) -> String {
++        let Some(animation) = pack.motion(event) else {
++            return String::from("none");
++        };
++        let at = |t: f32| {
++            let track = animation.sample(t);
++            format!(
++                "{:.1}/{:.1}/{:.2}",
++                track.translate_x, track.translate_y, track.opacity
++            )
++        };
++        format!(
++            "{}ms {} {} {}",
++            animation.duration_ms,
++            at(0.),
++            at(0.5),
++            at(1.)
++        )
++    }
++
++    /// Every pack moves a window, in its own way. The packs used to differ only in how fast a
++    /// window faded — the distance was on `move` alone, and a closing, minimising or maximising
++    /// window did the same fade in all ten — so the choice was saved and the motion was the same.
++    #[test]
++    fn each_pack_moves_a_window_its_own_way() {
++        let mut seen: std::collections::HashMap<String, &str> = std::collections::HashMap::new();
++        for pack in packs() {
++            for event in [
++                Event::Move,
++                Event::Delete,
++                Event::Copy,
++                Event::Maximize,
++                Event::Minimize,
++                Event::Close,
++            ] {
++                let Some(animation) = pack.motion(event) else {
++                    panic!("{} has no {event:?}", pack.id);
++                };
++                let track = animation.sample(0.);
++                let end = animation.sample(1.);
++                let moves = track.translate_x.abs() + track.translate_y.abs() > 0.5
++                    || end.translate_x.abs() + end.translate_y.abs() > 0.5;
++                assert!(moves, "{} {event:?} does not move", pack.id);
++            }
++            let signature = [
++                Event::Move,
++                Event::Delete,
++                Event::Copy,
++                Event::Maximize,
++                Event::Minimize,
++                Event::Close,
++            ]
++            .map(|event| drawn(pack, event))
++            .join("|");
