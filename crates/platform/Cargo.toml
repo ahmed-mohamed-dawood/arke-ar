@@ -50,6 +50,7 @@ crc32fast.workspace = true
 [target.'cfg(windows)'.dependencies]
 windows-collections.workspace = true
 windows-core.workspace = true
+windows-future.workspace = true
 # Packaged apps' manifests, for which items their context menu commands are for (#278)
 quick-xml.workspace = true
 zip.workspace = true
@@ -62,6 +63,9 @@ workspace = true
 features = [
     # The share panel (windows/share.rs)
     "ApplicationModel_DataTransfer",
+    # What the dock's system widgets show (windows/sysmon): the media session's WinRT events
+    "Foundation",
+    "Media_Control",
     # PDF previews (Windows.Data.Pdf renders a page into an in-memory stream)
     "Data_Pdf",
     # Skip background update downloads on a metered connection (ConnectionCost)
@@ -70,6 +74,8 @@ features = [
     "Storage_Streams",
     # Blank disc check (IOCTL_CDROM_READ_TOC)
     "Win32_Devices_Cdrom",
+    # A monitor's brightness over DDC/CI (windows/sysmon/brightness.rs)
+    "Win32_Devices_Display",
     # Ejecting drives (SetupAPI, CM_Request_Device_EjectW)
     "Win32_Devices_DeviceAndDriverInstallation",
     "Win32_Foundation",
@@ -86,10 +92,17 @@ features = [
     "Win32_Graphics_Gdi",
     # Video in Quick Look: Media Foundation's media engine, and the host's 1 ms timer (timeBeginPeriod)
     "Win32_Media",
+    # The output volume and its changes (windows/sysmon/audio.rs)
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_Endpoints",
     "Win32_Media_MediaFoundation",
     # A server's share list (NetShareEnum's buffer is freed with NetApiBufferFree)
     "Win32_NetworkManagement_NetManagement",
+    # The Wi-Fi network's name and signal, and their notifications (windows/sysmon/network.rs)
+    "Win32_NetworkManagement_WiFi",
     "Win32_NetworkManagement_WNet",
+    # Whether the machine is on a network, and which (windows/sysmon/network.rs)
+    "Win32_Networking_NetworkListManager",
     # Update checks over WinHTTP (system certificates and proxy)
     "Win32_Networking_WinHttp",
     "Win32_Networking_WinSock",
