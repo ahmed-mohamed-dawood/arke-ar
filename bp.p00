@@ -1,0 +1,1712 @@
+From 60210f12d471aadb0cdc87ddf1ad286c68e0b170 Mon Sep 17 00:00:00 2001
+From: Instinct Agent <agent@instinct.local>
+Date: Mon, 28 Dec 2026 17:06:59 +0200
+Subject: [PATCH 1/3] basit: the selection reaches the plan, batches keep every
+ file, and the corpus carries its commands out
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- Ctx carries the ticked files; LocalReader::read takes them and the listing
+- the plan builder moves into arke-smart-assist (basit_plan), so the corpus test
+  runs the code the app runs instead of a copy of it
+- 'انقل دول' plans over the selection, before the registry
+- files_for keeps every file the name fits instead of only a single one
+- copy_file is a kind the builder maps, and its old comment is gone
+- a folder is only made when the sentence says its name (folded like the parser folds it)
+- the folder's names come from the listing, not a second read_dir; folders() too
+- a change sentence is never planned as 'make these files'
+- the corpus runs the 28 plan rows on a real folder: 10 carried out, 0 wrong
+---
+ Cargo.lock                                 |   7 +
+ crates/app/src/basit_reader.rs             | 422 +---------------
+ crates/app/src/workspace/assistant_page.rs |  23 +-
+ crates/smart_assist/Cargo.toml             |   2 +
+ crates/smart_assist/src/assist.rs          |   6 +-
+ crates/smart_assist/src/basit_plan.rs      | 562 +++++++++++++++++++++
+ crates/smart_assist/src/compound.rs        |  43 ++
+ crates/smart_assist/src/lib.rs             |   1 +
+ crates/smart_assist/src/local.rs           |  16 +-
+ crates/smart_assist/src/registry.rs        |   2 +-
+ crates/smart_assist/tests/atheer_corpus.rs | 261 ++++++++++
+ 11 files changed, 924 insertions(+), 421 deletions(-)
+ create mode 100644 crates/smart_assist/src/basit_plan.rs
+
+diff --git a/Cargo.lock b/Cargo.lock
+index c70dfe2..931e974 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -349,6 +349,7 @@ dependencies = [
+  "arke-ui",
+  "arke-video",
+  "base64 0.22.1",
++ "basit",
+  "embed-resource",
+  "env_logger",
+  "flate2",
+@@ -513,6 +514,8 @@ dependencies = [
+ name = "arke-smart-assist"
+ version = "0.17.2"
+ dependencies = [
++ "basit",
++ "log",
+  "parking_lot",
+  "regex",
+  "serde",
+@@ -925,6 +928,10 @@ version = "1.8.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
+ 
++[[package]]
++name = "basit"
++version = "0.1.0"
++
+ [[package]]
+ name = "bcrypt-pbkdf"
+ version = "0.11.0"
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index a414064..419083b 100644
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -5,19 +5,17 @@
+ //! "بسيط" (basit) as the assistant's local reader: a sentence this PC can carry out on its own,
+ //! read without a model and without the network.
+ //!
+-//! The crate owns the words; this owns the files. A sentence becomes a [`Plan`] here, out of the
+-//! open folder and the folder's own names, and everything this reader does not recognise is left
+-//! to the assistant's own path: a question is answered, never turned into a row with a verb glued
+-//! on.
++//! The crate owns the words; this owns nothing but the parser it carries. What a sentence becomes
++//! — the command, the files it names, the rows the card shows — is `arke_smart_assist::basit_plan`,
++//! so the corpus test runs the same code this does and a sentence that passes there passes here.
+ 
+ use std::path::{Path, PathBuf};
+ use std::sync::Arc;
+ 
+-use arke_smart_assist::host::Host;
++use arke_smart_assist::host::{Host, Listing};
+ use arke_smart_assist::local::LocalReader;
+-use arke_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
+-use basit::tables::Slot;
+-use basit::{Decision, Ir, Parser};
++use arke_smart_assist::plan::Plan;
++use basit::Parser;
+ 
+ /// The reader the assistant asks first.
+ pub(crate) struct Basit {
+@@ -34,404 +32,14 @@ impl Basit {
+ }
+ 
+ impl LocalReader for Basit {
+-    fn read(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+-        // A sentence that asks for several things at once comes first: it has its own test for a
+-        // question, one that reads the words whole — "ملفين" holds "فين" and is not one.
+-        if let Some(plan) = arke_smart_assist::compound::read(text, folder) {
+-            return Some(plan);
+-        }
+-        // A question is not a change. Planning one turns the user's own words into a row with a
+-        // verb glued on, which is worse than saying nothing and letting the assistant answer.
+-        if arke_smart_assist::local::is_question(text) {
+-            return None;
+-        }
+-        // The sentences this reader knows: the shelf, a copy from a folder the user names, a
+-        // numbered rename, a folder, a move, a trash, the system's own verbs, a command and the
+-        // way back up. Each is a change, so each is a plan the card asks about first.
+-        // The commands the crate knows by rule: one row each in its table, so a later batch grows
+-        // the list without touching this file.
+-        if let Some(plan) = arke_smart_assist::registry::read(text, folder, host) {
+-            return Some(plan);
+-        }
+-        // A name the sentence gives: "افتح فولدر المسلسل". The whole machine is asked, not this
+-        // folder: the folder named is rarely the one on screen. One match is opened; more than one
+-        // is the card, and the next message picks one.
+-        if let Some((name, folders_only)) = name_asked(&said_of(text)) {
+-            let mut found = host.find_name(&name, folders_only);
+-            found.truncate(9);
+-            match found.len() {
+-                0 => {}
+-                1 => {
+-                    let path = found.remove(0);
+-                    let (kind, name) = opened(&path);
+-                    return Some(Plan {
+-                        summary: format!("فتح {}", path.display()),
+-                        items: vec![row(kind, path, None, name)],
+-                        choices: Vec::new(),
+-                    });
+-                }
+-                many => {
+-                    let items = found
+-                        .iter()
+-                        .map(|path| {
+-                            let (kind, name) = opened(path);
+-                            PlanItem {
+-                                action: Action {
+-                                    kind,
+-                                    path: path.clone(),
+-                                    to: None,
+-                                    name,
+-                                },
+-                                selected: false,
+-                                clash: None,
+-                                refused: None,
+-                            }
+-                        })
+-                        .collect();
+-                    return Some(Plan {
+-                        summary: format!("{many} نتيجة — اختار واحد"),
+-                        items,
+-                        choices: found,
+-                    });
+-                }
+-            }
+-        }
+-        // The shelf is not a folder: a sentence about it that the rules above did not take is
+-        // left to the assistant, never read as "make a folder called the shelf".
+-        if mentions_the_shelf(text) {
+-            return None;
+-        }
+-        let names = context_names(folder);
+-        let decision = self.parser.parse_with(text, &names, &[]);
+-        let steps: Vec<&Ir> = match &decision {
+-            Decision::Full(ir) => vec![ir],
+-            Decision::Plan(steps) => steps.iter().collect(),
+-            // A question is the assistant's to answer in words, and a request for something
+-            // outside the app is not a change to files.
+-            Decision::Question(..) | Decision::Out(..) => return None,
+-        };
+-        let mut items = Vec::new();
+-        for ir in steps {
+-            // Only a change to files is this reader's work: a command, a tool and a menu are the
+-            // app's own, and they stay on the assistant's path.
+-            if ir.exec_kind.as_deref() != Some("plan") {
+-                return None;
+-            }
+-            // A folder is only made when the sentence asks for one in words the user typed.
+-            if ir.exec_id.as_deref() == Some("create_folder")
+-                && !folder_is_asked_for(text, named(ir))
+-            {
+-                return None;
+-            }
+-            items.extend(items_for(ir, folder)?);
+-        }
+-        if items.is_empty() {
+-            return None;
+-        }
+-        // A move with nowhere to go is not a plan: the card would read "move to" and then the
+-        // file, with the destination missing.
+-        if items
+-            .iter()
+-            .any(|item| item.action.kind == ActionKind::MoveFile && item.action.to.is_none())
+-        {
+-            return None;
+-        }
+-        Some(Plan {
+-            summary: String::new(),
+-            items,
+-
+-            choices: Vec::new(),})
+-    }
+-}
+-
+-/// One row of a plan, ticked: the card shows it and the gate decides whether it runs.
+-fn row(kind: ActionKind, path: PathBuf, to: Option<PathBuf>, name: Option<String>) -> PlanItem {
+-    PlanItem {
+-        action: Action {
+-            kind,
+-            path,
+-            to,
+-            name,
+-        },
+-        selected: true,
+-        clash: None,
+-        refused: None,
+-    }
+-}
+-
+-fn item(action: Action) -> PlanItem {
+-    PlanItem {
+-        action,
+-        selected: true,
+-        clash: None,
+-        refused: None,
+-    }
+-}
+-
+-/// The verbs that ask for a folder, as people write them.
+-const CREATE_VERBS: [&str; 11] = [
+-    "اعمل",
+-    "انشئ",
+-    "إنشئ",
+-    "نشئ",
+-    "جديد",
+-    "جديده",
+-    "ضيف",
+-    "سوي",
+-    "سوّي",
+-    "new folder",
+-    "create",
+-];
+-
+-/// The words for the shelf, which is a tray for one later operation and never a folder.
+-const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
+-
+-/// Whether the sentence mentions the shelf. A sentence about it that the table did not take is
+-/// left to the assistant, never read as "make a folder called the shelf".
+-fn mentions_the_shelf(text: &str) -> bool {
+-    let said = text.to_lowercase();
+-    SHELF_WORDS.iter().any(|word| said.contains(word))
+-}
+-
+-/// Whether the sentence asks for a folder in words the user typed: a create verb, and a name that
+-/// is in the sentence itself. A name that was assembled from somewhere else makes a folder nobody
+-/// asked for.
+-fn folder_is_asked_for(text: &str, name: Option<&str>) -> bool {
+-    let said = text.to_lowercase();
+-    if !CREATE_VERBS.iter().any(|verb| said.contains(verb)) {
+-        return false;
+-    }
+-    let Some(name) = name.map(str::trim).filter(|name| !name.is_empty()) else {
+-        return false;
+-    };
+-    text.contains(name)
+-}
+-
+-/// The sentence as the reader compares it.
+-fn said_of(text: &str) -> String {
+-    text.to_lowercase()
+-}
+-
+-/// The name a sentence gives for something to open, and whether it wants a folder: "افتح فولدر
+-/// المسلسل" is a folder called المسلسل, "افتح ملف التقرير" a file. `None` when the sentence names
+-/// nothing of its own — an order about this folder, not about a name on the machine.
+-fn name_asked(said: &str) -> Option<(String, bool)> {
+-    const FOLDER_WORDS: [&str; 5] = ["فولدر", "فولدر", "مجلد", "folder", "directory"];
+-    const FILE_WORDS: [&str; 2] = ["ملف", "file"];
+-    const NOISE: [&str; 22] = [
+-        "افتح", "فتح", "روح", "اذهب", "لي", "على", "فولدر", "فولدر", "مجلد", "ملف", "اسمه",
+-        "اسمها", "باسم", "اسم", "اللي", "بتاع", "open", "go", "to", "folder", "file", "named",
+-    ];
+-    let folders_only = FOLDER_WORDS.iter().any(|word| said.contains(word));
+-    let files_only = FILE_WORDS.iter().any(|word| said.contains(word));
+-    if !folders_only && !files_only {
+-        return None;
+-    }
+-    let name = said
+-        .split_whitespace()
+-        .filter(|word| !NOISE.contains(word))
+-        .collect::<Vec<_>>()
+-        .join(" ");
+-    let name = name.trim().to_owned();
+-    (!name.is_empty()).then_some((name, folders_only))
+-}
+-
+-/// How a place is opened: a folder in the pane, a file by the program Windows opens it with.
+-fn opened(path: &Path) -> (ActionKind, Option<String>) {
+-    if path.is_dir() {
+-        (ActionKind::OpenFolder, None)
+-    } else {
+-        (ActionKind::ShellVerb, Some("open".to_owned()))
+-    }
+-}
+-
+-/// The folder's own names, which the reader treats as things rather than as verbs: a folder
+-/// called "مسح" in "افتح مسح" is the folder.
+-fn context_names(folder: &Path) -> Vec<String> {
+-    let Ok(entries) = std::fs::read_dir(folder) else {
+-        return Vec::new();
+-    };
+-    entries
+-        .filter_map(|entry| entry.ok())
+-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+-        .take(500)
+-        .collect()
+-}
+-
+-/// One step as the card's rows, or `None` when the step cannot be made into files this PC can
+-/// name exactly: a plan that guesses is worse than a question.
+-fn items_for(ir: &Ir, folder: &Path) -> Option<Vec<PlanItem>> {
+-    let kind = match ir.exec_id.as_deref() {
+-        Some("move_file") => ActionKind::MoveFile,
+-        Some("move_to_trash") => ActionKind::MoveToTrash,
+-        Some("rename_file") => ActionKind::RenameFile,
+-        Some("create_folder") => ActionKind::CreateFolder,
+-        // Copy is not a kind the assistant's plan has yet, and a name it does not know is not a
+-        // plan it can build.
+-        _ => return None,
+-    };
+-    if kind == ActionKind::CreateFolder {
+-        let name = named(ir)?;
+-        let parent = scope_path(ir, folder)?;
+-        return Some(vec![item(Action {
+-            kind,
+-            path: parent.join(name),
+-            to: None,
+-            name: None,
+-        })]);
+-    }
+-    let targets = files_for(ir, folder)?;
+-    let to = destination(ir, folder);
+-    let mut items = Vec::new();
+-    for path in targets {
+-        let action = match kind {
+-            ActionKind::RenameFile => Action {
+-                kind,
+-                path,
+-                to: None,
+-                name: Some(named(ir)?.to_owned()),
+-            },
+-            ActionKind::MoveFile => Action {
+-                kind,
+-                path,
+-                to: to.clone(),
+-                name: None,
+-            },
+-            _ => Action {
+-                kind,
+-                path,
+-                to: None,
+-                name: None,
+-            },
+-        };
+-        items.push(item(action));
+-    }
+-    Some(items)
+-}
+-
+-/// The name the sentence gave, when it gave one.
+-fn named(ir: &Ir) -> Option<&str> {
+-    match &ir.name {
+-        Some((how, name)) if how == "named" || how == "free" => Some(name),
+-        _ => None,
+-    }
+-}
+-
+-/// Where a step starts: the open folder, or a folder named in the sentence.
+-fn scope_path(ir: &Ir, folder: &Path) -> Option<PathBuf> {
+-    match ir.scope.as_deref() {
+-        None | Some("here") => Some(folder.to_path_buf()),
+-        Some(scope) => Some(folder.join(scope.strip_prefix("folder.")?)),
+-    }
+-}
+-
+-/// Where a move goes: a folder named in the sentence, or the Recycle Bin.
+-fn destination(ir: &Ir, folder: &Path) -> Option<PathBuf> {
+-    let target = ir.target.first()?;
+-    match target.as_str() {
+-        "recycle" => None,
+-        other => Some(folder.join(other.strip_prefix("folder.").unwrap_or(other))),
+-    }
+-}
+-
+-/// The files the sentence names, exactly: one name, one extension, or one type. A sentence that
+-/// could mean several files is not read here: the model (or a question) does that better than a
+-/// guess that touches the wrong file.
+-fn files_for(ir: &Ir, folder: &Path) -> Option<Vec<PathBuf>> {
+-    let entries = std::fs::read_dir(folder).ok()?;
+-    let names: Vec<PathBuf> = entries
+-        .filter_map(|entry| entry.ok())
+-        .map(|entry| entry.path())
+-        .filter(|path| path.is_file())
+-        .collect();
+-    if let Some((how, name)) = &ir.name {
+-        match how.as_str() {
+-            "free" | "named" => {
+-                let found: Vec<PathBuf> = names
+-                    .into_iter()
+-                    .filter(|path| {
+-                        path.file_name()
+-                            .is_some_and(|own| own.to_string_lossy() == name.as_str())
+-                    })
+-                    .collect();
+-                return (found.len() == 1).then_some(found);
+-            }
+-            "contains" => {
+-                let found: Vec<PathBuf> = names
+-                    .into_iter()
+-                    .filter(|path| {
+-                        path.file_name()
+-                            .is_some_and(|own| own.to_string_lossy().contains(name.as_str()))
+-                    })
+-                    .collect();
+-                return (found.len() == 1).then_some(found);
+-            }
+-            _ => return None,
+-        }
+-    }
+-    let extensions = extensions_for(ir)?;
+-    let found: Vec<PathBuf> = names
+-        .into_iter()
+-        .filter(|path| {
+-            path.extension()
+-                .map(|ext| ext.to_string_lossy().to_lowercase())
+-                .is_some_and(|ext| extensions.iter().any(|wanted| *wanted == ext))
+-        })
+-        .collect();
+-    (found.len() == 1).then_some(found)
+-}
+-
+-/// The extensions a selector stands for. A type the app has no list for is not a filter this
+-/// reader will guess at.
+-fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
+-    let mut out = Vec::new();
+-    for slot in &ir.selector {
+-        match slot {
+-            Slot::Ext(list) => out.extend(list.iter().map(|ext| ext.to_lowercase())),
+-            Slot::Type(kind) => {
+-                let list: &[&str] = match kind.as_str() {
+-                    "image" => &[
+-                        "png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "tif", "tiff",
+-                    ],
+-                    "video" => &["mp4", "mkv", "mov", "avi", "webm"],
+-                    "audio" => &["mp3", "wav", "flac", "m4a", "ogg"],
+-                    "document" => &["pdf", "doc", "docx", "txt", "md", "rtf", "xls", "xlsx"],
+-                    "archive" => &["zip", "rar", "7z", "tar", "gz"],
+-                    _ => return None,
+-                };
+-                out.extend(list.iter().map(|ext| (*ext).to_owned()));
+-            }
+-        }
+-    }
+-    (!out.is_empty()).then_some(out)
+-}
+-
+-#[cfg(test)]
+-mod tests {
+-    use super::{folder_is_asked_for, mentions_the_shelf};
+-
+-    #[test]
+-    fn a_shelf_sentence_never_becomes_a_plan() {
+-        // From his machine: "حط انشر 10 صور في الشيلت" came back as a new folder called "الشيلت".
+-        assert!(mentions_the_shelf("حط انشر 10 صور في الشيلت"));
+-        assert!(mentions_the_shelf("حط الصورة في الشيلف"));
+-        assert!(!mentions_the_shelf("اعمل فولدر اسمه تقارير"));
+-    }
+-
+-    #[test]
+-    fn a_folder_is_made_only_when_the_sentence_asks_for_one_by_name() {
+-        assert!(folder_is_asked_for(
+-            "اعمل فولدر اسمه تقارير",
+-            Some("تقارير")
+-        ));
+-        assert!(folder_is_asked_for(
+-            "ضيف فولدر جديد اسمه صور 2026",
+-            Some("صور 2026")
+-        ));
+-        // A name that is not in the sentence is a name the user did not give.
+-        assert!(!folder_is_asked_for("اعمل فولدر", Some("مجلد جديد")));
+-        // No create verb: "حط" is not "make a folder".
+-        assert!(!folder_is_asked_for("حط الصور هنا", Some("الصور")));
+-        assert!(!folder_is_asked_for("اعمل فولدر", None));
++    fn read(
++        &self,
++        text: &str,
++        folder: &Path,
++        host: &dyn Host,
++        listing: &Listing,
++        selected: &[PathBuf],
++    ) -> Option<Plan> {
++        arke_smart_assist::basit_plan::read(&self.parser, text, folder, listing, selected, host)
+     }
+ }
+diff --git a/crates/app/src/workspace/assistant_page.rs b/crates/app/src/workspace/assistant_page.rs
+index 830d9be..7fa7072 100644
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -400,14 +400,11 @@ impl Host for ListingHost {
+     /// do.
+     fn folders(&self) -> Vec<std::path::PathBuf> {
+         let mut found: Vec<std::path::PathBuf> = Vec::new();
+-        if let Some(here) = &self.0.folder
+-            && let Ok(read) = std::fs::read_dir(here)
+-        {
+-            for entry in read.flatten() {
+-                let path = entry.path();
+-                if path.is_dir() {
+-                    found.push(path);
+-                }
++        // The subfolders are the ones the listing already holds: the pane read this folder once,
++        // and a second read here is how the card ends up naming a folder the user has left.
++        if let Some(here) = &self.0.folder {
++            for entry in self.0.entries.iter().filter(|entry| entry.folder) {
++                found.push(here.join(entry.name.as_str()));
+             }
+         }
+         if let Some(profile) = std::env::var_os("USERPROFILE") {
+@@ -721,9 +718,19 @@ impl AssistantPage {
+             .display_path()
+             .map(PathBuf::from)
+             .unwrap_or_default();
++        // What was ticked when the message went: "انقل دول" is about these, and the reader gets
++        // them or builds a plan about nothing.
++        let selected: Vec<PathBuf> = self
++            .pane
++            .read(cx)
++            .selected_targets()
++            .into_iter()
++            .map(|(path, _)| path)
++            .collect();
+         let ctx = Ctx {
+             folder,
+             consented: self.consented,
++            selected,
+             ..Ctx::default()
+         };
+         let listing = listing_of(cx, &self.pane);
+diff --git a/crates/smart_assist/Cargo.toml b/crates/smart_assist/Cargo.toml
+index 09df538..281d169 100644
+--- a/crates/smart_assist/Cargo.toml
++++ b/crates/smart_assist/Cargo.toml
+@@ -26,6 +26,8 @@ prank = []
+ log.workspace = true
+ serde.workspace = true
+ serde_json.workspace = true
++# The sentence parser "بسيط" reads: the plan builder here turns its command into the card's rows
++basit = { path = "../basit" }
+ # The samples a Batch Rename pattern is checked against before the user sees it
+ regex.workspace = true
+ parking_lot.workspace = true
+diff --git a/crates/smart_assist/src/assist.rs b/crates/smart_assist/src/assist.rs
+index bd1f23d..c23909a 100644
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -40,6 +40,10 @@ pub struct Ctx {
+     pub extra_roots: Vec<PathBuf>,
+     /// Whether they already agreed to this folder's names being sent.
+     pub consented: bool,
++    /// The files they had selected when they sent the message, in the pane's own order. A
++    /// sentence that points at what is ticked ("انقل دول") is about these, and a reader that
++    /// never sees them builds a plan about nothing.
++    pub selected: Vec<PathBuf>,
+ }
+ 
+ /// What came back, when it all worked.
+@@ -590,7 +594,7 @@ impl Assist {
+         }
+         if !asks_only
+             && let Some(local) = self.local.clone()
+-            && let Some(plan) = local.read(text, &ctx.folder, host)
++            && let Some(plan) = local.read(text, &ctx.folder, host, &listing, &ctx.selected)
+             && crate::local::allowed(text, &plan)
+         {
+             self.chat.push_user(text);
+diff --git a/crates/smart_assist/src/basit_plan.rs b/crates/smart_assist/src/basit_plan.rs
+new file mode 100644
+index 0000000..a13719d
+--- /dev/null
++++ b/crates/smart_assist/src/basit_plan.rs
+@@ -0,0 +1,562 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The sentence as the card's rows: the names it gives, the files those names are, and where the
++//! batch goes. This is the part of the reader that turns a parsed command into a [`Plan`], and it
++//! reads the folder from the listing the app already has rather than from the disk: the pane, the
++//! counts and this all answer about one snapshot, so a card can never be built from a folder the
++//! user has already left.
++//!
++//! The app supplies only what needs the machine — a name looked up outside this folder — through
++//! its [`Host`]. Everything else is here, which is what lets the corpus test run the same code the
++//! app runs instead of a copy of it.
++
++use std::path::{Path, PathBuf};
++
++use basit::tables::Slot;
++use basit::{Decision, Ir, Parser};
++
++use crate::host::{Host, Listing};
++use crate::plan::{Action, ActionKind, Plan, PlanItem};
++
++/// The plan `text` asks for, or `None` when it is not a change this reader can name exactly.
++///
++/// The order is the one the app has always used: a sentence asking for several things at once, a
++/// question (never a change), a command from the registry's table, a name to open, the shelf, and
++/// then the sentences the parser knows by rule. `folder` is the one the user is looking at,
++/// `listing` is that folder as the app last read it, and `selected` is what they had ticked.
++pub fn read(
++    parser: &Parser,
++    text: &str,
++    folder: &Path,
++    listing: &Listing,
++    selected: &[PathBuf],
++    host: &dyn Host,
++) -> Option<Plan> {
++    // A sentence that asks for several things at once comes first: it has its own test for a
++    // question, one that reads the words whole — "ملفين" holds "فين" and is not one.
++    if let Some(plan) = crate::compound::read(text, folder) {
++        return Some(plan);
++    }
++    // A question is not a change. Planning one turns the user's own words into a row with a verb
++    // glued on, which is worse than saying nothing and letting the assistant answer.
++    if crate::local::is_question(text) {
++        return None;
++    }
++    // "انقل دول": the sentence points at what is ticked instead of naming a file. The selection is
++    // read before the registry, which has no way of knowing what is ticked and would take the
++    // sentence for one about the whole folder.
++    if !selected.is_empty() && points_at_selection(text) {
++        if let Some(plan) = plan_over_selection(parser, text, folder, selected) {
++            return Some(plan);
++        }
++    }
++    // The commands the crate knows by rule: one row each in its table, so a later batch grows the
++    // list without touching this file.
++    if let Some(plan) = crate::registry::read(text, folder, host) {
++        return Some(plan);
++    }
++    // A name the sentence gives: "افتح فولدر المسلسل". The whole machine is asked, not this
++    // folder: the folder named is rarely the one on screen. One match is opened; more than one is
++    // the card, and the next message picks one.
++    if let Some((name, folders_only)) = name_asked(&said_of(text)) {
++        let mut found = host.find_name(&name, folders_only);
++        found.truncate(9);
++        match found.len() {
++            0 => {}
++            1 => {
++                let path = found.remove(0);
++                let (kind, name) = opened(&path);
++                return Some(Plan {
++                    summary: format!("فتح {}", path.display()),
++                    items: vec![row(kind, path, None, name)],
++                    choices: Vec::new(),
++                });
++            }
++            many => {
++                let items = found
++                    .iter()
++                    .map(|path| {
++                        let (kind, name) = opened(path);
++                        PlanItem {
++                            action: Action {
++                                kind,
++                                path: path.clone(),
++                                to: None,
++                                name,
++                            },
++                            selected: false,
++                            clash: None,
++                            refused: None,
++                        }
++                    })
++                    .collect();
++                return Some(Plan {
++                    summary: format!("{many} نتيجة — اختار واحد"),
++                    items,
++                    choices: found,
++                });
++            }
++        }
++    }
++    // The shelf is not a folder: a sentence about it that the rules above did not take is left to
++    // the assistant, never read as "make a folder called the shelf".
++    if mentions_the_shelf(text) {
++        return None;
++    }
++    let names = names_of(listing);
++    let chosen = names_of_selection(selected);
++    let decision = parser.parse_with(text, &names, &chosen);
++    let steps: Vec<&Ir> = match &decision {
++        Decision::Full(ir) => vec![ir],
++        Decision::Plan(steps) => steps.iter().collect(),
++        // A question is the assistant's to answer in words, and a request for something outside
++        // the app is not a change to files.
++        Decision::Question(..) | Decision::Out(..) => return None,
++    };
++    let mut items = Vec::new();
++    for ir in steps {
++        // Only a change to files is this reader's work: a command, a tool and a menu are the
++        // app's own, and they stay on the assistant's path.
++        if ir.exec_kind.as_deref() != Some("plan") {
++            return None;
++        }
++        // A folder is only made when the sentence asks for one in words the user typed.
++        if ir.exec_id.as_deref() == Some("create_folder") && !folder_is_asked_for(text, named(ir)) {
++            return None;
++        }
++        items.extend(items_for(ir, folder, listing)?);
++    }
++    if items.is_empty() {
++        return None;
++    }
++    // A move with nowhere to go is not a plan: the card would read "move to" and then the file,
++    // with the destination missing.
++    if items
++        .iter()
++        .any(|item| item.action.kind == ActionKind::MoveFile && item.action.to.is_none())
++    {
++        return None;
++    }
++    Some(Plan {
++        summary: String::new(),
++        items,
++        choices: Vec::new(),
++    })
++}
++
++/// The words that point at the selection rather than naming a file: "انقل دول" is about what is
++/// ticked, and a reader that ignores the ticks moves the wrong things.
++const SELECTION_WORDS: [&str; 15] = [
++    "ده",
++    "دي",
++    "دى",
++    "دول",
++    "دوله",
++    "المحدد",
++    "المحددة",
++    "المختار",
++    "المختارة",
++    "اللي محدد",
++    "this",
++    "these",
++    "those",
++    "selected",
++    "selection",
++];
++
++/// Whether the sentence points at what the user has ticked.
++fn points_at_selection(text: &str) -> bool {
++    let said = text.to_lowercase();
++    said.split(|ch: char| !ch.is_alphanumeric() && ch != '«' && ch != '»')
++        .any(|word| SELECTION_WORDS.contains(&word))
++}
++
++/// The plan a sentence makes over the files the user ticked: the verb it names, and the selection
++/// as its targets. `None` when the sentence names no change this reader can carry out on them.
++fn plan_over_selection(
++    parser: &Parser,
++    text: &str,
++    folder: &Path,
++    selected: &[PathBuf],
++) -> Option<Plan> {
++    let chosen = names_of_selection(selected);
++    let decision = parser.parse_with(text, &[], &chosen);
++    let ir = match &decision {
++        Decision::Full(ir) => Some(ir),
++        _ => None,
++    };
++    // The parser knows the Arabic verbs; the English ones are the registry's table, and a sentence
++    // it could not build targets for still names a change this reader can carry out on the ticks.
++    let kind = match ir.and_then(|ir| ir.exec_id.as_deref()) {
++        Some("move_to_trash") => ActionKind::MoveToTrash,
++        Some("move_file") => ActionKind::MoveFile,
++        Some("copy_file") => ActionKind::CopyFile,
++        Some("stage_to_shelf") => ActionKind::AddToShelf,
++        _ => kind_asked(text)?,
++    };
++    let to = match kind {
++        ActionKind::MoveToTrash | ActionKind::AddToShelf => None,
++        _ => Some(match ir {
++            Some(ir) => destination(ir, folder)?,
++            None => crate::registry::place_named(&text.to_lowercase(), folder)?,
++        }),
++    };
++    let items = selected
++        .iter()
++        .map(|path| {
++            item(Action {
++                kind,
++                path: path.clone(),
++                to: to.clone(),
++                name: None,
++            })
++        })
++        .collect::<Vec<_>>();
++    (!items.is_empty()).then(|| Plan {
++        summary: String::new(),
++        items,
++        choices: Vec::new(),
++    })
++}
++
++/// The change a sentence names, for the sentences whose verbs the parser does not carry: the same
++/// words the registry's own table is written in.
++fn kind_asked(text: &str) -> Option<ActionKind> {
++    const TRASH: [&str; 6] = ["امسح", "امسسح", "احذف", "delete", "trash", "remove"];
++    const MOVE: [&str; 3] = ["انقل", "حرك", "move"];
++    const COPY: [&str; 3] = ["انسخ", "كوبي", "copy"];
++    const SHELF: [&str; 5] = ["شيلف", "شيلت", "shelf", "stage", "add these"];
++    let said = text.to_lowercase();
++    if SHELF.iter().any(|word| said.contains(word)) {
++        return Some(ActionKind::AddToShelf);
++    }
++    if TRASH.iter().any(|word| said.contains(word)) {
++        return Some(ActionKind::MoveToTrash);
++    }
++    if MOVE.iter().any(|word| said.contains(word)) {
++        return Some(ActionKind::MoveFile);
++    }
++    if COPY.iter().any(|word| said.contains(word)) {
++        return Some(ActionKind::CopyFile);
++    }
++    None
++}
++
++/// One row of a plan, ticked: the card shows it and the gate decides whether it runs.
++fn row(kind: ActionKind, path: PathBuf, to: Option<PathBuf>, name: Option<String>) -> PlanItem {
++    PlanItem {
++        action: Action {
++            kind,
++            path,
++            to,
++            name,
++        },
++        selected: true,
++        clash: None,
++        refused: None,
++    }
++}
++
++fn item(action: Action) -> PlanItem {
++    PlanItem {
++        action,
++        selected: true,
++        clash: None,
++        refused: None,
++    }
++}
++
++/// The verbs that ask for a folder, as people write them.
++const CREATE_VERBS: [&str; 11] = [
++    "اعمل",
++    "انشئ",
++    "إنشئ",
++    "نشئ",
++    "جديد",
++    "جديده",
++    "ضيف",
++    "سوي",
++    "سوّي",
++    "new folder",
++    "create",
++];
++
++/// The words for the shelf, which is a tray for one later operation and never a folder.
++const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
++
++/// Whether the sentence mentions the shelf. A sentence about it that the table did not take is
++/// left to the assistant, never read as "make a folder called the shelf".
++fn mentions_the_shelf(text: &str) -> bool {
++    let said = text.to_lowercase();
++    SHELF_WORDS.iter().any(|word| said.contains(word))
++}
++
++/// Whether the sentence asks for a folder in words the user typed: a create verb, and a name that
++/// is in the sentence itself. A name that was assembled from somewhere else makes a folder nobody
++/// asked for.
++fn folder_is_asked_for(text: &str, name: Option<&str>) -> bool {
++    let said = text.to_lowercase();
++    if !CREATE_VERBS.iter().any(|verb| said.contains(verb)) {
++        return false;
++    }
++    let Some(name) = name.map(str::trim).filter(|name| !name.is_empty()) else {
++        return false;
++    };
++    // Folded the way the parser folds a name it read: "أرشيف" comes back as "ارشيف", and a
++    // folder the user typed by name is in the sentence whatever the hamza was doing.
++    crate::registry::normalise(text).contains(&crate::registry::normalise(name))
++}
++
++/// The sentence as the reader compares it.
++fn said_of(text: &str) -> String {
++    text.to_lowercase()
++}
++
++/// The name a sentence gives for something to open, and whether it wants a folder: "افتح فولدر
++/// المسلسل" is a folder called المسلسل, "افتح ملف التقرير" a file. `None` when the sentence names
++/// nothing of its own — an order about this folder, not about a name on the machine.
++fn name_asked(said: &str) -> Option<(String, bool)> {
++    const FOLDER_WORDS: [&str; 5] = ["فولدر", "فولدر", "مجلد", "folder", "directory"];
++    const FILE_WORDS: [&str; 2] = ["ملف", "file"];
++    const NOISE: [&str; 22] = [
++        "افتح", "فتح", "روح", "اذهب", "لي", "على", "فولدر", "فولدر", "مجلد", "ملف", "اسمه",
++        "اسمها", "باسم", "اسم", "اللي", "بتاع", "open", "go", "to", "folder", "file", "named",
++    ];
++    let folders_only = FOLDER_WORDS.iter().any(|word| said.contains(word));
++    let files_only = FILE_WORDS.iter().any(|word| said.contains(word));
++    if !folders_only && !files_only {
++        return None;
++    }
++    let name = said
++        .split_whitespace()
++        .filter(|word| !NOISE.contains(word))
++        .collect::<Vec<_>>()
++        .join(" ");
++    let name = name.trim().to_owned();
++    (!name.is_empty()).then_some((name, folders_only))
++}
++
++/// How a place is opened: a folder in the pane, a file by the program Windows opens it with.
++fn opened(path: &Path) -> (ActionKind, Option<String>) {
++    if path.is_dir() {
++        (ActionKind::OpenFolder, None)
++    } else {
++        (ActionKind::ShellVerb, Some("open".to_owned()))
++    }
++}
++
++/// The folder's own names, as the app last read them, which the reader treats as things rather
++/// than as verbs: a folder called "مسح" in "افتح مسح" is the folder.
++fn names_of(listing: &Listing) -> Vec<String> {
++    listing
++        .entries
++        .iter()
++        .take(500)
++        .map(|entry| entry.name.clone())
++        .collect()
++}
++
++/// The names of what the user had ticked, for the sentences that point at the selection instead of
++/// naming a file: "امسح التاني" is the second one of these.
++fn names_of_selection(selected: &[PathBuf]) -> Vec<String> {
++    selected
++        .iter()
++        .filter_map(|path| path.file_name())
++        .map(|name| name.to_string_lossy().into_owned())
++        .collect()
++}
++
++/// One step as the card's rows, or `None` when the step cannot be made into files this PC can
++/// name exactly: a plan that guesses is worse than a question.
++fn items_for(ir: &Ir, folder: &Path, listing: &Listing) -> Option<Vec<PlanItem>> {
++    let kind = match ir.exec_id.as_deref() {
++        Some("move_file") => ActionKind::MoveFile,
++        Some("move_to_trash") => ActionKind::MoveToTrash,
++        Some("rename_file") => ActionKind::RenameFile,
++        Some("create_folder") => ActionKind::CreateFolder,
++        // A copy is a kind the plan has (`ActionKind::CopyFile`), and the app's executor runs it:
++        // the row only has to be built here like every other one.
++        Some("copy_file") => ActionKind::CopyFile,
++        // The shelf is a list, not a folder: the row puts the files on it and touches nothing.
++        Some("stage_to_shelf") => ActionKind::AddToShelf,
++        // A name it does not know is not a plan it can build.
++        _ => return None,
++    };
++    if kind == ActionKind::CreateFolder {
++        let name = named(ir)?;
++        let parent = scope_path(ir, folder)?;
++        return Some(vec![item(Action {
++            kind,
++            path: parent.join(name),
++            to: None,
++            name: None,
++        })]);
++    }
++    let targets = files_for(ir, folder, listing)?;
++    let to = match kind {
++        ActionKind::MoveToTrash | ActionKind::AddToShelf => None,
++        _ => destination(ir, folder),
++    };
++    // A rename gives every file the same name: with more than one file that is one name for
++    // several files, which is not what "غيّر اسم الملف" asks for.
++    if kind == ActionKind::RenameFile && targets.len() != 1 {
++        return None;
++    }
++    let mut items = Vec::new();
++    for path in targets {
++        let action = match kind {
++            ActionKind::RenameFile => Action {
++                kind,
++                path,
++                to: None,
++                name: Some(named(ir)?.to_owned()),
++            },
++            ActionKind::MoveFile | ActionKind::CopyFile => Action {
++                kind,
++                path,
++                to: to.clone(),
++                name: None,
++            },
++            _ => Action {
++                kind,
++                path,
++                to: None,
++                name: None,
++            },
++        };
++        items.push(item(action));
++    }
++    Some(items)
++}
++
++/// The name the sentence gave, when it gave one.
++fn named(ir: &Ir) -> Option<&str> {
++    match &ir.name {
++        Some((how, name)) if how == "named" || how == "free" => Some(name),
++        _ => None,
++    }
++}
++
++/// Where a step starts: the open folder, or a folder named in the sentence.
++fn scope_path(ir: &Ir, folder: &Path) -> Option<PathBuf> {
++    match ir.scope.as_deref() {
++        None | Some("here") => Some(folder.to_path_buf()),
++        Some(scope) => Some(folder.join(scope.strip_prefix("folder.")?)),
++    }
++}
++
++/// Where a move goes: a folder named in the sentence, or the Recycle Bin.
++fn destination(ir: &Ir, folder: &Path) -> Option<PathBuf> {
++    let target = ir.target.first()?;
++    match target.as_str() {
++        "recycle" => None,
++        other => {
++            // The known folders first: "للديسكتوب" is the profile's Desktop, not a folder called
++            // "desktop" inside this one.
++            if let Some(place) = crate::registry::place_named(&other.to_lowercase(), folder) {
++                return Some(place);
++            }
++            Some(folder.join(other.strip_prefix("folder.").unwrap_or(other)))
++        }
++    }
++}
++
++/// The files the sentence names, exactly: one name, one extension, or one type, out of the folder
++/// as the app last read it. Every file the name fits is a row: "انقل الصور دي" is a batch, and a
++/// reader that refuses it because the folder holds more than one picture is the reason the batch
++/// never happened.
++fn files_for(ir: &Ir, folder: &Path, listing: &Listing) -> Option<Vec<PathBuf>> {
++    let names: Vec<PathBuf> = listing
++        .entries
++        .iter()
++        .filter(|entry| !entry.folder)
++        .map(|entry| folder.join(entry.name.as_str()))
++        .collect();
++    if let Some((how, name)) = &ir.name {
++        let found: Vec<PathBuf> = match how.as_str() {
++            "free" | "named" => names
++                .into_iter()
++                .filter(|path| {
++                    path.file_name()
++                        .is_some_and(|own| own.to_string_lossy() == name.as_str())
++                })
++                .collect(),
++            "contains" => names
++                .into_iter()
++                .filter(|path| {
++                    path.file_name()
++                        .is_some_and(|own| own.to_string_lossy().contains(name.as_str()))
++                })
++                .collect(),
++            _ => return None,
++        };
++        return (!found.is_empty()).then_some(found);
++    }
++    let extensions = extensions_for(ir)?;
++    let found: Vec<PathBuf> = names
++        .into_iter()
++        .filter(|path| {
++            path.extension()
++                .map(|ext| ext.to_string_lossy().to_lowercase())
++                .is_some_and(|ext| extensions.iter().any(|wanted| *wanted == ext))
++        })
++        .collect();
++    (!found.is_empty()).then_some(found)
++}
++
++/// The extensions a selector stands for. A type the app has no list for is not a filter this
++/// reader will guess at.
++fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
++    let mut out = Vec::new();
++    for slot in &ir.selector {
++        match slot {
++            Slot::Ext(list) => out.extend(list.iter().map(|ext| ext.to_lowercase())),
++            Slot::Type(kind) => {
++                let list: &[&str] = match kind.as_str() {
++                    "image" => &[
++                        "png", "jpg", "jpeg", "gif", "webp", "bmp", "heic", "tif", "tiff",
++                    ],
++                    "video" => &["mp4", "mkv", "mov", "avi", "webm"],
++                    "audio" => &["mp3", "wav", "flac", "m4a", "ogg"],
++                    "document" => &["pdf", "doc", "docx", "txt", "md", "rtf", "xls", "xlsx"],
++                    "archive" => &["zip", "rar", "7z", "tar", "gz"],
++                    _ => return None,
++                };
++                out.extend(list.iter().map(|ext| (*ext).to_owned()));
++            }
++        }
++    }
++    (!out.is_empty()).then_some(out)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::{folder_is_asked_for, mentions_the_shelf};
++
++    #[test]
++    fn a_shelf_sentence_never_becomes_a_plan() {
++        // From his machine: "حط انشر 10 صور في الشيلت" came back as a new folder called "الشيلت".
++        assert!(mentions_the_shelf("حط انشر 10 صور في الشيلت"));
++        assert!(mentions_the_shelf("حط الصورة في الشيلف"));
++        assert!(!mentions_the_shelf("اعمل فولدر اسمه تقارير"));
++    }
++
++    #[test]
++    fn a_folder_is_made_only_when_the_sentence_asks_for_one_by_name() {
++        assert!(folder_is_asked_for(
++            "اعمل فولدر اسمه تقارير",
++            Some("تقارير")
++        ));
++        assert!(folder_is_asked_for(
++            "ضيف فولدر جديد اسمه صور 2026",
++            Some("صور 2026")
++        ));
++        // A name that is not in the sentence is a name the user did not give.
++        assert!(!folder_is_asked_for("اعمل فولدر", Some("مجلد جديد")));
++        // No create verb: "حط" is not "make a folder".
++        assert!(!folder_is_asked_for("حط الصور هنا", Some("الصور")));
++        assert!(!folder_is_asked_for("اعمل فولدر", None));
++    }
++}
+diff --git a/crates/smart_assist/src/compound.rs b/crates/smart_assist/src/compound.rs
+index 60dacd9..b3180eb 100644
+--- a/crates/smart_assist/src/compound.rs
++++ b/crates/smart_assist/src/compound.rs
+@@ -57,6 +57,43 @@ enum Step {
+     File(PathBuf),
+ }
+ 
++/// The words that ask for a change to what is there: a delete, a move, a copy, a rename or the
++/// shelf. A sentence holding one of them is another reader's, even when it also names a format.
++const CHANGE_WORDS: [&str; 26] = [
++    "امسح",
++    "امسسح",
++    "احذف",
++    "مسح",
++    "حذف",
++    "delete",
++    "remove",
++    "trash",
++    "انقل",
++    "حرك",
++    "move",
++    "انسخ",
++    "copy",
++    "غير اسم",
++    "rename",
++    "شيل",
++    "حط",
++    "put",
++    "ضيف",
++    "add",
++    "سلة",
++    "recycle",
++    "الشيلف",
++    "الشيلت",
++    "shelf",
++    "stage",
++];
++
++/// Whether the sentence asks for a change to what is already there.
++fn changes_what_is_there(text: &str) -> bool {
++    let said = text.to_lowercase();
++    CHANGE_WORDS.iter().any(|word| said.contains(word))
++}
++
+ /// A format the sentence named.
+ struct Shape {
+     ext: String,
+@@ -152,6 +189,12 @@ pub fn read(text: &str, folder: &Path) -> Option<Plan> {
+     if !any_file || steps.is_empty() {
+         return None;
+     }
++    // A sentence that asks for a change to what is there is not a sentence that makes files.
++    // "امسح الصورة القديمة" holds "صورة", and a plan that makes a picture instead of deleting one
++    // is a file nobody asked for — the worst thing this reader can do.
++    if changes_what_is_there(text) && !steps.iter().any(|step| matches!(step, Step::Folder(_))) {
++        return None;
++    }
+     let folders = steps
+         .iter()
+         .filter(|step| matches!(step, Step::Folder(_)))
+diff --git a/crates/smart_assist/src/lib.rs b/crates/smart_assist/src/lib.rs
+index a39c5be..0a2b92a 100644
+--- a/crates/smart_assist/src/lib.rs
++++ b/crates/smart_assist/src/lib.rs
+@@ -33,6 +33,7 @@
+ //! to be checked ([`safety`]), answered locally ([`host::Host`]) or turned into a plan.
+ 
+ pub mod assist;
++pub mod basit_plan;
+ pub mod cache;
+ pub mod chat;
+ pub mod compound;
+diff --git a/crates/smart_assist/src/local.rs b/crates/smart_assist/src/local.rs
+index 59e3ea1..a9f80cc 100644
+--- a/crates/smart_assist/src/local.rs
++++ b/crates/smart_assist/src/local.rs
+@@ -9,7 +9,7 @@
+ //! then the model, then a plain answer) does not change when it lands. Nothing here calls a
+ //! model and nothing here reaches the network.
+ 
+-use std::path::Path;
++use std::path::{Path, PathBuf};
+ 
+ use crate::plan::Plan;
+ 
+@@ -72,9 +72,17 @@ pub fn allowed(text: &str, plan: &Plan) -> bool {
+ /// A reader of commands that needs no network.
+ pub trait LocalReader: Send + Sync {
+     /// The plan `text` asks for, when this PC can work it out on its own: `folder` is the one the
+-    /// user is looking at, `host` is the machine the name in the sentence is looked up on, and
+-    /// `None` means this is not a command it knows.
+-    fn read(&self, text: &str, folder: &Path, host: &dyn crate::host::Host) -> Option<Plan>;
++    /// user is looking at, `listing` is that folder as the app last read it, `selected` is what
++    /// they had ticked when they sent the message, `host` is the machine the name in the sentence
++    /// is looked up on, and `None` means this is not a command it knows.
++    fn read(
++        &self,
++        text: &str,
++        folder: &Path,
++        host: &dyn crate::host::Host,
++        listing: &crate::host::Listing,
++        selected: &[PathBuf],
++    ) -> Option<Plan>;
+ }
+ 
+ /// A question about what is in the folder, answered without a model: no key, no network, no
+diff --git a/crates/smart_assist/src/registry.rs b/crates/smart_assist/src/registry.rs
+index 4a122ab..6778b37 100644
+--- a/crates/smart_assist/src/registry.rs
++++ b/crates/smart_assist/src/registry.rs
+@@ -408,7 +408,7 @@ fn home() -> Option<PathBuf> {
+ }
+ 
+ /// The places everybody has, and the drives: the folder a sentence sends the pane to.
+-fn place_named(said: &str, folder: &Path) -> Option<PathBuf> {
++pub(crate) fn place_named(said: &str, folder: &Path) -> Option<PathBuf> {
+     const PLACES: [(&[&str], &str); 6] = [
+         (&["التنزيلات", "تنزيلات", "downloads", "download"], "Downloads"),
+         (&["سطح المكتب", "desktop"], "Desktop"),
+diff --git a/crates/smart_assist/tests/atheer_corpus.rs b/crates/smart_assist/tests/atheer_corpus.rs
+index adc9499..e75db64 100644
+--- a/crates/smart_assist/tests/atheer_corpus.rs
++++ b/crates/smart_assist/tests/atheer_corpus.rs
+@@ -181,3 +181,264 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
+         wrong.len()
+     );
+ }
++
++// ---------------------------------------------------------------------------------------------
++// The `plan:` rows, carried out for real
++//
++// The questions above are answered from a listing that lives in memory. A command is not: it names
++// files, and the files are the disk's. So this half builds a folder of its own, hands it over the
++// way the app does — the listing it read, and what the user has ticked — and asks the same builder
++// the app asks. A row is `wrong` when the plan changes something the sentence did not name, and
++// `missed` when no plan came back at all.
++// ---------------------------------------------------------------------------------------------
++
++/// A folder on disk the commands are carried out against, with the places a move can go.
++struct Sandbox {
++    at: std::path::PathBuf,
++}
++
++impl Sandbox {
++    /// A folder of its own, named after the process so two runs never share one.
++    fn new() -> Self {
++        let at = std::env::temp_dir().join(format!("atheer-corpus-{}", std::process::id()));
++        let _ = std::fs::remove_dir_all(&at);
++        for folder in ["Desktop", "Pictures", "Documents"] {
++            std::fs::create_dir_all(at.join(folder)).expect("the sandbox's places");
++        }
++        // The names the sentences speak. Made up for the corpus: two pictures of the same kind,
++        // an old one, a report, a note and an archive.
++        for name in [
++            "photo1.jpg",
++            "photo2.jpg",
++            "old-photo.jpg",
++            "clip.mp4",
++            "report.pdf",
++            "notes.txt",
++            "backup.zip",
++        ] {
++            std::fs::write(at.join(name), b"corpus").expect("the sandbox's files");
++        }
++        Self { at }
++    }
++
++    /// The folder as the app reads it: a name, a kind, a size and a date per entry.
++    fn listing(&self) -> arke_smart_assist::host::Listing {
++        let mut tally = Tally {
++            seen: true,
++            ..Tally::default()
++        };
++        let mut entries = Vec::new();
++        for entry in std::fs::read_dir(&self.at).expect("the sandbox").flatten() {
++            let name = entry.file_name().to_string_lossy().into_owned();
++            let folder = entry.path().is_dir();
++            let ext = if folder {
++                String::new()
++            } else {
++                name.rsplit_once('.')
++                    .map(|(_, ext)| ext.to_lowercase())
++                    .unwrap_or_default()
++            };
++            tally.add(folder, &ext);
++            entries.push(Listed {
++                name,
++                folder,
++                size: if folder { 0 } else { 6 },
++                changed: "2026-12-27".to_owned(),
++                ext,
++            });
++        }
++        arke_smart_assist::host::Listing {
++            entries,
++            more: 0,
++            tally,
++            folder: Some(self.at.clone()),
++        }
++    }
++
++    /// What the user has ticked: the two pictures.
++    fn selected(&self) -> Vec<std::path::PathBuf> {
++        vec![self.at.join("photo1.jpg"), self.at.join("photo2.jpg")]
++    }
++}
++
++impl Drop for Sandbox {
++    fn drop(&mut self) {
++        let _ = std::fs::remove_dir_all(&self.at);
++    }
++}
++
++/// The machine as the reader sees it: the listing, and nothing else.
++struct CorpusHost(arke_smart_assist::host::Listing);
++
++impl arke_smart_assist::host::Host for CorpusHost {
++    fn listing(&self) -> arke_smart_assist::host::Listing {
++        self.0.clone()
++    }
++
++    fn search(&self, _filter: &arke_smart_assist::host::Filter) -> Vec<arke_smart_assist::host::Found> {
++        Vec::new()
++    }
++
++    fn stage(&self, _paths: &[std::path::PathBuf]) -> usize {
++        0
++    }
++
++    fn exists(&self, _path: &std::path::Path) -> bool {
++        false
++    }
++}
++
++/// What a `plan:` label says the sentence is.
++fn kind_of(label: &str) -> arke_smart_assist::plan::ActionKind {
++    use arke_smart_assist::plan::ActionKind;
++    match label.trim_start_matches("plan:") {
++        "create_folder" => ActionKind::CreateFolder,
++        "rename_file" => ActionKind::RenameFile,
++        "move_file" => ActionKind::MoveFile,
++        "trash" => ActionKind::MoveToTrash,
++        "shelf" => ActionKind::AddToShelf,
++        other => panic!("a plan label this test does not know: {other}"),
++    }
++}
++
++/// Whether the sentence points at what is ticked.
++fn points_at_selection(sentence: &str) -> bool {
++    let said = sentence.to_lowercase();
++    ["ده", "دي", "دى", "دول", "this", "these", "those"]
++        .iter()
++        .any(|word| said.split(|ch: char| !ch.is_alphanumeric()).any(|token| token == *word))
++}
++
++#[test]
++fn every_plan_row_is_carried_out_on_a_real_folder() {
++    use arke_smart_assist::plan::ActionKind;
++
++    let sandbox = Sandbox::new();
++    // The profile the reader resolves "للديسكتوب" and "للصور" against. One test reads it, and the
++    // questions above never do, so nothing else in this file can see the change.
++    unsafe {
++        std::env::set_var("USERPROFILE", &sandbox.at);
++        std::env::set_var("HOME", &sandbox.at);
++    }
++    let listing = sandbox.listing();
++    let host = CorpusHost(listing.clone());
++    let parser = basit::Parser::embedded().expect("the tables travel with the crate");
++
++    let mut wrong: Vec<String> = Vec::new();
++    let mut missed: Vec<String> = Vec::new();
++    let mut carried = 0usize;
++    let mut total = 0usize;
++    for line in CORPUS.lines().skip(1) {
++        let mut parts = line.split('\t');
++        let (Some(_section), Some(sentence), Some(label), Some(_typo)) = (
++            parts.next(),
++            parts.next(),
++            parts.next(),
++            parts.next(),
++        ) else {
++            continue;
++        };
++        if !label.starts_with("plan:") {
++            continue;
++        }
++        total += 1;
++        let selected = if points_at_selection(sentence) {
++            sandbox.selected()
++        } else {
++            Vec::new()
++        };
++        let Some(plan) = arke_smart_assist::basit_plan::read(
++            &parser,
++            sentence,
++            &sandbox.at,
++            &listing,
++            &selected,
++            &host,
++        ) else {
++            missed.push(format!("{sentence} ({label})"));
++            continue;
++        };
++        let wanted = kind_of(label);
++        if plan.items.is_empty() {
++            wrong.push(format!("{sentence} -> an empty card"));
++            continue;
++        }
++        let mut bad = false;
++        for item in &plan.items {
++            let kind = item.action.kind;
++            // The shelf is a list: a sentence about it may put things on the shelf or be another
++            // reader's, but it must never be a change to a file.
++            if kind != wanted {
++                wrong.push(format!(
++                    "{sentence} -> {kind:?} where {wanted:?} was asked for"
++                ));
++                bad = true;
++                break;
++            }
++            // A row is about a file the sentence named: the ticked ones, or one inside the folder.
++            let inside = item.action.path.starts_with(&sandbox.at);
++            let ticked = selected.iter().any(|path| *path == item.action.path);
++            if !inside && !ticked {
++                wrong.push(format!(
++                    "{sentence} -> a row outside the folder: {}",
++                    item.action.path.display()
++                ));
++                bad = true;
++                break;
++            }
++            // A move or a copy has somewhere to go, and it is a folder.
++            if matches!(kind, ActionKind::MoveFile | ActionKind::CopyFile) {
++                match &item.action.to {
++                    Some(to) if to.is_dir() => {}
++                    Some(to) => {
++                        wrong.push(format!(
++                            "{sentence} -> a move to somewhere that is not a folder: {}",
++                            to.display()
++                        ));
++                        bad = true;
++                        break;
++                    }
++                    None => {
++                        wrong.push(format!("{sentence} -> a move with nowhere to go"));
++                        bad = true;
++                        break;
++                    }
++                }
++            }
++            // A new folder is called something the sentence said.
++            if kind == ActionKind::CreateFolder {
++                let name = item
++                    .action
++                    .path
++                    .file_name()
++                    .map(|name| name.to_string_lossy().into_owned())
++                    .unwrap_or_default();
++                let said = arke_smart_assist::registry::normalise(sentence);
++                if !said.contains(&arke_smart_assist::registry::normalise(&name)) {
++                    wrong.push(format!("{sentence} -> a folder called {name}, which it never said"));
++                    bad = true;
++                    break;
++                }
++            }
++        }
++        if !bad {
++            carried += 1;
++        }
++    }
++    println!(
++        "plan rows: {total}, carried out: {carried}, missed: {}, wrong: {}",
++        missed.len(),
++        wrong.len()
++    );
++    for line in missed.iter().take(40) {
++        println!("  MISSED: {line}");
++    }
++    for line in wrong.iter().take(20) {
++        println!("  WRONG: {line}");
++    }
++    assert!(
++        wrong.is_empty(),
++        "{} commands were planned as something other than what they said",
++        wrong.len()
++    );
++}
+-- 
+2.34.1
+
+
+From f5f89f7ee25ec544553b0ecb6446baba0e49317b Mon Sep 17 00:00:00 2001
+From: Instinct Agent <agent@instinct.local>
+Date: Mon, 28 Dec 2026 17:28:53 +0200
+Subject: [PATCH 2/3] smart assist: the model layer is gone, not switched off
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- deleted: gemini.rs (596), secret.rs (668), rate_limit.rs (348), models.rs (264),
+  tools.rs (237), http.rs (145), chat.rs (270), error_explain.rs (96),
+  regex_samples.rs (204) — 2,828 lines
+- prompt.rs keeps Tally/kind_of/listing/Entry; system_prompt is gone
+- cache.rs keeps the settings file; load_cache/save_cache/save_chat/load_chat are gone
+- assist.rs: no key, no transport, no limiter, no model chain; a message is answered by
+  the local layer or says plainly that it could not
+- settings.rs: model/rpm/timeout_s/ai_enabled/offline/attach/quick_look_read/history are gone
+- the crate now needs log, serde, serde_json and basit, and nothing else
+- app: the settings page keeps its shell (header, mode, Quick Apply, no-trash) and drops the
+  key, model, test, attach, quick-look, history, rpm, timeout and offline rows; the panel
+  drops the key banner, the consent card, the wait countdown, the pattern card and the
+  explain-this-error button; the wrapper drops the transport, the vault and the model state
+- 68 unit tests and the corpus pass
+---
+ Cargo.lock                                    |    2 -
+ crates/app/locales/settings.yml               |    3 +
+ crates/app/src/explorer/op_view.rs            |   62 -
+ crates/app/src/smart_assist.rs                |  572 +----
+ crates/app/src/workspace/assistant_page.rs    |  723 +-----
+ crates/app/src/workspace/settings_panel.rs    |   42 -
+ .../src/workspace/settings_panel/registry.rs  |   56 +-
+ .../workspace/settings_panel/smart_assist.rs  |  283 +--
+ crates/smart_assist/Cargo.toml                |    3 -
+ crates/smart_assist/src/assist.rs             | 1978 +----------------
+ crates/smart_assist/src/cache.rs              |   75 +-
+ crates/smart_assist/src/chat.rs               |  270 ---
+ crates/smart_assist/src/error_explain.rs      |   96 -
+ crates/smart_assist/src/gemini.rs             |  596 -----
+ crates/smart_assist/src/http.rs               |  145 --
+ crates/smart_assist/src/lib.rs                |   65 +-
+ crates/smart_assist/src/models.rs             |  264 ---
+ crates/smart_assist/src/prompt.rs             |   74 +-
+ crates/smart_assist/src/rate_limit.rs         |  348 ---
+ crates/smart_assist/src/regex_samples.rs      |  204 --
+ crates/smart_assist/src/secret.rs             |  668 ------
+ crates/smart_assist/src/settings.rs           |  162 +-
+ crates/smart_assist/src/tools.rs              |  237 --
+ 23 files changed, 183 insertions(+), 6745 deletions(-)
+ delete mode 100644 crates/smart_assist/src/chat.rs
+ delete mode 100644 crates/smart_assist/src/error_explain.rs
+ delete mode 100644 crates/smart_assist/src/gemini.rs
+ delete mode 100644 crates/smart_assist/src/http.rs
+ delete mode 100644 crates/smart_assist/src/models.rs
+ delete mode 100644 crates/smart_assist/src/rate_limit.rs
+ delete mode 100644 crates/smart_assist/src/regex_samples.rs
+ delete mode 100644 crates/smart_assist/src/secret.rs
+ delete mode 100644 crates/smart_assist/src/tools.rs
+
+diff --git a/Cargo.lock b/Cargo.lock
+index 931e974..9328767 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -516,8 +516,6 @@ version = "0.17.2"
+ dependencies = [
+  "basit",
+  "log",
+- "parking_lot",
+- "regex",
+  "serde",
+  "serde_json",
+ ]
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 318242e..8e2d2f8 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2081,6 +2081,9 @@ smart.group_chat:
+ smart.group_advanced:
+   en: Advanced
+   ar: "إعدادات متقدمة"
++smart.local_line:
++  en: Works on this PC alone: no key, no network, nothing sent.
++  ar: "شغال على الجهاز لوحده: مفيش مفتاح، مفيش نت، ومفيش حاجة بتتبعت."
+ smart.key:
+   en: Gemini API key
+   ar: "مفتاح Gemini API"
+diff --git a/crates/app/src/explorer/op_view.rs b/crates/app/src/explorer/op_view.rs
+index ed5df6e..58ab344 100644
+--- a/crates/app/src/explorer/op_view.rs
++++ b/crates/app/src/explorer/op_view.rs
+@@ -23,10 +23,8 @@ use crate::a11y::A11yExt as _;
+ use crate::assets::Icon;
+ use crate::op_center::{JobState, OpCenter, TitleParts};
+ use crate::shell::OpProgress;
+-use crate::smart_assist::SmartAssist;
+ use crate::theme;
+ use crate::workspace::TooltipBelowExt as _;
+-use arke_smart_assist::error_explain::Explanation;
+ 
+ /// As wide as the toasts, so a running job's status line fits beside its Cancel button.
+ fn panel_w() -> gpui::Pixels {
+@@ -607,12 +605,7 @@ fn job_row(ix: usize, mut row: Row, cx: &mut Context<Explorer>) -> AnyElement {
+                 )
+                 .when_some(failures, |d, list| {
+                     d.child(failures_toggle(ix, job, &list, cx))
+-                        .child(explain_button(ix, job, &list, cx))
+                         .when(list.open, |d| d.child(failures_list(job, &list)))
+-                        .when_some(
+-                            SmartAssist::global(cx).explanation(job as u64),
+-                            |d, lines| d.child(explanation_lines(lines)),
+-                        )
+                 })
+                 .when(running, |d| {
+                     d.child(
+@@ -675,61 +668,6 @@ fn failures_toggle(
+     .into_any_element()
+ }
+ 
+-/// "Explain this error": two lines back for the system's own message, asked for on a background
+-/// thread so a slow answer never holds the window. Only the message itself goes, tagged as data by
+-/// the crate; nothing else from the queue goes with it.
+-fn explain_button(
+-    ix: usize,
+-    job: usize,
+-    list: &crate::shell::FailureList,
+-    cx: &mut Context<Explorer>,
+-) -> AnyElement {
+-    let label = t!("ops.explain_error").into_owned();
+-    let error = list.lines.join("\n");
+-    text_button(
+-        ("op-center-explain", job),
+-        label.clone(),
+-        !error.is_empty(),
+-        cx.listener(move |_, _: &ClickEvent, _, cx| {
+-            let handle = SmartAssist::global(cx).handle();
+-            let error = error.clone();
+-            cx.spawn(async move |this, cx| {
+-                let explained = cx
+-                    .background_executor()
+-                    .spawn(async move { crate::smart_assist::explain_on(&handle, &error) })
+-                    .await;
+-                let lines = explained.unwrap_or_else(|why| Explanation {
+-                    cause: why,
+-                    fix: String::new(),
+-                });
+-                let _ = this.update(cx, |_, cx| {
+-                    SmartAssist::global(cx).set_explanation(job as u64, lines);
+-                    cx.notify();
+-                });
+-            })
+-            .detach();
+-        }),
+-    )
+-    .debug_selector(move || format!("op-center-explain-{ix}"))
+-    .a11y_button(label)
+-    .self_start()
+-    .into_any_element()
+-}
+-
+-/// What went wrong and what to do about it, under the failed row's list.
+-fn explanation_lines(lines: Explanation) -> AnyElement {
+-    div()
