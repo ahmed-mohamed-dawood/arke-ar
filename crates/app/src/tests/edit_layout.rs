@@ -755,6 +755,34 @@ fn a_split_tab_shows_both_panes_while_editing(cx: &mut TestAppContext) {
     assert_eq!(ws.update(cx, |ws, _| ws.pane_views().len()), 2);
 }
 
+/// Right to left the panes swap sides, and the editor's frame goes with the bar it covers: it is
+/// drawn over its own pane, not mirrored across the window. The bounds it works from are the
+/// window's, while `left` is the layout's start edge, so the frame has to be placed from `right`
+/// there.
+#[gpui::test]
+fn the_frame_stays_over_its_pane_right_to_left(cx: &mut TestAppContext) {
+    let (_ws, view, cx) = open(cx);
+    view.update(cx, |_, cx| cx.emit(ExplorerEvent::ToggleSplit));
+    settle(cx);
+    edit(cx);
+    arke_ui::direction::set_layout_direction(arke_ui::direction::LayoutDirection::Rtl);
+    for _ in 0..3 {
+        cx.update(|window, _| window.refresh());
+        settle(cx);
+    }
+    let frame = bounds(cx, "layout-pane-bar");
+    let list = view.update(cx, |v, _| v.list_bounds_for_test());
+    assert!(
+        frame.left() < list.right() && frame.right() > list.left(),
+        "the frame is drawn over the pane it belongs to: {frame:?} and {list:?}"
+    );
+    assert!(
+        (f32::from(frame.left()) - f32::from(list.left())).abs() <= 2.,
+        "it starts where the pane does: {frame:?} and {list:?}"
+    );
+    arke_ui::direction::set_layout_direction(arke_ui::direction::LayoutDirection::Ltr);
+}
+
 /// The first time the editor opens, a tip says how it works, recorded as shown at once; closed,
 /// the editor stays open, and it doesn't show again (Esc doesn't bring it back).
 #[gpui::test]

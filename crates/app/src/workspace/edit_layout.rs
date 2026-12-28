@@ -772,13 +772,26 @@ fn insertion(across: bool) -> Div {
         .child(line)
 }
 
+/// `el` at column `x` of the window as it is drawn. The bounds the editor works from are the
+/// window's own, while `left` is the layout's start edge, which is the right one in a
+/// right-to-left layout: there the same column is `right`.
+fn from_window_x<E: Styled>(el: E, x: Pixels) -> E {
+    if arke_ui::direction::is_rtl() {
+        el.right(x)
+    } else {
+        el.left(x)
+    }
+}
+
 /// `el` laid over `bounds` of the window (the editor's layer covers it all).
 fn over<E: Styled>(el: E, bounds: Bounds<Pixels>) -> E {
-    el.absolute()
-        .left(bounds.origin.x)
-        .top(bounds.origin.y)
-        .w(bounds.size.width)
-        .h(bounds.size.height)
+    from_window_x(
+        el.absolute()
+            .top(bounds.origin.y)
+            .w(bounds.size.width)
+            .h(bounds.size.height),
+        bounds.origin.x,
+    )
 }
 
 /// The state a pane bar button shows in, when it shows only in some (a context button): the
@@ -1675,34 +1688,36 @@ impl Paint {
             .left()
             .min(self.viewport.width - theme::scaled_px(220.))
             .max(theme::s_4());
-        let label = div()
-            .debug_selector(|| "layout-hover-label".to_owned())
-            .absolute()
-            .left(left)
-            .when(below, |d| d.top(at.bottom() + theme::s_6()))
-            .when(!below, |d| {
-                d.bottom(self.viewport.height - at.top() + theme::s_6())
-            })
-            .flex()
-            .flex_col()
-            .gap(theme::s_2())
-            .px(theme::s_8())
-            .py(theme::s_6())
-            .rounded(theme::r_8())
-            .bg(theme::overlay())
-            .border_1()
-            .border_color(theme::line_strong())
-            .shadow(theme::elev_float())
-            .whitespace_nowrap()
-            .text_size(theme::fs_12())
-            .text_color(theme::text())
-            .child(name)
-            .children(state.map(|state| {
-                div()
-                    .text_size(theme::fs_11())
-                    .text_color(theme::signal())
-                    .child(state)
-            }));
+        let label = from_window_x(
+            div()
+                .debug_selector(|| "layout-hover-label".to_owned())
+                .absolute()
+                .when(below, |d| d.top(at.bottom() + theme::s_6()))
+                .when(!below, |d| {
+                    d.bottom(self.viewport.height - at.top() + theme::s_6())
+                })
+                .flex()
+                .flex_col()
+                .gap(theme::s_2())
+                .px(theme::s_8())
+                .py(theme::s_6())
+                .rounded(theme::r_8())
+                .bg(theme::overlay())
+                .border_1()
+                .border_color(theme::line_strong())
+                .shadow(theme::elev_float()),
+            left,
+        )
+        .whitespace_nowrap()
+        .text_size(theme::fs_12())
+        .text_color(theme::text())
+        .child(name)
+        .children(state.map(|state| {
+            div()
+                .text_size(theme::fs_11())
+                .text_color(theme::signal())
+                .child(state)
+        }));
         Some(label.into_any_element())
     }
 
@@ -1941,25 +1956,27 @@ fn bar_button(item: Item, hidden: bool, state: bool) -> Div {
 /// The editor's bar's frame over a pane's bar (`area`): the region's look on solid paper, so
 /// the bar under it doesn't show through.
 fn bar_frame(id: &'static str, area: Bounds<Pixels>) -> Stateful<Div> {
-    div()
-        .id(id)
-        .debug_selector(move || id.to_owned())
-        .absolute()
-        .left(area.left())
-        .top(area.top())
-        .w(area.size.width)
-        .min_h(area.size.height)
-        .flex()
-        .flex_wrap()
-        .items_center()
-        .gap(theme::s_4())
-        .px(theme::s_6())
-        .py(theme::s_2())
-        .rounded(theme::r_8())
-        .bg(theme::blend(theme::surface(), theme::signal(), 0.08))
-        .border_1()
-        .border_color(theme::signal_line())
-        .shadow(theme::elev_1())
+    from_window_x(
+        div()
+            .id(id)
+            .debug_selector(move || id.to_owned())
+            .absolute()
+            .top(area.top())
+            .w(area.size.width)
+            .min_h(area.size.height)
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(theme::s_4())
+            .px(theme::s_6())
+            .py(theme::s_2())
+            .rounded(theme::r_8())
+            .bg(theme::blend(theme::surface(), theme::signal(), 0.08))
+            .border_1()
+            .border_color(theme::signal_line())
+            .shadow(theme::elev_1()),
+        area.left(),
+    )
 }
 
 /// The line between the editor's bar's actions and its view tools.
