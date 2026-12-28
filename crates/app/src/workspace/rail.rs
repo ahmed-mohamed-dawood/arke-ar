@@ -1653,7 +1653,46 @@ pub(super) fn update_dot(cx: &App) -> Option<AnyElement> {
 
 #[cfg(test)]
 mod tests {
+    use arke_ui::direction::{LayoutDirection, set_layout_direction};
+
     use super::*;
+
+    /// The strip that opens the collapsed sidebar sits at the window's start edge: the left one,
+    /// or the right one when the layout runs right to left.
+    #[test]
+    fn the_peek_edge_follows_the_layout() {
+        let edge = theme::scaled_px(PEEK_EDGE);
+        let width = px(1200.);
+        let just_in = edge / 2.;
+        let well_in = edge * 4.;
+        set_layout_direction(LayoutDirection::Ltr);
+        assert!(
+            Workspace::at_peek_edge(just_in, width),
+            "the left edge opens it, left to right"
+        );
+        assert!(
+            !Workspace::at_peek_edge(width - just_in, width),
+            "the right edge does not"
+        );
+        assert!(
+            !Workspace::at_peek_edge(well_in, width),
+            "nor does anything past the strip"
+        );
+        set_layout_direction(LayoutDirection::Rtl);
+        assert!(
+            Workspace::at_peek_edge(width - just_in, width),
+            "the right edge opens it, right to left"
+        );
+        assert!(
+            !Workspace::at_peek_edge(just_in, width),
+            "the left edge does not"
+        );
+        assert!(
+            !Workspace::at_peek_edge(width - well_in, width),
+            "nor does anything past the strip"
+        );
+        set_layout_direction(LayoutDirection::Ltr);
+    }
 
     #[test]
     fn short_columns_keep_fewer_buttons() {
