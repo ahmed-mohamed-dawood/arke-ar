@@ -115,6 +115,9 @@ pub(crate) struct Dock {
     seen: Vec<(isize, String)>,
     /// The taskbar's pins, read on a thread of their own and sent here (`read_pins`).
     pins: Vec<Pinned>,
+    /// Whether Hams is kept in the dock, as the settings say: the row draws his item, and the
+    /// window that floats over the screen stays closed (`crate::hams::set_dock_only`).
+    hams_dock_only: bool,
     /// Whether the window is on the screen: it goes while a window stands over the glass and the
     /// pointer is elsewhere (`avoid`), and comes back when that window goes.
     shown: bool,
@@ -263,6 +266,7 @@ impl Dock {
             .ok();
         let mut dock = Dock {
             hwnd,
+            hams_dock_only: false,
             place: Placement {
                 window: layout::Rect::default(),
                 glass: layout::Rect::default(),
@@ -447,6 +451,13 @@ impl Dock {
         // The look is kept, not copied: it holds the row's order (`Vec<DockSlot>`), which a `Copy`
         // type cannot.
         self.look = look;
+        // The setting that keeps Hams in the dock reached the row through the look; when it turns,
+        // his own window opens or closes on the next turn of the loop, never inside this frame.
+        let only = self.look.order.contains(&crate::settings::DockSlot::Hams);
+        if only != self.hams_dock_only {
+            self.hams_dock_only = only;
+            cx.defer(move |cx| crate::hams::set_dock_only(only, cx));
+        }
         let sizes = self.sizes();
         // The row's own width, which the glass has to hold. A width the user set is the narrowest
         // the glass goes, never one that leaves icons standing outside it: the window's region
@@ -492,6 +503,9 @@ impl Dock {
                 Some(_) => self.strip = thickness,
                 None => log::warn!("dock: the shell would not keep the strip {band:?}"),
             }
+            // The work area moved by the strip: Hams stands on it, and he was measured before the
+            // shell was asked (`crate::hams`). He is placed again, after this frame.
+            cx.defer(|cx| crate::hams::relayout(cx));
         }
         // The bars: one that fills the screen, one as wide as its row, or the three a theme's
         // `split` asks for, each as wide as what it holds.
@@ -1520,7 +1534,13 @@ fn dock_look(cx: &mut gpui::App) -> Look {
                 .iter()
                 .copied()
                 .filter(|slot| *slot != crate::settings::DockSlot::Clock)
+                .filter(|slot| *slot != crate::settings::DockSlot::Hams)
                 .collect();
+            // Hams's item is the switch's own, like the clock: it stands at the end of the row,
+            // and an order a theme or an older file wrote cannot leave it out or leave a gap.
+            if settings.hams_dock_only {
+                order.push(crate::settings::DockSlot::Hams);
+            }
             if settings.dock_clock {
                 order.push(crate::settings::DockSlot::Clock);
             }
@@ -1546,6 +1566,9 @@ fn read_pins() -> flume::Receiver<Vec<Pinned>> {
     rx
 }
 
+/// The cell Hams takes in the row, design px: one icon, and no more.
+const HAMS_CELL: f32 = 24.;
+
 /// How wide a slot that is not the apps is, design px; `None` for one the dock doesn't draw yet
 /// (it takes no room rather than an empty gap).
 fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
@@ -1553,6 +1576,7 @@ fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
     match slot {
         DockSlot::Clock => Some(layout::CLOCK_WIDTH),
         DockSlot::Search => Some(layout::SEARCH_WIDTH),
+        DockSlot::Hams => Some(HAMS_CELL),
         _ => None,
     }
 }
@@ -1569,6 +1593,59 @@ fn item_cell(
         // As tall as its own two lines, and never shorter than the glass. A cell an icon tall gave
         // the two lines an icon's room, and the date was cut off under the time: the clock was in
         // the row and drew nothing anyone could read.
+        // Hams: the character himself, drawn from the same vectors the window draws him from, and
+        // a click asks him about the dock (`crate::hams`). The dock never takes the keyboard, so
+        // the click hands the answer to the window that can.
+        DockSlot::Hams => {
+            let seen: std::rc::Rc<std::cell::Cell<Option<Bounds<gpui::Pixels>>>> =
+                std::rc::Rc::new(std::cell::Cell::new(None));
+            let recorded = std::rc::Rc::clone(&seen);
+            let side = px(HAMS_CELL);
+            div()
+                .id("dock-hams")
+                .debug_selector(|| "dock-hams".to_owned())
+                .flex_none()
+                .w(side)
+                .h(height.max(side))
+                .flex()
+                .items_center()
+                .justify_center()
+                .cursor_pointer()
+                .child(crate::hams::picture(
+                    crate::hams::Look::Idle,
+                    crate::hams::Palette::Light,
+                    side,
+                ))
+                .child(
+                    gpui::canvas(
+                        move |bounds, _window, _cx| {
+                            recorded.set(Some(bounds));
+                        },
+                        |_, _, _, _| {},
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+                )
+                .on_click(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
+                    let Some(local) = seen.get() else {
+                        return;
+                    };
+                    let origin = window.bounds().origin;
+                    crate::hams::explain(
+                        crate::hams::Anchor {
+                            id: "dock.hams",
+                            rect: Bounds::new(
+                                gpui::point(origin.x + local.origin.x, origin.y + local.origin.y),
+                                local.size,
+                            ),
+                        },
+                        cx,
+                    );
+                })
+                .into_any_element()
+        }
         DockSlot::Clock => {
             let lines = (theme::fs_12() + theme::fs_11()) * CLOCK_LINE;
             div()

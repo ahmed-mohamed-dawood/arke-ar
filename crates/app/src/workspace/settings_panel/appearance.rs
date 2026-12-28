@@ -317,6 +317,56 @@ pub(super) fn motion_pack(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
         .into_any_element()
 }
 
+/// Hams in the dock: the small character in the row instead of the one that floats over the
+/// screen.
+pub(super) fn hams_dock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Bolt,
+        t!("settings.hams_dock"),
+        Some(t!("settings.hams_dock_desc")),
+        switch("hams-dock", p.s.hams_dock_only, |st| {
+            st.hams_dock_only = !st.hams_dock_only;
+        }),
+    )
+}
+
+/// Hams moving: the flight from where he stands to what he explains. Off, he is beside it at
+/// once and only the bubble fades in.
+pub(super) fn hams_motion(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Bolt,
+        t!("settings.hams_motion"),
+        Some(t!("settings.hams_motion_desc")),
+        switch("hams-motion", p.s.hams_motion, |st| {
+            st.hams_motion = !st.hams_motion;
+        }),
+    )
+}
+
+/// The About page's story, told again from here.
+pub(super) fn hams_story(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Info,
+        t!("settings.hams_story"),
+        Some(t!("settings.hams_story_desc")),
+        div()
+            .id("hams-story-again")
+            .px(theme::s_12())
+            .py(theme::s_4())
+            .rounded(theme::r_8())
+            .border_1()
+            .border_color(theme::line())
+            .bg(theme::paper())
+            .text_size(theme::fs_12())
+            .text_color(theme::text())
+            .cursor_pointer()
+            .child(t!("settings.hams_story_btn").into_owned())
+            .on_click(cx.listener(|_, _: &gpui::ClickEvent, _, cx| {
+                crate::hams::tell(cx);
+            })),
+    )
+}
+
 /// The app's own switch for its animations, above the pack: off, nothing moves.
 pub(super) fn motion_on(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(

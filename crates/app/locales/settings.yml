@@ -2535,3 +2535,32 @@ settings.sync_day_7:
 settings.sync_overlaps:
   en: "The folder it copies into is inside the folder it copies from, or the same one: pick another."
   ar: "المجلد اللي بتنسخ فيه جوه المجلد اللي بتنسخ منه، أو هو هو: اختار غيره."
+
+settings.hams_dock:
+  en: "Hams in the dock"
+  ar: "همس في الدوك"
+settings.hams_dock_desc:
+  en: "The small character in the dock's row, instead of the one that floats over the screen. He explains the dock when you click him."
+  ar: "همس كأيقونة صغيرة في شريط الدوك بدل الكائن اللي بيعوم على الشاشة. بيدوس عليه فيشرحلك الدوك."
+
+settings.page_hams:
+  en: "Hams"
+  ar: "همس"
+settings.group_hams:
+  en: "Hams"
+  ar: "همس"
+settings.hams_motion:
+  en: "Hams moves"
+  ar: "همس يتحرك"
+settings.hams_motion_desc:
+  en: "He flies from where he stands to what he explains. Off, he is beside it at once and only the bubble fades in."
+  ar: "بيطير من مكانه للحاجة اللي بيشرحها. لو قفلت، بيبقى جنبها على طول والفقاعة بس هي اللي بتظهر."
+settings.hams_story:
+  en: "The story"
+  ar: "القصة"
+settings.hams_story_desc:
+  en: "The story of Atheer, as he tells it on the About page: the same six lines, from the start."
+  ar: "حكاية أثير زي ما بيحكيها في صفحة حول: نفس الستة فقرات، من الأول."
+settings.hams_story_btn:
+  en: "Tell it again"
+  ar: "احكيلها تاني"

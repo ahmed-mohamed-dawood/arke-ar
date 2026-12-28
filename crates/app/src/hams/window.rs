@@ -72,7 +72,7 @@ impl gpui::Global for Open {}
 
 /// Opens Hams's window, or says why it could not. Called once, after the app is up.
 pub(crate) fn open(cx: &mut App) {
-    if cx.default_global::<Open>().0.is_some() {
+    if cx.default_global::<Open>().0.is_some() || dock_only(cx) {
         return;
     }
     let options = WindowOptions {
@@ -99,6 +99,39 @@ pub(crate) fn open(cx: &mut App) {
         }
         Err(err) => log::error!("hams: the window could not be opened: {err:#}"),
     }
+}
+
+/// Whether Settings › Appearance keeps him in the dock, with no window of his own.
+pub(crate) fn dock_only(cx: &mut App) -> bool {
+    crate::settings::SettingsStore::global(cx)
+        .read(cx)
+        .settings
+        .hams_dock_only
+}
+
+/// Places Hams again from the screen as it is now. The work area moves under him when the dock
+/// takes its strip, and he stood inside that strip: the dock calls this once it has reserved, so
+/// he stands on the work area rather than under the dock's own window.
+pub(crate) fn relayout(cx: &mut App) {
+    let Some(handle) = cx.default_global::<Open>().0 else {
+        return;
+    };
+    let _ = handle.update(cx, |hams, window, cx| hams.fit(window, cx));
+}
+
+/// Turns the dock-only mode on or off. On, the window closes at once and will not open; off, it
+/// opens again where he stands. Called from the dock, on the turn after the setting changed, so
+/// the window is never closed in the middle of a frame.
+pub(crate) fn set_dock_only(only: bool, cx: &mut App) {
+    if only {
+        let Some(handle) = cx.default_global::<Open>().0.take() else {
+            return;
+        };
+        let _ = handle.update(cx, |hams, window, cx| hams.dismiss(window, cx));
+        let _ = handle.update(cx, |_, window, _| window.remove_window());
+        return;
+    }
+    open(cx);
 }
 
 /// Sends Hams to `anchor` and opens what it explains. Opens his window if it is not open yet.
