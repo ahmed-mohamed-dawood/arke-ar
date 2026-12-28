@@ -41,6 +41,36 @@ settings.group_motion:
 settings.motion_on:
   en: "Interface animations"
   ar: "حركة الواجهة"
+settings.prank:
+  en: Demo mode
+  ar: "الوضع التمثيلي"
+settings.prank_desc:
+  en: "A minute of theatre: the console of someone breaking into a machine that is not this one. Nothing real happens, nothing is read or sent, and no setting changes. Esc three times, or the button in the corner, ends it."
+  ar: "دقيقة تمثيل: كونسول واحد بيهكّر جهاز تاني مش جهازك. مفيش أي حاجة حقيقية بتحصل، ولا حاجة بتتقري ولا بتتبعت، ولا إعداد بيتغير. للخروج: Esc ثلاث مرات أو الزرار اللي في الركن."
+settings.prank_hams:
+  en: The devil in the corner
+  ar: "الشيطان اللي في الركن"
+settings.prank_hams_desc:
+  en: The little one on the operator's shoulder, with something to say at every turn of the show.
+  ar: "اللي على كتف اللي بيهكّر، وبيعلّق على كل مرحلة في العرض."
+prank.target:
+  en: TARGET
+  ar: "الهدف"
+prank.reached:
+  en: "%{count} files reached"
+  ar: "تم الوصول إلى %{count} ملف"
+prank.pulled:
+  en: WHAT CAME OUT
+  ar: "اللي خرج"
+prank.banner:
+  en: The target closed the connection
+  ar: "الهدف قفل الاتصال"
+prank.done:
+  en: Done. Nothing to see here
+  ar: "تم. محدش شاف حاجة"
+prank.exit:
+  en: End the demo
+  ar: "إنهاء العرض"
 settings.motion_on_desc:
   en: "Opening, closing and the file operations. Windows' animation setting still applies"
   ar: "الفتح والقفل وعمليات الملفات. إعداد الحركة في ويندوز بيفضل شغّال"

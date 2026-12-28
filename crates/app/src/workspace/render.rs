@@ -433,6 +433,9 @@ impl Render for Workspace {
                     }),
             )
             .children(crate::frame_probe::marker())
+            // The show, over everything and taking every press (`prank.rs`); nothing is built
+            // while it is off.
+            .children(super::prank::overlay(cx))
             // Over everything else: the edges that resize the window where the system doesn't.
             .children(crate::chrome::resize_frame(window))
             // What "Read status line" says (`status_read.rs`).
