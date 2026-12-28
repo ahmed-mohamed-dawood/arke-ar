@@ -1209,11 +1209,14 @@ settings.dock_kind:
   en: "Which dock"
   ar: "أنهي دوك"
 settings.dock_kind_desc:
-  en: "Arke's own dock, or OpenTaskbar's. OpenTaskbar needs a build that carries it: this one does not, so the choice is shown but not offered yet."
-  ar: "دوك أثير، أو دوك OpenTaskbar. التاني محتاج نسخة فيها الدوك بتاعه: النسخة دي مش فيها، فالإختيار ظاهر بس مش متاح لسه."
+  en: "Atheer's own bar above the taskbar, or the Windows taskbar on its own. The one you pick is the one that runs."
+  ar: "دوك أثير فوق شريط المهام، أو شريط مهام ويندوز لوحده. اللي تختاره هو اللي بيشتغل."
 settings.dock_kind_atheer:
-  en: "Arke's dock (the one you have)"
-  ar: "دوك أثير (اللي عندك)"
+  en: "Atheer's dock"
+  ar: "دوك أثير"
+settings.dock_kind_taskbar:
+  en: "The Windows taskbar"
+  ar: "شريط مهام ويندوز"
 settings.dock_width:
   en: "Dock width"
   ar: "عرض الدوك"

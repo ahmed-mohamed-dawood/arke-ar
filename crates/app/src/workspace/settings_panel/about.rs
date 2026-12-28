@@ -251,8 +251,8 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
 fn glow(size: gpui::Pixels, strength: f32) -> AnyElement {
     div()
         .absolute()
-        .top(theme::scaled_px(-size.0 / 2.0))
-        .left(theme::scaled_px(-size.0 / 2.0))
+        .top(theme::scaled_px(-f32::from(size) / 2.0))
+        .left(theme::scaled_px(-f32::from(size) / 2.0))
         .child(
             img(GLOW.clone())
                 .size(size)
@@ -308,7 +308,7 @@ fn frame(id: &'static str) -> gpui::Div {
         .gap(theme::s_12())
 }
 
-fn card_title(icon: &'static str, title: &str) -> AnyElement {
+fn card_title(icon: &'static str, title: impl Into<String>) -> AnyElement {
     div()
         .flex()
         .items_center()
@@ -318,7 +318,7 @@ fn card_title(icon: &'static str, title: &str) -> AnyElement {
                 .text_size(theme::fs_13())
                 .font_weight(theme::FW_STRONG)
                 .text_color(theme::text())
-                .child(readable(title.to_owned())),
+                .child(readable(title.into())),
         )
         .child(
             div()
@@ -330,7 +330,7 @@ fn card_title(icon: &'static str, title: &str) -> AnyElement {
         .into_any_element()
 }
 
-fn item(glyph: &'static str, title: &str, sub: &str) -> AnyElement {
+fn item(glyph: &'static str, title: impl Into<String>, sub: impl Into<String>) -> AnyElement {
     div()
         .flex()
         .gap(theme::s_8())
@@ -352,13 +352,13 @@ fn item(glyph: &'static str, title: &str, sub: &str) -> AnyElement {
                         .text_size(theme::fs_13())
                         .font_weight(theme::FW_STRONG)
                         .text_color(theme::text())
-                        .child(readable(title.to_owned())),
+                        .child(readable(title.into())),
                 )
                 .child(
                     div()
                         .text_size(theme::fs_12())
                         .text_color(theme::text_muted())
-                        .child(readable(sub.to_owned())),
+                        .child(readable(sub.into())),
                 ),
         )
         .into_any_element()

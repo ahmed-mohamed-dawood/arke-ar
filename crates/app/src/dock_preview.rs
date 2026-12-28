@@ -14,9 +14,9 @@ use std::time::Duration;
 use arke_platform::dock::layout;
 use arke_ui::theme;
 use gpui::{
-    AnyElement, App, AppContext, Bounds, Context, IntoElement, ParentElement, Point, Render,
-    RenderImage, Styled, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions,
-    div, img, prelude::*, px, size,
+    AnimationExt as _, AnyElement, App, AppContext, Bounds, Context, IntoElement, ParentElement,
+    Point, Render, RenderImage, Styled, Window, WindowBackgroundAppearance, WindowBounds,
+    WindowKind, WindowOptions, div, img, prelude::*, px, size,
 };
 
 /// How long the preview takes to come in, and how far it rises while it does, design px.
