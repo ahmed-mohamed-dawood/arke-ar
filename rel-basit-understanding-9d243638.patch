@@ -1,0 +1,538 @@
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2184,8 +2184,8 @@
+   en: Put the videos on the shelf
+   ar: "جمّعلي الفيديوهات على الرف"
+ smart.card_ready:
+-  en: A batch is ready below. Tick what should run, then Apply.
+-  ar: "في دفعة جاهزة تحت. علّم على اللي عايزه يتنفذ وبعدين اضغط تطبيق."
++  en: "A batch is ready. Type \"run\" and I will carry it out."
++  ar: "في دفعة جاهزة. اكتب «نفّذ» وأنا أنفذها."
+ smart.needs_key:
+   en: Add your Gemini API key in Settings › Basit first.
+   ar: "ضيف مفتاح Gemini API من الإعدادات › بسيط الأول."
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -218,14 +218,26 @@
+ fn name_asked(said: &str) -> Option<(String, bool)> {
+     const FOLDER_WORDS: [&str; 5] = ["فولدر", "فولدر", "مجلد", "folder", "directory"];
+     const FILE_WORDS: [&str; 2] = ["ملف", "file"];
+-    const NOISE: [&str; 22] = [
+-        "افتح", "فتح", "روح", "اذهب", "لي", "على", "فولدر", "فولدر", "مجلد", "ملف", "اسمه",
++    const NOISE: [&str; 23] = [
++        "افتح", "فتح", "روح", "اتجه", "اذهب", "لي", "على", "فولدر", "فولدر", "مجلد", "ملف", "اسمه",
+         "اسمها", "باسم", "اسم", "اللي", "بتاع", "open", "go", "to", "folder", "file", "named",
+     ];
+     let folders_only = FOLDER_WORDS.iter().any(|word| said.contains(word));
+     let files_only = FILE_WORDS.iter().any(|word| said.contains(word));
+     if !folders_only && !files_only {
+-        return None;
++        // "روح للفوتوشوب" and "اتجه للريسيه": a navigation verb and a name with the "لـ" glued to
++        // it. The name is looked for as it is — a folder, a shortcut, a program on the path — and
++        // what answers opens it.
++        const NAV: [&str; 7] = ["روح", "اروح", "أروح", "اتجه", "أتجه", "خدني", "وديني"];
++        if !NAV.iter().any(|verb| said.contains(verb)) {
++            return None;
++        }
++        let target = said
++            .split_whitespace()
++            .filter(|word| !NOISE.contains(word))
++            .find_map(|word| word.strip_prefix("لل").or_else(|| word.strip_prefix("ل")))?;
++        let target = target.trim();
++        return (!target.is_empty()).then(|| (target.to_owned(), false));
+     }
+     let name = said
+         .split_whitespace()
+--- a/crates/app/src/workspace/assistant_page.rs
++++ b/crates/app/src/workspace/assistant_page.rs
+@@ -106,6 +106,9 @@
+     /// Whether `note` is a failure: it is drawn in the danger color with the warning mark, where
+     /// a hint is drawn quietly. A gray line that says "no key" reads as small print.
+     note_failed: bool,
++    /// A batch is waiting and the last message said to carry it out ("نفّذ"). The run needs the
++    /// window, and the box that took the message has none: the flag carries it to the next draw.
++    apply_pending: bool,
+     /// A step is in flight: the panel says so under the chat instead of looking asleep.
+     thinking: bool,
+     /// When the step in flight started: the row counts from it, and offers to stop after a while.
+@@ -665,6 +668,7 @@
+             scroll: ScrollHandle::new(),
+             note: None,
+             note_failed: false,
++            apply_pending: false,
+             thinking: false,
+             started: None,
+             last_step: None,
+@@ -715,6 +719,24 @@
+         if self.thinking {
+             return;
+         }
++        // "نفّذ": the batch the assistant proposed runs. It is the one word the answer names, and
++        // the box he is typing in is the one control the panel always has.
++        if arke_smart_assist::local::is_apply_word(&text)
++            && SmartAssist::global(cx).plan().is_some()
++        {
++            self.lines.push(Line {
++                from_user: true,
++                text: SharedString::from(text),
++                failed: false,
++            });
++            let input = self.input.clone();
++            cx.defer(move |cx| {
++                input.update(cx, |input, cx| input.set_text("", cx));
++            });
++            self.apply_pending = true;
++            cx.notify();
++            return;
++        }
+         let folder = self
+             .pane
+             .read(cx)
+@@ -2358,6 +2380,9 @@
+ 
+ impl Render for AssistantPage {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        if std::mem::take(&mut self.apply_pending) {
++            self.run_plan(window, cx);
++        }
+         let empty = self.lines.is_empty()
+             && !self.thinking
+             && self.consent_ask.is_none()
+--- a/crates/smart_assist/src/assist.rs
++++ b/crates/smart_assist/src/assist.rs
+@@ -388,10 +388,14 @@
+             return crate::local::help(self.settings.lang);
+         }
+         if as_question {
+-            crate::local::dont_know_ask(self.settings.lang)
+-        } else {
+-            crate::local::dont_know_command(self.settings.lang)
++            return crate::local::dont_know_ask(self.settings.lang);
++        }
++        // A sentence that asks for something and leaves out the name is a question with an answer,
++        // not a sentence that was not understood: "اعمل فولدر" is "what should it be called?".
++        if let Some(asked) = crate::registry::question(text) {
++            return asked;
+         }
++        crate::local::dont_know_command(self.settings.lang)
+     }
+ 
+     /// The place the message picks out of a card that offered more than one: "التاني", "التالت",
+@@ -1871,11 +1875,11 @@
+         };
+         // Command mode: a question is not carried out, and the mode holds for the next message.
+         match assist.send("أمر/ كام صورة هنا", &agreed, &room) {
+-            Outcome::Error(said) => assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه."),
++            Outcome::Error(said) => assert_eq!(said, crate::local::dont_know_command(crate::settings::Lang::Ar)),
+             other => panic!("expected the plain sentence, got {other:?}"),
+         }
+         match assist.send("كام صورة هنا", &agreed, &room) {
+-            Outcome::Error(said) => assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه."),
++            Outcome::Error(said) => assert_eq!(said, crate::local::dont_know_command(crate::settings::Lang::Ar)),
+             other => panic!("the mode did not hold: {other:?}"),
+         }
+         // Ask mode: the count is answered again, and an order is not carried out.
+@@ -1966,7 +1970,7 @@
+         ] {
+             match assist.send(text, &agreed, &room) {
+                 Outcome::Error(said) => {
+-                    assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه.");
++                    assert_eq!(said, crate::local::dont_know_command(crate::settings::Lang::Ar));
+                     assert!(!said.contains("جوجل") && !said.contains("نت"));
+                 }
+                 other => panic!("expected the plain sentence, got {other:?}"),
+--- a/crates/smart_assist/src/local.rs
++++ b/crates/smart_assist/src/local.rs
+@@ -132,7 +132,7 @@
+     lang: crate::settings::Lang,
+     here_only: bool,
+ ) -> Option<String> {
+-    let said = normalise(text);
++    let said = expand_shorthand(&normalise(text));
+     if !asks_how_many(&said)
+         || asks_for_a_change(&said)
+         || asks_how(&said)
+@@ -142,7 +142,14 @@
+     {
+         return None;
+     }
+-    let asked = asked_for(&said, tally)?;
++    // "ف كام" and "كام" alone ask how many things are here, with no kind named: the files.
++    let asked = asked_for(&said, tally).or_else(|| {
++        let bare = said.split_whitespace().all(|token| {
++            ["في", "فيه", "كام", "كم", "هنا", "هere", "here", "اللي", "بقى", "بقي", "النهارده"]
++                .contains(&token)
++        });
++        bare.then_some(Asked::Files)
++    })?;
+     // A bound — a size, a date, "yesterday", "this month" — has to be part of the answer. A count
+     // of everything when the question asked for "the ones over 2 MB" is a confident wrong answer,
+     // and the model is the better silence.
+@@ -536,7 +543,7 @@
+     tally: &crate::prompt::Tally,
+     lang: crate::settings::Lang,
+ ) -> Option<String> {
+-    let said = normalise(text);
++    let said = expand_shorthand(&normalise(text));
+     if asks_for_a_change(&said) || names_another_folder(&said) {
+         return None;
+     }
+@@ -639,10 +646,32 @@
+     }
+     // What the folder holds, and a summary of it: the same answer to both questions. Not for
+     // "what changed" — that asks about a day, not about the contents.
++    // A sentence that names a kind of file is the name layer's question, not a summary of the
++    // folder: "ايه صورة هنا" wants the image, not how many files there are.
++    let names_a_kind = KINDS.iter().any(|(_, words)| {
++        words
++            .iter()
++            .any(|word| said.contains(word) || fuzzy_has(&said, word))
++    });
++    if names_a_kind {
++        return None;
++    }
+     let changed = strict(&["اتغير", "اتغيرت", "changed", "تغير"]);
+     if !changed
+         && asks(&["ايه", "إيه", "what", "summary", "summarise", "summarize", "ملخص"])
+-        && asks(&["اللي في", "في الفولدر", "in this folder", "contains", "summary", "summarise", "summarize", "ملخص", "الجديد"])
++        && asks(&[
++            "اللي في",
++            "في الفولدر",
++            "in this folder",
++            "contains",
++            "summary",
++            "summarise",
++            "summarize",
++            "ملخص",
++            "الجديد",
++            "هنا",
++            "here",
++        ])
+     {
+         let folders = tally.folders;
+         let count = tally.total.saturating_sub(folders);
+@@ -693,7 +722,7 @@
+     lang: crate::settings::Lang,
+     here_only: bool,
+ ) -> Option<String> {
+-    let said = normalise(text);
++    let said = expand_shorthand(&normalise(text));
+     let said_text = said.clone();
+     if asks_for_a_change(&said)
+         || asks_how(&said)
+@@ -709,9 +738,15 @@
+     {
+         return None;
+     }
++    // A kind written with a slip ("مستتند") is still the kind: the same fuzzy read the count layer
++    // gives a file's name.
+     let (kind, _) = KINDS
+         .iter()
+-        .find(|(_, words)| words.iter().any(|word| said.contains(word)))?;
++        .find(|(_, words)| {
++            words
++                .iter()
++                .any(|word| said.contains(word) || fuzzy_has(&said, word))
++        })?;
+     if !tally.seen {
+         return Some(unreadable(lang));
+     }
+@@ -821,7 +856,7 @@
+     lang: crate::settings::Lang,
+     here_only: bool,
+ ) -> Option<String> {
+-    let said = normalise(text);
++    let said = expand_shorthand(&normalise(text));
+     let said_text = said.clone();
+     if asks_for_a_change(&said)
+         || asks_how(&said)
+@@ -834,7 +869,8 @@
+     let asking = ["اسم", "ايه اسم", "which", "name", "called"]
+         .iter()
+         .any(|word| said.contains(word))
+-        || said.contains("اي ");
++        || said.contains("اي ")
++        || said.contains("ايه ");
+     if !asking {
+         return None;
+     }
+@@ -925,6 +961,39 @@
+     None
+ }
+ 
++/// Whether a message says "carry out what is waiting": the one word that turns a batch the
++/// assistant proposed into the work it does. It names nothing that is not on the screen — the box
++/// he types in — where a button's name would be a promise the panel may not keep.
++pub fn is_apply_word(text: &str) -> bool {
++    let said = expand_shorthand(&normalise(text));
++    let words: Vec<&str> = said.split_whitespace().collect();
++    if words.is_empty() || words.len() > 2 {
++        return false;
++    }
++    const APPLY: [&str; 12] = [
++        "نفذ", "نفذها", "نفذهم", "طبق", "طبقها", "شغلها", "اعملها", "كمّل", "كمل", "run", "apply",
++        "do it",
++    ];
++    words
++        .iter()
++        .all(|word| APPLY.contains(word) || matches!(*word, "بقي" | "بقى" | "الخطه" | "الخطة" | "it" | "now"))
++        && words.iter().any(|word| APPLY.contains(word))
++}
++
++/// The sentence as people type it, with the short words spelled out: "ف اي هنا" is "في ايه هنا",
++/// and "ف كام" is "فيه كام". A layer that reads sentences typed on a phone has to take them short.
++fn expand_shorthand(said: &str) -> String {
++    said.split_whitespace()
++        .map(|token| match token {
++            "ف" => "في",
++            "اي" | "اى" => "ايه",
++            "ده" | "دا" => "ده",
++            other => other,
++        })
++        .collect::<Vec<_>>()
++        .join(" ")
++}
++
+ /// Whether the sentence is a "how many" question.
+ fn asks_how_many(said: &str) -> bool {
+     // Two-letter words are matched whole: "عد" is not inside "عدّل" (changed).
+@@ -1541,9 +1610,15 @@
+ pub fn dont_know_command(lang: crate::settings::Lang) -> String {
+     match lang {
+         crate::settings::Lang::En => {
+-            "I don't understand that order. Say \"help\" to see what I know.".to_owned()
++            "I don't understand that order. Try \"what is in this folder\", \"how many files\", \
++             \"open …\", or \"help\" for everything I know."
++                .to_owned()
++        }
++        crate::settings::Lang::Ar => {
++            "مش فاهم الأمر. جرّب: «فيه إيه هنا»، «كام ملف»، «كام صورة»، «افتح …»، أو «مساعدة» \
++             لكل اللي أعرفه."
++                .to_owned()
+         }
+-        crate::settings::Lang::Ar => "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه.".to_owned(),
+     }
+ }
+ 
+@@ -1553,12 +1628,11 @@
+     ["مساعدة", "مساعده", "help", "بتعرف تعمل ايه", "بتعرف ايه"].iter().any(|word| said.contains(word))
+ }
+ 
+-/// Everything it carries out, in the words people say it: the answer to "help".
++/// Everything it carries out, in the words people say it: the answer to "help". The list is built
++/// from the command table itself (`registry::help`), so help can never name something the reader
++/// does not accept — the two are one table, not two lists that drift.
+ pub fn help(lang: crate::settings::Lang) -> String {
+-    match lang {
+-        crate::settings::Lang::En => "I can: open a folder or a file by its name, go to Downloads, Desktop, Documents, Pictures, Videos, Music or a drive, copy, move, rename, delete to the recycle bin, make a folder, go back or up or home, print, share, compress, extract, open with a program, the shelf (put on, take off, empty), count the files in a folder, and run the app's own commands (preview, properties, hidden files, refresh, search).".to_owned(),
+-        crate::settings::Lang::Ar => "بعرف: أفتح فولدر أو ملف باسمه، أروح للتنزيلات أو سطح المكتب أو المستندات أو الصور أو الفيديوهات أو الموسيقى أو لمشغل أقراص، أنسخ، أنقل، أسمّي، أحذف لسلة المحذوفات، أعمل فولدر، أرجع أو أطلع أو أروح للرئيسية، أطبع، أشارك، أضغط، أفك الضغط، أفتح ببرنامج، الرف (ضيف/شيل/فضّي)، أحسب عدد الملفات، وأنفّذ أوامر البرنامج (معاينة، معلومات، الملفات المخفية، تحديث، بحث).".to_owned(),
+-    }
++    crate::registry::help(lang)
+ }
+ 
+ pub fn dont_know(lang: crate::settings::Lang) -> String {
+--- a/crates/smart_assist/src/registry.rs
++++ b/crates/smart_assist/src/registry.rs
+@@ -139,9 +139,19 @@
+     // ---- where the pane is ----
+     row(&["ارجع", "رجّع", "رجوع", "back"], Does::Back),
+     row(&["فوق", "اطلع", "up one", "parent folder"], Does::Up),
+-    row(&["الرئيسية", "الرئيسيه", "home"], Does::Home),
++    row(
++        &["الرئيسية", "الرئيسيه", "الريسيه", "الرييسيه", "ريسيه", "رئيسيه", "home"],
++        Does::Home,
++    ),
+     // ---- opening a place ----
+-    row(&["افتح", "افتحلي", "روح", "خدني", "وديني", "وريني", "open", "go to", "take me", "show me"], Does::Open),
++    row(
++        &[
++            "افتح", "افتحلي", "روح", "اروح", "أروح", "اتجه", "أتجه", "اتجهلي", "خدني", "وديني",
++            "وريني", "ريّح", "ريح", "روح على", "اتجه على", "ريّح على", "open", "go to", "take me",
++            "show me",
++        ],
++        Does::Open,
++    ),
+     // ---- changes to files ----
+     row(&["اعمل فولدر", "انشئ فولدر", "إنشئ فولدر", "فولدر جديد", "مجلد جديد", "new folder"], Does::NewFolder),
+     row(&["امسح", "احذف", "delete", "remove from disk"], Does::Trash),
+@@ -151,6 +161,71 @@
+     row(&["انسخ", "كوبي", "copy"], Does::Copy),
+ ];
+ 
++/// What one row lets a person do, in one phrase. The `match` is exhaustive over [`Does`], so a new
++/// command cannot be added without a phrase for it: the list people read and the list the reader
++/// walks are the same list, and help can never advertise something the reader rejects.
++pub fn phrase(does: Does, lang: crate::settings::Lang) -> &'static str {
++    let ar = matches!(lang, crate::settings::Lang::Ar);
++    match does {
++        Does::Open => if ar { "أفتح فولدر أو ملف أو برنامج بالاسم، وأروح للمكان اللي تقوله" } else { "open a folder, a file or a program by name, and go where you say" },
++        Does::Up => if ar { "أطلع للفولدر اللي فوق" } else { "go up one folder" },
++        Does::Back => if ar { "أرجع للفولدر اللي قبله" } else { "go back" },
++        Does::Home => if ar { "أروح للرئيسية" } else { "go home" },
++        Does::Copy => if ar { "أنسخ" } else { "copy" },
++        Does::Move => if ar { "أنقل" } else { "move" },
++        Does::Trash => if ar { "أحذف لسلة المحذوفات" } else { "delete to the recycle bin" },
++        Does::NewFolder => if ar { "أعمل فولدر جديد" } else { "make a new folder" },
++        Does::Rename => if ar { "أسمّي أو أغيّر الاسم" } else { "rename" },
++        Does::RenameNumbered => if ar { "أرقّم الأسماء بالتسلسل" } else { "number the names in a series" },
++        Does::ShelfAdd => if ar { "أحط على الرف" } else { "put on the shelf" },
++        Does::ShelfOff => if ar { "أشيل من الرف" } else { "take off the shelf" },
++        Does::ShelfClear => if ar { "أفضّي الرف" } else { "empty the shelf" },
++        Does::Shell(_) => if ar { "أطبع، أشارك، أضغط، أفك الضغط، أو أفتح ببرنامج" } else { "print, share, compress, extract or open with a program" },
++        Does::Arke(_) => if ar { "أنفّذ أوامر البرنامج: بحث، المخفي، معاينة، معلومات، تحديث" } else { "run the app's own commands: search, hidden files, preview, properties, refresh" },
++    }
++}
++
++/// The sentences people read when they ask what it can do, built from the same table the reader
++/// walks — one line per command that is actually in it.
++pub fn help_lines(lang: crate::settings::Lang) -> Vec<String> {
++    let mut seen: Vec<&'static str> = Vec::new();
++    let mut out: Vec<String> = Vec::new();
++    for row in ROWS {
++        let phrase = phrase(row.does, lang);
++        if seen.contains(&phrase) {
++            continue;
++        }
++        seen.push(phrase);
++        // The words that reach it, as the table spells them: help shows the ones that work.
++        let words: Vec<&str> = row.words.iter().take(2).copied().collect();
++        out.push(format!("{} — {}", words.join(" / "), phrase));
++    }
++    out
++}
++
++/// The whole list as one sentence, for the answer to "help".
++pub fn help(lang: crate::settings::Lang) -> String {
++    let lines = help_lines(lang);
++    match lang {
++        crate::settings::Lang::Ar => format!("بعرف: {}.", lines.join("؛ ")),
++        crate::settings::Lang::En => format!("I can: {}.", lines.join("; ")),
++    }
++}
++
++/// The one question a sentence needs answered before it can be carried out, when it asks for
++/// something and leaves out the one piece that cannot be worked out: a folder with no name.
++pub fn question(text: &str) -> Option<String> {
++    let said = normalise(text);
++    if negated(&said) {
++        return None;
++    }
++    let row = named(&said)?;
++    if row.does == Does::NewFolder && folder_named(text).is_none() {
++        return Some("اسم الفولدر إيه؟".to_owned());
++    }
++    None
++}
++
+ /// The words a sentence uses that say nothing about which command it is: they are skipped when the
+ /// reader looks for the name a sentence gives something.
+ const NOISE: [&str; 30] = [
+@@ -194,8 +269,8 @@
+     }
+     // The letters Arabic glues to the front: the conjunction and prepositions, and the present
+     // tense's own letter, because "تمسح" is how an order is often written.
+-    const PREFIXES: [&str; 13] = [
+-        "", "و", "ف", "ب", "ل", "ك", "ال", "وال", "بال", "كال", "ت", "ن", "ي",
++    const PREFIXES: [&str; 15] = [
++        "", "و", "ف", "ب", "ل", "ك", "لل", "ال", "وال", "بال", "كال", "لل", "ت", "ن", "ي",
+     ];
+     let wanted = word.chars().count();
+     said.split(|ch: char| !ch.is_alphanumeric() && ch != '_')
+@@ -232,7 +307,9 @@
+             break;
+         }
+     }
+-    let head: String = rest.split_whitespace().take(2).collect::<Vec<_>>().join(" ");
++    // The words a row is said in can be three ("شيل من الرف") or four: the head has to hold them,
++    // or a row that is in the table can never be reached — a capability that only looks like one.
++    let head: String = rest.split_whitespace().take(4).collect::<Vec<_>>().join(" ");
+     ROWS.iter()
+         .find(|row| row.words.iter().any(|word| says(&head, word)))
+ }
+@@ -791,4 +868,66 @@
+             );
+         }
+     }
++
++    /// Help is built from the table, so every line names a word that reaches a row: the two can
++    /// never drift, because there is only one of them.
++    #[test]
++    fn help_names_only_commands_the_reader_accepts() {
++        for lang in [crate::settings::Lang::Ar, crate::settings::Lang::En] {
++            let lines = help_lines(lang);
++            assert!(!lines.is_empty());
++            for line in lines {
++                let word = line
++                    .split(" — ")
++                    .next()
++                    .unwrap_or_default()
++                    .split(" / ")
++                    .next()
++                    .unwrap_or_default();
++                assert!(
++                    named(&normalise(word)).is_some(),
++                    "help names a command the reader does not know: {line}"
++                );
++            }
++        }
++    }
++
++    /// Every row answers to its own first word: a row nobody can reach is a capability that only
++    /// looks like one.
++    #[test]
++    fn every_row_is_reached_by_its_own_words() {
++        for row in ROWS {
++            let first = row.words[0];
++            let found = named(&normalise(first)).expect(first);
++            assert_eq!(found.does, row.does, "{first}");
++        }
++    }
++
++    /// A folder asked for with no name is one question, not "not understood".
++    #[test]
++    fn a_folder_with_no_name_asks_its_name() {
++        assert_eq!(
++            question("اعمل فولدر").as_deref(),
++            Some("اسم الفولدر إيه؟")
++        );
++        assert!(question("اعمل فولدر اسمه مشاريع").is_none());
++        assert!(question("افتح التنزيلات").is_none());
++    }
++
++    /// The sentences from his screenshots reach the command they mean.
++    #[test]
++    fn the_sentences_from_the_panel_reach_their_command() {
++        for (said, want) in [
++            ("اعمل فولدر", Does::NewFolder),
++            ("اعمل فولدر جديد", Does::NewFolder),
++            ("انشئ فولدر", Does::NewFolder),
++            ("افتح الرئيسيه", Does::Home),
++            ("روح للريسيه", Does::Home),
++            ("افتح فوتوشوب", Does::Open),
++            ("اتجه للفوتوشوب", Does::Open),
++        ] {
++            let found = named(&normalise(said)).expect(said);
++            assert_eq!(found.does, want, "{said}");
++        }
++    }
+ }
+--- a/crates/smart_assist/tests/atheer-corpus.tsv
++++ b/crates/smart_assist/tests/atheer-corpus.tsv
+@@ -369,3 +369,17 @@
+ Q	الملفات دي محتاجة إيه	none	no
+ C	اعمل مجلد اسمه أرشيف 2026	plan:create_folder	no
+ C	حط الملفات دي في الشيلف	plan:shelf	no
++Q	ف اي هنا	list:folder	none
++Q	ف ايه هنا	list:folder	none
++Q	ف كام	count:files	none
++Q	ف كام ملف	count:files	none
++Q	فيه ايه هنا	list:folder	none
++Q	فين الملف ده	none	none
++Q	يا بسيط ف اي هنا	list:folder	none
++Q	ف كام صورة	count:image	none
++P	روح للريسيه	plan:open	none
++P	اتجه للفوتوشوب	plan:open	none
++P	اتجه للرئيسيه	plan:open	none
++P	روح على التنزيلات	plan:open	none
++P	خدني للصور	plan:open	none
++P	ريّح على المستندات	plan:open	none
