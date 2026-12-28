@@ -697,6 +697,15 @@ pub(super) static ROWS: &[Row] = &[
         )),
         None => t!("settings.theme_none"),
     })),
+    // The themes: one list of looks, each offered to the window, to the dock, or to both. The two
+    // surfaces keep their own, and these buttons are the only way one is given to the other.
+    Row::new(
+        (P::Appearance, G::Colors, 17),
+        "themes",
+        "settings.themes",
+        appearance::themes,
+    )
+    .words(&["themes", "dock theme", "glass", "transparent", "apply to dock"]),
     // Which dark theme Dark and System use; a setting of its own, reset on its own.
     Row::new(
         (P::Appearance, G::Colors, 20),
@@ -823,9 +832,14 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["animation", "motion", "effects", "reduce motion"])
     .holds(on_off!(motion_on)),
-    Row::new((P::Appearance, G::Motion, 30), "prank", "settings.prank", appearance::prank)
-        .words(&["prank", "show", "demo", "hacker", "fun"])
-        .holds(on_off!(prank)),
+    Row::new(
+        (P::Appearance, G::Motion, 30),
+        "prank",
+        "settings.prank",
+        appearance::prank,
+    )
+    .words(&["prank", "show", "demo", "hacker", "fun"])
+    .holds(on_off!(prank)),
     Row::new(
         (P::Appearance, G::Motion, 40),
         "prank-hams",
@@ -1370,14 +1384,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "place", "centre", "left", "right"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-    Row::new(
-        (P::Dock, G::Dock, 10),
-        "dock-glass",
-        "settings.dock_glass",
-        startup::dock_glass,
-    )
-    .words(&["dock", "glass", "theme", "transparent"])
-    // The glass is the window's too, so it is reachable with the dock off.
     .when(|_p| cfg!(windows)),
     Row::new(
         (P::Dock, G::Dock, 12),
@@ -1394,7 +1400,7 @@ pub(super) static ROWS: &[Row] = &[
         startup::dock_opacity,
     )
     .words(&["dock", "opacity", "transparent"])
-    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
+    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_theme != crate::settings::DockTheme::None),
     Row::new(
         (P::Dock, G::Dock, 14),
         "dock-radius",
@@ -1418,6 +1424,22 @@ pub(super) static ROWS: &[Row] = &[
         startup::dock_full,
     )
     .words(&["dock", "full", "width", "screen", "bar"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 4),
+        "dock-row",
+        "settings.dock_row",
+        startup::dock_row,
+    )
+    .words(&["dock", "row", "order", "slots", "hide", "show", "move"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
+        (P::Dock, G::Dock, 16),
+        "dock-start",
+        "settings.dock_start",
+        startup::dock_start,
+    )
+    .words(&["dock", "start", "windows", "power", "shutdown"])
     .when(|p| cfg!(windows) && p.s.dock_on),
     Row::new(
         (P::Dock, G::Dock, 20),

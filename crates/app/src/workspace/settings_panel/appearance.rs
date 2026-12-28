@@ -28,7 +28,8 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::keynav::KeyStop as _;
 use crate::settings::{
-    Accent, DarkShade, Density, FileIcons, Material, Settings, SettingsStore, ThemeMode, Tint,
+    Accent, DarkShade, Density, DockTheme, FileIcons, Material, Settings, SettingsStore, ThemeMode,
+    Tint,
 };
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
@@ -62,6 +63,162 @@ pub(super) fn theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement 
         None,
         mode_tiles(p.s, focus, held(focus, p.window), THEME_TILE),
     )
+}
+
+/// One look the theme list offers: what it means for the window (its mode and its material,
+/// either of which a look may leave alone) and what it means for the dock.
+struct Look {
+    /// The three buttons' ids: the window, the dock, and both.
+    ids: [&'static str; 3],
+    name: Cow<'static, str>,
+    theme: Option<ThemeMode>,
+    material: Option<Material>,
+    dock: DockTheme,
+}
+
+/// The looks on offer, in the order they are listed: the two the app has always had, the one that
+/// follows Windows, and the two the dock can be given on its own.
+fn looks() -> [Look; 5] {
+    [
+        Look {
+            ids: ["theme-window-dark", "theme-dock-dark", "theme-both-dark"],
+            name: t!("settings.themes_dark"),
+            theme: Some(ThemeMode::Dark),
+            material: Some(Material::Mica),
+            dock: DockTheme::Dark,
+        },
+        Look {
+            ids: ["theme-window-light", "theme-dock-light", "theme-both-light"],
+            name: t!("settings.themes_light"),
+            theme: Some(ThemeMode::Light),
+            material: Some(Material::Mica),
+            dock: DockTheme::Light,
+        },
+        Look {
+            ids: ["theme-window-system", "theme-dock-system", "theme-both-system"],
+            name: t!("settings.themes_system"),
+            theme: Some(ThemeMode::System),
+            material: Some(Material::Mica),
+            dock: DockTheme::Follow,
+        },
+        Look {
+            ids: ["theme-window-clear", "theme-dock-clear", "theme-both-clear"],
+            name: t!("settings.themes_clear"),
+            theme: None,
+            material: Some(Material::Acrylic),
+            dock: DockTheme::Clear,
+        },
+        Look {
+            ids: ["theme-window-none", "theme-dock-none", "theme-both-none"],
+            name: t!("settings.themes_none"),
+            theme: None,
+            material: Some(Material::Solid),
+            dock: DockTheme::None,
+        },
+    ]
+}
+
+/// The themes: one list of looks, each offered to the window, to the dock, or to both. The two
+/// surfaces keep their own choice — `theme` and `theme_file` for the window, `dock_theme` for the
+/// dock — so a dock setting never repaints the window and a window setting never repaints the
+/// dock. These buttons are the only way one look is given to the other surface.
+pub(super) fn themes(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    let s = p.s;
+    let mut list = div().flex().flex_col().gap(theme::s_8());
+    for look in looks() {
+        let (theme, material, dock) = (look.theme, look.material, look.dock);
+        let on_window = theme.is_none_or(|mode| s.theme == mode)
+            && material.is_none_or(|kind| s.material == kind);
+        let on_dock = s.dock_theme == dock;
+        let mut tags = div().flex().items_center().gap(theme::s_8());
+        if on_window {
+            tags = tags.child(badge("theme-tag-window", t!("settings.theme_apply_window")));
+        }
+        if on_dock {
+            tags = tags.child(badge("theme-tag-dock", t!("settings.theme_apply_dock")));
+        }
+        let [window_id, dock_id, both_id] = look.ids;
+        list = list.child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(theme::s_12())
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(theme::s_8())
+                        .child(
+                            div()
+                                .text_size(theme::fs_13())
+                                .text_color(theme::text())
+                                .child(look.name),
+                        )
+                        .child(tags),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(theme::s_8())
+                        .child(text_button(
+                            window_id,
+                            t!("settings.theme_apply_window"),
+                            move |_, _, cx| {
+                                set(cx, |st| {
+                                    if let Some(mode) = theme {
+                                        st.theme = mode;
+                                    }
+                                    if let Some(kind) = material {
+                                        st.material = kind;
+                                    }
+                                });
+                            },
+                        ))
+                        .child(text_button(
+                            dock_id,
+                            t!("settings.theme_apply_dock"),
+                            move |_, _, cx| set(cx, |st| st.dock_theme = dock),
+                        ))
+                        .child(text_button(
+                            both_id,
+                            t!("settings.theme_apply_both"),
+                            move |_, _, cx| {
+                                set(cx, |st| {
+                                    if let Some(mode) = theme {
+                                        st.theme = mode;
+                                    }
+                                    if let Some(kind) = material {
+                                        st.material = kind;
+                                    }
+                                    st.dock_theme = dock;
+                                });
+                            },
+                        )),
+                ),
+        );
+    }
+    card(
+        Icon::Theme,
+        t!("settings.themes"),
+        Some(t!("settings.themes_desc")),
+        list.into_any_element(),
+    )
+}
+
+/// A small word beside a look's name: which surface is wearing it now.
+fn badge(id: &'static str, word: impl IntoElement) -> AnyElement {
+    div()
+        .id(id)
+        .px(theme::s_6())
+        .py(px(1.))
+        .rounded(px(5.))
+        .bg(theme::at_opacity(theme::text(), 10))
+        .text_size(theme::fs_11())
+        .text_color(theme::text_muted())
+        .child(word)
+        .into_any_element()
 }
 
 /// The theme file the user imported: its name, the way to import another, and the way back to
