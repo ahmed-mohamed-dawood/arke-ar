@@ -21,8 +21,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use arke_core::file_look::Look;
-use arke_core::filetype::{FileKind, kind_for_extension};
+use atheer_core::file_look::Look;
+use atheer_core::filetype::{FileKind, kind_for_extension};
 use gpui::{
     AnyElement, AnyWindowHandle, App, AppContext, Bounds, Context, Global, InteractiveElement,
     MouseButton, MouseDownEvent, Pixels, Render, SharedString, StatefulInteractiveElement as _,
