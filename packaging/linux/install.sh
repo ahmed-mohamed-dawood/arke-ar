@@ -14,7 +14,7 @@
 #
 #   curl -fsSL https://github.com/ahmed-mohamed-dawood/atheer/releases/latest/download/install.sh | sh -s -- --package
 #
-# That adds Atheer's signed package repository (github.com/Koimsurai/atheer-packages), trusting its
+# That adds Atheer's signed package repository (github.com/Koimsurai/arke-packages), trusting its
 # key only if it is the one named below, and installs the package `atheer`.
 #
 # ATHEER_VERSION=0.13.0-rc.1  install that release instead of the newest one with Linux files
@@ -28,8 +28,8 @@ set -eu
 
 repo=ahmed-mohamed-dawood/atheer
 app_id=io.github.koimsurai.Atheer
-packages_site=https://koimsurai.github.io/atheer-packages
-# The key the package repositories are signed with (Koimsurai/atheer-packages' README), and the
+packages_site=https://koimsurai.github.io/arke-packages
+# The key the package repositories are signed with (Koimsurai/arke-packages' README), and the
 # SHA-256 of its file there (atheer-packages.asc), checked before the key is trusted.
 packages_key=2FFEA06ABAA89FB7BBD3D4A1279086394A167098
 packages_key_sha256=429e128ad2ec9f062f946633089797b7e72fe87c088e31dcec64c68c1cf578b2

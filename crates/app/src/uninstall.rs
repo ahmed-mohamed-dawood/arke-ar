@@ -172,14 +172,14 @@ pub(crate) fn other_copies(exe: &Path) -> Vec<PathBuf> {
         .collect();
     if let Some(local) = env("LOCALAPPDATA") {
         candidates.push(local.join(r"Programs\Atheer\atheer.exe"));
-        // winget's portable install: Packages\Koimsurai.Atheer_<source>\atheer.exe
+        // winget's portable install: Packages\Koimsurai.Arke_<source>\atheer.exe
         if let Ok(dirs) = std::fs::read_dir(local.join(r"Microsoft\WinGet\Packages")) {
             candidates.extend(
                 dirs.flatten()
                     .filter(|d| {
                         d.file_name()
                             .to_string_lossy()
-                            .starts_with("Koimsurai.Atheer_")
+                            .starts_with("Koimsurai.Arke_")
                     })
                     .map(|d| d.path().join("atheer.exe")),
             );
@@ -1026,7 +1026,7 @@ mod tests {
         assert_eq!(steps.last(), Some(&Step::KeepExe(PackageManager::Scoop)));
         // winget's portable folder too; a plain folder is Atheer's to delete.
         let winget = PathBuf::from(
-            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Atheer_x\atheer.exe",
+            r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\atheer.exe",
         );
         m.manager = crate::update::package_manager_for(&winget, &[]);
         assert_eq!(

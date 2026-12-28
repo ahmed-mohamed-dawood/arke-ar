@@ -99,7 +99,7 @@ administrator password.
   Import the NixOS module of Atheer's flake and turn it on in the configuration instead:
 
   ```nix
-  # flake.nix: inputs.atheer-packages.url = "github:Koimsurai/atheer-packages";
+  # flake.nix: inputs.atheer-packages.url = "github:Koimsurai/arke-packages";
   imports = [ inputs.atheer-packages.nixosModules.default ];
   programs.atheer.enable = true;
   programs.atheer.searchService.enable = true;  # every normal user; or set .users

@@ -1102,7 +1102,7 @@ impl PackageManager {
     pub(crate) const fn update_command(self) -> &'static str {
         match self {
             Self::Scoop => "scoop update atheer",
-            Self::Winget => "winget upgrade Koimsurai.Atheer",
+            Self::Winget => "winget upgrade Koimsurai.Arke",
             Self::Apt => "sudo apt install --only-upgrade atheer",
             Self::Dnf => "sudo dnf upgrade atheer",
             Self::Zypper => "sudo zypper update atheer",
@@ -1122,7 +1122,7 @@ impl PackageManager {
     pub(crate) const fn uninstall_command(self) -> &'static str {
         match self {
             Self::Scoop => "scoop uninstall atheer",
-            Self::Winget => "winget uninstall Koimsurai.Atheer",
+            Self::Winget => "winget uninstall Koimsurai.Arke",
             Self::Apt => "sudo apt remove atheer",
             Self::Dnf => "sudo dnf remove atheer",
             Self::Zypper => "sudo zypper remove atheer",
@@ -1161,8 +1161,8 @@ pub(crate) fn package_manager() -> Option<PackageManager> {
     })
 }
 
-/// Atheer's own package repositories (github.com/Koimsurai/atheer-packages): how to add them.
-pub(crate) const REPOSITORY_URL: &str = "https://github.com/Koimsurai/atheer-packages#readme";
+/// Atheer's own package repositories (github.com/Koimsurai/arke-packages): how to add them.
+pub(crate) const REPOSITORY_URL: &str = "https://github.com/Koimsurai/arke-packages#readme";
 
 /// Whether this Atheer is one of its releases' own packages, installed with no Atheer package
 /// repository set up: its package manager then never sees a new version. A distribution's own
@@ -1179,7 +1179,7 @@ pub(crate) fn repository_missing() -> bool {
 /// instructions add them. `true` for a manager they don't serve.
 fn has_repository(manager: PackageManager, root: &Path) -> bool {
     let names = |file: &Path| {
-        std::fs::read_to_string(file).is_ok_and(|text| text.contains("atheer-packages"))
+        std::fs::read_to_string(file).is_ok_and(|text| text.contains("arke-packages"))
     };
     let any_in = |dir: &str| {
         std::fs::read_dir(root.join(dir))
@@ -2027,7 +2027,7 @@ mod tests {
         );
         assert_eq!(
             pm(
-                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Atheer_x\atheer.exe",
+                r"C:\Users\me\AppData\Local\Microsoft\WinGet\Packages\Koimsurai.Arke_x\atheer.exe",
                 &[]
             ),
             Some(PackageManager::Winget)
@@ -2577,7 +2577,7 @@ mod tests {
         );
         assert!(!has_repository(PackageManager::Pacman, root));
         assert!(!has_repository(PackageManager::Apt, root));
-        let site = "https://koimsurai.github.io/atheer-packages";
+        let site = "https://koimsurai.github.io/arke-packages";
         write(
             "etc/apt/sources.list.d/atheer.sources",
             &format!("URIs: {site}/deb\n"),

@@ -161,7 +161,7 @@ fn not_nixos() -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "on NixOS, turn the service on in the system's configuration: \
-             programs.atheer.searchService.enable = true; from github:Koimsurai/atheer-packages \
+             programs.atheer.searchService.enable = true; from github:Koimsurai/arke-packages \
              (see its README)",
         ))
     } else {

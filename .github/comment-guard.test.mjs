@@ -37,7 +37,7 @@ const LEFT = {
   'downloading to a file': fence('iwr https://example.com/atheer.exe -OutFile atheer.exe'),
   'curl alone': fence('curl -LO https://github.com/ahmed-mohamed-dawood/atheer/releases/download/v0.12.1/atheer.exe'),
   'rustup on Linux': "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh",
-  'winget': 'winget install Koimsurai.Atheer',
+  'winget': 'winget install Koimsurai.Arke',
   'ViVeTool': '以管理员身份运行 `vivetool /disable /id:63202390`，然后重启电脑',
   'a script run from disk': fence('powershell -ExecutionPolicy Bypass -File .\\build.ps1'),
   'an Atheer log': '[2026-12-08T01:13:52.239Z WARN  atheer_app::explorer::ops] op.copy failed: D:\\iex\\irm (AccessDenied)',

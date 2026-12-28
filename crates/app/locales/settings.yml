@@ -1536,7 +1536,7 @@ settings.service_outdated:
   en: "Installed with another version of Atheer, so it misses this version's improvements. Update it to match; needs administrator approval."
   ar: "مثبّتة مع إصدار آخر من أثير، لذا تفوتها تحسينات هذا الإصدار. حدّثها لتطابقه؛ يحتاج موافقة المسؤول."
 settings.service_from_config:
-  en: "On NixOS, your system's configuration turns this on: import the NixOS module of Atheer's flake (github:Koimsurai/atheer-packages) and set programs.atheer.searchService.enable = true."
+  en: "On NixOS, your system's configuration turns this on: import the NixOS module of Atheer's flake (github:Koimsurai/arke-packages) and set programs.atheer.searchService.enable = true."
   ar: "على NixOS، يفعّله إعداد نظامك."
 settings.service_by_config:
   en: Set in your system's configuration

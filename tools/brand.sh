@@ -46,7 +46,7 @@ sed -i "s/\"$OLD\"/\"Atheer\"/g" crates/app/atheer.rc 2>/dev/null || true
 
 # 6. What the build calls the program: the cargo target, and the names of what it packages and
 #    uploads. The package, the crates and the upstream repositories keep their names (`atheer-app`,
-#    `atheer-video-host`, `atheer-lang`, `Koimsurai/atheer-packages`), so only the program's own name
+#    `atheer-video-host`, `atheer-lang`, `Koimsurai/arke-packages`), so only the program's own name
 #    and the versioned artifacts it makes are touched.
 BUILD_FILES="tools/xtask/src/main.rs installer/atheer.iss packaging/linux/README.md"
 for f in .github/workflows/*.yml packaging/linux/*.sh packaging/linux/*.yaml; do

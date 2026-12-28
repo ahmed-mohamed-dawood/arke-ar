@@ -65,7 +65,7 @@ it). To end the preview, set `LINUX_STABLE` to `true` before tagging the stable 
   Arch, openSUSE Tumbleweed).
 
 The AUR package's recipe and the Nix flake are in
-[Koimsurai/atheer-packages](https://github.com/Koimsurai/atheer-packages) with the repositories, as
+[Koimsurai/arke-packages](https://github.com/Koimsurai/arke-packages) with the repositories, as
 they are made from a release after it is out.
 
 The menu entry comes from the program (`atheer --desktop-entry`), in all of Atheer's languages, so
@@ -114,7 +114,7 @@ store (`/nix/store/...`) is always left to Nix, which keeps it read-only: a Nix 
 neither.
 
 The package manager sees new versions through Atheer's signed package repositories
-([Koimsurai/atheer-packages](https://github.com/Koimsurai/atheer-packages)): APT, RPM (dnf and
+([Koimsurai/arke-packages](https://github.com/Koimsurai/arke-packages)): APT, RPM (dnf and
 zypper) and pacman, a `stable` and an `rc` channel each. Within three hours of a release that
 has Linux packages, that repository's workflow downloads them, checks their SHA-256, signs and
 indexes them, and publishes them on GitHub Pages; its README has what users add. The signing
@@ -123,15 +123,15 @@ Atheer's. A package installed from a release with no repository set up gets a li
 Updates saying how to add one.
 
 The same workflow keeps the official Nix flake (`nix profile install
-github:Koimsurai/atheer-packages`) on each channel's newest release, after building it. Once
+github:Koimsurai/arke-packages`) on each channel's newest release, after building it. Once
 Atheer has an AUR account it also publishes each stable release there as `atheer-bin` (its
 `packaged-by` says `aur`); until then nothing on the AUR is Atheer's.
 
 ## Official channels
 
 Atheer is only published, by its maintainer, through: the GitHub releases and their `install.sh`;
-the package repositories and the flake from Koimsurai/atheer-packages; Scoop's
-Koimsurai bucket and winget (`Koimsurai.Atheer`). Anyone may package Atheer elsewhere (it is
+the package repositories and the flake from Koimsurai/arke-packages; Scoop's
+Koimsurai bucket and winget (`Koimsurai.Arke`). Anyone may package Atheer elsewhere (it is
 AGPL-3.0); such packages are their packagers'. A report about one is checked against an official
 build first: Settings › About › Report a problem says where Atheer was installed from.
 
