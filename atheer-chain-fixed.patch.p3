@@ -1,0 +1,992 @@
++        t!("settings.dock_row"),
++        Some(t!("settings.dock_row_desc")),
++        div()
++            .flex()
++            .flex_col()
++            .gap(px(6.0))
++            .children(lines)
++            .into_any_element(),
++    )
++}
++
++/// Moves a line of the dock's row up (`delta` -1) or down (`+1`): the row is written back as a
++/// list, so the order is the user's from then on.
++fn move_dock_entry(cx: &mut Context<SettingsPanel>, ix: usize, delta: i32) {
++    set(cx, &move |st: &mut Settings| {
++        let mut row = st.dock_row();
++        if row.is_empty() {
++            return;
++        }
++        let to = (ix as i32 + delta).clamp(0, row.len() as i32 - 1) as usize;
++        if to != ix {
++            row.swap(ix, to);
++        }
++        st.dock_entries = row;
++    });
++}
++
++/// The Start button at the start of the row and the power button at its end.
++pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_start"),
++        Some(t!("settings.dock_start_desc")),
++        switch("dock-start", p.s.dock_start, |st: &mut Settings| {
++            st.dock_start = !st.dock_start;
++        }),
++    )
++}
++
+ /// What the dock's bar is made of.
+ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+@@ -274,27 +379,25 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
+-pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
++/// one that is running and says what the other would need, rather than offering a choice that
++/// would do nothing when picked.
++pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::WindowStart,
+-        t!("settings.dock_glass"),
+-        Some(t!("settings.dock_glass_desc")),
+-        choice_with(
+-            "dock-glass",
+-            &[
+-                (DockGlass::Theme, t!("settings.dock_glass_theme")),
+-                (DockGlass::Clear, t!("settings.dock_glass_clear")),
+-                (DockGlass::Dark, t!("settings.dock_glass_dark")),
+-                (DockGlass::Light, t!("settings.dock_glass_light")),
+-                (DockGlass::None, t!("settings.dock_glass_none")),
+-            ],
+-            p.s.dock_glass,
+-            |glass: DockGlass, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_glass = glass)
+-            },
+-            None,
+-            p.ui,
+-        ),
++        t!("settings.dock_kind"),
++        Some(t!("settings.dock_kind_desc")),
++        div()
++            .flex()
++            .items_center()
++            .gap(crate::theme::s_8())
++            .child(
++                div()
++                    .text_size(crate::theme::fs_12())
++                    .text_color(crate::theme::text())
++                    .child(t!("settings.dock_kind_atheer")),
++            )
++            .into_any_element(),
+     )
+ }
+ 
+@@ -312,7 +415,9 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+             format!("{}%", p.s.dock_opacity),
+             p.panel.slider_drag("dock-opacity"),
+             std::rc::Rc::new(|opacity: u16, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
++                set(cx, &move |st: &mut Settings| {
++                    st.dock_opacity = opacity as u8
++                })
+             }),
+         ),
+     )
+diff --git a/crates/core/src/collate.rs b/crates/core/src/collate.rs
+index da6c240..e453dba 100644
+--- a/crates/core/src/collate.rs
++++ b/crates/core/src/collate.rs
+@@ -64,6 +64,35 @@ fn without_article(text: &str) -> Option<&str> {
+     (letter && !matches!(next, 'ا' | 'ل')).then_some(rest)
+ }
+ 
++/// A name's place in an alphabetical list: the bytes to sort by, as the user's Windows orders
++/// them, with the definite article and the hamza forms folded the way a person reads them
++/// ([`sort_form`]). The Start menu's programs are one such list.
++pub fn alphabet_key(name: &str) -> Arc<[u8]> {
++    key(name)
++}
++
++/// Where a group stands among the others: the ones that are not letters first, then Arabic, then
++/// Latin — the order the rail is read in, and the order the list is sorted by.
++pub fn group_rank(letter: char) -> u8 {
++    match letter {
++        '#' => 0,
++        '\u{0600}'..='\u{06FF}' => 1,
++        _ => 2,
++    }
++}
++
++/// The letter an alphabetical list stands `name` under: its first letter once folded, the hamza
++/// forms of alef under «أ», a Latin letter upper-cased, and «#» for anything that is not a letter.
++pub fn group_letter(name: &str) -> char {
++    match sort_form(name).chars().next() {
++        // The folded alef is every one of آ أ إ ا: one group, written the way it is read.
++        Some('\u{0627}') => 'أ',
++        Some(letter) if letter.is_ascii_alphabetic() => letter.to_ascii_uppercase(),
++        Some(letter) if letter.is_alphabetic() => letter,
++        _ => '#',
++    }
++}
++
+ /// The sort key for `name` in language `locale` (`zh-CN`), for tests that need one language's
+ /// order whatever the machine's is.
+ #[cfg(all(test, windows))]
+@@ -182,6 +211,48 @@ mod tests {
+     use crate::entry::EntryKind;
+     use crate::sort::{SortColumn, SortSpec};
+ 
++    /// The programs of a Start menu, as a person reads them: the article folded away, the hamza
++    /// forms under one letter, and the groups the rail shows coming out of the order itself.
++    #[test]
++    fn alphabet_order_and_groups() {
++        let mut names = vec![
++            "الملفات",
++            "الحاسبة",
++            "الطرفية",
++            "الصور",
++            "الملاحظات",
++            "البريد",
++            "الإعدادات",
++            "المتصفح",
++        ];
++        names.sort_by_key(|name| alphabet_key(name));
++        assert_eq!(
++            names,
++            vec![
++                "الإعدادات",
++                "البريد",
++                "الحاسبة",
++                "الطرفية",
++                "الصور",
++                "المتصفح",
++                "الملفات",
++                "الملاحظات",
++            ]
++        );
++        let mut groups: Vec<char> = Vec::new();
++        for name in &names {
++            let letter = group_letter(name);
++            if groups.last() != Some(&letter) {
++                groups.push(letter);
++            }
++        }
++        assert_eq!(groups, vec!['أ', 'ب', 'ح', 'ط', 'ص', 'م']);
++        // Anything that is not a letter is one group, and it stands first.
++        assert_eq!(group_letter("7-Zip"), '#');
++        assert_eq!(group_letter(""), '#');
++        assert!(group_rank('#') < group_rank('أ'));
++    }
++
+     fn file(name: &str) -> Entry {
+         Entry::new(name, EntryKind::File, 0, None, 0)
+     }
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index 5be0305..73d859f 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -452,6 +452,7 @@ mod tests {
+             target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
+             shortcut: None,
+             aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++            icon: None,
+         }];
+         let windows = [Running {
+             window: 41,
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 2bb6d64..39971d7 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -80,6 +80,9 @@ pub fn raise(hwnd: isize) {}
+ pub fn frameless(hwnd: isize) -> bool {
+     false
+ }
++pub fn run(program: &str, args: &str) -> bool {
++    false
++}
+ pub fn window_rect(hwnd: isize) -> Option<Rect> {
+     None
+ }
+diff --git a/crates/platform/src/windows/dock.rs b/crates/platform/src/windows/dock.rs
+index 3f11199..c54f27c 100644
+--- a/crates/platform/src/windows/dock.rs
++++ b/crates/platform/src/windows/dock.rs
+@@ -23,6 +23,7 @@
+ 
+ pub mod appbar;
+ pub mod apps;
++pub mod backdrop;
+ pub mod hit;
+ pub mod island;
+ pub mod pins;
+diff --git a/crates/platform/src/windows/dock/apps.rs b/crates/platform/src/windows/dock/apps.rs
+index 6853da8..e5b7a67 100644
+--- a/crates/platform/src/windows/dock/apps.rs
++++ b/crates/platform/src/windows/dock/apps.rs
+@@ -310,3 +310,35 @@ pub fn frameless(window: isize) -> bool {
+     let style = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32;
+     style & (WS_CAPTION.0 | WS_THICKFRAME.0) == 0
+ }
++
++/// Runs `program` with `args` through the shell: `ShellExecuteExW` with the program as its file
++/// and the arguments as its parameters, the same call [`launch`] makes. For the dock's Start
++/// button and power commands, whose program is a name on the `PATH` (`explorer.exe`,
++/// `shutdown.exe`) rather than a file the dock holds. `false` when the shell refused it.
++///
++/// Call it off the UI thread: with `SEE_MASK_NOASYNC` the shell finishes the work before it
++/// returns, and while it works it runs this thread's message loop — which, on the thread that
++/// owns the dock's window, re-enters gpui in the middle of the click that asked for it.
++pub fn run(program: &str, args: &str) -> bool {
++    use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
++    let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
++    let file: Vec<u16> = program.encode_utf16().chain(std::iter::once(0)).collect();
++    let params: Vec<u16> = args.encode_utf16().chain(std::iter::once(0)).collect();
++    let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
++    let mut info = SHELLEXECUTEINFOW {
++        cbSize: core::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
++        fMask: SEE_MASK_NOASYNC,
++        lpVerb: windows::core::PCWSTR(verb.as_ptr()),
++        lpFile: windows::core::PCWSTR(file.as_ptr()),
++        lpParameters: windows::core::PCWSTR(params.as_ptr()),
++        nShow: SW_SHOWNORMAL.0,
++        ..Default::default()
++    };
++    // SAFETY: `info` is filled in and its strings outlive the call.
++    let started = unsafe { ShellExecuteExW(&raw mut info) }.is_ok();
++    if com.is_ok() {
++        // SAFETY: this thread started COM above, and nothing of its own is left running.
++        unsafe { CoUninitialize() };
++    }
++    started
++}
+diff --git a/crates/platform/src/windows/dock/island.rs b/crates/platform/src/windows/dock/island.rs
+index e4f63a2..dd253cd 100644
+--- a/crates/platform/src/windows/dock/island.rs
++++ b/crates/platform/src/windows/dock/island.rs
+@@ -213,6 +213,15 @@ pub fn adopt(hwnd: isize) -> bool {
+         return false;
+     }
+     let ex = ex_style(h);
++    // Said once, in the log, so a question about what this window can be asked for is answered by
++    // the machine rather than by what the API documents. A window with
++    // `WS_EX_NOREDIRECTIONBITMAP` is the case the acrylic is meant for (its pixels are
++    // DirectComposition's), so these two bits are what says which window we are actually on.
++    log::info!(
++        "dock: window styles ex={ex:#010x} no-redirection-bitmap={} layered={}",
++        ex & 0x0020_0000 != 0,
++        ex & 0x0008_0000 != 0
++    );
+     let want = island_ex_style(ex);
+     if want != ex {
+         // Windows only takes a changed TOOLWINDOW / APPWINDOW into account for the taskbar when
+@@ -250,6 +259,13 @@ pub fn adopt(hwnd: isize) -> bool {
+     );
+     dwm_u32(h, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE);
+     dwm_u32(h, DWMWA_NCRENDERING_POLICY, DWMNCRP_DISABLED.0 as u32);
++    // After the attributes above, not before: the non-client policy is one of the things a
++    // backdrop is drawn under, and the bar's blur is asked for once, here, for good.
++    let backdrop = super::backdrop::apply(hwnd);
++    log::info!(
++        "dock: backdrop {backdrop:?} (build {}, ex={ex:#010x})",
++        crate::windows::windows_version().map_or(0, |(_, _, build)| build),
++    );
+     answer_mouse_activation(h);
+     raise(hwnd);
+     true
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index 9b7396b..e290afc 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -24,7 +24,7 @@ use crate::dock::layout::Rect;
+ 
+ pub use crate::dock::appbar::Note;
+ pub use super::appbar::{events as appbar_events, register, release, reserve};
+-pub use super::apps::{activate, aumid, covering, frameless, launch, minimize, running};
++pub use super::apps::{activate, aumid, covering, frameless, launch, minimize, run, running};
+ pub use super::hit::set_region;
+ pub use super::island::{
+     adopt, client as window_client, layout_events, place, raise, rect as window_rect, set_visible,
+diff --git a/crates/ui/assets/animations/index.json b/crates/ui/assets/animations/index.json
+index 8712ea1..1860a61 100644
+--- a/crates/ui/assets/animations/index.json
++++ b/crates/ui/assets/animations/index.json
+@@ -47,21 +47,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(0.976) rotate(-0.6deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(6.6px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-1.7999999999999998deg)",
++       "transform": "translateX(0px) translateY(15.4px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(6px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -73,27 +73,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-9.9px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(-15.399999999999999px,-8.8px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(6px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(-30.799999999999997px,-17.6px) scale(0.97)",
+-       "opacity": 0,
+-       "filter": "blur(6px)"
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
++       "filter": "blur(0px)"
+       }
+      ]
+     },
+@@ -105,19 +99,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.72)",
++       "transform": "translateX(0px) translateY(-17.6px) scale(1)",
+        "opacity": 0.55,
+-       "filter": "blur(6px)"
++       "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-3.3px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -131,19 +125,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(11px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(24.2px) scale(0.9)",
+        "opacity": 0,
+        "filter": "blur(6px)"
+       }
+@@ -157,21 +151,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.96)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(7.7px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(19.8px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(6px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -221,21 +215,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(0.988) rotate(-0.0deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(4.8px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
++       "transform": "translateX(0px) translateY(11.2px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(2px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -247,27 +241,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-7.2px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(-11.2px,-6.4px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(2px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(-22.4px,-12.8px) scale(0.97)",
+-       "opacity": 0,
+-       "filter": "blur(2px)"
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
++       "filter": "blur(0px)"
+       }
+      ]
+     },
+@@ -279,19 +267,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.84)",
++       "transform": "translateX(0px) translateY(-12.8px) scale(1)",
+        "opacity": 0.55,
+-       "filter": "blur(2px)"
++       "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-2.4px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -305,21 +293,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(8px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(17.6px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(2px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -331,21 +319,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.97)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(5.6px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(14.4px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(2px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -395,21 +383,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(1.0) rotate(-0.0deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(3px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
++       "transform": "translateX(0px) translateY(7px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -421,26 +409,20 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-4.5px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(-7.0px,-4.0px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(0px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(-14.0px,-8.0px) scale(0.97)",
+-       "opacity": 0,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
+        "filter": "blur(0px)"
+       }
+      ]
+@@ -453,19 +435,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.84)",
++       "transform": "translateX(0px) translateY(-8px) scale(1)",
+        "opacity": 0.55,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-1.5px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -479,21 +461,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(5px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(11px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -505,21 +487,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.98)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(3.5px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(9px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -569,21 +551,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(0.9400000000000001) rotate(-1.2deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(7.8px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-3.5999999999999996deg)",
++       "transform": "translateX(0px) translateY(18.2px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -595,26 +577,20 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-11.7px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(-18.2px,-10.4px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(0px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(-36.4px,-20.8px) scale(0.97)",
+-       "opacity": 0,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
+        "filter": "blur(0px)"
+       }
+      ]
+@@ -627,19 +603,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.72)",
++       "transform": "translateX(0px) translateY(-20.8px) scale(1)",
+        "opacity": 0.55,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-3.9px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -653,21 +629,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(13px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(28.6px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(6px)"
+       }
+      ]
+     },
+@@ -679,21 +655,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 0.4,
+-       "transform": "scale(0.9299999999999999)",
+-       "opacity": 0.7,
++       "transform": "translateX(0px) translateY(9.1px) scale(1)",
++       "opacity": 0.65,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(0.9)",
++       "transform": "translateX(0px) translateY(23.4px) scale(0.94)",
+        "opacity": 0,
+-       "filter": "blur(0px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     }
+@@ -743,21 +719,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1) rotate(0deg)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.45,
+-       "transform": "translateY(4px) scale(1.012) rotate(-0.0deg)",
+-       "opacity": 0.75,
++       "offset": 0.35,
++       "transform": "translateX(0px) translateY(9px) scale(1)",
++       "opacity": 0.7,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(96px) scale(0.18) rotate(-0.0deg)",
++       "transform": "translateX(0px) translateY(21px) scale(0.96)",
+        "opacity": 0,
+-       "filter": "blur(10px)"
++       "filter": "blur(4px)"
+       }
+      ]
+     },
+@@ -769,27 +745,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translate(0,0) scale(1)",
+-       "opacity": 1,
++       "transform": "translateX(0px) translateY(-13.5px) scale(1)",
++       "opacity": 0.4,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.3,
+-       "transform": "translate(0,0) scale(0.985)",
++       "offset": 0.65,
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+-      {
+-       "offset": 0.55,
+-       "transform": "translate(-21.0px,-12.0px) scale(0.99)",
+-       "opacity": 0.6,
+-       "filter": "blur(10px)"
+-      },
+       {
+        "offset": 1,
+-       "transform": "translate(-42.0px,-24.0px) scale(0.97)",
+-       "opacity": 0,
+-       "filter": "blur(10px)"
++       "transform": "translateX(0px) translateY(0px) scale(1)",
++       "opacity": 1,
++       "filter": "blur(0px)"
+       }
+      ]
+     },
+@@ -801,19 +771,19 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "scale(0.72)",
++       "transform": "translateX(0px) translateY(-24px) scale(1)",
+        "opacity": 0.55,
+-       "filter": "blur(10px)"
++       "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.7,
+-       "transform": "scale(1.01)",
+-       "opacity": 1,
++       "offset": 0.6,
++       "transform": "translateX(0px) translateY(-4.5px) scale(1)",
++       "opacity": 0.9,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       }
+@@ -827,21 +797,21 @@
+      "keyframes": [
+       {
+        "offset": 0,
+-       "transform": "translateY(0) scale(1)",
++       "transform": "translateX(0px) translateY(0px) scale(1)",
+        "opacity": 1,
+        "filter": "blur(0px)"
+       },
+       {
+-       "offset": 0.5,
+-       "transform": "translateY(24px) scale(0.72)",
++       "offset": 0.45,
++       "transform": "translateX(0px) translateY(15px) scale(1)",
+        "opacity": 0.8,
+        "filter": "blur(0px)"
+       },
+       {
+        "offset": 1,
+-       "transform": "translateY(104px) scale(0.14)",
++       "transform": "translateX(0px) translateY(33px) scale(0.9)",
+        "opacity": 0,
+-       "filter": "blur(10px)"
++       "filter": "blur(6px)"
