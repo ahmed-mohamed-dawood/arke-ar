@@ -1,0 +1,124 @@
+--- a/crates/smart_assist/src/local.rs
++++ b/crates/smart_assist/src/local.rs
+@@ -750,7 +750,7 @@
+     let mut exts: Vec<&String> = tally.ext.keys().collect();
+     exts.sort();
+     for ext in exts {
+-        if said.contains(ext.as_str()) {
++        if said.contains(ext.as_str()) || fuzzy_has(&said, ext) {
+             return Some(Asked::Ext(ext.clone()));
+         }
+     }
+@@ -771,7 +771,7 @@
+     }
+     if ["فولدر", "فولدرات", "مجلد", "مجلدات", "folder"]
+         .iter()
+-        .any(|word| said.contains(word))
++        .any(|word| said.contains(word) || fuzzy_has(said, word))
+     {
+         return Some(Asked::Folders);
+     }
+@@ -838,6 +838,10 @@
+ /// their name. The listing has a name, a kind, a size and a date per entry and nothing else, so
+ /// answering one of these with a count or a name is an answer to a different question.
+ fn asks_outside_the_listing(said: &str) -> bool {
++    // "في المكان ده" is how people say "here": the word "مكان" in it names no other place.
++    let here_place = ["المكان ده", "المكان دا", "المكان هذا", "this place"]
++        .iter()
++        .any(|phrase| said.contains(phrase));
+     [
+         "مسار",
+         "path",
+@@ -895,7 +899,8 @@
+         "قارن",
+         "anywhere",
+         "find ",
+-        "موجود",
++        // "موجود" is not a topic of its own: "كام صورة موجودة هنا" counts this folder. What asks
++        // about the machine carries "الجهاز" or "البارتيشن" instead.
+         "هل فيه",
+         "فيه ملف",
+         "في ملف اسمه",
+@@ -921,9 +926,21 @@
+         "النظام",
+     ]
+     .iter()
+-    .any(|word| {
+-        said.contains(normalise(word).as_str())
+-            || squeeze(said).contains(squeeze(&normalise(word)).as_str())
++    .filter(|word| !(here_place && **word == "مكان"))
++    .any(|word| says_word(said, word))
++}
++
++/// Whether a sentence says a topic word as a word. A short word is compared whole — "جوده" is not
++/// inside "موجوده" — with the article Arabic glues in front taken off; a long one is looked for
++/// anywhere, because a topic of six letters and more does not turn up inside another word.
++fn says_word(said: &str, word: &str) -> bool {
++    let word = normalise(word);
++    if word.chars().count() >= 6 {
++        return said.contains(&word) || squeeze(said).contains(&squeeze(&word));
++    }
++    said.split_whitespace().any(|token| {
++        let token = token.trim_matches(|ch: char| !ch.is_alphanumeric());
++        token == word || token.strip_prefix("ال") == Some(word.as_str())
+     })
+ }
+ 
+@@ -1023,6 +1040,16 @@
+             None => {}
+             Some(next) => {
+                 let next = next.trim_matches(|ch: char| !ch.is_alphanumeric());
++                // "في الفولدر ده" and "جوه الفولدر": the word after it carries the sentence on,
++                // it does not name a second folder.
++                let carries_on = [
++                    "في", "جوه", "جوا", "على", "من", "بتاع", "اللي", "هو", "عن", "مع", "عندي",
++                    "عندك", "معايا", "كام", "كم", "عدد", "موجود", "موجوده", "متاح", "are",
++                    "is",
++                ];
++                if carries_on.contains(&next) {
++                    continue;
++                }
+                 let here = [
+                     "ده", "دي", "هنا", "هذا", "هذه", "this", "here", "دول", "دى", "دة",
+                 ];
+@@ -1085,6 +1112,15 @@
+ 
+ /// Whether the sentence asks for something to be done. A change is never answered as a count.
+ fn asks_for_a_change(said: &str) -> bool {
++    // A sentence that opens with "كام" or "عدد" is a question about what is there, not an order:
++    // "كام صورة شوفتها في الفولدر" holds "شوف", and "شوف" on its own is an order.
++    let opens_as_a_question = said
++        .split_whitespace()
++        .next()
++        .is_some_and(|first| ["كام", "كم", "عدد", "how", "بكام"].contains(&first));
++    if opens_as_a_question {
++        return false;
++    }
+     let words: Vec<&str> = said
+         .split_whitespace()
+         .map(|token| token.strip_prefix("ال").unwrap_or(token))
+@@ -1092,12 +1128,13 @@
+     VERBS.iter().any(|verb| {
+         let verb = squeeze(verb);
+         words.iter().any(|word| squeeze(word).starts_with(&verb))
+-    }) || [
+-        "rename", "move", "delete", "create", "copy", "zip", "unzip", "install", "download",
+-        "compress", "extract", "replace",
+-    ]
+-    .iter()
+-    .any(|verb| said.contains(verb))
++    }) || (!asks_how_many(said)
++        && [
++            "rename", "move", "delete", "create", "copy", "zip", "unzip", "install",
++            "download", "compress", "extract", "replace",
++        ]
++        .iter()
++        .any(|verb| said.contains(verb)))
+ }
+ 
+ /// The verbs that ask for something to be done. A sentence that says one of them is an order, and
+@@ -2115,3 +2152,4 @@
+         assert!(allowed("حط الصورة في الشيلف", &plan(ActionKind::MoveFile)));
+     }
+ }
++
