@@ -1,0 +1,775 @@
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index b906398..75ce39d 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -389,7 +389,7 @@ impl Browse {
+ fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mut App) {
+     let split = crate::settings::DockSplit::from_theme(&theme.dock.split);
+     let place = crate::settings::DockPlace::from_theme(&theme.dock.align);
+-    let glass = crate::settings::DockGlass::from_theme(&theme.dock.glass);
++    let glass = crate::settings::DockTheme::from_theme(&theme.dock.glass);
+     let parts = theme
+         .dock
+         .parts
+@@ -406,7 +406,7 @@ fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mu
+         s.theme_file = Some(kept);
+         s.dock_split = split;
+         s.dock_place = place;
+-        s.dock_glass = glass;
++        s.dock_theme = glass;
+         s.dock_opacity = opacity;
+         // An empty row would leave the dock with nothing to draw: the file said no id Arke knows.
+         if !order.is_empty() {
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index b941284..2b85459 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -28,7 +28,8 @@ use crate::a11y::A11yExt as _;
+ use crate::assets::Icon;
+ use crate::keynav::KeyStop as _;
+ use crate::settings::{
+-    Accent, DarkShade, Density, FileIcons, Material, Settings, SettingsStore, ThemeMode, Tint,
++    Accent, DarkShade, Density, DockTheme, FileIcons, Material, Settings, SettingsStore, ThemeMode,
++    Tint,
+ };
+ use crate::text_input::{InputEvent, TextInput};
+ use crate::theme;
+@@ -64,6 +65,162 @@ pub(super) fn theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement
+     )
+ }
+ 
++/// One look the theme list offers: what it means for the window (its mode and its material,
++/// either of which a look may leave alone) and what it means for the dock.
++struct Look {
++    /// The three buttons' ids: the window, the dock, and both.
++    ids: [&'static str; 3],
++    name: Cow<'static, str>,
++    theme: Option<ThemeMode>,
++    material: Option<Material>,
++    dock: DockTheme,
++}
++
++/// The looks on offer, in the order they are listed: the two the app has always had, the one that
++/// follows Windows, and the two the dock can be given on its own.
++fn looks() -> [Look; 5] {
++    [
++        Look {
++            ids: ["theme-window-dark", "theme-dock-dark", "theme-both-dark"],
++            name: t!("settings.themes_dark"),
++            theme: Some(ThemeMode::Dark),
++            material: Some(Material::Mica),
++            dock: DockTheme::Dark,
++        },
++        Look {
++            ids: ["theme-window-light", "theme-dock-light", "theme-both-light"],
++            name: t!("settings.themes_light"),
++            theme: Some(ThemeMode::Light),
++            material: Some(Material::Mica),
++            dock: DockTheme::Light,
++        },
++        Look {
++            ids: ["theme-window-system", "theme-dock-system", "theme-both-system"],
++            name: t!("settings.themes_system"),
++            theme: Some(ThemeMode::System),
++            material: Some(Material::Mica),
++            dock: DockTheme::Follow,
++        },
++        Look {
++            ids: ["theme-window-clear", "theme-dock-clear", "theme-both-clear"],
++            name: t!("settings.themes_clear"),
++            theme: None,
++            material: Some(Material::Acrylic),
++            dock: DockTheme::Clear,
++        },
++        Look {
++            ids: ["theme-window-none", "theme-dock-none", "theme-both-none"],
++            name: t!("settings.themes_none"),
++            theme: None,
++            material: Some(Material::Solid),
++            dock: DockTheme::None,
++        },
++    ]
++}
++
++/// The themes: one list of looks, each offered to the window, to the dock, or to both. The two
++/// surfaces keep their own choice — `theme` and `theme_file` for the window, `dock_theme` for the
++/// dock — so a dock setting never repaints the window and a window setting never repaints the
++/// dock. These buttons are the only way one look is given to the other surface.
++pub(super) fn themes(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    let s = p.s;
++    let mut list = div().flex().flex_col().gap(theme::s_8());
++    for look in looks() {
++        let (theme, material, dock) = (look.theme, look.material, look.dock);
++        let on_window = theme.is_none_or(|mode| s.theme == mode)
++            && material.is_none_or(|kind| s.material == kind);
++        let on_dock = s.dock_theme == dock;
++        let mut tags = div().flex().items_center().gap(theme::s_8());
++        if on_window {
++            tags = tags.child(badge("theme-tag-window", t!("settings.theme_apply_window")));
++        }
++        if on_dock {
++            tags = tags.child(badge("theme-tag-dock", t!("settings.theme_apply_dock")));
++        }
++        let [window_id, dock_id, both_id] = look.ids;
++        list = list.child(
++            div()
++                .flex()
++                .items_center()
++                .justify_between()
++                .gap(theme::s_12())
++                .child(
++                    div()
++                        .flex()
++                        .items_center()
++                        .gap(theme::s_8())
++                        .child(
++                            div()
++                                .text_size(theme::fs_13())
++                                .text_color(theme::text())
++                                .child(look.name),
++                        )
++                        .child(tags),
++                )
++                .child(
++                    div()
++                        .flex()
++                        .items_center()
++                        .gap(theme::s_8())
++                        .child(text_button(
++                            window_id,
++                            t!("settings.theme_apply_window"),
++                            move |_, _, cx| {
++                                set(cx, |st| {
++                                    if let Some(mode) = theme {
++                                        st.theme = mode;
++                                    }
++                                    if let Some(kind) = material {
++                                        st.material = kind;
++                                    }
++                                });
++                            },
++                        ))
++                        .child(text_button(
++                            dock_id,
++                            t!("settings.theme_apply_dock"),
++                            move |_, _, cx| set(cx, |st| st.dock_theme = dock),
++                        ))
++                        .child(text_button(
++                            both_id,
++                            t!("settings.theme_apply_both"),
++                            move |_, _, cx| {
++                                set(cx, |st| {
++                                    if let Some(mode) = theme {
++                                        st.theme = mode;
++                                    }
++                                    if let Some(kind) = material {
++                                        st.material = kind;
++                                    }
++                                    st.dock_theme = dock;
++                                });
++                            },
++                        )),
++                ),
++        );
++    }
++    card(
++        Icon::Theme,
++        t!("settings.themes"),
++        Some(t!("settings.themes_desc")),
++        list.into_any_element(),
++    )
++}
++
++/// A small word beside a look's name: which surface is wearing it now.
++fn badge(id: &'static str, word: impl IntoElement) -> AnyElement {
++    div()
++        .id(id)
++        .px(theme::s_6())
++        .py(px(1.))
++        .rounded(px(5.))
++        .bg(theme::at_opacity(theme::text(), 10))
++        .text_size(theme::fs_11())
++        .text_color(theme::text_muted())
++        .child(word)
++        .into_any_element()
++}
++
+ /// The theme file the user imported: its name, the way to import another, and the way back to
+ /// Arke's own palette. What became of the last import (its warnings, or why the file was refused)
+ /// is the row's second line.
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index cf23ea4..3ad2f83 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -697,6 +697,15 @@ pub(super) static ROWS: &[Row] = &[
+         )),
+         None => t!("settings.theme_none"),
+     })),
++    // The themes: one list of looks, each offered to the window, to the dock, or to both. The two
++    // surfaces keep their own, and these buttons are the only way one is given to the other.
++    Row::new(
++        (P::Appearance, G::Colors, 17),
++        "themes",
++        "settings.themes",
++        appearance::themes,
++    )
++    .words(&["themes", "dock theme", "glass", "transparent", "apply to dock"]),
+     // Which dark theme Dark and System use; a setting of its own, reset on its own.
+     Row::new(
+         (P::Appearance, G::Colors, 20),
+@@ -823,9 +832,14 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["animation", "motion", "effects", "reduce motion"])
+     .holds(on_off!(motion_on)),
+-    Row::new((P::Appearance, G::Motion, 30), "prank", "settings.prank", appearance::prank)
+-        .words(&["prank", "show", "demo", "hacker", "fun"])
+-        .holds(on_off!(prank)),
++    Row::new(
++        (P::Appearance, G::Motion, 30),
++        "prank",
++        "settings.prank",
++        appearance::prank,
++    )
++    .words(&["prank", "show", "demo", "hacker", "fun"])
++    .holds(on_off!(prank)),
+     Row::new(
+         (P::Appearance, G::Motion, 40),
+         "prank-hams",
+@@ -1370,15 +1384,6 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "place", "centre", "left", "right"])
+     .when(|p| cfg!(windows) && p.s.dock_on),
+-    Row::new(
+-        (P::Dock, G::Dock, 10),
+-        "dock-glass",
+-        "settings.dock_glass",
+-        startup::dock_glass,
+-    )
+-    .words(&["dock", "glass", "theme", "transparent"])
+-    // The glass is the window's too, so it is reachable with the dock off.
+-    .when(|_p| cfg!(windows)),
+     Row::new(
+         (P::Dock, G::Dock, 12),
+         "dock-split",
+@@ -1394,7 +1399,7 @@ pub(super) static ROWS: &[Row] = &[
+         startup::dock_opacity,
+     )
+     .words(&["dock", "opacity", "transparent"])
+-    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
++    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_theme != crate::settings::DockTheme::None),
+     Row::new(
+         (P::Dock, G::Dock, 14),
+         "dock-radius",
+@@ -1419,6 +1424,22 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "full", "width", "screen", "bar"])
+     .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 4),
++        "dock-row",
++        "settings.dock_row",
++        startup::dock_row,
++    )
++    .words(&["dock", "row", "order", "slots", "hide", "show", "move"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 16),
++        "dock-start",
++        "settings.dock_start",
++        startup::dock_start,
++    )
++    .words(&["dock", "start", "windows", "power", "shutdown"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
+     Row::new(
+         (P::Dock, G::Dock, 20),
+         "dock-clock",
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 58e2e25..92b2b40 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -11,7 +11,7 @@
+ use std::borrow::Cow;
+ use std::path::Path;
+ 
+-use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*};
++use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*, px};
+ use rust_i18n::t;
+ 
+ use super::rows::{
+@@ -19,9 +19,9 @@ use super::rows::{
+ };
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::a11y::A11yExt as _;
+-use crate::keynav::KeyStop as _;
+ use crate::assets::Icon;
+-use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
++use crate::keynav::KeyStop as _;
++use crate::settings::{DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+ /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
+@@ -252,6 +252,111 @@ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
++/// The ids of the two buttons that move a line of the row, by the line's place: the list is at
++/// most as long as the slots the dock has, so a table of them is enough and every id is fixed.
++const MOVE_IDS: [(&str, &str); 16] = [
++    ("dock-up-0", "dock-down-0"),
++    ("dock-up-1", "dock-down-1"),
++    ("dock-up-2", "dock-down-2"),
++    ("dock-up-3", "dock-down-3"),
++    ("dock-up-4", "dock-down-4"),
++    ("dock-up-5", "dock-down-5"),
++    ("dock-up-6", "dock-down-6"),
++    ("dock-up-7", "dock-down-7"),
++    ("dock-up-8", "dock-down-8"),
++    ("dock-up-9", "dock-down-9"),
++    ("dock-up-10", "dock-down-10"),
++    ("dock-up-11", "dock-down-11"),
++    ("dock-up-12", "dock-down-12"),
++    ("dock-up-13", "dock-down-13"),
++    ("dock-up-14", "dock-down-14"),
++    ("dock-up-15", "dock-down-15"),
++];
++
++/// The dock's row, line by line: every slot the row can hold, whether it is shown, and the two
++/// buttons that move it. The row is a list of entries in the settings (`DockEntry`), so a slot
++/// added to the dock is here at once — hidden or shown, moved up or down — with nothing of its own
++/// to add.
++pub(super) fn dock_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let row = p.s.dock_row();
++    let mut lines: Vec<AnyElement> = Vec::with_capacity(row.len());
++    for (ix, entry) in row.iter().enumerate() {
++        let slot = entry.slot;
++        let shown = entry.shown;
++        let (up, down) = MOVE_IDS[ix.min(MOVE_IDS.len() - 1)];
++        let name = t!(slot.label()).to_string();
++        lines.push(
++            div()
++                .flex()
++                .flex_row()
++                .items_center()
++                .gap(px(8.0))
++                .child(div().flex_1().min_w_0().child(name))
++                .child(switch(slot.theme_id(), shown, move |st: &mut Settings| {
++                    let mut row = st.dock_row();
++                    if let Some(entry) = row.iter_mut().find(|entry| entry.slot == slot) {
++                        entry.shown = !entry.shown;
++                    }
++                    st.dock_entries = row;
++                }))
++                .child(text_button(
++                    up,
++                    "\u{2191}",
++                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
++                        move_dock_entry(cx, ix, -1);
++                    }),
++                ))
++                .child(text_button(
++                    down,
++                    "\u{2193}",
++                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
++                        move_dock_entry(cx, ix, 1);
++                    }),
++                ))
++                .into_any_element(),
++        );
++    }
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_row"),
++        Some(t!("settings.dock_row_desc")),
++        div()
++            .flex()
++            .flex_col()
++            .gap(px(6.0))
++            .children(lines)
++            .into_any_element(),
++    )
++}
++
++/// Moves a line of the dock's row up (`delta` -1) or down (`+1`): the row is written back as a
++/// list, so the order is the user's from then on.
++fn move_dock_entry(cx: &mut Context<SettingsPanel>, ix: usize, delta: i32) {
++    set(cx, &move |st: &mut Settings| {
++        let mut row = st.dock_row();
++        if row.is_empty() {
++            return;
++        }
++        let to = (ix as i32 + delta).clamp(0, row.len() as i32 - 1) as usize;
++        if to != ix {
++            row.swap(ix, to);
++        }
++        st.dock_entries = row;
++    });
++}
++
++/// The Start button at the start of the row and the power button at its end.
++pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_start"),
++        Some(t!("settings.dock_start_desc")),
++        switch("dock-start", p.s.dock_start, |st: &mut Settings| {
++            st.dock_start = !st.dock_start;
++        }),
++    )
++}
++
+ /// What the dock's bar is made of.
+ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+@@ -274,27 +379,25 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
+-pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
++/// one that is running and says what the other would need, rather than offering a choice that
++/// would do nothing when picked.
++pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::WindowStart,
+-        t!("settings.dock_glass"),
+-        Some(t!("settings.dock_glass_desc")),
+-        choice_with(
+-            "dock-glass",
+-            &[
+-                (DockGlass::Theme, t!("settings.dock_glass_theme")),
+-                (DockGlass::Clear, t!("settings.dock_glass_clear")),
+-                (DockGlass::Dark, t!("settings.dock_glass_dark")),
+-                (DockGlass::Light, t!("settings.dock_glass_light")),
+-                (DockGlass::None, t!("settings.dock_glass_none")),
+-            ],
+-            p.s.dock_glass,
+-            |glass: DockGlass, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_glass = glass)
+-            },
+-            None,
+-            p.ui,
+-        ),
++        t!("settings.dock_kind"),
++        Some(t!("settings.dock_kind_desc")),
++        div()
++            .flex()
++            .items_center()
++            .gap(crate::theme::s_8())
++            .child(
++                div()
++                    .text_size(crate::theme::fs_12())
++                    .text_color(crate::theme::text())
++                    .child(t!("settings.dock_kind_atheer")),
++            )
++            .into_any_element(),
+     )
+ }
+ 
+@@ -312,7 +415,9 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+             format!("{}%", p.s.dock_opacity),
+             p.panel.slider_drag("dock-opacity"),
+             std::rc::Rc::new(|opacity: u16, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
++                set(cx, &move |st: &mut Settings| {
++                    st.dock_opacity = opacity as u8
++                })
+             }),
+         ),
+     )
+diff --git a/crates/core/src/collate.rs b/crates/core/src/collate.rs
+index da6c240..e453dba 100644
+--- a/crates/core/src/collate.rs
++++ b/crates/core/src/collate.rs
+@@ -64,6 +64,35 @@ fn without_article(text: &str) -> Option<&str> {
+     (letter && !matches!(next, 'ا' | 'ل')).then_some(rest)
+ }
+ 
++/// A name's place in an alphabetical list: the bytes to sort by, as the user's Windows orders
++/// them, with the definite article and the hamza forms folded the way a person reads them
++/// ([`sort_form`]). The Start menu's programs are one such list.
++pub fn alphabet_key(name: &str) -> Arc<[u8]> {
++    key(name)
++}
++
++/// Where a group stands among the others: the ones that are not letters first, then Arabic, then
++/// Latin — the order the rail is read in, and the order the list is sorted by.
++pub fn group_rank(letter: char) -> u8 {
++    match letter {
++        '#' => 0,
++        '\u{0600}'..='\u{06FF}' => 1,
++        _ => 2,
++    }
++}
++
++/// The letter an alphabetical list stands `name` under: its first letter once folded, the hamza
++/// forms of alef under «أ», a Latin letter upper-cased, and «#» for anything that is not a letter.
++pub fn group_letter(name: &str) -> char {
++    match sort_form(name).chars().next() {
++        // The folded alef is every one of آ أ إ ا: one group, written the way it is read.
++        Some('\u{0627}') => 'أ',
++        Some(letter) if letter.is_ascii_alphabetic() => letter.to_ascii_uppercase(),
++        Some(letter) if letter.is_alphabetic() => letter,
++        _ => '#',
++    }
++}
++
+ /// The sort key for `name` in language `locale` (`zh-CN`), for tests that need one language's
+ /// order whatever the machine's is.
+ #[cfg(all(test, windows))]
+@@ -182,6 +211,48 @@ mod tests {
+     use crate::entry::EntryKind;
+     use crate::sort::{SortColumn, SortSpec};
+ 
++    /// The programs of a Start menu, as a person reads them: the article folded away, the hamza
++    /// forms under one letter, and the groups the rail shows coming out of the order itself.
++    #[test]
++    fn alphabet_order_and_groups() {
++        let mut names = vec![
++            "الملفات",
++            "الحاسبة",
++            "الطرفية",
++            "الصور",
++            "الملاحظات",
++            "البريد",
++            "الإعدادات",
++            "المتصفح",
++        ];
++        names.sort_by_key(|name| alphabet_key(name));
++        assert_eq!(
++            names,
++            vec![
++                "الإعدادات",
++                "البريد",
++                "الحاسبة",
++                "الطرفية",
++                "الصور",
++                "المتصفح",
++                "الملفات",
++                "الملاحظات",
++            ]
++        );
++        let mut groups: Vec<char> = Vec::new();
++        for name in &names {
++            let letter = group_letter(name);
++            if groups.last() != Some(&letter) {
++                groups.push(letter);
++            }
++        }
++        assert_eq!(groups, vec!['أ', 'ب', 'ح', 'ط', 'ص', 'م']);
++        // Anything that is not a letter is one group, and it stands first.
++        assert_eq!(group_letter("7-Zip"), '#');
++        assert_eq!(group_letter(""), '#');
++        assert!(group_rank('#') < group_rank('أ'));
++    }
++
+     fn file(name: &str) -> Entry {
+         Entry::new(name, EntryKind::File, 0, None, 0)
+     }
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index 5be0305..73d859f 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -452,6 +452,7 @@ mod tests {
+             target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
+             shortcut: None,
+             aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++            icon: None,
+         }];
+         let windows = [Running {
+             window: 41,
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 2bb6d64..39971d7 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -80,6 +80,9 @@ pub fn raise(hwnd: isize) {}
+ pub fn frameless(hwnd: isize) -> bool {
+     false
+ }
++pub fn run(program: &str, args: &str) -> bool {
++    false
++}
+ pub fn window_rect(hwnd: isize) -> Option<Rect> {
+     None
+ }
+diff --git a/crates/platform/src/windows/dock.rs b/crates/platform/src/windows/dock.rs
+index 3f11199..c54f27c 100644
+--- a/crates/platform/src/windows/dock.rs
++++ b/crates/platform/src/windows/dock.rs
+@@ -23,6 +23,7 @@
+ 
+ pub mod appbar;
+ pub mod apps;
++pub mod backdrop;
+ pub mod hit;
+ pub mod island;
+ pub mod pins;
+diff --git a/crates/platform/src/windows/dock/apps.rs b/crates/platform/src/windows/dock/apps.rs
+index 6853da8..e5b7a67 100644
+--- a/crates/platform/src/windows/dock/apps.rs
++++ b/crates/platform/src/windows/dock/apps.rs
+@@ -310,3 +310,35 @@ pub fn frameless(window: isize) -> bool {
+     let style = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32;
+     style & (WS_CAPTION.0 | WS_THICKFRAME.0) == 0
+ }
++
++/// Runs `program` with `args` through the shell: `ShellExecuteExW` with the program as its file
++/// and the arguments as its parameters, the same call [`launch`] makes. For the dock's Start
++/// button and power commands, whose program is a name on the `PATH` (`explorer.exe`,
++/// `shutdown.exe`) rather than a file the dock holds. `false` when the shell refused it.
++///
++/// Call it off the UI thread: with `SEE_MASK_NOASYNC` the shell finishes the work before it
++/// returns, and while it works it runs this thread's message loop — which, on the thread that
++/// owns the dock's window, re-enters gpui in the middle of the click that asked for it.
++pub fn run(program: &str, args: &str) -> bool {
++    use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
++    let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
++    let file: Vec<u16> = program.encode_utf16().chain(std::iter::once(0)).collect();
++    let params: Vec<u16> = args.encode_utf16().chain(std::iter::once(0)).collect();
++    let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
++    let mut info = SHELLEXECUTEINFOW {
++        cbSize: core::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
++        fMask: SEE_MASK_NOASYNC,
++        lpVerb: windows::core::PCWSTR(verb.as_ptr()),
++        lpFile: windows::core::PCWSTR(file.as_ptr()),
++        lpParameters: windows::core::PCWSTR(params.as_ptr()),
++        nShow: SW_SHOWNORMAL.0,
++        ..Default::default()
++    };
++    // SAFETY: `info` is filled in and its strings outlive the call.
++    let started = unsafe { ShellExecuteExW(&raw mut info) }.is_ok();
++    if com.is_ok() {
++        // SAFETY: this thread started COM above, and nothing of its own is left running.
++        unsafe { CoUninitialize() };
++    }
++    started
++}
+diff --git a/crates/platform/src/windows/dock/backdrop.rs b/crates/platform/src/windows/dock/backdrop.rs
+new file mode 100644
+index 0000000..9b3d954
+--- /dev/null
++++ b/crates/platform/src/windows/dock/backdrop.rs
+@@ -0,0 +1,122 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The blur behind the dock's bar, asked for once.
++//!
++//! A dock that is a strip of glass over the desktop wants two things at the same time: to be seen
++//! through, and for what is behind it to be soft. On Windows 11 the window's own backdrop gives
++//! both (the window is made with it, `WindowBackgroundAppearance`), and this asks for nothing. On
++//! Windows 10 there is no such backdrop — the attribute arrived in build 22621 — and the route is
++//! the accent policy that every app used before Mica: `SetWindowCompositionAttribute` with the
++//! acrylic state, and the plain blur state when even that is refused.
++//!
++//! It is applied once, when the window is adopted, and never again: a window whose material
++//! changes while it is up is a window Windows rebuilds, which is what made the dock flash white,
++//! then black. The answer is logged, because whether a window with no redirection bitmap takes an
++//! accent is a question only the machine answers.
++
++use windows::Win32::Foundation::HWND;
++use windows::core::BOOL;
++use windows::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
++use windows::core::PCSTR;
++
++/// What the bar ended up with.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Backdrop {
++    /// Windows 11's own backdrop, which the window was made with.
++    Native,
++    /// The acrylic accent: a blur with a grain to it, the Windows 10 route.
++    Acrylic,
++    /// The plain blur behind: the same idea, cheaper, and the one to keep when the acrylic makes
++    /// the bar stutter while an icon grows.
++    Blur,
++    /// Neither was taken: the bar stays transparent, exactly as it is without this.
++    None,
++}
++
++/// Asks for the bar's blur, once, on the thread that owns the window.
++pub fn apply(hwnd: isize) -> Backdrop {
++    let build = crate::windows::windows_version().map_or(0, |(_, _, build)| build);
++    if build >= 22_621 {
++        return Backdrop::Native;
++    }
++    let h = HWND(hwnd as *mut std::ffi::c_void);
++    // The acrylic first: it is the one that looks like glass. The colour is left black and all but
++    // clear — the bar's own fill is drawn by the app, and a tint here would be a second one.
++    if accent(h, ACRYLIC, (0, 0, 0, 0)) {
++        return Backdrop::Acrylic;
++    }
++    if accent(h, BLUR, (0, 0, 0, 0)) {
++        return Backdrop::Blur;
++    }
++    Backdrop::None
++}
++
++/// `ACCENT_ENABLE_ACRYLICBLURBEHIND`: the acrylic blur, Windows 10 1803 and later.
++const ACRYLIC: u32 = 4;
++/// `ACCENT_ENABLE_BLURBEHIND`: the plain blur, every Windows 10.
++const BLUR: u32 = 3;
++/// `WCA_ACCENT_POLICY`: the attribute the accent is set through.
++const ACCENT_POLICY: u32 = 0x13;
++
++/// The accent policy, as `SetWindowCompositionAttribute` reads it.
++#[repr(C)]
++struct AccentPolicy {
++    accent_state: u32,
++    accent_flags: u32,
++    gradient_color: u32,
++    animation_id: u32,
++}
++
++/// The attribute and its value, as `SetWindowCompositionAttribute` reads it.
++#[repr(C)]
++struct WindowCompositionAttributeData {
++    attribute: u32,
++    data: *mut std::ffi::c_void,
++    size: usize,
++}
++
++type SetWindowCompositionAttribute =
++    unsafe extern "system" fn(HWND, *mut WindowCompositionAttributeData) -> BOOL;
++
++/// Sets one accent state on `hwnd`, and says whether Windows took it. `None` when the call is not
++/// there at all (a Windows older than 1809).
++fn accent(hwnd: HWND, state: u32, colour: (u8, u8, u8, u8)) -> bool {
++    // SAFETY: `user32.dll` is loaded in every process with a window, and the name is a static
++    // string; the pointer is only used as the function it names, which is this signature.
++    let call = unsafe {
++        let module = GetModuleHandleA(PCSTR::from_raw(c"user32.dll".as_ptr().cast::<u8>()));
++        let Ok(module) = module else {
++            return false;
++        };
++        let name = PCSTR::from_raw(c"SetWindowCompositionAttribute".as_ptr().cast::<u8>());
++        let Some(raw) = GetProcAddress(module, name) else {
++            return false;
++        };
++        std::mem::transmute::<unsafe extern "system" fn() -> isize, SetWindowCompositionAttribute>(
++            raw,
++        )
++    };
++    let (r, g, b, a) = colour;
++    // The acrylic reads a zero alpha as "no colour at all" and draws nothing, so it is given the
++    // least it will take.
++    let alpha = if state == ACRYLIC && a == 0 { 1 } else { a };
++    let mut policy = AccentPolicy {
++        accent_state: state,
++        // The plain blur keeps its borders to itself; the acrylic asks for none.
++        accent_flags: if state == ACRYLIC { 0 } else { 2 },
++        gradient_color: u32::from(r)
++            | (u32::from(g) << 8)
++            | (u32::from(b) << 16)
++            | (u32::from(alpha) << 24),
++        animation_id: 0,
++    };
++    let mut data = WindowCompositionAttributeData {
++        attribute: ACCENT_POLICY,
++        data: (&raw mut policy).cast(),
++        size: std::mem::size_of::<AccentPolicy>(),
++    };
++    // SAFETY: the window is this thread's, and both pointers live for the call.
++    unsafe { call(hwnd, &raw mut data) }.as_bool()
++}
+diff --git a/crates/platform/src/windows/dock/island.rs b/crates/platform/src/windows/dock/island.rs
+index e4f63a2..dd253cd 100644
