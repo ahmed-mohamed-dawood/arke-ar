@@ -1871,11 +1871,11 @@ mod tests {
         };
         // Command mode: a question is not carried out, and the mode holds for the next message.
         match assist.send("أمر/ كام صورة هنا", &agreed, &room) {
-            Outcome::Error(said) => assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه."),
+            Outcome::Error(said) => assert_eq!(said, crate::local::dont_know_command(crate::settings::Lang::Ar)),
             other => panic!("expected the plain sentence, got {other:?}"),
         }
         match assist.send("كام صورة هنا", &agreed, &room) {
-            Outcome::Error(said) => assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه."),
+            Outcome::Error(said) => assert_eq!(said, crate::local::dont_know_command(crate::settings::Lang::Ar)),
             other => panic!("the mode did not hold: {other:?}"),
         }
         // Ask mode: the count is answered again, and an order is not carried out.
@@ -1966,7 +1966,7 @@ mod tests {
         ] {
             match assist.send(text, &agreed, &room) {
                 Outcome::Error(said) => {
-                    assert_eq!(said, "مش فاهم الأمر. قول «مساعدة» تشوف اللي أعرفه.");
+                    assert_eq!(said, crate::local::dont_know_command(crate::settings::Lang::Ar));
                     assert!(!said.contains("جوجل") && !said.contains("نت"));
                 }
                 other => panic!("expected the plain sentence, got {other:?}"),

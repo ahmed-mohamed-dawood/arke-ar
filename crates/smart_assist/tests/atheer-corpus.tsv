@@ -369,3 +369,11 @@ Q	إيه اللي في الفولدر ده	list:folder	no
 Q	الملفات دي محتاجة إيه	none	no
 C	اعمل مجلد اسمه أرشيف 2026	plan:create_folder	no
 C	حط الملفات دي في الشيلف	plan:shelf	no
+Q	ف اي هنا	list:folder	none
+Q	ف ايه هنا	list:folder	none
+Q	ف كام	count:files	none
+Q	ف كام ملف	count:files	none
+Q	فيه ايه هنا	list:folder	none
+Q	فين الملف ده	none	none
+Q	يا بسيط ف اي هنا	list:folder	none
+Q	ف كام صورة	count:image	none
