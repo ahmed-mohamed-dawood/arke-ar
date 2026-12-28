@@ -1,0 +1,442 @@
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -461,6 +461,9 @@
+     Battery,
+     /// How busy the processor is.
+     Cpu,
++    /// Hams: the small character in the row, which explains the dock and the program
++    /// (`crate::hams`). Drawn when Settings › Appearance keeps him in the dock.
++    Hams,
+ }
+ 
+ /// How the dock's bar is cut: one island, as it has always been, or three (`split: "three"` in a
+@@ -501,6 +504,7 @@
+             "language" => DockSlot::Language,
+             "battery" => DockSlot::Battery,
+             "cpu" => DockSlot::Cpu,
++            "hams" => DockSlot::Hams,
+             _ => return None,
+         })
+     }
+@@ -517,6 +521,7 @@
+             DockSlot::Language => "language",
+             DockSlot::Battery => "battery",
+             DockSlot::Cpu => "cpu",
++            DockSlot::Hams => "hams",
+         }
+     }
+ }
+@@ -1271,6 +1276,10 @@
+     pub(crate) quick_access_seen: Option<Vec<PathBuf>>,
+     /// Recycle Bin row at the end of the pinned list.
+     pub(crate) recycle_pinned: bool,
++    /// Hams in the dock: the small character in the row instead of the one that floats over the
++    /// screen. Off, he floats and the row has no item of his (`crate::hams`).
++    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
++    pub(crate) hams_dock_only: bool,
+     /// Hams told the About page's story: it opens once by itself, and the page's button tells it
+     /// again. Written when the last step is reached.
+     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+@@ -1813,6 +1822,7 @@
+             favorites: None,
+             quick_access_seen: None,
+             recycle_pinned: true,
++            hams_dock_only: false,
+             hams_guide_seen: false,
+             hams_motion: true,
+             tab_layout: TabLayout::default(),
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -115,6 +115,9 @@
+     seen: Vec<(isize, String)>,
+     /// The taskbar's pins, read on a thread of their own and sent here (`read_pins`).
+     pins: Vec<Pinned>,
++    /// Whether Hams is kept in the dock, as the settings say: the row draws his item, and the
++    /// window that floats over the screen stays closed (`crate::hams::set_dock_only`).
++    hams_dock_only: bool,
+     /// Whether the window is on the screen: it goes while a window stands over the glass and the
+     /// pointer is elsewhere (`avoid`), and comes back when that window goes.
+     shown: bool,
+@@ -263,6 +266,7 @@
+             .ok();
+         let mut dock = Dock {
+             hwnd,
++            hams_dock_only: false,
+             place: Placement {
+                 window: layout::Rect::default(),
+                 glass: layout::Rect::default(),
+@@ -447,6 +451,13 @@
+         // The look is kept, not copied: it holds the row's order (`Vec<DockSlot>`), which a `Copy`
+         // type cannot.
+         self.look = look;
++        // The setting that keeps Hams in the dock reached the row through the look; when it turns,
++        // his own window opens or closes on the next turn of the loop, never inside this frame.
++        let only = self.look.order.contains(&crate::settings::DockSlot::Hams);
++        if only != self.hams_dock_only {
++            self.hams_dock_only = only;
++            cx.defer(move |cx| crate::hams::set_dock_only(only, cx));
++        }
+         let sizes = self.sizes();
+         // The row's own width, which the glass has to hold. A width the user set is the narrowest
+         // the glass goes, never one that leaves icons standing outside it: the window's region
+@@ -492,6 +503,9 @@
+                 Some(_) => self.strip = thickness,
+                 None => log::warn!("dock: the shell would not keep the strip {band:?}"),
+             }
++            // The work area moved by the strip: Hams stands on it, and he was measured before the
++            // shell was asked (`crate::hams`). He is placed again, after this frame.
++            cx.defer(|cx| crate::hams::relayout(cx));
+         }
+         // The bars: one that fills the screen, one as wide as its row, or the three a theme's
+         // `split` asks for, each as wide as what it holds.
+@@ -1520,7 +1534,13 @@
+                 .iter()
+                 .copied()
+                 .filter(|slot| *slot != crate::settings::DockSlot::Clock)
++                .filter(|slot| *slot != crate::settings::DockSlot::Hams)
+                 .collect();
++            // Hams's item is the switch's own, like the clock: it stands at the end of the row,
++            // and an order a theme or an older file wrote cannot leave it out or leave a gap.
++            if settings.hams_dock_only {
++                order.push(crate::settings::DockSlot::Hams);
++            }
+             if settings.dock_clock {
+                 order.push(crate::settings::DockSlot::Clock);
+             }
+@@ -1546,6 +1566,9 @@
+     rx
+ }
+ 
++/// The cell Hams takes in the row, design px: one icon, and no more.
++const HAMS_CELL: f32 = 24.;
++
+ /// How wide a slot that is not the apps is, design px; `None` for one the dock doesn't draw yet
+ /// (it takes no room rather than an empty gap).
+ fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
+@@ -1553,6 +1576,7 @@
+     match slot {
+         DockSlot::Clock => Some(layout::CLOCK_WIDTH),
+         DockSlot::Search => Some(layout::SEARCH_WIDTH),
++        DockSlot::Hams => Some(HAMS_CELL),
+         _ => None,
+     }
+ }
+@@ -1569,6 +1593,59 @@
+         // As tall as its own two lines, and never shorter than the glass. A cell an icon tall gave
+         // the two lines an icon's room, and the date was cut off under the time: the clock was in
+         // the row and drew nothing anyone could read.
++        // Hams: the character himself, drawn from the same vectors the window draws him from, and
++        // a click asks him about the dock (`crate::hams`). The dock never takes the keyboard, so
++        // the click hands the answer to the window that can.
++        DockSlot::Hams => {
++            let seen: std::rc::Rc<std::cell::Cell<Option<Bounds<gpui::Pixels>>>> =
++                std::rc::Rc::new(std::cell::Cell::new(None));
++            let recorded = std::rc::Rc::clone(&seen);
++            let side = px(HAMS_CELL);
++            div()
++                .id("dock-hams")
++                .debug_selector(|| "dock-hams".to_owned())
++                .flex_none()
++                .w(side)
++                .h(height.max(side))
++                .flex()
++                .items_center()
++                .justify_center()
++                .cursor_pointer()
++                .child(crate::hams::picture(
++                    crate::hams::Look::Idle,
++                    crate::hams::Palette::Light,
++                    side,
++                ))
++                .child(
++                    gpui::canvas(
++                        move |bounds, _window, _cx| {
++                            recorded.set(Some(bounds));
++                        },
++                        |_, _, _, _| {},
++                    )
++                    .absolute()
++                    .top_0()
++                    .left_0()
++                    .size_full(),
++                )
++                .on_click(move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
++                    let Some(local) = seen.get() else {
++                        return;
++                    };
++                    let origin = window.bounds().origin;
++                    crate::hams::explain(
++                        crate::hams::Anchor {
++                            id: "dock.hams",
++                            rect: Bounds::new(
++                                gpui::point(origin.x + local.origin.x, origin.y + local.origin.y),
++                                local.size,
++                            ),
++                        },
++                        cx,
++                    );
++                })
++                .into_any_element()
++        }
+         DockSlot::Clock => {
+             let lines = (theme::fs_12() + theme::fs_11()) * CLOCK_LINE;
+             div()
+--- a/crates/app/src/hams/mod.rs
++++ b/crates/app/src/hams/mod.rs
+@@ -13,5 +13,8 @@
+ mod guide;
+ mod window;
+ 
+-pub(crate) use guide::badge;
+-pub(crate) use window::{explain, open, open_story_once, remember_story, story_seen, tell};
++pub(crate) use art::{Look, Palette, picture};
++pub(crate) use guide::{Anchor, badge};
++pub(crate) use window::{
++    explain, open, open_story_once, relayout, remember_story, set_dock_only, story_seen, tell,
++};
+--- a/crates/app/src/hams/window.rs
++++ b/crates/app/src/hams/window.rs
+@@ -72,7 +72,7 @@
+ 
+ /// Opens Hams's window, or says why it could not. Called once, after the app is up.
+ pub(crate) fn open(cx: &mut App) {
+-    if cx.default_global::<Open>().0.is_some() {
++    if cx.default_global::<Open>().0.is_some() || dock_only(cx) {
+         return;
+     }
+     let options = WindowOptions {
+@@ -101,6 +101,39 @@
+     }
+ }
+ 
++/// Whether Settings › Appearance keeps him in the dock, with no window of his own.
++pub(crate) fn dock_only(cx: &mut App) -> bool {
++    crate::settings::SettingsStore::global(cx)
++        .read(cx)
++        .settings
++        .hams_dock_only
++}
++
++/// Places Hams again from the screen as it is now. The work area moves under him when the dock
++/// takes its strip, and he stood inside that strip: the dock calls this once it has reserved, so
++/// he stands on the work area rather than under the dock's own window.
++pub(crate) fn relayout(cx: &mut App) {
++    let Some(handle) = cx.default_global::<Open>().0 else {
++        return;
++    };
++    let _ = handle.update(cx, |hams, window, cx| hams.fit(window, cx));
++}
++
++/// Turns the dock-only mode on or off. On, the window closes at once and will not open; off, it
++/// opens again where he stands. Called from the dock, on the turn after the setting changed, so
++/// the window is never closed in the middle of a frame.
++pub(crate) fn set_dock_only(only: bool, cx: &mut App) {
++    if only {
++        let Some(handle) = cx.default_global::<Open>().0.take() else {
++            return;
++        };
++        let _ = handle.update(cx, |hams, window, cx| hams.dismiss(window, cx));
++        let _ = handle.update(cx, |_, window, _| window.remove_window());
++        return;
++    }
++    open(cx);
++}
++
+ /// Sends Hams to `anchor` and opens what it explains. Opens his window if it is not open yet.
+ pub(crate) fn explain(anchor: Anchor, cx: &mut App) {
+     open(cx);
+--- a/crates/app/src/hams/guide.rs
++++ b/crates/app/src/hams/guide.rs
+@@ -116,14 +116,18 @@
+         .id(id)
+         .flex_none()
+         .relative()
+-        .size(px(17.))
++        .size(px(18.))
+         .rounded(px(9.))
+-        .bg(theme::wash_strong())
++        // A wash of 8% ink is what a hover is made of: as the only thing a mark draws, it was
++        // invisible on the bar. The mark is paper with an edge, so it is seen on every surface.
++        .bg(theme::paper())
++        .border_1()
++        .border_color(theme::line())
+         .flex()
+         .items_center()
+         .justify_center()
+-        .text_size(px(11.))
+-        .text_color(theme::text())
++        .text_size(theme::fs_12())
++        .text_color(theme::text_muted())
+         .cursor_pointer()
+         .debug_selector(move || format!("hams-badge {id}"))
+         .child("؟")
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -317,6 +317,57 @@
+         .into_any_element()
+ }
+ 
++/// Hams in the dock: the small character in the row instead of the one that floats over the
++/// screen.
++pub(super) fn hams_dock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Bolt,
++        t!("settings.hams_dock"),
++        Some(t!("settings.hams_dock_desc")),
++        switch("hams-dock", p.s.hams_dock_only, |st| {
++            st.hams_dock_only = !st.hams_dock_only;
++        }),
++    )
++}
++
++/// Hams moving: the flight from where he stands to what he explains. Off, he is beside it at
++/// once and only the bubble fades in.
++pub(super) fn hams_motion(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Bolt,
++        t!("settings.hams_motion"),
++        Some(t!("settings.hams_motion_desc")),
++        switch("hams-motion", p.s.hams_motion, |st| {
++            st.hams_motion = !st.hams_motion;
++        }),
++    )
++}
++
++/// The About page's story, told again from here.
++pub(super) fn hams_story(_: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::Info,
++        t!("settings.hams_story"),
++        Some(t!("settings.hams_story_desc")),
++        div()
++            .id("hams-story-again")
++            .px(theme::s_12())
++            .py(theme::s_4())
++            .rounded(theme::r_8())
++            .border_1()
++            .border_color(theme::line())
++            .bg(theme::paper())
++            .text_size(theme::fs_12())
++            .text_color(theme::text())
++            .cursor_pointer()
++            .child(t!("settings.hams_story_btn").into_owned())
++            .on_click(cx.listener(|_, _: &gpui::ClickEvent, _, cx| {
++                crate::hams::tell(cx);
++            }))
++            .into_any_element(),
++    )
++}
++
+ /// The app's own switch for its animations, above the pack: off, nothing moves.
+ pub(super) fn motion_on(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -44,6 +44,7 @@
+     Integration,
+     SmartAssist,
+     Dock,
++    Hams,
+     About,
+     Licenses,
+ }
+@@ -64,7 +65,7 @@
+ 
+ /// The categories, in the order the list shows them; a line goes before the last one, which is
+ /// about Arke rather than a setting.
+-pub(super) const PAGES: [PageDef; 14] = [
++pub(super) const PAGES: [PageDef; 15] = [
+     PageDef {
+         id: PageId::General,
+         title: "settings.page_general",
+@@ -127,6 +128,11 @@
+         icon: Icon::WindowStart,
+     },
+     PageDef {
++        id: PageId::Hams,
++        title: "settings.page_hams",
++        icon: Icon::Info,
++    },
++    PageDef {
+         id: PageId::About,
+         title: "settings.about",
+         icon: Icon::Info,
+@@ -142,6 +148,7 @@
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub(super) enum GroupId {
+     GeneralNote,
++    Hams,
+     GeneralTop,
+     Startup,
+     Data,
+@@ -318,6 +325,7 @@
+     ),
+     // The taskbar the dock stands on. Its rows are Windows only, so on a Linux desktop the group
+     // has nothing to draw and is left out.
++    GroupDef::boxed(GroupId::Hams, PageId::Hams, Some("settings.group_hams")),
+     GroupDef::boxed(GroupId::Dock, PageId::Dock, Some("settings.group_dock"))
+         .note("settings.group_dock_note"),
+     GroupDef::boxed(
+@@ -1872,6 +1880,27 @@
+         smart_assist::offline,
+     )
+     .sub(),
++    // Hams: where he stands, whether he moves, and the story again. A page of his own, so the
++    // settings list says he is there at all.
++    Row::new(
++        (P::Hams, G::Hams, 10),
++        "hams-dock",
++        "settings.hams_dock",
++        appearance::hams_dock,
++    ),
++    Row::new(
++        (P::Hams, G::Hams, 20),
++        "hams-motion",
++        "settings.hams_motion",
++        appearance::hams_motion,
++    ),
++    Row::new(
++        (P::Hams, G::Hams, 30),
++        "hams-story",
++        "settings.hams_story",
++        appearance::hams_story,
++    )
++    .sub(),
+     // About and updates. The header is the first of the page's cards, so it stands on the page
+     // like the rest of them.
+     Row::new(
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2535,3 +2535,32 @@
+ settings.sync_overlaps:
+   en: "The folder it copies into is inside the folder it copies from, or the same one: pick another."
+   ar: "المجلد اللي بتنسخ فيه جوه المجلد اللي بتنسخ منه، أو هو هو: اختار غيره."
++
++settings.hams_dock:
++  en: "Hams in the dock"
++  ar: "همس في الدوك"
++settings.hams_dock_desc:
++  en: "The small character in the dock's row, instead of the one that floats over the screen. He explains the dock when you click him."
++  ar: "همس كأيقونة صغيرة في شريط الدوك بدل الكائن اللي بيعوم على الشاشة. بيدوس عليه فيشرحلك الدوك."
++
++settings.page_hams:
++  en: "Hams"
++  ar: "همس"
++settings.group_hams:
++  en: "Hams"
++  ar: "همس"
++settings.hams_motion:
++  en: "Hams moves"
++  ar: "همس يتحرك"
++settings.hams_motion_desc:
++  en: "He flies from where he stands to what he explains. Off, he is beside it at once and only the bubble fades in."
++  ar: "بيطير من مكانه للحاجة اللي بيشرحها. لو قفلت، بيبقى جنبها على طول والفقاعة بس هي اللي بتظهر."
++settings.hams_story:
++  en: "The story"
++  ar: "القصة"
++settings.hams_story_desc:
++  en: "The story of Atheer, as he tells it on the About page: the same six lines, from the start."
++  ar: "حكاية أثير زي ما بيحكيها في صفحة حول: نفس الستة فقرات، من الأول."
++settings.hams_story_btn:
++  en: "Tell it again"
++  ar: "احكيلها تاني"
