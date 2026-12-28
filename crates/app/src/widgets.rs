@@ -24,7 +24,7 @@ use std::time::Duration;
 use arke_core::file_look::Look;
 use arke_core::filetype::{FileKind, kind_for_extension};
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext, Bounds, Context, Global, InteractiveElement as _,
+    AnyElement, AnyWindowHandle, App, AppContext, Bounds, Context, Global, InteractiveElement,
     MouseButton, MouseDownEvent, Pixels, Render, SharedString, Window, WindowBackgroundAppearance,
     WindowBounds, WindowDecorations, WindowKind, WindowOptions, div, point, prelude::*, px, size,
 };
@@ -652,6 +652,7 @@ impl Render for WidgetView {
                 this.child(self.header())
             })
             .child(div().flex_1().w_full().overflow_hidden().child(body))
+            .id(SharedString::from(format!("widget-{:?}", self.cfg.kind)))
             .on_hover(cx.listener(|this, on: &bool, window, cx| {
                 this.pointer(*on, window, cx);
             }))
