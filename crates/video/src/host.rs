@@ -147,16 +147,24 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
     let mut open: Option<(u64, P)> = None;
     let mut busy_until = Instant::now();
     let mut reported = Instant::now();
+    // The most frames a second this video is shown at, 0 for its own rate (`FrameRate`), and
+    // when the last frame went: a capped video is looked at no more often than that.
+    let mut max_fps = 0u32;
+    let mut shown = Instant::now();
     loop {
         let wait = match &open {
-            Some((_, player)) if player.playing() || Instant::now() < busy_until => TICK,
+            Some((_, player)) if player.playing() || Instant::now() < busy_until => {
+                // A tick that can't show a frame is a wake-up for nothing.
+                frame_gap(max_fps)
+                    .map_or(TICK, |gap| gap.saturating_sub(shown.elapsed()).max(TICK))
+            }
             Some(_) => PAUSED_TICK,
             None => idle,
         };
         match rx.recv_timeout(wait) {
             Ok(command) => {
                 busy_until = Instant::now() + BUSY;
-                if !carry_out(command, &mut open, &mut send) {
+                if !carry_out(command, &mut open, &mut max_fps, &mut send) {
                     break;
                 }
             }
@@ -201,12 +209,14 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
             };
             ok &= send(&report);
         }
-        if let Some((index, position)) = player.tick() {
+        let due = frame_gap(max_fps).is_none_or(|gap| shown.elapsed() >= gap);
+        if due && let Some((index, position)) = player.tick() {
             ok &= send(&Report::Frame {
                 session,
                 index,
                 position,
             });
+            shown = Instant::now();
             reported = Instant::now();
         } else if player.playing() && reported.elapsed() >= HEARTBEAT {
             ok &= send(&Report::Position {
@@ -222,10 +232,17 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
     }
 }
 
+/// The shortest time between two frames of a video shown at no more than `max_fps` frames a
+/// second; `None` when it plays at its own rate.
+fn frame_gap(max_fps: u32) -> Option<Duration> {
+    (max_fps > 0).then(|| Duration::from_secs(1) / max_fps)
+}
+
 /// Carries out one command; false when Arke can't be told anything any more.
 fn carry_out<P: Player>(
     command: Command,
     open: &mut Option<(u64, P)>,
+    max_fps: &mut u32,
     send: &mut impl FnMut(&Report) -> bool,
 ) -> bool {
     match command {
@@ -263,6 +280,11 @@ fn carry_out<P: Player>(
                 Err(OpenError::Unavailable(text)) => send(&Report::Unavailable { session, text }),
             }
         }
+        // Nothing to tell the player: the host decides how often it looks for a frame.
+        Command::FrameRate { max_fps: fps } => {
+            *max_fps = fps;
+            true
+        }
         Command::Close => match open.take() {
             Some((session, player)) => {
                 drop(player);
@@ -278,7 +300,7 @@ fn carry_out<P: Player>(
                     Command::Seek { seconds } => player.seek(seconds),
                     Command::Volume { level } => player.set_volume(level),
                     Command::Mute { muted } => player.set_muted(muted),
-                    Command::Open { .. } | Command::Close => {}
+                    Command::Open { .. } | Command::Close | Command::FrameRate { .. } => {}
                 }
             }
             true

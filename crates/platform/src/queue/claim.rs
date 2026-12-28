@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! What a job holds while it runs, and what that makes wait.
 //!
 //! A job touches physical drives and items. Two jobs are in each other's way when one's items are

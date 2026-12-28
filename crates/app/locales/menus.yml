@@ -1008,6 +1008,9 @@ access.restore_all:
 access.empty_bin:
   en: "E"
   ar: "غ"
+menu.convert_to:
+  en: "Convert to…"
+  ar: "تحويل إلى…"
 menu.find_duplicates:
   en: "Find duplicate files"
   ar: "ابحث عن ملفات مكررة"

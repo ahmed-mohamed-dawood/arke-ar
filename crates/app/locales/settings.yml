@@ -305,6 +305,12 @@ settings.background_video_path:
 settings.background_video_hint:
   en: "Browse, or paste a path and press Enter. If it can't play, the picture above shows in its place."
   ar: "اختار ملف، أو الصق المسار واضغط Enter. لو مش قادر يشتغل، الصورة اللي فوق بتحل مكانه."
+settings.background_video_failed:
+  en: "This video can't be played, so the picture above shows in its place."
+  ar: "الفيديو ده مش بيتشغّل، فالصورة اللي فوق هي اللي بتظهر مكانه."
+settings.background_video_no_decoder:
+  en: "This system has no video decoder Arke can use, so the picture above shows in its place."
+  ar: "الجهاز ده مفيهوش ديكودر فيديو أثير يقدر يستخدمه، فالصورة اللي فوق هي اللي بتظهر مكانه."
 settings.background_video_pick_title:
   en: "Choose a background video"
   ar: "اختيار فيديو خلفية"
@@ -320,6 +326,12 @@ settings.background_video_paused_desc:
 settings.background_video_unfocused:
   en: "Stop while Atheer is in the background"
   ar: "يتوقف لما أثير يبقى في الخلفية"
+settings.background_video_fps:
+  en: "60 frames a second"
+  ar: "٦٠ فريم في الثانية"
+settings.background_video_fps_desc:
+  en: "Off shows 30 a second, which leaves the graphics card room for the window. On is smoother and heavier."
+  ar: "مقفول = ٣٠ فريم في الثانية، وده بيسيب للكارت مساحة للنافذة. مفتوح = أنعم وأتقل."
 settings.background_video_unfocused_desc:
   en: "Frames nobody sees cost the processor and the battery. On by default."
   ar: "فريمات محدش شايفها بتاكل معالج وبطارية. مفعّل افتراضيًا."
@@ -1319,8 +1331,8 @@ settings.quarantine_days:
   en: "Days before it goes for good"
   ar: "المدة قبل الحذف النهائي (أيام)"
 settings.quarantine_help:
-  en: "A permanent delete (Shift+Delete) moves the items to a hidden bin on their drive instead of removing them, and they go for good after this many days. They can be brought back from the bin until then."
-  ar: "الحذف النهائي (Shift+Delete) بينقل العناصر لسلة مخفية على نفس الدرايف بدل ما يشيلها، وبتتشال نهائي بعد المدة دي. تقدر ترجّعها من السلة لحد ما الوقت ده يخلص."
+  en: "A permanent delete moves the items to a hidden bin on their drive instead of removing them, and they go for good after this many days. They can be brought back from the bin until then."
+  ar: "الحذف النهائي بينقل العناصر لسلة مخفية على نفس الدرايف بدل ما يشيلها، وبتتشال نهائي بعد المدة دي. تقدر ترجّعها من السلة لحد ما الوقت ده يخلص."
 settings.drag_default:
   en: "Dragging files with no key held"
   ar: "سحب الملفات دون ضغط أي مفتاح"

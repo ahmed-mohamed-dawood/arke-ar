@@ -609,7 +609,7 @@ fn notes(
     }
     let failed = keys
         .first()
-        .and_then(|k| crate::global_hotkey::failure(k, cx));
+        .and_then(|k| crate::global_hotkey::failure(command.id, k, cx));
     vec![match (failed, keys.first()) {
         (Some(HotkeyError::Taken), Some(key)) => {
             t!("shortcuts.global_taken", key = commands::display(key, cx)).into_owned()

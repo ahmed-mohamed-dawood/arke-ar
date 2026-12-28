@@ -64,6 +64,7 @@ mod sorting;
 mod startup;
 mod sync_jobs;
 mod tabs_sidebar;
+mod thumbs;
 mod tiles;
 
 use registry::{PAGES, PageDef};
@@ -718,7 +719,12 @@ impl Workspace {
 
     fn picked(&self, what: Browse, path: PathBuf, cx: &mut Context<Self>) {
         match what {
-            Browse::BackgroundVideo => set(cx, |s| s.background_video = Some(path)),
+            Browse::BackgroundVideo => set(cx, |s| {
+                if !s.video_library.iter().any(|kept| kept == &path) {
+                    s.video_library.push(path.clone());
+                }
+                s.background_video = Some(path);
+            }),
             Browse::BackgroundImage => set(cx, |s| {
             if !s.background_library.iter().any(|kept| kept.path == path) {
                 s.background_library.push(crate::settings::Wallpaper {
