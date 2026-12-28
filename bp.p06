@@ -1,0 +1,1516 @@
++                    "متاح",
++                    "are",
+                     "is",
+                 ];
+                 if carries_on.contains(&next) {
+@@ -1278,7 +1330,16 @@ fn names_the_whole_machine(said: &str) -> bool {
+     words.iter().any(|word| {
+         let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
+         let bare = bare.strip_prefix("ال").unwrap_or(bare);
+-        ["جهاز", "كمبيوتر", "لاب", "device", "pc", "computer", "laptop"].contains(&bare)
++        [
++            "جهاز",
++            "كمبيوتر",
++            "لاب",
++            "device",
++            "pc",
++            "computer",
++            "laptop",
++        ]
++        .contains(&bare)
+     }) || said.contains("عندي")
+         || said.contains("عندى")
+         || said.contains("on my")
+@@ -1343,8 +1404,8 @@ fn asks_for_a_change(said: &str) -> bool {
+         words.iter().any(|word| squeeze(word).starts_with(&verb))
+     }) || (!asks_how_many(said)
+         && [
+-            "rename", "move", "delete", "create", "copy", "zip", "unzip", "install",
+-            "download", "compress", "extract", "replace",
++            "rename", "move", "delete", "create", "copy", "zip", "unzip", "install", "download",
++            "compress", "extract", "replace",
+         ]
+         .iter()
+         .any(|verb| said.contains(verb)))
+@@ -1611,7 +1672,9 @@ pub fn dont_know_command(lang: crate::settings::Lang) -> String {
+ /// Whether the message is asking for the list of what it can do.
+ pub fn asks_help(text: &str) -> bool {
+     let said = text.to_lowercase();
+-    ["مساعدة", "مساعده", "help", "بتعرف تعمل ايه", "بتعرف ايه"].iter().any(|word| said.contains(word))
++    ["مساعدة", "مساعده", "help", "بتعرف تعمل ايه", "بتعرف ايه"]
++        .iter()
++        .any(|word| said.contains(word))
+ }
+ 
+ /// Everything it carries out, in the words people say it: the answer to "help".
+@@ -2365,5 +2428,3 @@ mod tests {
+         assert!(allowed("حط الصورة في الشيلف", &plan(ActionKind::MoveFile)));
+     }
+ }
+-
+-
+diff --git a/crates/smart_assist/src/prompt.rs b/crates/smart_assist/src/prompt.rs
+index 18b2b7a..96976ad 100644
+--- a/crates/smart_assist/src/prompt.rs
++++ b/crates/smart_assist/src/prompt.rs
+@@ -151,8 +151,6 @@ pub fn listing_value(
+ mod tests {
+     use super::*;
+ 
+-
+-
+     #[test]
+     fn a_listing_is_summarised_counted_and_capped() {
+         let entries = [
+diff --git a/crates/smart_assist/src/registry.rs b/crates/smart_assist/src/registry.rs
+index 6778b37..1f60b73 100644
+--- a/crates/smart_assist/src/registry.rs
++++ b/crates/smart_assist/src/registry.rs
+@@ -65,9 +65,30 @@ const fn row(words: &'static [&'static str], does: Does) -> Row {
+ /// "ابحث في الجهاز" is read before "ابحث" and "شيل من الرف" before "شيل".
+ pub static ROWS: &[Row] = &[
+     // ---- the shelf: three commands on one tray, and never a folder ----
+-    row(&["شيل من الرف", "شيلهم من الرف", "طلع من الرف", "take off the shelf", "remove from the shelf"], Does::ShelfOff),
+-    row(&["فضي الرف", "فضّي الرف", "امسح الرف", "empty the shelf", "clear the shelf"], Does::ShelfClear),
+-    row(&["الرف", "الشيلف", "الشيلت", "shelf", "stage"], Does::ShelfAdd),
++    row(
++        &[
++            "شيل من الرف",
++            "شيلهم من الرف",
++            "طلع من الرف",
++            "take off the shelf",
++            "remove from the shelf",
++        ],
++        Does::ShelfOff,
++    ),
++    row(
++        &[
++            "فضي الرف",
++            "فضّي الرف",
++            "امسح الرف",
++            "empty the shelf",
++            "clear the shelf",
++        ],
++        Does::ShelfClear,
++    ),
++    row(
++        &["الرف", "الشيلف", "الشيلت", "shelf", "stage"],
++        Does::ShelfAdd,
++    ),
+     // ---- the hidden-mode show ----
+     // Behind `prank`: the app registers `prank_start` and `prank_stop` only when the other patch's
+     // `prank::start()` and `prank::stop()` are in the tree, and a row that runs a command nobody
+@@ -113,37 +134,122 @@ pub static ROWS: &[Row] = &[
+         Does::Arke("prank_start"),
+     ),
+     // ---- the system's own verbs ----
+-    row(&["فك الضغط", "فك ضغط", "استخرج", "extract", "unzip"], Does::Shell("extract")),
+-    row(&["افتح ببرنامج", "افتح بواسطة", "open with"], Does::Shell("openas")),
++    row(
++        &["فك الضغط", "فك ضغط", "استخرج", "extract", "unzip"],
++        Does::Shell("extract"),
++    ),
++    row(
++        &["افتح ببرنامج", "افتح بواسطة", "open with"],
++        Does::Shell("openas"),
++    ),
+     row(&["اطبع", "طباعة", "print"], Does::Shell("print")),
+     row(&["شارك", "مشاركة", "share"], Does::Shell("share")),
+-    row(&["اضغط", "ضغط", "compress", "zip it"], Does::Shell("compress")),
++    row(
++        &["اضغط", "ضغط", "compress", "zip it"],
++        Does::Shell("compress"),
++    ),
+     // ---- Arke's own commands ----
+-    row(&["ابحث في الجهاز", "بحث في الجهاز", "search computer"], Does::Arke("focus_computer_search")),
++    row(
++        &["ابحث في الجهاز", "بحث في الجهاز", "search computer"],
++        Does::Arke("focus_computer_search"),
++    ),
+     row(&["ابحث", "بحث", "search"], Does::Arke("focus_search")),
+-    row(&["اعرض المخفي", "المخفية", "المخفيه", "المخفي", "hidden files", "show hidden"], Does::Arke("toggle_hidden")),
+-    row(&["معاينة", "معاينه", "شوف الملف", "preview"], Does::Arke("toggle_preview_details")),
+-    row(&["معلومات عن", "خصائص", "properties"], Does::Arke("properties")),
+-    row(&["حدّث العرض", "حدث العرض", "تحديث العرض", "refresh"], Does::Arke("refresh")),
+-    row(&["افتح الاعدادات", "الإعدادات", "open settings"], Does::Arke("open_settings")),
+-    row(&["رتب بالاسم", "ترتيب بالاسم", "sort by name"], Does::Arke("view_list")),
+-    row(&["رتب بالحجم", "ترتيب بالحجم", "sort by size"], Does::Arke("view_details")),
+-    row(&["اعرض التفاصيل", "عرض التفاصيل", "view details"], Does::Arke("view_details")),
+-    row(&["اعرض الايقونات", "الايقونات", "icons"], Does::Arke("view_icons")),
+-    row(&["اعرض الصور", "عرض الصور", "photos"], Does::Arke("view_photos")),
+-    row(&["حدد الكل", "اختار الكل", "select all"], Does::Arke("select_all")),
+-    row(&["اعكس التحديد", "invert selection"], Does::Arke("invert_selection")),
+-    row(&["قارن الفولدرات", "مقارنة الفولدرات", "compare folders"], Does::Arke("compare_folders")),
+-    row(&["افتح طرفية", "الطرفية", "terminal"], Does::Arke("open_terminal")),
++    row(
++        &[
++            "اعرض المخفي",
++            "المخفية",
++            "المخفيه",
++            "المخفي",
++            "hidden files",
++            "show hidden",
++        ],
++        Does::Arke("toggle_hidden"),
++    ),
++    row(
++        &["معاينة", "معاينه", "شوف الملف", "preview"],
++        Does::Arke("toggle_preview_details"),
++    ),
++    row(
++        &["معلومات عن", "خصائص", "properties"],
++        Does::Arke("properties"),
++    ),
++    row(
++        &["حدّث العرض", "حدث العرض", "تحديث العرض", "refresh"],
++        Does::Arke("refresh"),
++    ),
++    row(
++        &["افتح الاعدادات", "الإعدادات", "open settings"],
++        Does::Arke("open_settings"),
++    ),
++    row(
++        &["رتب بالاسم", "ترتيب بالاسم", "sort by name"],
++        Does::Arke("view_list"),
++    ),
++    row(
++        &["رتب بالحجم", "ترتيب بالحجم", "sort by size"],
++        Does::Arke("view_details"),
++    ),
++    row(
++        &["اعرض التفاصيل", "عرض التفاصيل", "view details"],
++        Does::Arke("view_details"),
++    ),
++    row(
++        &["اعرض الايقونات", "الايقونات", "icons"],
++        Does::Arke("view_icons"),
++    ),
++    row(
++        &["اعرض الصور", "عرض الصور", "photos"],
++        Does::Arke("view_photos"),
++    ),
++    row(
++        &["حدد الكل", "اختار الكل", "select all"],
++        Does::Arke("select_all"),
++    ),
++    row(
++        &["اعكس التحديد", "invert selection"],
++        Does::Arke("invert_selection"),
++    ),
++    row(
++        &["قارن الفولدرات", "مقارنة الفولدرات", "compare folders"],
++        Does::Arke("compare_folders"),
++    ),
++    row(
++        &["افتح طرفية", "الطرفية", "terminal"],
++        Does::Arke("open_terminal"),
++    ),
+     row(&["تاب جديد", "new tab"], Does::Arke("new_tab")),
+     // ---- where the pane is ----
+     row(&["ارجع", "رجّع", "رجوع", "back"], Does::Back),
+     row(&["فوق", "اطلع", "up one", "parent folder"], Does::Up),
+     row(&["الرئيسية", "الرئيسيه", "home"], Does::Home),
+     // ---- opening a place ----
+-    row(&["افتح", "افتحلي", "روح", "خدني", "وديني", "وريني", "open", "go to", "take me", "show me"], Does::Open),
++    row(
++        &[
++            "افتح",
++            "افتحلي",
++            "روح",
++            "خدني",
++            "وديني",
++            "وريني",
++            "open",
++            "go to",
++            "take me",
++            "show me",
++        ],
++        Does::Open,
++    ),
+     // ---- changes to files ----
+-    row(&["اعمل فولدر", "انشئ فولدر", "إنشئ فولدر", "فولدر جديد", "مجلد جديد", "new folder"], Does::NewFolder),
++    row(
++        &[
++            "اعمل فولدر",
++            "انشئ فولدر",
++            "إنشئ فولدر",
++            "فولدر جديد",
++            "مجلد جديد",
++            "new folder",
++        ],
++        Does::NewFolder,
++    ),
+     row(&["امسح", "احذف", "delete", "remove from disk"], Does::Trash),
+     row(&["سمّي", "سمي", "غير اسم", "rename"], Does::Rename),
+     row(&["رقّم", "رقم", "number", "sequence"], Does::RenameNumbered),
+@@ -154,9 +260,36 @@ pub static ROWS: &[Row] = &[
+ /// The words a sentence uses that say nothing about which command it is: they are skipped when the
+ /// reader looks for the name a sentence gives something.
+ const NOISE: [&str; 30] = [
+-    "لي", "لو", "من", "في", "على", "عن", "الى", "إلى", "علي", "يا", "بس", "كل", "بعد", "قبل",
+-    "دلوقتي", "دلوقت", "please", "the", "to", "in", "on", "of", "all", "me", "for", "and", "with",
+-    "اللي", "هنا", "بتاع",
++    "لي",
++    "لو",
++    "من",
++    "في",
++    "على",
++    "عن",
++    "الى",
++    "إلى",
++    "علي",
++    "يا",
++    "بس",
++    "كل",
++    "بعد",
++    "قبل",
++    "دلوقتي",
++    "دلوقت",
++    "please",
++    "the",
++    "to",
++    "in",
++    "on",
++    "of",
++    "all",
++    "me",
++    "for",
++    "and",
++    "with",
++    "اللي",
++    "هنا",
++    "بتاع",
+ ];
+ 
+ /// The sentence as the reader compares it: lower case, and the letters people spell the same way
+@@ -188,9 +321,9 @@ fn says(said: &str, word: &str) -> bool {
+             " {} ",
+             said.split_whitespace().collect::<Vec<_>>().join(" ")
+         );
+-        return ["", "و", "ال", "وال"].iter().any(|prefix| {
+-            padded.contains(&format!(" {prefix}{word} "))
+-        });
++        return ["", "و", "ال", "وال"]
++            .iter()
++            .any(|prefix| padded.contains(&format!(" {prefix}{word} ")));
+     }
+     // The letters Arabic glues to the front: the conjunction and prepositions, and the present
+     // tense's own letter, because "تمسح" is how an order is often written.
+@@ -217,8 +350,18 @@ fn says(said: &str, word: &str) -> bool {
+ pub fn named(said: &str) -> Option<&'static Row> {
+     // The politeness in front of an order says nothing about which order it is.
+     const LEAD: [&str; 12] = [
+-        "لو سمحت", "من فضلك", "ممكن", "ياريت", "بسرعة", "على السريع", "ع السريع", "please",
+-        "can you", "could you", "دلوقتي", "بليز",
++        "لو سمحت",
++        "من فضلك",
++        "ممكن",
++        "ياريت",
++        "بسرعة",
++        "على السريع",
++        "ع السريع",
++        "please",
++        "can you",
++        "could you",
++        "دلوقتي",
++        "بليز",
+     ];
+     let mut rest = said.trim();
+     loop {
+@@ -232,7 +375,11 @@ pub fn named(said: &str) -> Option<&'static Row> {
+             break;
+         }
+     }
+-    let head: String = rest.split_whitespace().take(2).collect::<Vec<_>>().join(" ");
++    let head: String = rest
++        .split_whitespace()
++        .take(2)
++        .collect::<Vec<_>>()
++        .join(" ");
+     ROWS.iter()
+         .find(|row| row.words.iter().any(|word| says(&head, word)))
+ }
+@@ -248,11 +395,18 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+     }
+     let row = named(&said)?;
+     match row.does {
+-        Does::Back => Some(one("رجوع", ActionKind::GoBack, folder.to_path_buf(), None, None)),
++        Does::Back => Some(one(
++            "رجوع",
++            ActionKind::GoBack,
++            folder.to_path_buf(),
++            None,
++            None,
++        )),
+         Does::Up => {
+             // "فوق" on its own means the folder above; anywhere else it is "above" something.
+             let plain = said.split_whitespace().count() <= 2;
+-            if !plain && !says(&said, "فولدر") && !says(&said, "مجلد") && !says(&said, "folder") {
++            if !plain && !says(&said, "فولدر") && !says(&said, "مجلد") && !says(&said, "folder")
++            {
+                 return None;
+             }
+             let parent = folder.parent()?.to_path_buf();
+@@ -277,7 +431,7 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+             ))
+         }
+         Does::Trash => {
+-            let items: Vec<PlanItem> = targets(folder, &said)?
++            let items: Vec<PlanItem> = targets(host, folder, &said)?
+                 .into_iter()
+                 .map(|path| item(ActionKind::MoveToTrash, path, None, None))
+                 .collect();
+@@ -286,14 +440,14 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+             (!items.is_empty()).then(|| plan("نقل لسلة المحذوفات", items))
+         }
+         Does::ShelfAdd => {
+-            let items: Vec<PlanItem> = targets(folder, &said)?
++            let items: Vec<PlanItem> = targets(host, folder, &said)?
+                 .into_iter()
+                 .map(|path| item(ActionKind::AddToShelf, path, None, None))
+                 .collect();
+             (!items.is_empty()).then(|| plan("إضافة للرف", items))
+         }
+         Does::ShelfOff => {
+-            let items: Vec<PlanItem> = targets(folder, &said)?
++            let items: Vec<PlanItem> = targets(host, folder, &said)?
+                 .into_iter()
+                 .map(|path| item(ActionKind::RemoveFromShelf, path, None, None))
+                 .collect();
+@@ -307,7 +461,7 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+             None,
+         )),
+         Does::Copy => {
+-            let (source, files) = copy_of(&said, folder)?;
++            let (source, files) = copy_of(host, &said, folder)?;
+             let items = files
+                 .into_iter()
+                 .map(|path| item(ActionKind::CopyFile, path, Some(source.clone()), None))
+@@ -315,7 +469,7 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+             Some(plan("نسخ", items))
+         }
+         Does::Move => {
+-            let (source, files) = copy_of(&said, folder)?;
++            let (source, files) = copy_of(host, &said, folder)?;
+             let items = files
+                 .into_iter()
+                 .map(|path| item(ActionKind::MoveFile, path, Some(source.clone()), None))
+@@ -324,14 +478,14 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+         }
+         Does::Rename => {
+             let name = rename_to(text)?;
+-            let items: Vec<PlanItem> = targets(folder, &said)?
++            let items: Vec<PlanItem> = targets(host, folder, &said)?
+                 .into_iter()
+                 .map(|path| item(ActionKind::RenameFile, path, None, Some(name.clone())))
+                 .collect();
+             (!items.is_empty()).then(|| plan("تسمية", items))
+         }
+         Does::RenameNumbered => {
+-            let mut files = files_of(folder, &said)?;
++            let mut files = files_of(host, folder, &said)?;
+             if files.len() < 2 {
+                 return None;
+             }
+@@ -352,7 +506,7 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+             Some(plan("إعادة تسمية بالتسلسل", items))
+         }
+         Does::Shell(verb) => {
+-            let target = files_of(folder, &said)
++            let target = files_of(host, folder, &said)
+                 .and_then(|files| files.into_iter().next())
+                 .unwrap_or_else(|| folder.to_path_buf());
+             Some(one(
+@@ -374,7 +528,13 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+ }
+ 
+ /// A plan of one row.
+-fn one(summary: &str, kind: ActionKind, path: PathBuf, to: Option<PathBuf>, name: Option<String>) -> Plan {
++fn one(
++    summary: &str,
++    kind: ActionKind,
++    path: PathBuf,
++    to: Option<PathBuf>,
++    name: Option<String>,
++) -> Plan {
+     plan(summary, vec![item(kind, path, to, name)])
+ }
+ 
+@@ -410,7 +570,10 @@ fn home() -> Option<PathBuf> {
+ /// The places everybody has, and the drives: the folder a sentence sends the pane to.
+ pub(crate) fn place_named(said: &str, folder: &Path) -> Option<PathBuf> {
+     const PLACES: [(&[&str], &str); 6] = [
+-        (&["التنزيلات", "تنزيلات", "downloads", "download"], "Downloads"),
++        (
++            &["التنزيلات", "تنزيلات", "downloads", "download"],
++            "Downloads",
++        ),
+         (&["سطح المكتب", "desktop"], "Desktop"),
+         (&["المستندات", "مستندات", "documents"], "Documents"),
+         (&["الصور", "صور", "pictures"], "Pictures"),
+@@ -452,12 +615,12 @@ pub(crate) fn place_named(said: &str, folder: &Path) -> Option<PathBuf> {
+ /// The folder a copy or a move starts from: the one the sentence names, when it names one that is
+ /// not the folder on screen. `None` when the sentence names no other folder — copying inside one
+ /// folder is not a copy.
+-fn copy_of(said: &str, folder: &Path) -> Option<(PathBuf, Vec<PathBuf>)> {
++fn copy_of(host: &dyn Host, said: &str, folder: &Path) -> Option<(PathBuf, Vec<PathBuf>)> {
+     let source = place_named(said, folder)?;
+     if source == folder {
+         return None;
+     }
+-    let files = files_of(&source, said)?;
++    let files = files_of(host, &source, said)?;
+     if files.is_empty() {
+         return None;
+     }
+@@ -468,8 +631,22 @@ fn copy_of(said: &str, folder: &Path) -> Option<(PathBuf, Vec<PathBuf>)> {
+ /// sentence is the opposite of an order, and the reader has nothing to do with it.
+ fn negated(said: &str) -> bool {
+     const NO: [&str; 17] = [
+-        "متحذفش", "متحذفوش", "متمسحش", "متمسحوش", "متشيلش", "متشيلوش", "متنقلش", "متغيرش",
+-        "من غير ما", "بدون ما", "مش عايز", "مش من", "مش على", "بلاش", "don't", "do not",
++        "متحذفش",
++        "متحذفوش",
++        "متمسحش",
++        "متمسحوش",
++        "متشيلش",
++        "متشيلوش",
++        "متنقلش",
++        "متغيرش",
++        "من غير ما",
++        "بدون ما",
++        "مش عايز",
++        "مش من",
++        "مش على",
++        "بلاش",
++        "don't",
++        "do not",
+         "without",
+     ];
+     NO.iter().any(|word| says(said, word))
+@@ -495,13 +672,23 @@ fn elsewhere(said: &str) -> bool {
+ /// "كل", or the ones it names and that are here. A sentence that names something this folder does
+ /// not hold gets no plan at all — deleting every file because the user said "delete the report" is
+ /// the worst answer the reader could give.
+-fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
++fn targets(host: &dyn Host, folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
+     // A change in another folder, on another disk or under a size or date condition is not this
+     // reader's: it changes the folder on screen and nothing else, so it says nothing rather than
+     // change the wrong files.
+     const ELSEWHERE: [&str; 12] = [
+-        "فولدر", "مجلد", "هارد", "بارتيشن", "درايف", "بارتشن", "partition", "drive", "folder",
+-        "أكبر من", "اكبر من", "أقدم من",
++        "فولدر",
++        "مجلد",
++        "هارد",
++        "بارتيشن",
++        "درايف",
++        "بارتشن",
++        "partition",
++        "drive",
++        "folder",
++        "أكبر من",
++        "اكبر من",
++        "أقدم من",
+     ];
+     if ELSEWHERE.iter().any(|word| says(said, word)) {
+         return None;
+@@ -518,7 +705,7 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
+             return None;
+         }
+     }
+-    let files = files_of(folder, said)?;
++    let files = files_of(host, folder, said)?;
+     if files.is_empty() {
+         return None;
+     }
+@@ -549,7 +736,9 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
+ fn named_things(said: &str) -> Vec<String> {
+     let mut out = Vec::new();
+     for token in said.split_whitespace() {
+-        let clean = token.trim_matches(|ch: char| ch == '"' || ch == '\u{201c}' || ch == '\u{201d}' || ch == '\'');
++        let clean = token.trim_matches(|ch: char| {
++            ch == '"' || ch == '\u{201c}' || ch == '\u{201d}' || ch == '\''
++        });
+         if clean.contains('.') && clean.chars().any(|ch| ch.is_ascii_alphabetic()) {
+             out.push(clean.trim_matches('.').to_owned());
+         }
+@@ -559,20 +748,31 @@ fn named_things(said: &str) -> Vec<String> {
+ 
+ /// The files in `folder` the sentence is talking about: the kind it named, or all of them. A folder
+ /// is not a file and is left out; nothing here is guessed.
+-fn files_of(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
+-    let entries = std::fs::read_dir(folder).ok()?;
++fn files_of(host: &dyn Host, folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
++    // The folder the app already read is the one a change may touch, so it is the listing that is
++    // used and never a second read of the disk: two reads of one folder is how a card names a file
++    // the user has since moved.
++    let here = host.listing();
++    let listing = if here.folder.as_deref() == Some(folder) {
++        here
++    } else {
++        host.listing_at(folder)?
++    };
++    // A listing that left entries out cannot be acted on: a batch of the files it happened to
++    // hold would leave the rest behind without saying so.
++    if listing.more > 0 {
++        return None;
++    }
+     let wanted = kind_exts(said);
+-    let mut files: Vec<PathBuf> = entries
+-        .filter_map(|entry| entry.ok())
+-        .map(|entry| entry.path())
+-        .filter(|path| path.is_file())
+-        .filter(|path| match &wanted {
++    let mut files: Vec<PathBuf> = listing
++        .entries
++        .into_iter()
++        .filter(|entry| !entry.folder)
++        .filter(|entry| match &wanted {
+             None => true,
+-            Some(exts) => path
+-                .extension()
+-                .map(|ext| exts.contains(&ext.to_string_lossy().to_lowercase()))
+-                .unwrap_or(false),
++            Some(exts) => exts.contains(&entry.ext),
+         })
++        .map(|entry| folder.join(entry.name))
+         .collect();
+     files.sort();
+     Some(files)
+@@ -581,11 +781,28 @@ fn files_of(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
+ /// The extensions the sentence names, or `None` when it names no kind and means them all.
+ fn kind_exts(said: &str) -> Option<Vec<String>> {
+     const TABLE: [(&[&str], &[&str]); 5] = [
+-        (&["صور", "صورة", "صوره", "images", "photos"], &["jpg", "jpeg", "png", "gif", "webp", "bmp", "heic"]),
+-        (&["فيديو", "فيديوهات", "videos"], &["mp4", "mkv", "mov", "avi", "webm"]),
+-        (&["صوت", "اغاني", "mp3", "audio"], &["mp3", "wav", "m4a", "flac", "ogg"]),
+-        (&["مستندات", "ملفات", "files", "documents"], &["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md"]),
+-        (&["ضغط", "ارشيف", "archives"], &["zip", "rar", "7z", "tar", "gz"]),
++        (
++            &["صور", "صورة", "صوره", "images", "photos"],
++            &["jpg", "jpeg", "png", "gif", "webp", "bmp", "heic"],
++        ),
++        (
++            &["فيديو", "فيديوهات", "videos"],
++            &["mp4", "mkv", "mov", "avi", "webm"],
++        ),
++        (
++            &["صوت", "اغاني", "mp3", "audio"],
++            &["mp3", "wav", "m4a", "flac", "ogg"],
++        ),
++        (
++            &["مستندات", "ملفات", "files", "documents"],
++            &[
++                "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md",
++            ],
++        ),
++        (
++            &["ضغط", "ارشيف", "archives"],
++            &["zip", "rar", "7z", "tar", "gz"],
++        ),
+     ];
+     for (words, exts) in TABLE {
+         if words.iter().any(|word| says(said, word)) {
+@@ -647,10 +864,8 @@ mod tests {
+ 
+     impl Temp {
+         fn new(tag: &str) -> Self {
+-            let at = std::env::temp_dir().join(format!(
+-                "arke-registry-{tag}-{}",
+-                std::process::id()
+-            ));
++            let at =
++                std::env::temp_dir().join(format!("arke-registry-{tag}-{}", std::process::id()));
+             let _ = std::fs::remove_dir_all(&at);
+             std::fs::create_dir_all(at.join("تقارير")).expect("a temp folder");
+             std::fs::write(at.join("تقارير").join("report.pdf"), b"x").expect("a temp file");
+@@ -683,6 +898,38 @@ mod tests {
+         fn exists(&self, _path: &Path) -> bool {
+             false
+         }
++
++        /// The tests put real files in a real folder, so the stub lists one the way the app does.
++        /// The disk read lives here, in the test, and not in the crate: what is being tested is
++        /// the table, and the folder it is handed.
++        fn listing_at(&self, path: &Path) -> Option<crate::host::Listing> {
++            let read = std::fs::read_dir(path).ok()?;
++            let mut entries = Vec::new();
++            for entry in read.flatten() {
++                let Ok(meta) = entry.metadata() else {
++                    continue;
++                };
++                let name = entry.file_name().to_string_lossy().into_owned();
++                let folder = meta.is_dir();
++                let ext = name
++                    .rsplit_once('.')
++                    .map(|(_, ext)| ext.to_lowercase())
++                    .unwrap_or_default();
++                entries.push(crate::host::Listed {
++                    name,
++                    folder,
++                    size: if folder { 0 } else { meta.len() },
++                    changed: String::new(),
++                    ext,
++                });
++            }
++            Some(crate::host::Listing {
++                entries,
++                more: 0,
++                tally: crate::prompt::Tally::default(),
++                folder: Some(path.to_path_buf()),
++            })
++        }
+     }
+ 
+     #[test]
+@@ -729,7 +976,8 @@ mod tests {
+ 
+     #[test]
+     fn a_change_with_nothing_to_change_is_no_plan() {
+-        let empty = std::env::temp_dir().join(format!("arke-registry-empty-{}", std::process::id()));
++        let empty =
++            std::env::temp_dir().join(format!("arke-registry-empty-{}", std::process::id()));
+         let _ = std::fs::remove_dir_all(&empty);
+         std::fs::create_dir_all(&empty).expect("a temp folder");
+         assert!(read("امسح الصور", &empty, &NoHost).is_none());
+diff --git a/crates/smart_assist/src/settings.rs b/crates/smart_assist/src/settings.rs
+index 0631735..6de58d7 100644
+--- a/crates/smart_assist/src/settings.rs
++++ b/crates/smart_assist/src/settings.rs
+@@ -51,7 +51,6 @@ pub enum PermissionMode {
+ }
+ 
+ impl PermissionMode {
+-
+     /// Whether the mode can propose changes at all.
+     pub fn proposes(self) -> bool {
+         matches!(self, Self::SafeActions | Self::QuickApply)
+@@ -64,11 +63,6 @@ impl PermissionMode {
+     }
+ }
+ 
+-
+-
+-
+-
+-
+ /// Settings › Smart Assist, as stored in `sa_settings.json`.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+ #[serde(default)]
+@@ -115,7 +109,6 @@ impl Settings {
+         }
+     }
+ 
+-
+     /// Whether a single command is allowed at all: the mode must offer it and the user must not
+     /// have switched it off.
+     pub fn allows_action(&self, action: ActionKind) -> bool {
+@@ -193,7 +186,8 @@ mod tests {
+     fn an_old_file_reads_with_the_new_defaults() {
+         // A settings file written before the model was removed still reads: the fields it had
+         // are simply not there any more, and every default is the cautious one.
+-        let old = r#"{"version":1,"mode":"safe_actions","rpm":5,"timeout_s":45,"ai_enabled":false}"#;
++        let old =
++            r#"{"version":1,"mode":"safe_actions","rpm":5,"timeout_s":45,"ai_enabled":false}"#;
+         let settings: Settings = serde_json::from_str(old).unwrap();
+         assert_eq!(settings.mode, PermissionMode::SafeActions);
+     }
+diff --git a/crates/smart_assist/src/undo.rs b/crates/smart_assist/src/undo.rs
+new file mode 100644
+index 0000000..5b7060f
+--- /dev/null
++++ b/crates/smart_assist/src/undo.rs
+@@ -0,0 +1,664 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The reverse log: what a batch did, row by row, and what it takes to put it back.
++//!
++//! The app's history entry is one Undo per batch. This is the record behind it, and it belongs to
++//! Atheer rather than to Explorer: every row keeps its own state, so a batch that half succeeded is
++//! undone by the rows that ran and not by the ones that never did, and a row whose file has been
++//! changed since is left alone and said so rather than overwritten.
++//!
++//! Nothing here touches a disk. A row is recorded with the fingerprint the app read before it ran,
++//! and [`Log::undo_plan`] hands back the rows to run plus the paths it refused to touch; the app
++//! runs them through its own queue.
++
++use std::path::{Path, PathBuf};
++
++use crate::plan::{Action, ActionKind};
++
++/// How many batches the log keeps. A run of batches in one sitting is a handful; the app's own
++/// history holds the older ones, and this is the part that carries per-row state.
++const KEEP: usize = 32;
++
++/// What became of one row of a batch.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum State {
++    /// The row ran and the file is where it meant to put it.
++    Succeeded,
++    /// The row was attempted and failed; there is nothing to put back.
++    Failed,
++    /// The row never ran: a clash the card left out, or a tick the user cleared.
++    Skipped,
++}
++
++impl State {
++    /// The word the log is read with.
++    pub fn as_str(self) -> &'static str {
++        match self {
++            Self::Succeeded => "succeeded",
++            Self::Failed => "failed",
++            Self::Skipped => "skipped",
++        }
++    }
++}
++
++/// What the file system calls a file, where it can say: the volume's serial number and the file's
++/// own id (128-bit on NTFS and ReFS, 64-bit elsewhere).
++///
++/// FAT, exFAT and network shares have no id that survives a rename or a re-open, so a fingerprint
++/// there falls back to the size and the time the app read.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct FileIdentity {
++    /// The volume the file is on.
++    pub volume: u32,
++    /// The file's id on that volume.
++    pub id: u128,
++}
++
++/// Enough to tell whether a path still holds what the batch left there.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct Fingerprint {
++    /// Size in bytes at the time the app read it.
++    pub size: u64,
++    /// `YYYY-MM-DD` at the time the app read it, empty when unknown.
++    pub changed: String,
++    /// The file system's own identity, where it has one.
++    pub identity: Option<FileIdentity>,
++}
++
++/// One row of a batch, after it ran.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Done {
++    /// The change the row asked for.
++    pub action: Action,
++    /// What became of it.
++    pub state: State,
++    /// Where the row actually left the file. A clash that was numbered lands on another path than
++    /// the plan's, and the log has to know the real one to put it back.
++    pub landed: Option<PathBuf>,
++    /// What the file looked like before the row touched it. `None` for a row that made something:
++    /// there was nothing there to compare against, so "still the same" means "still there".
++    pub before: Option<Fingerprint>,
++}
++
++/// What putting one row back means.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Reverse {
++    /// A row that made something: what it made goes to the Recycle Bin.
++    Trash(PathBuf),
++    /// A row that moved a file: it goes back to where it came from.
++    Move { from: PathBuf, to: PathBuf },
++    /// A row that renamed a file: the name it had comes back.
++    Rename { path: PathBuf, name: String },
++    /// A row that sent something to the Recycle Bin: it has to come back out of it.
++    Restore(PathBuf),
++}
++
++impl Reverse {
++    /// The path the row is about.
++    pub fn path(&self) -> &Path {
++        match self {
++            Self::Trash(path) | Self::Restore(path) => path,
++            Self::Move { from, .. } => from,
++            Self::Rename { path, .. } => path,
++        }
++    }
++
++    /// The row as one of the plan's own changes, for the three that are one. Restoring out of the
++    /// Recycle Bin is not: the plan has no command for it, and the app takes it to the shell.
++    pub fn as_action(&self) -> Option<Action> {
++        match self {
++            Self::Trash(path) => Some(Action {
++                kind: ActionKind::MoveToTrash,
++                path: path.clone(),
++                to: None,
++                name: None,
++            }),
++            Self::Move { from, to } => Some(Action {
++                kind: ActionKind::MoveFile,
++                path: from.clone(),
++                to: Some(to.clone()),
++                name: None,
++            }),
++            Self::Rename { path, name } => Some(Action {
++                kind: ActionKind::RenameFile,
++                path: path.clone(),
++                to: None,
++                name: Some(name.clone()),
++            }),
++            Self::Restore(_) => None,
++        }
++    }
++}
++
++/// The rows of a batch by what became of them.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct Counts {
++    /// Rows that ran.
++    pub succeeded: usize,
++    /// Rows that were attempted and failed.
++    pub failed: usize,
++    /// Rows that never ran.
++    pub skipped: usize,
++}
++
++impl Counts {
++    /// How many rows the batch had.
++    pub fn total(&self) -> usize {
++        self.succeeded + self.failed + self.skipped
++    }
++}
++
++/// One batch, as it ran.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Batch {
++    /// The log's own number for it, climbing from 1.
++    pub id: u64,
++    /// What the card called the batch.
++    pub label: String,
++    /// Its rows, in the order they ran.
++    pub items: Vec<Done>,
++    /// Whether it has already been put back, so a second Undo does nothing.
++    pub undone: bool,
++}
++
++impl Batch {
++    /// The rows by state.
++    pub fn counts(&self) -> Counts {
++        let mut counts = Counts::default();
++        for item in &self.items {
++            match item.state {
++                State::Succeeded => counts.succeeded += 1,
++                State::Failed => counts.failed += 1,
++                State::Skipped => counts.skipped += 1,
++            }
++        }
++        counts
++    }
++
++    /// The rows that ran, in the order they ran.
++    pub fn done(&self) -> impl Iterator<Item = &Done> {
++        self.items
++            .iter()
++            .filter(|item| item.state == State::Succeeded)
++    }
++}
++
++/// The rows to run for one Undo, and the paths it refused to touch.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct UndoPlan {
++    /// What to run, last row first: a move into a folder is put back before the folder it went
++    /// into is taken away.
++    pub rows: Vec<Reverse>,
++    /// Paths that no longer hold what the batch left there. They are reported, never overwritten.
++    pub left_alone: Vec<PathBuf>,
++}
++
++impl UndoPlan {
++    /// Whether there is anything to do.
++    pub fn is_empty(&self) -> bool {
++        self.rows.is_empty()
++    }
++}
++
++/// The batches of this session, newest last.
++#[derive(Debug, Default)]
++pub struct Log {
++    batches: Vec<Batch>,
++    next_id: u64,
++}
++
++impl Log {
++    /// An empty log.
++    pub fn new() -> Self {
++        Self::default()
++    }
++
++    /// Opens a batch and gives its number. Rows are recorded against it as they run.
++    pub fn begin(&mut self, label: impl Into<String>) -> u64 {
++        self.next_id += 1;
++        self.batches.push(Batch {
++            id: self.next_id,
++            label: label.into(),
++            items: Vec::new(),
++            undone: false,
++        });
++        if self.batches.len() > KEEP {
++            self.batches.remove(0);
++        }
++        self.next_id
++    }
++
++    /// Records what became of one row. A row for a batch the log no longer holds is dropped: the
++    /// number is stale, and a record with no batch cannot be undone as one.
++    pub fn record(&mut self, id: u64, done: Done) {
++        if let Some(batch) = self.batches.iter_mut().find(|batch| batch.id == id) {
++            batch.items.push(done);
++        }
++    }
++
++    /// One batch.
++    pub fn batch(&self, id: u64) -> Option<&Batch> {
++        self.batches.iter().find(|batch| batch.id == id)
++    }
++
++    /// The batch that ran last.
++    pub fn last(&self) -> Option<&Batch> {
++        self.batches.last()
++    }
++
++    /// The batch that ran last and can still be put back.
++    pub fn last_undoable(&self) -> Option<&Batch> {
++        self.batches.iter().rev().find(|batch| !batch.undone)
++    }
++
++    /// What putting a batch back takes.
++    ///
++    /// Only the rows that ran, last one first. A row is left alone when `unchanged` says the path
++    /// no longer holds what the batch left there — the file was edited, replaced or moved by
++    /// something else, and putting it back would undo that too. `None` when there is no such batch
++    /// or it has already been put back.
++    pub fn undo_plan(
++        &self,
++        id: u64,
++        unchanged: impl Fn(&Path, Option<&Fingerprint>) -> bool,
++    ) -> Option<UndoPlan> {
++        let batch = self.batch(id)?;
++        if batch.undone {
++            return None;
++        }
++        let mut plan = UndoPlan::default();
++        for item in batch.items.iter().rev() {
++            if item.state != State::Succeeded {
++                continue;
++            }
++            let Some(reverse) = reverse_of(item) else {
++                continue;
++            };
++            if !unchanged(reverse.path(), item.before.as_ref()) {
++                plan.left_alone.push(reverse.path().to_path_buf());
++                continue;
++            }
++            plan.rows.push(reverse);
++        }
++        Some(plan)
++    }
++
++    /// Marks a batch as put back, so a second Undo leaves it alone.
++    pub fn mark_undone(&mut self, id: u64) {
++        if let Some(batch) = self.batches.iter_mut().find(|batch| batch.id == id) {
++            batch.undone = true;
++        }
++    }
++}
++
++/// What one row of a batch takes to put back, or `None` for a row that changed no file: the shelf,
++/// a folder that was opened, a verb the system ran. Nothing of those is on the disk to take back.
++fn reverse_of(item: &Done) -> Option<Reverse> {
++    let action = &item.action;
++    // Where the row left the file. A queue that numbered a clash says so in `landed`; one that did
++    // not is trusted to have used the path it was given.
++    let landed = item
++        .landed
++        .clone()
++        .or_else(|| action.to.clone())
++        .unwrap_or_else(|| action.path.clone());
++    match action.kind {
++        ActionKind::CreateFolder | ActionKind::CreateFile => Some(Reverse::Trash(landed)),
++        ActionKind::CopyFile => Some(Reverse::Trash(landed)),
++        ActionKind::MoveFile => Some(Reverse::Move {
++            from: landed,
++            to: action.path.clone(),
++        }),
++        ActionKind::RenameFile => Some(Reverse::Rename {
++            path: landed,
++            name: action.path.file_name()?.to_string_lossy().into_owned(),
++        }),
++        ActionKind::MoveToTrash => Some(Reverse::Restore(action.path.clone())),
++        ActionKind::AddToShelf
++        | ActionKind::RemoveFromShelf
++        | ActionKind::ClearShelf
++        | ActionKind::OpenFolder
++        | ActionKind::GoBack
++        | ActionKind::ShellVerb
++        | ActionKind::RunCommand => None,
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn change(kind: ActionKind, path: &str, to: Option<&str>) -> Action {
++        Action {
++            kind,
++            path: PathBuf::from(path),
++            to: to.map(PathBuf::from),
++            name: None,
++        }
++    }
++
++    fn done(action: Action, state: State) -> Done {
++        Done {
++            action,
++            state,
++            landed: None,
++            before: None,
++        }
++    }
++
++    fn all_unchanged(_path: &Path, _before: Option<&Fingerprint>) -> bool {
++        true
++    }
++
++    #[test]
++    fn a_batch_counts_its_rows_by_what_became_of_them() {
++        let mut log = Log::new();
++        let id = log.begin("نقل");
++        log.record(
++            id,
++            done(
++                change(ActionKind::MoveFile, "a.jpg", Some("x")),
++                State::Succeeded,
++            ),
++        );
++        log.record(
++            id,
++            done(
++                change(ActionKind::MoveFile, "b.jpg", Some("x")),
++                State::Failed,
++            ),
++        );
++        log.record(
++            id,
++            done(
++                change(ActionKind::MoveFile, "c.jpg", Some("x")),
++                State::Skipped,
++            ),
++        );
++
++        let batch = log.batch(id).expect("the batch is in the log");
++        let counts = batch.counts();
++        assert_eq!(counts.succeeded, 1);
++        assert_eq!(counts.failed, 1);
++        assert_eq!(counts.skipped, 1);
++        assert_eq!(counts.total(), 3);
++        assert_eq!(batch.done().count(), 1);
++    }
++
++    #[test]
++    fn putting_a_copy_back_takes_the_copy_and_leaves_the_original() {
++        let mut log = Log::new();
++        let id = log.begin("نسخ");
++        let action = change(ActionKind::CopyFile, "photos/a.jpg", Some("backup"));
++        log.record(
++            id,
++            Done {
++                action,
++                state: State::Succeeded,
++                landed: Some(PathBuf::from("backup/a.jpg")),
++                before: None,
++            },
++        );
++
++        let plan = log.undo_plan(id, all_unchanged).expect("a batch to undo");
++        assert_eq!(
++            plan.rows,
++            vec![Reverse::Trash(PathBuf::from("backup/a.jpg"))]
++        );
++        assert!(plan.left_alone.is_empty());
++        // The original is never the row's business: a copy's Undo removes the copy.
++        assert_eq!(
++            plan.rows[0].as_action().map(|action| action.kind),
++            Some(ActionKind::MoveToTrash)
++        );
++    }
++
++    #[test]
++    fn putting_a_move_back_sends_the_file_where_it_came_from() {
++        let mut log = Log::new();
++        let id = log.begin("نقل");
++        let action = change(ActionKind::MoveFile, "photos/a.jpg", Some("backup"));
++        log.record(
++            id,
++            Done {
++                action,
++                state: State::Succeeded,
++                landed: Some(PathBuf::from("backup/a.jpg")),
++                before: None,
++            },
++        );
++
++        let plan = log.undo_plan(id, all_unchanged).expect("a batch to undo");
++        assert_eq!(
++            plan.rows,
++            vec![Reverse::Move {
++                from: PathBuf::from("backup/a.jpg"),
++                to: PathBuf::from("photos/a.jpg"),
++            }]
++        );
++        let action = plan.rows[0]
++            .as_action()
++            .expect("a move is one of the plan's own");
++        assert_eq!(action.kind, ActionKind::MoveFile);
++        assert_eq!(action.path, PathBuf::from("backup/a.jpg"));
++        assert_eq!(action.to, Some(PathBuf::from("photos/a.jpg")));
++    }
++
++    #[test]
++    fn putting_a_new_folder_back_takes_the_folder() {
++        let mut log = Log::new();
++        let id = log.begin("فولدر");
++        log.record(
++            id,
++            done(
++                change(ActionKind::CreateFolder, "PDFs", None),
++                State::Succeeded,
++            ),
++        );
++        let plan = log.undo_plan(id, all_unchanged).expect("a batch to undo");
++        assert_eq!(plan.rows, vec![Reverse::Trash(PathBuf::from("PDFs"))]);
++    }
++
++    #[test]
++    fn putting_a_rename_back_brings_the_old_name() {
++        let mut log = Log::new();
++        let id = log.begin("تسمية");
++        let mut action = change(ActionKind::RenameFile, "photos/a.jpg", None);
++        action.name = Some("b.jpg".to_owned());
++        log.record(
++            id,
++            Done {
++                action,
++                state: State::Succeeded,
++                landed: Some(PathBuf::from("photos/b.jpg")),
++                before: None,
++            },
++        );
++        let plan = log.undo_plan(id, all_unchanged).expect("a batch to undo");
++        assert_eq!(
++            plan.rows,
++            vec![Reverse::Rename {
++                path: PathBuf::from("photos/b.jpg"),
++                name: "a.jpg".to_owned(),
++            }]
++        );
++    }
++
++    #[test]
++    fn a_recycle_is_put_back_out_of_the_bin_not_by_a_plan_row() {
++        let mut log = Log::new();
++        let id = log.begin("حذف");
++        log.record(
++            id,
++            done(
++                change(ActionKind::MoveToTrash, "photos/a.jpg", None),
++                State::Succeeded,
++            ),
++        );
++        let plan = log.undo_plan(id, all_unchanged).expect("a batch to undo");
++        assert_eq!(
++            plan.rows,
++            vec![Reverse::Restore(PathBuf::from("photos/a.jpg"))]
++        );
++        // The plan has no command for it, so the app takes the row to the shell.
++        assert!(plan.rows[0].as_action().is_none());
++    }
++
++    #[test]
++    fn only_the_rows_that_ran_are_put_back_and_last_first() {
++        let mut log = Log::new();
++        let id = log.begin("دفعة");
++        log.record(
++            id,
++            done(
++                change(ActionKind::CreateFile, "one.txt", None),
++                State::Succeeded,
++            ),
++        );
++        log.record(
++            id,
++            done(
++                change(ActionKind::CreateFile, "two.txt", None),
++                State::Failed,
++            ),
++        );
++        log.record(
++            id,
++            done(
++                change(ActionKind::CreateFile, "three.txt", None),
++                State::Skipped,
++            ),
++        );
++        log.record(
++            id,
++            done(
++                change(ActionKind::CreateFile, "four.txt", None),
++                State::Succeeded,
++            ),
++        );
++        log.record(
++            id,
++            done(
++                change(ActionKind::AddToShelf, "four.txt", None),
++                State::Succeeded,
++            ),
++        );
++
++        let plan = log.undo_plan(id, all_unchanged).expect("a batch to undo");
++        assert_eq!(
++            plan.rows,
++            vec![
++                Reverse::Trash(PathBuf::from("four.txt")),
++                Reverse::Trash(PathBuf::from("one.txt")),
++            ],
++            "the shelf row changed no file and the failed and skipped rows never ran"
++        );
++    }
++
++    #[test]
++    fn a_file_changed_since_the_batch_is_left_alone_and_named() {
++        let mut log = Log::new();
++        let id = log.begin("حذف");
++        log.record(
++            id,
++            Done {
++                action: change(ActionKind::MoveToTrash, "photos/a.jpg", None),
++                state: State::Succeeded,
++                landed: None,
++                before: Some(Fingerprint {
++                    size: 100,
++                    changed: "2026-01-01".to_owned(),
++                    identity: None,
++                }),
++            },
++        );
++
++        let plan = log
++            .undo_plan(id, |path, before| {
++                assert_eq!(path, Path::new("photos/a.jpg"));
++                assert_eq!(before.map(|fingerprint| fingerprint.size), Some(100));
++                false
++            })
++            .expect("a batch to undo");
++        assert!(plan.is_empty());
++        assert_eq!(plan.left_alone, vec![PathBuf::from("photos/a.jpg")]);
++    }
++
++    #[test]
++    fn a_batch_is_put_back_once() {
++        let mut log = Log::new();
++        let id = log.begin("حذف");
++        log.record(
++            id,
++            done(
++                change(ActionKind::MoveToTrash, "photos/a.jpg", None),
++                State::Succeeded,
++            ),
++        );
++        assert!(log.undo_plan(id, all_unchanged).is_some());
++        log.mark_undone(id);
++        assert!(log.undo_plan(id, all_unchanged).is_none());
++        assert!(log.batch(id).expect("still recorded").undone);
++    }
++
++    #[test]
++    fn a_batch_that_changed_nothing_has_nothing_to_undo() {
++        let mut log = Log::new();
++        let id = log.begin("فتح");
++        log.record(
++            id,
++            done(
++                change(ActionKind::OpenFolder, "photos", None),
++                State::Succeeded,
++            ),
++        );
++        log.record(
++            id,
++            done(change(ActionKind::GoBack, "photos", None), State::Succeeded),
++        );
++        let plan = log.undo_plan(id, all_unchanged).expect("a batch to undo");
++        assert!(plan.is_empty());
++        assert!(plan.left_alone.is_empty());
++    }
++
++    #[test]
++    fn an_unknown_batch_number_undoes_nothing() {
++        let log = Log::new();
++        assert!(log.undo_plan(7, all_unchanged).is_none());
++    }
++
++    #[test]
++    fn the_log_keeps_the_last_batches_and_numbers_them_in_order() {
++        let mut log = Log::new();
++        let mut first = 0;
++        for _ in 0..KEEP + 5 {
++            let id = log.begin("دفعة");
++            if first == 0 {
++                first = id;
++            }
++        }
++        assert_eq!(first, 1, "numbers climb from one and never restart");
++        assert_eq!(log.batches.len(), KEEP);
++        // The oldest are the ones dropped, so a row recorded against one of them goes nowhere.
++        log.record(
++            first,
++            done(
++                change(ActionKind::CreateFile, "a.txt", None),
++                State::Succeeded,
++            ),
++        );
++        assert!(log.batch(first).is_none());
++        assert_eq!(log.last().map(|batch| batch.id), Some(KEEP as u64 + 5));
++    }
++
++    #[test]
++    fn the_last_undoable_batch_skips_the_ones_already_put_back() {
++        let mut log = Log::new();
++        let first = log.begin("اول");
++        let second = log.begin("تاني");
++        log.mark_undone(second);
++        assert_eq!(log.last_undoable().map(|batch| batch.id), Some(first));
++    }
++}
+diff --git a/crates/smart_assist/tests/atheer_corpus.rs b/crates/smart_assist/tests/atheer_corpus.rs
+index e75db64..b8c4ae7 100644
+--- a/crates/smart_assist/tests/atheer_corpus.rs
++++ b/crates/smart_assist/tests/atheer_corpus.rs
+@@ -105,6 +105,10 @@ fn wanted(label: &str) -> Did {
+ }
+ 
+ #[test]
++#[expect(
++    clippy::print_stdout,
++    reason = "the counts of a corpus run are the report a person reads"
++)]
+ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
+     let (entries, tally) = folder();
+     let mut answered = 0;
+@@ -117,12 +121,9 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
+     let mut typos_total = 0;
+     for line in CORPUS.lines().skip(1) {
+         let mut parts = line.split('\t');
+-        let (Some(_section), Some(sentence), Some(label), Some(typo)) = (
+-            parts.next(),
+-            parts.next(),
+-            parts.next(),
+-            parts.next(),
+-        ) else {
++        let (Some(_section), Some(sentence), Some(label), Some(typo)) =
++            (parts.next(), parts.next(), parts.next(), parts.next())
++        else {
+             continue;
+         };
+         if label.starts_with("plan:") {
+@@ -151,7 +152,9 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
+         }
+         match (&expected, &did) {
+             (Did::Nothing, _) => {
+-                wrong.push(format!("{sentence} -> answered, but this one needs the model"));
++                wrong.push(format!(
++                    "{sentence} -> answered, but this one needs the model"
++                ));
+             }
+             (_, Did::Nothing) => {
+                 missed += 1;
+@@ -159,7 +162,9 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
+             }
+             _ => {
+                 // Answered, but by the wrong part: a name question counted, a count named.
+-                wrong.push(format!("{sentence} -> {did:?} answered, {expected:?} was the answer"));
++                wrong.push(format!(
++                    "{sentence} -> {did:?} answered, {expected:?} was the answer"
++                ));
+             }
+         }
+     }
+@@ -275,7 +280,10 @@ impl arke_smart_assist::host::Host for CorpusHost {
+         self.0.clone()
+     }
+ 
+-    fn search(&self, _filter: &arke_smart_assist::host::Filter) -> Vec<arke_smart_assist::host::Found> {
++    fn search(
++        &self,
++        _filter: &arke_smart_assist::host::Filter,
++    ) -> Vec<arke_smart_assist::host::Found> {
+         Vec::new()
+     }
+ 
+@@ -306,20 +314,28 @@ fn points_at_selection(sentence: &str) -> bool {
+     let said = sentence.to_lowercase();
+     ["ده", "دي", "دى", "دول", "this", "these", "those"]
+         .iter()
+-        .any(|word| said.split(|ch: char| !ch.is_alphanumeric()).any(|token| token == *word))
++        .any(|word| {
++            said.split(|ch: char| !ch.is_alphanumeric())
++                .any(|token| token == *word)
++        })
+ }
+ 
+ #[test]
++#[expect(
++    clippy::print_stdout,
++    reason = "the counts of a corpus run are the report a person reads"
++)]
+ fn every_plan_row_is_carried_out_on_a_real_folder() {
+     use arke_smart_assist::plan::ActionKind;
+ 
+     let sandbox = Sandbox::new();
+     // The profile the reader resolves "للديسكتوب" and "للصور" against. One test reads it, and the
+     // questions above never do, so nothing else in this file can see the change.
+-    unsafe {
+-        std::env::set_var("USERPROFILE", &sandbox.at);
+-        std::env::set_var("HOME", &sandbox.at);
+-    }
++    // SAFETY: this test is the only one that reads the profile, and no other test in this file
++    // touches the environment: the value lives as long as the sandbox it points at.
++    unsafe { std::env::set_var("USERPROFILE", &sandbox.at) };
++    // SAFETY: as above, for the variable the reader falls back to off Windows.
++    unsafe { std::env::set_var("HOME", &sandbox.at) };
+     let listing = sandbox.listing();
+     let host = CorpusHost(listing.clone());
+     let parser = basit::Parser::embedded().expect("the tables travel with the crate");
+@@ -330,12 +346,9 @@ fn every_plan_row_is_carried_out_on_a_real_folder() {
+     let mut total = 0usize;
+     for line in CORPUS.lines().skip(1) {
+         let mut parts = line.split('\t');
+-        let (Some(_section), Some(sentence), Some(label), Some(_typo)) = (
+-            parts.next(),
+-            parts.next(),
+-            parts.next(),
+-            parts.next(),
+-        ) else {
++        let (Some(_section), Some(sentence), Some(label), Some(_typo)) =
++            (parts.next(), parts.next(), parts.next(), parts.next())
++        else {
+             continue;
+         };
+         if !label.starts_with("plan:") {
+@@ -415,7 +428,9 @@ fn every_plan_row_is_carried_out_on_a_real_folder() {
+                     .unwrap_or_default();
+                 let said = arke_smart_assist::registry::normalise(sentence);
+                 if !said.contains(&arke_smart_assist::registry::normalise(&name)) {
+-                    wrong.push(format!("{sentence} -> a folder called {name}, which it never said"));
++                    wrong.push(format!(
++                        "{sentence} -> a folder called {name}, which it never said"
++                    ));
+                     bad = true;
+                     break;
+                 }
+-- 
+2.34.1
