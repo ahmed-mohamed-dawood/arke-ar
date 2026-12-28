@@ -1,0 +1,79 @@
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index baa72fd..f23012f 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -74,10 +74,11 @@ const PREVIEW_GAP: f32 = 8.0;
+ /// How long the preview takes to come in, and how far it rises while it does, design px.
+ const PREVIEW_IN: Duration = Duration::from_millis(120);
+ const PREVIEW_RISE: f32 = 8.0;
+-/// How much of the icons' growth the glass takes while the pointer is on the dock: the bar swells
+-/// with the icon, so an icon grown under the pointer still stands inside the glass, and the glass
+-/// is where the window's region ends (an icon past it would be cut off).
+-const BAR_SWELL: f32 = 0.45;
++/// The room the glass makes for an icon grown under the pointer, design px: the glass is where the
++/// window's region ends, so an icon past its edge would be cut. An icon is drawn at 44 design px
++/// and grows by a quarter (55), and the glass keeps 24 of padding, so this holds the grown one
++/// whole. Made once when the pointer arrives, not per frame.
++const HOVER_ROOM: f32 = 12.0;
+ /// How long an app takes to grow into the row after it arrives: the app's own base transition
+ /// (`motion`'s 180 ms, which a crate outside `arke-ui` cannot name), so a new icon comes in with
+ /// the same beat as every other surface.
+@@ -408,12 +409,16 @@ impl Dock {
+     /// over the glass's top edge, and the glass is where the window's region ends: the icon would
+     /// be cut along it.
+     fn drawn_height(&self) -> f32 {
+-        let (grow, _) = self
+-            .swell
+-            .scale(&self.bar_key, self.hovering && self.grows());
+-        // The swell follows the growth the user asked for: a dock set not to grow does not swell
+-        // either, and one set to grow more gets the room for it.
+-        self.look.height * (1.0 + (grow - 1.0) * BAR_SWELL * self.look.magnify)
++        // One step, held for as long as the pointer is on the dock — not a spring. The bar used to
++        // swell with the same spring the icons grow with, and every frame of that swell was a new
++        // window and a new region: the dock was resized sixty times a second under the pointer,
++        // which is what made the motion read as rough, and the bar rising was the only thing that
++        // visibly moved. The room is made once, and the icon grows inside it.
++        if self.hovering && self.grows() {
++            self.look.height + HOVER_ROOM * self.look.magnify
++        } else {
++            self.look.height
++        }
+     }
+ 
+     /// Whether the pointer grows the icons at all: the setting is a share of the app's spring, and
+@@ -1136,14 +1141,27 @@ impl Dock {
+         // Whether the pointer is on the dock at all, not only on an icon: the bar swells for a
+         // pointer anywhere on it, and settles back when it leaves.
+         self.hovering = area.contains(x, y);
+-        let over = preview::hovered(area, &sizes, self.scale, x, y).and_then(|row| {
+-            if self.look.full_width {
+-                // The middle holds the apps alone, in their own order.
+-                (row < self.items.len()).then_some(row)
+-            } else {
+-                self.row_items().get(row).copied().flatten()
+-            }
+-        });
++        let over = preview::hovered(area, &sizes, self.scale, x, y)
++            .map(|row| {
++                // The row is laid out from its start edge, which is the right one in an Arabic
++                // layout, while the pointer is measured from the window's left: the icon under
++                // the pointer was the mirror image of the one that was asked for, so the icon
++                // that grew was the far end of the row and the pointer had to be dragged back
++                // towards the middle before the middle one answered.
++                if arke_ui::direction::is_rtl() {
++                    sizes.len().saturating_sub(1).saturating_sub(row)
++                } else {
++                    row
++                }
++            })
++            .and_then(|row| {
++                if self.look.full_width {
++                    // The middle holds the apps alone, in their own order.
++                    (row < self.items.len()).then_some(row)
++                } else {
++                    self.row_items().get(row).copied().flatten()
++                }
++            });
+         let Some(item) = over else {
+             if self.hover_since.take().is_some() || self.showing.take().is_some() {
+                 // the preview goes, and the window with it: it shrinks back to the glass
