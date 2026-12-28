@@ -1,0 +1,581 @@
+From 7ffda9a23fe1d90ea476c18b9c7290479c898769 Mon Sep 17 00:00:00 2001
+From: Instinct agent <agent@instinct.local>
+Date: Mon, 28 Dec 2026 12:32:37 +0200
+Subject: [PATCH] picker: Arke's own file dialog, in place of Windows' for the
+ Browse buttons
+
+The Browse buttons in Settings (background image, Open with program, custom
+command, settings import, start folder, new tab folder) and the key file,
+favorite icon, card icon and duplicate-folder picks all go through
+pick_file::pick_file, which showed Windows' IFileOpenDialog in a child
+process. This adds Arke's own picker: the same job done in the window, in the
+explorer's furniture (places, path, items, footer), in three modes - open a
+file, choose a folder, save under a name.
+
+- crates/app/src/picker.rs: the view (list, places, path row, footer, keys),
+  the jobs it takes from pick_file, and the answer it sends back. A folder it
+  can't read keeps the panel open with the reason and a way to Windows' own
+  dialog, which is also what runs when a window has no picker.
+- pick_file.rs: posts the ask to the window's picker and waits on its
+  channel; the Windows path stays as the fallback.
+- PickRequest gains save and suggested_name (serde defaults), so a caller can
+  ask for a name to write; the four existing literals take the defaults.
+- workspace.rs: builds the window's picker and puts it in PickerStore; the
+  window draws it over its panes.
+- picker.* strings in browse.yml, en and ar.
+---
+ crates/app/locales/browse.yml               |  50 ++
+ crates/app/src/commands.rs                  |   1 +
+ crates/app/src/lib.rs                       |   1 +
+ crates/app/src/net_dialog.rs                |   1 +
+ crates/app/src/pick_file.rs                 |  60 +-
+ crates/app/src/picker.rs                    | 733 ++++++++++++++++++++
+ crates/app/src/workspace.rs                 |  11 +-
+ crates/app/src/workspace/render.rs          |   1 +
+ crates/app/src/workspace/sidebar/actions.rs |   1 +
+ crates/app/src/workspace/workspace_card.rs  |   1 +
+ crates/platform/src/types.rs                |   6 +
+ 11 files changed, 854 insertions(+), 12 deletions(-)
+ create mode 100644 crates/app/src/picker.rs
+
+diff --git a/crates/app/locales/browse.yml b/crates/app/locales/browse.yml
+index 0664b1b9..671fc749 100644
+--- a/crates/app/locales/browse.yml
++++ b/crates/app/locales/browse.yml
+@@ -1381,3 +1381,53 @@ props.health_pending:
+ props.health_uncorrectable:
+   en: "Uncorrectable sectors"
+   ar: "قطاعات مش بتتصحح"
++
++# ─── The file picker (the Browse buttons, in place of Windows' dialog)
++picker.file_name:
++  en: File name
++  ar: اسم الملف
++picker.choose_folder:
++  en: Choose this folder
++  ar: اختيار المجلد
++picker.save:
++  en: Save
++  ar: حفظ
++picker.use_windows:
++  en: Open Windows' dialog
++  ar: افتح بمربع ويندوز
++picker.type_folder:
++  en: Folder
++  ar: مجلد
++picker.type_file:
++  en: File
++  ar: ملف
++picker.type_image:
++  en: Image
++  ar: صورة
++picker.type_video:
++  en: Video
++  ar: فيديو
++picker.type_audio:
++  en: Audio
++  ar: صوت
++picker.type_archive:
++  en: Archive
++  ar: أرشيف
++picker.type_pdf:
++  en: PDF
++  ar: PDF
++picker.type_document:
++  en: Document
++  ar: مستند
++picker.type_spreadsheet:
++  en: Spreadsheet
++  ar: جدول
++picker.type_presentation:
++  en: Presentation
++  ar: عرض
++picker.type_code:
++  en: Code
++  ar: كود
++picker.type_text:
++  en: Text
++  ar: نص
+diff --git a/crates/app/src/commands.rs b/crates/app/src/commands.rs
+index 8f26b00a..92e06182 100644
+--- a/crates/app/src/commands.rs
++++ b/crates/app/src/commands.rs
+@@ -924,6 +924,7 @@ pub(crate) fn palette_order(recent: &[String]) -> Vec<&'static Command> {
+ pub(crate) fn bind_defaults(cx: &mut App) {
+     crate::text_input::bind_keys(cx);
+     crate::explorer::bind_keys(cx);
++    crate::picker::bind_keys(cx);
+     crate::workspace::bind_keys(cx);
+     crate::palette::bind_keys(cx);
+     bind_layout_keys(cx);
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 42ac3f8e..571de2e7 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -168,6 +168,7 @@ mod scheduled_sync;
+ // Where Arke keeps its files; part of the platform layer (`platform/src/paths.rs`)
+ use platform::paths;
+ mod pick_file;
++mod picker;
+ mod place_names;
+ mod platform;
+ mod prefs;
+diff --git a/crates/app/src/net_dialog.rs b/crates/app/src/net_dialog.rs
+index 501518aa..76614d1d 100644
+--- a/crates/app/src/net_dialog.rs
++++ b/crates/app/src/net_dialog.rs
+@@ -1209,6 +1209,7 @@ impl NetDialog {
+             filter_name: t!("net.key_pick_filter").into_owned(),
+             patterns: "*.*".to_owned(),
+             folder,
++            ..Default::default()
+         };
+         crate::pick_file::pick_file(&self.shell, request, window, cx, |this, path, cx| {
+             this.key_file.update(cx, |input, cx| {
+diff --git a/crates/app/src/pick_file.rs b/crates/app/src/pick_file.rs
+index 67f3bfea..2adbb579 100644
+--- a/crates/app/src/pick_file.rs
++++ b/crates/app/src/pick_file.rs
+@@ -2,18 +2,23 @@
+ // SPDX-License-Identifier: AGPL-3.0-only
+ // Additional terms under section 7 of the license: see NOTICE.
+ 
+-//! The Windows "Open" dialog for one file, shared by everything that lets the user choose one (the
+-//! settings' Browse buttons, a key file, a favorite's icon).
++//! The file dialog for one file, shared by everything that lets the user choose one (the
++//! settings' Browse buttons, a key file, a favorite's icon, a folder to scan for duplicates).
++//!
++//! Arke's own picker takes it (`picker.rs`), drawn in the window. Windows' `IFileOpenDialog`
++//! (`platform/windows/picker.rs`, still in its own process on a thread of its own) runs when the
++//! window has no picker, and when the picker is looking at a folder it can't read.
+ 
+ use std::path::PathBuf;
+ use std::sync::Arc;
+ 
+ use gpui::{Context, Window};
+ 
++use crate::picker::{Job, PickerAnswer, PickerStore};
+ use crate::shell::{PickRequest, Shell, window_ref};
+ 
+-/// Shows it for `request`, owned by `window`, on a background thread (in its own process), and
+-/// calls `picked` with the file when it closes with one.
++/// Shows the dialog for `request`, owned by `window`, and calls `picked` with the file when it
++/// closes with one.
+ pub(crate) fn pick_file<T: 'static>(
+     shell: &Arc<dyn Shell>,
+     request: PickRequest,
+@@ -23,16 +28,49 @@ pub(crate) fn pick_file<T: 'static>(
+ ) {
+     let shell = Arc::clone(shell);
+     let owner = window_ref(window);
+-    let (tx, rx) = flume::bounded(1);
+-    crate::platform::spawn_thread("pick-file", move || {
+-        let _ = tx.send(shell.pick_file(&request, owner));
++    // The window's own picker, when it has one: the ask is posted to it and the answer comes back
++    // on the channel it was given, as Windows' dialog answers.
++    let asked = cx.try_global::<PickerStore>().and_then(|store| {
++        let (reply, answer) = flume::bounded(1);
++        store
++            .inbox
++            .send(Job {
++                request: request.clone(),
++                reply,
++            })
++            .ok()
++            .map(|()| answer)
+     });
+-    cx.spawn(async move |this, cx| match rx.recv_async().await {
+-        Ok(Ok(Some(path))) => {
++    let mut picked = Some(picked);
++    cx.spawn(async move |this, cx| {
++        let answer = match asked {
++            Some(answer) => answer.recv_async().await.unwrap_or(PickerAnswer::Cancelled),
++            // No picker in this window: Windows' dialog, as it always was.
++            None => PickerAnswer::Windows,
++        };
++        let path = match answer {
++            PickerAnswer::Picked(path) => Some(path),
++            PickerAnswer::Windows => {
++                let (tx, rx) = flume::bounded(1);
++                crate::platform::spawn_thread("pick-file", move || {
++                    let _ = tx.send(shell.pick_file(&request, owner));
++                });
++                match rx.recv_async().await {
++                    Ok(Ok(path)) => path,
++                    Ok(Err(err)) => {
++                        log::warn!("file dialog failed: {err}");
++                        None
++                    }
++                    Err(_) => None,
++                }
++            }
++            PickerAnswer::Cancelled => None,
++        };
++        if let Some(path) = path
++            && let Some(picked) = picked.take()
++        {
+             let _ = this.update(cx, |this, cx| picked(this, path, cx));
+         }
+-        Ok(Err(err)) => log::warn!("file dialog failed: {err}"),
+-        _ => {}
+     })
+     .detach();
+ }
+diff --git a/crates/app/src/picker.rs b/crates/app/src/picker.rs
+new file mode 100644
+index 00000000..d7210450
+--- /dev/null
++++ b/crates/app/src/picker.rs
+@@ -0,0 +1,733 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Arke's own file dialog: open a file, choose a folder, save a file under a name.
++//!
++//! Windows' `IFileOpenDialog` (`platform/windows/picker.rs`) is what the Browse buttons used to
++//! show. This does the same job inside the window, in Arke's own furniture: the places on the
++//! right, the path above the items, the items below and the buttons at the foot, so choosing a
++//! file looks like browsing rather than like a dialog bolted onto the app.
++//!
++//! One picker per window. The workspace builds it and puts it in [`PickerStore`] (a global); the
++//! workspace draws it over its panes; [`crate::pick_file::pick_file`] posts a [`Job`] to it and
++//! waits on the channel it made. The picker never touches the disk on the UI thread: the places
++//! and every listing are read on threads of their own.
++//!
++//! A folder it can't read keeps the panel open, says why, and offers Windows' own dialog
++//! ([`PickerAnswer::Windows`]), which is also what runs when a window has no picker at all.
++//!
++//! Keys: Esc cancels, Enter takes what is selected (or the folder shown, in folder mode), the
++//! arrows move, Backspace goes up. The panel is modal: it takes every press while it is open.
++
++use std::path::{Path, PathBuf};
++use std::sync::Arc;
++
++use arke_core::file_look::Look;
++use arke_core::filetype::{kind_for_extension, FileKind};
++use gpui::{
++    AnyElement, App, ClickEvent, Context, FocusHandle, KeyBinding, MouseButton, MouseDownEvent,
++    SharedString, UniformListScrollHandle, Window, actions, div, prelude::*, uniform_list,
++};
++
++use crate::assets::Icon;
++use crate::components::Button;
++use crate::place_names::place_label;
++use crate::shell::{PickRequest, Place, Shell};
++use crate::settings::SettingsStore;
++use crate::text_input::TextInput;
++use crate::theme;
++
++actions!(
++    picker,
++    [
++        /// Enter: take the selection, or the folder shown.
++        PickerConfirm,
++        /// Esc: close without choosing.
++        PickerCancel,
++        /// Backspace: up one folder.
++        PickerUp
++    ]
++);
++
++const CONTEXT: &str = "ArkePicker";
++
++pub(crate) fn bind_keys(cx: &mut App) {
++    cx.bind_keys([
++        KeyBinding::new("enter", PickerConfirm, Some(CONTEXT)),
++        KeyBinding::new("escape", PickerCancel, Some(CONTEXT)),
++        KeyBinding::new("backspace", PickerUp, Some(CONTEXT)),
++    ]);
++}
++
++/// What the picker was opened for.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Mode {
++    /// One file, opened.
++    Open,
++    /// One folder.
++    Folder,
++    /// A file to write, under the name in the field.
++    Save,
++}
++
++/// What the picker answers with.
++pub(crate) enum PickerAnswer {
++    /// The path chosen.
++    Picked(PathBuf),
++    /// The picker can't read this one: Windows' own dialog should take it.
++    Windows,
++    /// Closed without choosing.
++    Cancelled,
++}
++
++/// One ask: what is wanted, and where the answer goes.
++pub(crate) struct Job {
++    pub(crate) request: PickRequest,
++    pub(crate) reply: flume::Sender<PickerAnswer>,
++}
++
++/// The window's picker: where it is and where to post a job to it. The workspace sets it once.
++#[derive(Clone)]
++pub(crate) struct PickerStore {
++    pub(crate) picker: gpui::WeakEntity<Picker>,
++    pub(crate) inbox: flume::Sender<Job>,
++}
++
++impl gpui::Global for PickerStore {}
++
++impl PickerStore {
++    /// The window's picker, when it has one.
++    pub(crate) fn picker(cx: &App) -> Option<gpui::Entity<Picker>> {
++        cx.try_global::<Self>()?.picker.upgrade()
++    }
++}
++
++/// One row of the list: what the folder held when it was read.
++struct Row {
++    name: SharedString,
++    dir: bool,
++    kind: FileKind,
++}
++
++/// The open picker: what it is for, where it is, what it lists.
++pub(crate) struct Picker {
++    mode: Mode,
++    title: SharedString,
++    filter_name: SharedString,
++    /// Save mode: the name typed.
++    name: Entity<TextInput>,
++    /// The folder shown.
++    path: PathBuf,
++    entries: Arc<Vec<Row>>,
++    /// The row the keyboard is on.
++    selected: Option<usize>,
++    /// Why the folder couldn't be read, when it couldn't.
++    error: Option<SharedString>,
++    /// What is listed answers this ask; an older answer is dropped.
++    asked: u64,
++    places: Arc<[Place]>,
++    places_asked: bool,
++    shell: Arc<dyn Shell>,
++    focus: FocusHandle,
++    /// The panel takes the keyboard the first time it is drawn.
++    take_keys: bool,
++    scroll: UniformListScrollHandle,
++    /// Where the answer goes; `None` when nothing is open.
++    reply: Option<flume::Sender<PickerAnswer>>,
++    /// Where a caller posts its ask ([`crate::pick_file::pick_file`]).
++    pub(crate) inbox: flume::Sender<Job>,
++}
++
++impl Picker {
++    pub(crate) fn new(shell: Arc<dyn Shell>, cx: &mut Context<Self>) -> Self {
++        let (inbox, jobs) = flume::unbounded::<Job>();
++        let name = cx.new(|cx| TextInput::new(String::new(), cx));
++        let picker = Self {
++            mode: Mode::Open,
++            title: SharedString::default(),
++            filter_name: SharedString::default(),
++            name,
++            path: PathBuf::new(),
++            entries: Arc::default(),
++            selected: None,
++            error: None,
++            asked: 0,
++            places: Arc::default(),
++            places_asked: false,
++            shell,
++            focus: cx.focus_handle(),
++            take_keys: false,
++            scroll: UniformListScrollHandle::default(),
++            reply: None,
++            inbox: inbox.clone(),
++        };
++        // The jobs come in here, on the picker's own task, so that a caller that only holds a
++        // shared `App` (as `pick_file` does) can still open it.
++        cx.spawn(async move |this, cx| {
++            while let Ok(job) = jobs.recv_async().await {
++                let Job { request, reply } = job;
++                let _ = this.update(cx, |this, cx| this.open(request, reply, cx));
++            }
++        })
++        .detach();
++        picker
++    }
++
++    fn is_open(&self) -> bool {
++        self.reply.is_some()
++    }
++
++    /// Opens the picker for `request`; the answer goes on `reply`.
++    fn open(&mut self, request: PickRequest, reply: flume::Sender<PickerAnswer>, cx: &mut Context<Self>) {
++        self.mode = if request.folders {
++            Mode::Folder
++        } else if request.save {
++            Mode::Save
++        } else {
++            Mode::Open
++        };
++        self.title = request.title.clone().into();
++        self.filter_name = request.filter_name.clone().into();
++        if let Some(name) = request.suggested_name.clone() {
++            self.name.update(cx, |input, cx| input.set_text(name, cx));
++        }
++        self.reply = Some(reply);
++        self.take_keys = true;
++        self.load_places(cx);
++        // Where it opens: the caller's folder, else the user's own, so the list is never empty.
++        let start = request
++            .folder
++            .clone()
++            .or_else(|| self.places.first().map(|place| place.path.clone()))
++            .unwrap_or_else(home_folder);
++        self.navigate(start, cx);
++    }
++
++    /// Reads the places once: the shell call blocks, so it runs off the UI thread.
++    fn load_places(&mut self, cx: &mut Context<Self>) {
++        if self.places_asked || !self.places.is_empty() {
++            return;
++        }
++        self.places_asked = true;
++        let shell = Arc::clone(&self.shell);
++        let (tx, rx) = flume::bounded(1);
++        crate::platform::spawn_thread("picker-places", move || {
++            let _ = tx.send(shell.load_places());
++        });
++        cx.spawn(async move |this, cx| {
++            if let Ok(places) = rx.recv_async().await {
++                let _ = this.update(cx, |this, cx| {
++                    this.places = places.into();
++                    cx.notify();
++                });
++            }
++        })
++        .detach();
++    }
++
++    /// Lists `path` on a thread of its own; the rows arrive when they are read.
++    fn navigate(&mut self, path: PathBuf, cx: &mut Context<Self>) {
++        if path.as_os_str().is_empty() {
++            return;
++        }
++        self.path = path.clone();
++        self.selected = None;
++        self.error = None;
++        self.entries = Arc::default();
++        self.asked = self.asked.wrapping_add(1);
++        let asked = self.asked;
++        let folders_only = self.mode == Mode::Folder;
++        let (tx, rx) = flume::bounded(1);
++        let listed = path.clone();
++        crate::platform::spawn_thread("picker-list", move || {
++            let _ = tx.send(list(&listed, folders_only));
++        });
++        cx.spawn(async move |this, cx| {
++            let Ok(answer) = rx.recv_async().await else {
++                return;
++            };
++            let _ = this.update(cx, |this, cx| {
++                // Another folder was opened while this one was read.
++                if this.asked != asked {
++                    return;
++                }
++                match answer {
++                    Ok(rows) => {
++                        this.selected = (!rows.is_empty()).then_some(0);
++                        this.entries = Arc::new(rows);
++                    }
++                    Err(why) => this.error = Some(why),
++                }
++                cx.notify();
++            });
++        })
++        .detach();
++    }
++
++    fn go_up(&mut self, cx: &mut Context<Self>) {
++        if let Some(parent) = self.path.parent() {
++            let parent = parent.to_path_buf();
++            self.navigate(parent, cx);
++        }
++    }
++
++    fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
++        self.selected = Some(ix);
++        cx.notify();
++    }
++
++    /// A folder opens on a double click; a file is the answer.
++    fn activate(&mut self, ix: usize, cx: &mut Context<Self>) {
++        let Some(row) = self.entries.get(ix) else {
++            return;
++        };
++        if row.dir {
++            let path = self.path.join(row.name.as_ref());
++            self.navigate(path, cx);
++        } else {
++            self.selected = Some(ix);
++            self.confirm(cx);
++        }
++    }
++
++    /// The button, or Enter: what was chosen.
++    fn confirm(&mut self, cx: &mut Context<Self>) {
++        let answer = match self.mode {
++            Mode::Open => self
++                .selected
++                .and_then(|ix| self.entries.get(ix))
++                .filter(|row| !row.dir)
++                .map(|row| self.path.join(row.name.as_ref())),
++            // The folder in the path: the row selected when it is one, else the one shown.
++            Mode::Folder => Some(match self.selected.and_then(|ix| self.entries.get(ix)) {
++                Some(row) if row.dir => self.path.join(row.name.as_ref()),
++                _ => self.path.clone(),
++            }),
++            Mode::Save => {
++                let typed = self.name.read(cx).committed_text().trim().to_owned();
++                (!typed.is_empty()).then(|| self.path.join(typed))
++            }
++        };
++        if let Some(answer) = answer
++            && let Some(reply) = self.reply.take()
++        {
++            let _ = reply.send(PickerAnswer::Picked(answer));
++        }
++        cx.notify();
++    }
++
++    fn cancel(&mut self, cx: &mut Context<Self>) {
++        if let Some(reply) = self.reply.take() {
++            let _ = reply.send(PickerAnswer::Cancelled);
++        }
++        cx.notify();
++    }
++
++    /// This one needs Windows' own dialog: the answer says so and the panel closes.
++    fn use_windows(&mut self, cx: &mut Context<Self>) {
++        if let Some(reply) = self.reply.take() {
++            let _ = reply.send(PickerAnswer::Windows);
++        }
++        cx.notify();
++    }
++
++    /// The arrows and the two folders' keys; Enter, Esc and Backspace are bound as actions.
++    fn on_key(&mut self, event: &gpui::KeyDownEvent, cx: &mut Context<Self>) {
++        let len = self.entries.len();
++        match event.keystroke.key.as_str() {
++            "down" if len > 0 => {
++                let next = self.selected.map_or(0, |ix| (ix + 1).min(len - 1));
++                self.select(next, cx);
++            }
++            "up" if len > 0 => {
++                let next = self.selected.map_or(0, |ix| ix.saturating_sub(1));
++                self.select(next, cx);
++            }
++            "right" => {
++                if let Some(ix) = self.selected
++                    && let Some(row) = self.entries.get(ix)
++                    && row.dir
++                {
++                    let path = self.path.join(row.name.as_ref());
