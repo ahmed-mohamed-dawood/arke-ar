@@ -30,6 +30,7 @@ on:
       - "ci/ui-shots"
       - "ci/ui-shots/**"
       - "feat/atheer-widgets"
+      - "feat/atheer-widgets-renamed"
 
 permissions:
   contents: read
