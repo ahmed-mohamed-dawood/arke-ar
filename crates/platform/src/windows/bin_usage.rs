@@ -11,7 +11,7 @@
 //! sleeps until the folder changes (no polling), and a delete only reads the number.
 //!
 //! The first sum opens every record, which real-time antivirus may scan. What it read is kept in
-//! `%LOCALAPPDATA%\Arke\bin-usage\`, matched to the records by name, creation time and length
+//! `%LOCALAPPDATA%\Atheer\bin-usage\`, matched to the records by name, creation time and length
 //! (all in the folder listing, no file opened), so later starts read only the records added since.
 //! A record is written once and never changed, so those three tell it apart.
 //!
@@ -26,8 +26,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use arke_core::EntryKind;
-use arke_core::fs::{Fs, WatchEvent};
+use atheer_core::EntryKind;
+use atheer_core::fs::{Fs, WatchEvent};
 use parking_lot::{Condvar, Mutex};
 
 use crate::windows::fast_recycle::{HEAD_LEN, Head, VERSION, head};
@@ -36,17 +36,17 @@ use crate::windows::fast_recycle::{HEAD_LEN, Head, VERSION, head};
 const SAVE_AFTER_READS: usize = 64;
 
 /// While a scan is still reading records, it saves what it knows at most this often (and only
-/// after another [`SAVE_AFTER_READS`] reads): Arke may close before a scan of a huge bin is done.
+/// after another [`SAVE_AFTER_READS`] reads): Atheer may close before a scan of a huge bin is done.
 const SAVE_EVERY: Duration = Duration::from_secs(30);
 
 /// The tracker for the real bins.
 pub(crate) fn tracker() -> &'static Tracker {
     static TRACKER: LazyLock<Tracker> =
-        LazyLock::new(|| Tracker::new(Arc::new(arke_core::RealFs), cache_dir()));
+        LazyLock::new(|| Tracker::new(Arc::new(atheer_core::RealFs), cache_dir()));
     &TRACKER
 }
 
-/// `%LOCALAPPDATA%\Arke\bin-usage`; nothing is kept from tests.
+/// `%LOCALAPPDATA%\Atheer\bin-usage`; nothing is kept from tests.
 fn cache_dir() -> Option<PathBuf> {
     // The app's tests leave the real records alone too.
     if cfg!(any(test, feature = "test-support")) {
@@ -623,7 +623,7 @@ impl Bin {
                 reading.done = done + 1;
             }
             drop(state);
-            // Arke may close before a scan of a huge bin is done: what it has read so far is kept,
+            // Atheer may close before a scan of a huge bin is done: what it has read so far is kept,
             // so the next start goes on from there rather than from the start again (#1163).
             if let Some(file) = cache
                 && done + 1 - saved.1 >= SAVE_AFTER_READS
@@ -719,7 +719,7 @@ impl Bin {
         }
         // Written whole and flushed, then put in place: a crash or power cut leaves the old file.
         let tmp = file.with_extension("tmp");
-        if let Err(e) = arke_core::fs::replace_file(file, &tmp, bytes) {
+        if let Err(e) = atheer_core::fs::replace_file(file, &tmp, bytes) {
             log::warn!("recycle bin cache not saved: {e}");
         }
     }
@@ -827,8 +827,8 @@ impl<'a> Reader<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::Entry;
-    use arke_core::fake::FakeFs;
+    use atheer_core::Entry;
+    use atheer_core::fake::FakeFs;
     use std::time::Duration;
 
     fn bin() -> PathBuf {
@@ -1072,7 +1072,7 @@ mod tests {
         assert!(!worth(1_000, 10, 0), "none read in a second: 10 s");
     }
 
-    /// #1163: Arke may close before a scan of a huge bin is done; what it read so far is kept.
+    /// #1163: Atheer may close before a scan of a huge bin is done; what it read so far is kept.
     #[test]
     fn a_long_scan_keeps_what_it_read_so_far() {
         let tmp_dir = tempfile::tempdir().unwrap();

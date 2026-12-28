@@ -11,8 +11,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use arke_core::archive::{self, ExtractProgress, ExtractSummary, archive_kind, folder_name_for};
-use arke_core::archive_path::{ArchivePath, in_archive};
+use atheer_core::archive::{self, ExtractProgress, ExtractSummary, archive_kind, folder_name_for};
+use atheer_core::archive_path::{ArchivePath, in_archive};
 use gpui::Context;
 use parking_lot::Mutex;
 use rust_i18n::t;
@@ -75,7 +75,7 @@ fn file_name_of(path: &Path) -> String {
     )
 }
 
-/// The file's name says it is an archive Arke extracts.
+/// The file's name says it is an archive Atheer extracts.
 pub(super) fn is_archive(path: &Path) -> bool {
     path.file_name()
         .is_some_and(|name| archive_kind(&name.to_string_lossy()).is_some())
@@ -106,7 +106,7 @@ fn next_archive_line() -> u64 {
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
-/// The progress callback an archive job's thread passes to `arke_core::archive`.
+/// The progress callback an archive job's thread passes to `atheer_core::archive`.
 type ArchiveProgress<'a> = dyn Fn(ExtractProgress) + Sync + 'a;
 
 /// How many threads to extract `archive` into `folder` with: several only when both are on
@@ -123,14 +123,14 @@ fn archive_workers(shell: &dyn crate::shell::Shell, archive: &Path, folder: &Pat
 /// Writes background compress/extract progress (items, bytes) into the progress center entry.
 fn report(ops: &crate::shell::OpProgress, p: ExtractProgress) {
     ops.done.store(p.files, Ordering::Relaxed);
-    ops.set_work(arke_platform::types::Work {
+    ops.set_work(atheer_platform::types::Work {
         done: p.done,
         total: p.total,
         in_bytes: true,
     });
 }
 
-/// The archive is fine but compressed in a way Arke has no reader for.
+/// The archive is fine but compressed in a way Atheer has no reader for.
 const fn can_not_read(e: &archive::ArchiveError) -> bool {
     matches!(
         e,
@@ -177,7 +177,7 @@ fn outcome(
 /// disk: background threads only.
 fn free_folder(parent: &Path, folder: &str) -> String {
     let taken = crate::remote_shell::local_names(parent);
-    arke_core::path::unique_name(folder, |name| taken.contains(name))
+    atheer_core::path::unique_name(folder, |name| taken.contains(name))
 }
 
 impl Explorer {
@@ -211,7 +211,7 @@ impl Explorer {
     ) {
         // Read from the disk by its path: not one in another archive yet.
         if in_archive(&archive_path) {
-            self.error = Some(arke_core::archive_fs::not_available());
+            self.error = Some(atheer_core::archive_fs::not_available());
             cx.notify();
             return;
         }
@@ -234,7 +234,7 @@ impl Explorer {
         self.pane
             .peer
             .as_deref()
-            .filter(|folder| !arke_core::site::off_disk(folder))
+            .filter(|folder| !atheer_core::site::off_disk(folder))
     }
 
     /// "Extract to other pane" (#1501): each of the archives selected into a new folder of its
@@ -286,7 +286,7 @@ impl Explorer {
         // the jobs before it will make. On a collision existing files still aren't overwritten.
         let folder = (!here).then(|| {
             let taken = self.taken_names(&parent);
-            arke_core::path::unique_name(&folder_name_for(&name), |n| taken.contains(n))
+            atheer_core::path::unique_name(&folder_name_for(&name), |n| taken.contains(n))
         });
         let as_admin = again.is_some();
         let (job, ops) = again.unwrap_or_else(|| {
@@ -374,7 +374,7 @@ impl Explorer {
         } = work;
         let listed = self.model.as_ref().is_some_and(|m| m.path == parent);
         let taken = self.taken_names(&parent);
-        let name = arke_core::path::unique_file_name(&stem, "zip", |n| taken.contains(n));
+        let name = atheer_core::path::unique_file_name(&stem, "zip", |n| taken.contains(n));
         let admin = as_admin.then(|| Admin {
             env: self.job_env(false, cx),
             job,
@@ -398,7 +398,7 @@ impl Explorer {
                 } else {
                     // The names in a folder that isn't on screen are only known now.
                     let there = crate::remote_shell::local_names(&parent);
-                    arke_core::path::unique_file_name(&stem, "zip", |n| {
+                    atheer_core::path::unique_file_name(&stem, "zip", |n| {
                         taken.contains(n) || there.contains(n)
                     })
                 };
@@ -671,7 +671,7 @@ impl Explorer {
                 let error = windows10_format(&e, crate::platform::sys::supports_mica())
                     .unwrap_or_else(|| e.to_string());
                 self.error = Some(t!("extract.failed", name = name, error = error).into_owned());
-                // Compressed in a way Arke can't read: the app Windows has for it may (#341).
+                // Compressed in a way Atheer can't read: the app Windows has for it may (#341).
                 if can_not_read(&e) {
                     self.error_action = archive.map(crate::explorer::ErrorAction::OpenDefault);
                 }

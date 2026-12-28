@@ -2,19 +2,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The resident Arke's socket, and the processes it deals with.
+//! The resident Atheer's socket, and the processes it deals with.
 //!
-//! The first Arke serves a Unix domain socket; later launches connect to it, send one request and
+//! The first Atheer serves a Unix domain socket; later launches connect to it, send one request and
 //! read the reply (what they say is the app's, `crates/app/src/instance.rs`). One socket per user,
-//! per Arke (the folder its settings are in, so a portable copy or a test's profile is an Arke of
+//! per Atheer (the folder its settings are in, so a portable copy or a test's profile is an Atheer of
 //! its own, as on Windows) and per display (as Windows keys its pipe by session):
-//! `$XDG_RUNTIME_DIR/arke/arke[-dbg]-<key>.sock`, or `/tmp/arke-<uid>/...` without a runtime
+//! `$XDG_RUNTIME_DIR/atheer/atheer[-dbg]-<key>.sock`, or `/tmp/atheer-<uid>/...` without a runtime
 //! folder. The folder is used only when it is this user's and closed to everyone else, and only
 //! processes of this user are served (`SO_PEERCRED`).
 //!
 //! Which process serves it is settled by a lock file held as long as it does: of two Arkes
 //! starting together one gets it and binds the socket (atomic: a second bind fails), and a socket
-//! left by a crashed Arke, which refuses connections, is replaced only under it.
+//! left by a crashed Atheer, which refuses connections, is replaced only under it.
 //!
 //! On the socket, each part is framed by its length: a request is the activation token its sender
 //! was started with (empty when none), then the message; the reply is one frame.
@@ -36,7 +36,7 @@ const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 const MAX_TOKEN_BYTES: usize = 4096;
 /// The longest reply read (an API `state` reply can list many selected paths).
 const MAX_REPLY_BYTES: usize = 256 * 1024 * 1024;
-/// How long the resident Arke waits on a client's request or for its reply to be taken, so that
+/// How long the resident Atheer waits on a client's request or for its reply to be taken, so that
 /// a stuck client can't hold up the ones after it.
 const SERVER_IO_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a client waits on the socket at most. The app gives up much earlier and leaves the
@@ -45,7 +45,7 @@ const CLIENT_IO_TIMEOUT: Duration = Duration::from_secs(60);
 
 // ─── Where the socket is
 
-/// The folder Arke's sockets go in: `arke` in `$XDG_RUNTIME_DIR`, else `/tmp/arke-<uid>`. Made
+/// The folder Atheer's sockets go in: `atheer` in `$XDG_RUNTIME_DIR`, else `/tmp/atheer-<uid>`. Made
 /// when missing (mode 0700); an error when it isn't a folder of this user's closed to everyone
 /// else, so nothing is ever served from or sent to a place another user controls.
 pub fn socket_dir() -> io::Result<PathBuf> {
@@ -59,8 +59,8 @@ pub fn socket_dir() -> io::Result<PathBuf> {
 /// the XDG spec says.
 fn socket_dir_for(runtime: Option<OsString>, tmp: &Path, uid: u32) -> PathBuf {
     match runtime.map(PathBuf::from).filter(|dir| dir.is_absolute()) {
-        Some(runtime) => runtime.join("arke"),
-        None => tmp.join(format!("arke-{uid}")),
+        Some(runtime) => runtime.join("atheer"),
+        None => tmp.join(format!("atheer-{uid}")),
     }
 }
 
@@ -106,20 +106,20 @@ pub fn display() -> Option<OsString> {
         .find(|value| !value.is_empty())
 }
 
-/// The name (without extension) of the socket of the Arke whose settings are in `config_dir`,
-/// for windows on `display`: `arke[-dbg]-<16 hex digits>`, short enough for any socket folder
-/// (a socket's path holds 107 bytes at most). A debug build is an Arke of its own, as on Windows.
+/// The name (without extension) of the socket of the Atheer whose settings are in `config_dir`,
+/// for windows on `display`: `atheer[-dbg]-<16 hex digits>`, short enough for any socket folder
+/// (a socket's path holds 107 bytes at most). A debug build is an Atheer of its own, as on Windows.
 pub fn socket_name(debug: bool, config_dir: Option<&Path>, display: Option<&OsStr>) -> String {
-    use arke_core::hash::{fnv1a, fnv1a_more};
+    use atheer_core::hash::{fnv1a, fnv1a_more};
     let config = config_dir.map_or(&b""[..], |dir| dir.as_os_str().as_bytes());
     let display = display.map_or(&b""[..], OsStrExt::as_bytes);
     // A NUL between them, which neither holds, so no two pairs hash the same bytes.
     let key = fnv1a_more(fnv1a_more(fnv1a(config), b"\0"), display);
     let profile = if debug { "-dbg" } else { "" };
-    format!("arke{profile}-{key:016x}")
+    format!("atheer{profile}-{key:016x}")
 }
 
-/// Where one Arke's socket is, and the lock file saying which process serves it.
+/// Where one Atheer's socket is, and the lock file saying which process serves it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Endpoint {
     socket: PathBuf,
@@ -129,14 +129,14 @@ pub struct Endpoint {
 /// Why [`Endpoint::connect`] reached no one.
 #[derive(Debug)]
 pub enum Unreachable {
-    /// No Arke serves the socket: there is none, or a crashed one left it.
+    /// No Atheer serves the socket: there is none, or a crashed one left it.
     NoServer,
     /// One may, but connecting failed, or it runs as another user.
     Failed(io::Error),
 }
 
 impl Endpoint {
-    /// This user's endpoint for the Arke whose settings are in `config_dir`, on this process's
+    /// This user's endpoint for the Atheer whose settings are in `config_dir`, on this process's
     /// display. An error when there is no private folder for it ([`socket_dir`]).
     pub fn for_user(debug: bool, config_dir: Option<&Path>) -> io::Result<Self> {
         let dir = socket_dir()?;
@@ -177,10 +177,10 @@ impl Endpoint {
             Ok(socket) => socket,
             Err(err) if err.kind() == io::ErrorKind::AddrInUse => {
                 match UnixStream::connect(&self.socket) {
-                    // Served, though the lock was free: an Arke that holds no lock. Its server
+                    // Served, though the lock was free: an Atheer that holds no lock. Its server
                     // sees a connection without a request, which it ignores.
                     Ok(_) => return Ok(None),
-                    // Left by an Arke that crashed: no one listens on it any more.
+                    // Left by an Atheer that crashed: no one listens on it any more.
                     Err(err) if err.kind() == io::ErrorKind::ConnectionRefused => {
                         log::info!("replacing a stale socket {}", self.socket.display());
                         fs::remove_file(&self.socket)?;
@@ -301,7 +301,7 @@ impl Drop for Listener {
             .map(|meta| (meta.dev(), meta.ino()))
             == self.id;
         if self.id.is_some() && still_ours {
-            // Ignored: a socket left behind is replaced by the next Arke anyway.
+            // Ignored: a socket left behind is replaced by the next Atheer anyway.
             let _ = fs::remove_file(&self.path);
         }
     }
@@ -316,7 +316,7 @@ pub struct Incoming {
     pub message: Vec<u8>,
 }
 
-/// One connection between the resident Arke and a client, either end.
+/// One connection between the resident Atheer and a client, either end.
 pub struct Connection {
     stream: UnixStream,
     peer_pid: u32,
@@ -392,7 +392,7 @@ pub fn read_frame(from: &mut impl Read, max: usize) -> io::Result<Option<Vec<u8>
             Err(err) => return Err(err),
         }
     }
-    // 32 bits fit in a `usize` on the 64-bit systems Arke runs on.
+    // 32 bits fit in a `usize` on the 64-bit systems Atheer runs on.
     let len = u32::from_le_bytes(header) as usize;
     if len > max {
         return Err(io::Error::new(
@@ -547,13 +547,13 @@ mod tests {
         let tmp = Path::new("/tmp");
         assert_eq!(
             socket_dir_for(Some("/run/user/1000".into()), tmp, 1000),
-            Path::new("/run/user/1000/arke")
+            Path::new("/run/user/1000/atheer")
         );
-        assert_eq!(socket_dir_for(None, tmp, 1000), Path::new("/tmp/arke-1000"));
+        assert_eq!(socket_dir_for(None, tmp, 1000), Path::new("/tmp/atheer-1000"));
         // A relative value counts as unset.
         assert_eq!(
             socket_dir_for(Some("run/user".into()), tmp, 7),
-            Path::new("/tmp/arke-7")
+            Path::new("/tmp/atheer-7")
         );
     }
 
@@ -583,29 +583,29 @@ mod tests {
         use std::os::unix::fs::PermissionsExt as _;
         let dir = tempfile::tempdir().unwrap();
         let uid = euid();
-        let made = dir.path().join("arke-made");
+        let made = dir.path().join("atheer-made");
         make_private_dir(&made, uid).unwrap();
         assert_eq!(fs::metadata(&made).unwrap().mode() & 0o777, 0o700);
         // Again, now that it exists.
         make_private_dir(&made, uid).unwrap();
-        let open = dir.path().join("arke-open");
+        let open = dir.path().join("atheer-open");
         fs::create_dir(&open).unwrap();
         fs::set_permissions(&open, fs::Permissions::from_mode(0o755)).unwrap();
         assert!(make_private_dir(&open, uid).is_err());
         // A link to a private folder isn't one.
-        let link = dir.path().join("arke-link");
+        let link = dir.path().join("atheer-link");
         std::os::unix::fs::symlink(&made, &link).unwrap();
         assert!(make_private_dir(&link, uid).is_err());
     }
 
     #[test]
-    fn each_arke_and_display_has_its_own_socket() {
-        let home = Path::new("/home/a/.config/arke");
-        let portable = Path::new("/opt/Arke/data");
+    fn each_atheer_and_display_has_its_own_socket() {
+        let home = Path::new("/home/a/.config/atheer");
+        let portable = Path::new("/opt/Atheer/data");
         let wayland = OsStr::new("wayland-0");
         let name = socket_name(false, Some(home), Some(wayland));
         assert!(
-            name.starts_with("arke-") && name.len() == "arke-".len() + 16,
+            name.starts_with("atheer-") && name.len() == "atheer-".len() + 16,
             "{name}"
         );
         // The same every time: later launches find it.
@@ -613,9 +613,9 @@ mod tests {
         assert_ne!(name, socket_name(false, Some(portable), Some(wayland)));
         assert_ne!(name, socket_name(false, Some(home), Some(OsStr::new(":0"))));
         assert_ne!(name, socket_name(false, Some(home), None));
-        assert!(socket_name(true, Some(home), Some(wayland)).starts_with("arke-dbg-"));
+        assert!(socket_name(true, Some(home), Some(wayland)).starts_with("atheer-dbg-"));
         // Short enough for a socket path in any runtime folder.
-        let path = Endpoint::in_dir(Path::new("/run/user/4294967294/arke"), &name);
+        let path = Endpoint::in_dir(Path::new("/run/user/4294967294/atheer"), &name);
         assert!(path.socket().as_os_str().len() < 100);
     }
 
@@ -681,7 +681,7 @@ mod tests {
     #[test]
     fn one_listener_serves_and_a_stale_socket_is_replaced() {
         let dir = tempfile::tempdir().unwrap();
-        let endpoint = Endpoint::in_dir(dir.path(), "arke-test");
+        let endpoint = Endpoint::in_dir(dir.path(), "atheer-test");
         assert!(matches!(endpoint.connect(), Err(Unreachable::NoServer)));
         assert!(!endpoint.exists());
 
@@ -708,10 +708,10 @@ mod tests {
         assert_eq!(incoming.message, b"hello");
         assert_eq!(pid, Some(std::process::id()));
 
-        // A crashed Arke leaves its socket, which refuses connections; the next one replaces it.
-        let stale = UnixListener::bind(dir.path().join("arke-stale.sock")).unwrap();
+        // A crashed Atheer leaves its socket, which refuses connections; the next one replaces it.
+        let stale = UnixListener::bind(dir.path().join("atheer-stale.sock")).unwrap();
         drop(stale);
-        let stale = Endpoint::in_dir(dir.path(), "arke-stale");
+        let stale = Endpoint::in_dir(dir.path(), "atheer-stale");
         assert!(stale.socket().exists());
         assert!(matches!(stale.connect(), Err(Unreachable::NoServer)));
         assert!(stale.listen().unwrap().is_some());
@@ -747,7 +747,7 @@ mod tests {
 
     #[test]
     fn reads_the_state_after_the_program_name() {
-        assert_eq!(stat_state("42 (arke) S 1 42"), Some('S'));
+        assert_eq!(stat_state("42 (atheer) S 1 42"), Some('S'));
         assert_eq!(stat_state("42 (a) b) (c) Z 1 42"), Some('Z'));
         assert_eq!(stat_state("garbage"), None);
     }
@@ -755,9 +755,9 @@ mod tests {
     #[test]
     fn a_replaced_program_is_named_by_its_path() {
         assert_eq!(
-            without_deleted_mark(Path::new("/usr/bin/arke (deleted)")),
-            Some(Path::new("/usr/bin/arke"))
+            without_deleted_mark(Path::new("/usr/bin/atheer (deleted)")),
+            Some(Path::new("/usr/bin/atheer"))
         );
-        assert_eq!(without_deleted_mark(Path::new("/usr/bin/arke")), None);
+        assert_eq!(without_deleted_mark(Path::new("/usr/bin/atheer")), None);
     }
 }

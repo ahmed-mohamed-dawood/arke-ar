@@ -7,7 +7,7 @@
 //! A running exe can be renamed, or moved to another folder of its drive: Windows keeps it open
 //! sharing delete, which allows both (a move to another drive copies it and then fails to delete
 //! it, so the running file stays). `std::env::current_exe` keeps giving the path the program was
-//! started from. So the resident Arke opens its exe once at the start ([`hold`]), sharing
+//! started from. So the resident Atheer opens its exe once at the start ([`hold`]), sharing
 //! everything so the handle holds nothing back, and asks the file system where that very file is
 //! when its folder says it changed ([`image_now`]); what it moved to is noted with [`set_moved`],
 //! and [`path`] gives it from then on to everything that starts or names this exe.
@@ -70,7 +70,7 @@ pub fn image_now() -> Option<PathBuf> {
         }
         if len < buf.len() {
             let raw = PathBuf::from(std::ffi::OsString::from_wide(&buf[..len]));
-            return Some(arke_core::link::strip_verbatim(&raw));
+            return Some(atheer_core::link::strip_verbatim(&raw));
         }
         // Too small: `len` is the size it needs, the terminator included.
         buf.resize(len, 0);

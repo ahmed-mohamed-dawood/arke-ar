@@ -751,8 +751,8 @@ fn an_item_is_read_as_its_view_shows_it(cx: &mut TestAppContext) {
     };
     // What the fake shell makes of any time.
     let date = "2026-01-01 00:00";
-    let size = arke_core::format::format_size(1536);
-    let kind = arke_core::format::type_label(&note);
+    let size = atheer_core::format::format_size(1536);
+    let kind = atheer_core::format::type_label(&note);
 
     let show = |cx: &mut VisualTestContext, action: &dyn gpui::Action| {
         cx.update(|window, cx| window.dispatch_action(action.boxed_clone(), cx));
@@ -911,7 +911,7 @@ fn dimensions_column_shows_picture_sizes_once_read(cx: &mut TestAppContext) {
     assert!(columns.iter().all(|(c, ..)| *c != Col::Dimensions));
 }
 
-/// A JPEG XL file's size is read from its header like a PNG's, though Arke can't decode it
+/// A JPEG XL file's size is read from its header like a PNG's, though Atheer can't decode it
 /// (#1661).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]

@@ -13,7 +13,7 @@
 
 use std::path::PathBuf;
 
-use arke_core::tags::{Tag, TagId};
+use atheer_core::tags::{Tag, TagId};
 use gpui::{
     AnyElement, App, Context, MouseButton, MouseMoveEvent, Window, anchored, div, prelude::*,
 };
@@ -169,7 +169,7 @@ impl Explorer {
     fn has_tag(path: &std::path::Path, tag: TagId, cx: &App) -> bool {
         TagStore::try_global(cx).is_some_and(|store| {
             let store = store.read(cx);
-            store.items().of(&arke_core::path::key(path)).contains(&tag)
+            store.items().of(&atheer_core::path::key(path)).contains(&tag)
         })
     }
 

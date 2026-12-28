@@ -5,21 +5,21 @@
 //! [`RoutingFs`]: the app's `Fs`. Remote URLs go to [`Remotes`], places inside archives to an
 //! [`ArchiveFs`], everything on the disk to the local file system, and what only looks like one of
 //! the first two nowhere. Remote folders are not watched (no change notifications over
-//! SFTP/WebDAV); Arke relists them after its own changes and on F5. A folder in an archive is
+//! SFTP/WebDAV); Atheer relists them after its own changes and on F5. A folder in an archive is
 //! listed again when the archive file changes.
 
 use std::io;
 use std::path::Path;
 use std::sync::Arc;
 
-use arke_core::Entry;
-use arke_core::archive_fs::{ArchiveFs, FolderFacts, NoArchives};
-use arke_core::archive_path::ArchivePath;
-use arke_core::fs::{
+use atheer_core::Entry;
+use atheer_core::archive_fs::{ArchiveFs, FolderFacts, NoArchives};
+use atheer_core::archive_path::ArchivePath;
+use atheer_core::fs::{
     ChangeCallback, ChangeEvent, DirIter, Fs, HeldUp, Listed, SizeItem, Stale, WatchCallback,
     WatchEvent, scan_sizes_by_listing,
 };
-use arke_core::site::{Site, off_disk, site_of};
+use atheer_core::site::{Site, off_disk, site_of};
 
 use crate::hub::Remotes;
 
@@ -57,13 +57,13 @@ impl RoutingFs {
         changed: impl Fn() + Send + Sync + 'static,
     ) -> io::Result<Box<dyn Send>> {
         let folder = place.file().parent().ok_or_else(nowhere)?;
-        let file = arke_core::path::key(place.file());
+        let file = atheer_core::path::key(place.file());
         self.local.watch(
             folder,
             Box::new(move |event| {
                 let ours = match event {
                     WatchEvent::Changed(paths) => {
-                        paths.iter().any(|p| arke_core::path::key(p) == file)
+                        paths.iter().any(|p| atheer_core::path::key(p) == file)
                     }
                     WatchEvent::Rescan => true,
                     WatchEvent::Partial => false,
@@ -130,7 +130,7 @@ impl Fs for RoutingFs {
 
     /// A server may tell `Docs` from `docs`, so names there match as written. An archive can hold
     /// both, but on Windows nothing is put into one beside an item it couldn't be taken out with
-    /// ([`arke_core::archive::change_zip`]).
+    /// ([`atheer_core::archive::change_zip`]).
     fn folds_case(&self, folder: &Path) -> bool {
         match site_of(folder) {
             Site::Disk => self.local.folds_case(folder),
@@ -208,7 +208,7 @@ impl Fs for RoutingFs {
         self.local.read_link(path)
     }
 
-    fn open(&self, path: &Path) -> io::Result<Box<dyn arke_core::fs::ReadSeek>> {
+    fn open(&self, path: &Path) -> io::Result<Box<dyn atheer_core::fs::ReadSeek>> {
         match site_of(path) {
             Site::Disk => self.local.open(path),
             Site::Server(url) => {
@@ -220,7 +220,7 @@ impl Fs for RoutingFs {
         }
     }
 
-    fn open_sequential(&self, path: &Path) -> io::Result<Box<dyn arke_core::fs::ReadSeek>> {
+    fn open_sequential(&self, path: &Path) -> io::Result<Box<dyn atheer_core::fs::ReadSeek>> {
         if off_disk(path) {
             return self.open(path);
         }
@@ -251,8 +251,8 @@ impl Fs for RoutingFs {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::EntryKind;
-    use arke_core::fake::FakeFs;
+    use atheer_core::EntryKind;
+    use atheer_core::fake::FakeFs;
 
     /// A transport that is never used: these tests touch no network.
     struct NoHttp;
@@ -271,7 +271,7 @@ mod tests {
     fn routing(local: Arc<dyn Fs>) -> RoutingFs {
         let remotes = Remotes::new(crate::RemotesConfig {
             known_hosts: None,
-            cache_dir: std::env::temp_dir().join(format!("arke-routing-{}", std::process::id())),
+            cache_dir: std::env::temp_dir().join(format!("atheer-routing-{}", std::process::id())),
             secrets: Arc::new(crate::creds::NoSecrets),
             transport: Arc::new(NoHttp),
             portable: Arc::new(crate::mtp::NoDevices),
@@ -305,9 +305,9 @@ mod tests {
         fn scan_sizes(
             &self,
             _: &Path,
-            each: &mut dyn FnMut(arke_core::fs::SizeItem),
+            each: &mut dyn FnMut(atheer_core::fs::SizeItem),
         ) -> io::Result<()> {
-            each(arke_core::fs::SizeItem::File(7));
+            each(atheer_core::fs::SizeItem::File(7));
             Ok(())
         }
     }
@@ -340,7 +340,7 @@ mod tests {
             disk.insert_dir(decoy, vec![file("decoy.txt")]);
             disk.set_content(Path::new(decoy).join("decoy.txt"), b"decoy".to_vec());
         }
-        let archives = arke_core::archive_fs::fake::FakeArchives::new();
+        let archives = atheer_core::archive_fs::fake::FakeArchives::new();
         archives.insert(&format!("{root}/photos"), vec![file("a.txt")]);
         let item = Path::new(root).join("photos").join("a.txt");
         archives.files().set_content(&item, b"hello".to_vec());
@@ -391,7 +391,7 @@ mod tests {
         let fs = routing(FakeFs::new());
         let error = fs.read_dir(Path::new(root)).err().unwrap();
         assert_eq!(error.kind(), io::ErrorKind::Unsupported);
-        assert_eq!(error.to_string(), arke_core::archive_fs::not_available());
+        assert_eq!(error.to_string(), atheer_core::archive_fs::not_available());
     }
 
     /// A folder in an archive is listed again when the archive file changes on the disk, and only

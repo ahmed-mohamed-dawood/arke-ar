@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! GPUI tests for the files Arke keeps for the user (`json_store.rs`, `settings.rs`) while another
+//! GPUI tests for the files Atheer keeps for the user (`json_store.rs`, `settings.rs`) while another
 //! program holds them: nothing in them is lost.
 
 use std::fs::File;
@@ -119,7 +119,7 @@ fn lists_held_at_the_start_keep_what_they_had(cx: &mut TestAppContext) {
     }
 }
 
-/// A change made right before Arke quits is in the files when it is gone.
+/// A change made right before Atheer quits is in the files when it is gone.
 #[gpui::test]
 fn a_change_right_before_quitting_is_written(cx: &mut TestAppContext) {
     cx.executor().allow_parking();
@@ -148,7 +148,7 @@ fn a_change_right_before_quitting_is_written(cx: &mut TestAppContext) {
 }
 
 /// A settings file another program holds at the start: the windows say that nothing is saved,
-/// a change doesn't touch the file, not even one Arke makes by itself, and the user's settings are
+/// a change doesn't touch the file, not even one Atheer makes by itself, and the user's settings are
 /// used once it can be read.
 #[gpui::test]
 fn settings_held_at_the_start_are_used_later_and_never_lost(cx: &mut TestAppContext) {

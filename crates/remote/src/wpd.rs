@@ -14,7 +14,7 @@
 //!
 //! Windows' MTP driver can stall for minutes: it reads everything on the phone again (after
 //! certain changes) and answers nothing else meanwhile. [`Pulse`] notes when the driver last
-//! answered, so a stall is told apart from a big folder ([`Wpd::stalled`]). Arke runs this in a
+//! answered, so a stall is told apart from a big folder ([`Wpd::stalled`]). Atheer runs this in a
 //! process of its own (`phone_host.rs`, [`Wpd::patient`]), which waits as long as the driver
 //! does: a process ended while a request is with the driver leaves the driver stuck until the
 //! phone is plugged in again.
@@ -25,7 +25,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-use arke_core::wide;
+use atheer_core::wide;
 use parking_lot::Mutex;
 use windows::Win32::Devices::PortableDevices::{
     E_WPD_DEVICE_NOT_OPEN, IPortableDevice, IPortableDeviceContent, IPortableDeviceKeyCollection,
@@ -111,7 +111,7 @@ impl Wpd {
     }
 
     /// As [`Self::new`], but a caller waits up to `wait` for each request and each chunk: for a
-    /// process that serves Arke and outlasts a stalled driver (`phone_host.rs`), where Arke
+    /// process that serves Atheer and outlasts a stalled driver (`phone_host.rs`), where Atheer
     /// itself says how long it waits.
     pub fn patient(wait: Duration) -> Self {
         Self::start(wait, wait)
@@ -838,7 +838,7 @@ impl Open {
             unsafe { CoCreateInstance(&PortableDeviceValues, None, CLSCTX_INPROC_SERVER) }
                 .map_err(wpd_error)?;
         // SAFETY: a COM call on the WPD thread; the key and the string are static.
-        unsafe { client.SetStringValue(&WPD_CLIENT_NAME, windows::core::w!("Arke")) }
+        unsafe { client.SetStringValue(&WPD_CLIENT_NAME, windows::core::w!("Atheer")) }
             .map_err(wpd_error)?;
         // SAFETY: a COM call on the WPD thread; id is NUL-terminated and outlives it.
         unsafe { device.Open(PCWSTR(id.as_ptr()), &client) }.map_err(wpd_error)?;
@@ -1223,12 +1223,12 @@ pub(crate) fn ole_date(days: f64) -> Option<SystemTime> {
         .ok()?;
     let ticks = (u64::from(file.dwHighDateTime) << 32) | u64::from(file.dwLowDateTime);
     // Before 1970 counts as unknown, as it always did.
-    arke_core::time::system_time_from_filetime(ticks).filter(|t| *t >= SystemTime::UNIX_EPOCH)
+    atheer_core::time::system_time_from_filetime(ticks).filter(|t| *t >= SystemTime::UNIX_EPOCH)
 }
 
 /// A point in time as an OLE date in local time, as WPD takes dates.
 pub(crate) fn to_ole_date(time: SystemTime) -> Option<f64> {
-    let ticks = arke_core::time::filetime_from_system_time(time)?;
+    let ticks = atheer_core::time::filetime_from_system_time(time)?;
     let file = FILETIME {
         dwLowDateTime: u32::try_from(ticks & 0xFFFF_FFFF).ok()?,
         dwHighDateTime: u32::try_from(ticks >> 32).ok()?,

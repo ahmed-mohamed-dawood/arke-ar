@@ -27,7 +27,7 @@ pub fn resolve_input(current: &Path, input: &str) -> Option<PathBuf> {
     if crate::remote::names_no_target(trimmed) {
         return Some(PathBuf::from(trimmed));
     }
-    // A place in an archive as Arke writes it. One that can't be read stays as it is: opening it
+    // A place in an archive as Atheer writes it. One that can't be read stays as it is: opening it
     // says it isn't there, where a name in this folder would be looked for on the disk.
     if in_archive(Path::new(trimmed)) {
         return Some(crate::site::canonical(PathBuf::from(trimmed)));

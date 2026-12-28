@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The resident Arke's notification area icon and its menu.
+//! The resident Atheer's notification area icon and its menu.
 
 use std::time::Instant;
 
@@ -13,31 +13,31 @@ use crate::explorer::Services;
 use crate::open_request::note_open_by;
 use crate::{platform, settings, update, update_quiet, workspace};
 
-/// "Quit" of the icon's menu and of the palette. The icon goes as Arke quits (`install_tray`),
+/// "Quit" of the icon's menu and of the palette. The icon goes as Atheer quits (`install_tray`),
 /// which may wait for a copy.
 pub(crate) fn quit(cx: &mut App) {
     update_quiet::quit(update_quiet::QuitReason::User, cx);
 }
 
-/// "Open folders in Arke" of the icon's menu and of the palette: turns it on or off, and says
-/// which it is now. On needs Arke in the background to answer.
+/// "Open folders in Atheer" of the icon's menu and of the palette: turns it on or off, and says
+/// which it is now. On needs Atheer in the background to answer.
 pub(crate) fn toggle_takeover(cx: &mut App) -> bool {
     settings::SettingsStore::global(cx).update(cx, |store, cx| {
-        let on = !store.settings.folders_open_in_arke();
+        let on = !store.settings.folders_open_in_atheer();
         store.update(|st| st.open_folders(on), cx);
         on
     })
 }
 
-/// Resident mode: a notification area icon so Arke is reachable with all windows closed (left click
-/// opens a window, the menu can quit). `ARKE_NO_TRAY` skips it (temporary processes for automated
+/// Resident mode: a notification area icon so Atheer is reachable with all windows closed (left click
+/// opens a window, the menu can quit). `ATHEER_NO_TRAY` skips it (temporary processes for automated
 /// tests and screenshots).
 pub(crate) fn install_tray(
     cx: &mut App,
     services: &Services,
     store: &gpui::Entity<settings::SettingsStore>,
 ) {
-    if std::env::var_os("ARKE_NO_TRAY").is_some() {
+    if std::env::var_os("ATHEER_NO_TRAY").is_some() {
         return;
     }
     let Some(commands) = platform::tray::install() else {
@@ -110,7 +110,7 @@ pub(crate) fn install_tray(
         }
     })
     .detach();
-    // Quitting from elsewhere (arke --quit, last window closed) also removes the icon, so no ghost
+    // Quitting from elsewhere (atheer --quit, last window closed) also removes the icon, so no ghost
     // icon lingers until hovered.
     cx.on_app_quit(|_| async { platform::tray::remove() })
         .detach();

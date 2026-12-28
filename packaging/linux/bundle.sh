@@ -3,13 +3,13 @@
 #
 #   packaging/linux/bundle.sh <version> <x86_64|aarch64> <path to the atheer program> <out dir>
 #
-# - atheer-<version>-linux-<arch>.tar.gz: atheer.app/ with bin/atheer, bin/arke-video-host (Quick
+# - atheer-<version>-linux-<arch>.tar.gz: atheer.app/ with bin/atheer, bin/atheer-video-host (Quick
 #   Look's video player, built beside atheer: crates/video-host), the menu entry, the icons and
 #   the license texts. install.sh puts it in ~/.local; Atheer updates itself from it (update.rs).
 # - with nFPM on the PATH (or NFPM naming it): the same program as
 #   atheer-<version>-linux-<arch>.deb, .rpm and .pkg.tar.zst (nfpm.yaml). Those also hold
 #   /usr/share/atheer/packaged-by, so Atheer leaves their updates to the package manager.
-#   ARKE_REQUIRE_PACKAGES=1 makes a missing nFPM an error (the release workflow sets it).
+#   ATHEER_REQUIRE_PACKAGES=1 makes a missing nFPM an error (the release workflow sets it).
 #
 # The menu entry comes from the program itself (`atheer --desktop-entry`), in all of Atheer's
 # languages, so the program must run here: build on the architecture it is for.
@@ -48,12 +48,12 @@ app="$work/atheer.app"
 install -Dm755 "$program" "$app/bin/atheer"
 # Plays Quick Look's videos with GStreamer, which only it links: without GStreamer it doesn't
 # start and Atheer shows videos' poster frames instead. Atheer looks for it beside itself.
-video_host="$(dirname "$program")/arke-video-host"
+video_host="$(dirname "$program")/atheer-video-host"
 [ -f "$video_host" ] || {
-    echo "bundle.sh: no $video_host (cargo build -p arke-video-host)" >&2
+    echo "bundle.sh: no $video_host (cargo build -p atheer-video-host)" >&2
     exit 1
 }
-install -Dm755 "$video_host" "$app/bin/arke-video-host"
+install -Dm755 "$video_host" "$app/bin/atheer-video-host"
 "$app/bin/atheer" --desktop-entry >"$work/entry.desktop"
 install -Dm644 "$work/entry.desktop" "$app/share/applications/$app_id.desktop"
 # The polkit action for "Continue as administrator" (`atheer --admin-helper` as root), for the
@@ -84,7 +84,7 @@ echo "bundle.sh: $dist/$name.tar.gz"
 
 nfpm=${NFPM:-nfpm}
 if ! command -v "$nfpm" >/dev/null 2>&1; then
-    if [ -n "${ARKE_REQUIRE_PACKAGES:-}" ]; then
+    if [ -n "${ATHEER_REQUIRE_PACKAGES:-}" ]; then
         echo "bundle.sh: nFPM not found (install it or set NFPM)" >&2
         exit 1
     fi
@@ -105,7 +105,7 @@ for packager in deb rpm archlinux; do
             ;;
         *) extension=$packager ;;
     esac
-    ARKE_VERSION=$package_version ARKE_NFPM_ARCH=$nfpm_arch ARKE_APP_DIR=$app ARKE_PACKAGING=$here \
+    ATHEER_VERSION=$package_version ATHEER_NFPM_ARCH=$nfpm_arch ATHEER_APP_DIR=$app ATHEER_PACKAGING=$here \
         SOURCE_DATE_EPOCH=$epoch \
         "$nfpm" package --config "$here/nfpm.yaml" --packager "$packager" \
         --target "$dist/$name.$extension"

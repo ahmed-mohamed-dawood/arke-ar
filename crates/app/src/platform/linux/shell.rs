@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! [`Shell`] on Linux: the freedesktop.org standards (places, mounts, apps, icons, the trash,
-//! file managers' actions), the desktop's clipboard, and Arke's own file operations. What isn't
+//! file managers' actions), the desktop's clipboard, and Atheer's own file operations. What isn't
 //! ported keeps the trait's defaults.
 
 use std::collections::HashMap;
@@ -13,15 +13,15 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use arke_platform::linux::apps::{self, DesktopEntry};
-use arke_platform::linux::desktop_entry;
-use arke_platform::linux::file_actions::{self, Catalog, Launch, Probe};
-use arke_platform::linux::file_manager;
-use arke_platform::linux::mime::{self, MimeDb};
-use arke_platform::linux::mounts::{self, Mount};
-use arke_platform::linux::terminal::Terminal;
-use arke_platform::linux::time::{LocalTime, local_time};
-use arke_platform::linux::user_dirs::{UserDir, user_dir};
+use atheer_platform::linux::apps::{self, DesktopEntry};
+use atheer_platform::linux::desktop_entry;
+use atheer_platform::linux::file_actions::{self, Catalog, Launch, Probe};
+use atheer_platform::linux::file_manager;
+use atheer_platform::linux::mime::{self, MimeDb};
+use atheer_platform::linux::mounts::{self, Mount};
+use atheer_platform::linux::terminal::Terminal;
+use atheer_platform::linux::time::{LocalTime, local_time};
+use atheer_platform::linux::user_dirs::{UserDir, user_dir};
 use parking_lot::Mutex;
 use rust_i18n::t;
 
@@ -51,7 +51,7 @@ const fn wall(t: LocalTime) -> WallClock {
     }
 }
 
-/// The words of Arke's desktop entries in each of its languages, English first as the keys
+/// The words of Atheer's desktop entries in each of its languages, English first as the keys
 /// without a locale suffix.
 fn entry_words() -> Vec<desktop_entry::Words> {
     let mut words: Vec<_> = crate::texts::locales()
@@ -71,21 +71,21 @@ fn entry_words() -> Vec<desktop_entry::Words> {
     words
 }
 
-/// `arke --desktop-entry`: prints Arke's application menu entry for the program on the `PATH`
-/// (`Exec=arke`), in every language Arke has, and exits. The release tarball and the
-/// distribution packages ship it (`packaging/linux/bundle.sh`), so it says what the entry Arke
+/// `atheer --desktop-entry`: prints Atheer's application menu entry for the program on the `PATH`
+/// (`Exec=atheer`), in every language Atheer has, and exits. The release tarball and the
+/// distribution packages ship it (`packaging/linux/bundle.sh`), so it says what the entry Atheer
 /// writes itself says.
 pub(crate) const DESKTOP_ENTRY_ARG: &str = "--desktop-entry";
 
 /// What [`DESKTOP_ENTRY_ARG`] does.
 pub(crate) fn print_desktop_entry() -> std::process::ExitCode {
-    match desktop_entry::menu_entry(Path::new("arke"), &entry_words()) {
+    match desktop_entry::menu_entry(Path::new("atheer"), &entry_words()) {
         Ok(text) => {
             crate::bench_index::console::stdout(&text);
             std::process::ExitCode::SUCCESS
         }
         Err(err) => {
-            crate::bench_index::console::stderr(&format!("arke: {err}\n"));
+            crate::bench_index::console::stderr(&format!("atheer: {err}\n"));
             std::process::ExitCode::FAILURE
         }
     }
@@ -102,7 +102,7 @@ fn folder_places(home: &Path) -> Vec<Place> {
         path: home.to_path_buf(),
         kind: PlaceKind::Folder(KnownFolder::Profile),
     }];
-    let Some(config) = arke_platform::paths::roaming_root() else {
+    let Some(config) = atheer_platform::paths::roaming_root() else {
         return places;
     };
     let folders = [
@@ -169,7 +169,7 @@ fn drive_places(all: &[Mount], home: &Path) -> Vec<Place> {
 /// The shares gvfs has mounted in `gvfs`, as network drives named as Windows' network locations
 /// are (#2214). The mount table has gvfs's one mount for them all.
 fn share_places(gvfs: &Path) -> Vec<Place> {
-    arke_platform::linux::smb::shares(gvfs)
+    atheer_platform::linux::smb::shares(gvfs)
         .into_iter()
         .map(|share| Place {
             label: t!(
@@ -211,7 +211,7 @@ fn entry_lines(entry: &DesktopEntry, files: &[PathBuf]) -> Result<Vec<Vec<OsStri
     let dir = files
         .first()
         .and_then(|f| f.parent())
-        .map_or_else(arke_platform::paths::home, Path::to_path_buf);
+        .map_or_else(atheer_platform::paths::home, Path::to_path_buf);
     Ok(lines.iter().map(|l| terminal.command(&dir, l)).collect())
 }
 
@@ -232,15 +232,15 @@ fn open_with(entry: &DesktopEntry, files: &[PathBuf]) -> Result<(), ShellError> 
     Ok(())
 }
 
-/// Hands `uri`, a place Arke doesn't show (`smb://server/share`, `network:///`, `recent:///`), to
-/// the desktop's other file manager, the first that opens folders after Arke (GNOME Files, Dolphin,
+/// Hands `uri`, a place Atheer doesn't show (`smb://server/share`, `network:///`, `recent:///`), to
+/// the desktop's other file manager, the first that opens folders after Atheer (GNOME Files, Dolphin,
 /// Nemo...), as Windows hands such places to File Explorer. Whether one was started. Reads the
 /// desktop's app lists: not on the UI thread.
 pub(crate) fn open_in_other_file_manager(uri: &str) -> bool {
     let db = MimeDb::system();
     let Some(entry) = apps::all_for(db, "inode/directory")
         .into_iter()
-        .find(|e| e.id != arke_platform::linux::DESKTOP_ID)
+        .find(|e| e.id != atheer_platform::linux::DESKTOP_ID)
     else {
         log::info!("no other file manager to open {uri}");
         return false;
@@ -260,9 +260,9 @@ pub(crate) fn open_in_other_file_manager(uri: &str) -> bool {
     }
 }
 
-/// Puts the files Arke opened with `entry` on the desktop's recent files (`recently-used.xbel`),
+/// Puts the files Atheer opened with `entry` on the desktop's recent files (`recently-used.xbel`),
 /// as GNOME Files does for the files it opens, and as Windows lists the files File Explorer opens
-/// in Recent items: GTK's file dialogs, the desktop's and Arke's Recent show them. Background
+/// in Recent items: GTK's file dialogs, the desktop's and Atheer's Recent show them. Background
 /// thread.
 fn note_opened(entry: &DesktopEntry, files: &[PathBuf]) {
     let db = MimeDb::system();
@@ -270,28 +270,28 @@ fn note_opened(entry: &DesktopEntry, files: &[PathBuf]) {
         .iter()
         .filter(|p| records_as_recent(p, &std::env::temp_dir()))
     {
-        if let Err(err) = arke_platform::linux::recent::add(path, &db.type_of(path), &entry.exec) {
+        if let Err(err) = atheer_platform::linux::recent::add(path, &db.type_of(path), &entry.exec) {
             log::debug!("recent files: {} not added: {err}", path.display());
         }
     }
 }
 
 /// Whether opening `path` puts it on the recent files: not a folder, a launcher (`.desktop`, as
-/// Windows leaves out shortcuts), or one of Arke's own temporary files in `temp` (downloaded remote
+/// Windows leaves out shortcuts), or one of Atheer's own temporary files in `temp` (downloaded remote
 /// files, drops).
 fn records_as_recent(path: &Path, temp: &Path) -> bool {
     let launcher = path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("desktop"));
-    let in_arke_temp = [crate::paths::APP_DIR, "Arke drops"]
+    let in_atheer_temp = [crate::paths::APP_DIR, "Atheer drops"]
         .iter()
         .any(|name| path.starts_with(temp.join(name)));
-    !launcher && !in_arke_temp && !path.is_dir()
+    !launcher && !in_atheer_temp && !path.is_dir()
 }
 
 /// Starts the program `line` names with the rest as its arguments, in `dir`, with `env` added,
-/// on its own: in a process group of its own (so it outlives Arke and doesn't get its signals),
-/// reading and writing nothing of Arke's. Returns once it has started.
+/// on its own: in a process group of its own (so it outlives Atheer and doesn't get its signals),
+/// reading and writing nothing of Atheer's. Returns once it has started.
 fn launch(
     line: &[OsString],
     dir: Option<&Path>,
@@ -312,7 +312,7 @@ fn launch(
         command.current_dir(dir);
     }
     let mut child = command.spawn()?;
-    // Waited for on a thread of its own, so it doesn't stay a zombie while Arke runs.
+    // Waited for on a thread of its own, so it doesn't stay a zombie while Atheer runs.
     let reaper = std::thread::Builder::new()
         .name("launched".into())
         .stack_size(64 * 1024)
@@ -327,7 +327,7 @@ fn launch(
 
 /// `text` split into words as a shell does; an error when it has none or a quote doesn't close.
 fn split_line(text: &str) -> Result<Vec<OsString>, ShellError> {
-    let words = arke_platform::linux::system::split_command(text)
+    let words = atheer_platform::linux::system::split_command(text)
         .filter(|words| !words.is_empty())
         .ok_or_else(|| {
             std::io::Error::new(std::io::ErrorKind::InvalidInput, "not a command line")
@@ -464,8 +464,8 @@ fn shell_entries(
 
 impl Shell for SystemShell {
     fn font_weights(&self, family: &str, _locale: &str) -> Vec<(u16, String)> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
-        arke_platform::linux::desktop::font_weights(family)
+        debug_assert!(!atheer_core::fs::is_ui_thread());
+        atheer_platform::linux::desktop::font_weights(family)
     }
 
     // Shared folders: gvfs mounts them (`gio mount`), as a desktop's "Connect to Server" does
@@ -473,7 +473,7 @@ impl Shell for SystemShell {
     fn connects_smb(&self) -> bool {
         // Asked as the dialog and the path bar draw: `$PATH` is looked through once.
         static GIO: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        *GIO.get_or_init(arke_platform::linux::smb::can_mount)
+        *GIO.get_or_init(atheer_platform::linux::smb::can_mount)
     }
 
     fn mounts_smb(&self) -> bool {
@@ -481,26 +481,26 @@ impl Shell for SystemShell {
     }
 
     fn smb_folder(&self, address: &str) -> Option<PathBuf> {
-        let (server, share, below) = arke_core::net::smb_parts(address)?;
-        let root = arke_platform::linux::gvfs_devices::gvfs_root();
-        let mut folder = arke_platform::linux::smb::folder_of(&root, &server, &share)?;
+        let (server, share, below) = atheer_core::net::smb_parts(address)?;
+        let root = atheer_platform::linux::gvfs_devices::gvfs_root();
+        let mut folder = atheer_platform::linux::smb::folder_of(&root, &server, &share)?;
         folder.extend(below);
         Some(folder)
     }
 
     fn net_connect(&self, request: &crate::shell::NetConnect) -> Result<Option<u32>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!atheer_core::fs::is_ui_thread());
         let (server, share, _) = request
             .share
             .to_str()
-            .and_then(arke_core::net::smb_parts)
+            .and_then(atheer_core::net::smb_parts)
             .ok_or(ShellError::Unsupported)?;
         let credentials = request
             .credentials
             .as_ref()
             .map(|(user, password)| (user.as_str(), password.as_str()));
-        let root = arke_platform::linux::gvfs_devices::gvfs_root();
-        arke_platform::linux::smb::mount(&root, &server, &share, credentials)?;
+        let root = atheer_platform::linux::gvfs_devices::gvfs_root();
+        atheer_platform::linux::smb::mount(&root, &server, &share, credentials)?;
         // gvfs keeps no password unless the keyring is asked to; nothing to report.
         Ok(None)
     }
@@ -541,16 +541,16 @@ impl Shell for SystemShell {
 
     fn load_places(&self) -> Vec<Place> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "load_places must not run on the UI thread"
         );
         // Read at start too, so the first menu knows whether it has "More options".
         read_actions_soon();
-        let home = arke_platform::paths::home();
+        let home = atheer_platform::paths::home();
         let mut places = folder_places(&home);
         places.extend(drive_places(&mounts::mounts(), &home));
         places.extend(share_places(
-            &arke_platform::linux::gvfs_devices::gvfs_root(),
+            &atheer_platform::linux::gvfs_devices::gvfs_root(),
         ));
         places
     }
@@ -572,9 +572,9 @@ impl Shell for SystemShell {
         mounts::mount_of(&all, &real).is_some_and(|m| !m.is_network())
     }
 
-    fn open(&self, path: &Path, _sort: Option<arke_core::SortSpec>) -> Result<(), ShellError> {
+    fn open(&self, path: &Path, _sort: Option<atheer_core::SortSpec>) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "open must not run on the UI thread"
         );
         // How long each step took, for the log line below, as on Windows: an open slow in one
@@ -596,9 +596,9 @@ impl Shell for SystemShell {
         Ok(())
     }
 
-    /// By the lookup [`Self::open`] goes by: the type's default app is Arke's desktop entry.
-    fn opens_with_arke(&self, path: &Path) -> bool {
-        default_entry(path).is_some_and(|e| e.id == arke_platform::linux::DESKTOP_ID)
+    /// By the lookup [`Self::open`] goes by: the type's default app is Atheer's desktop entry.
+    fn opens_with_atheer(&self, path: &Path) -> bool {
+        default_entry(path).is_some_and(|e| e.id == atheer_platform::linux::DESKTOP_ID)
     }
 
     /// No app for the type, or one that opens folders too: a file manager.
@@ -609,7 +609,7 @@ impl Shell for SystemShell {
     fn open_many(
         &self,
         paths: &[PathBuf],
-        _sort: Option<arke_core::SortSpec>,
+        _sort: Option<atheer_core::SortSpec>,
     ) -> Vec<(PathBuf, ShellError)> {
         let db = MimeDb::system();
         let mut by_type: HashMap<String, Option<DesktopEntry>> = HashMap::new();
@@ -676,7 +676,7 @@ impl Shell for SystemShell {
         &self,
         path: &Path,
         id: &str,
-        _sort: Option<arke_core::SortSpec>,
+        _sort: Option<atheer_core::SortSpec>,
     ) -> Result<bool, ShellError> {
         let Some(entry) = apps::find(id) else {
             return Ok(false);
@@ -688,8 +688,8 @@ impl Shell for SystemShell {
     /// The desktop's own app chooser (the portal's, as every program on it gets), which opens the
     /// file with the pick; closing it opens nothing and is no error.
     fn choose_app(&self, path: &Path, _owner: Option<WindowRef>) -> Result<(), ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
-        arke_platform::linux::open_with_chooser::choose_app(path)?;
+        debug_assert!(!atheer_core::fs::is_ui_thread());
+        atheer_platform::linux::open_with_chooser::choose_app(path)?;
         Ok(())
     }
 
@@ -718,8 +718,8 @@ impl Shell for SystemShell {
     }
 
     fn expand_env(&self, input: &str) -> String {
-        let home = arke_platform::paths::home();
-        arke_platform::linux::env::expand(
+        let home = atheer_platform::paths::home();
+        atheer_platform::linux::env::expand(
             input,
             |name| std::env::var(name).ok(),
             &home.to_string_lossy(),
@@ -735,7 +735,7 @@ impl Shell for SystemShell {
         &self,
         found: &mut dyn FnMut(Vec<crate::shell::RecycledItem>) -> bool,
     ) -> Result<usize, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!atheer_core::fs::is_ui_thread());
         super::trash::list(found);
         Ok(0)
     }
@@ -745,7 +745,7 @@ impl Shell for SystemShell {
         items: &[crate::shell::RecycledItem],
         _owner: Option<WindowRef>,
     ) -> Result<OpOutcome, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!atheer_core::fs::is_ui_thread());
         super::trash::restore(items)
     }
 
@@ -754,11 +754,11 @@ impl Shell for SystemShell {
         items: &[crate::shell::RecycledItem],
         progress: &OpProgress,
     ) -> Result<OpOutcome, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
+        debug_assert!(!atheer_core::fs::is_ui_thread());
         super::trash::purge(items, progress)
     }
 
-    /// Run by Arke itself (`file_ops.rs`): there is no system copy engine, and nothing asks.
+    /// Run by Atheer itself (`file_ops.rs`): there is no system copy engine, and nothing asks.
     fn file_op(&self, op: &FileOp, _owner: Option<WindowRef>) -> Result<OpOutcome, ShellError> {
         super::file_ops::run(op, &Arc::default()).0
     }
@@ -796,10 +796,10 @@ impl Shell for SystemShell {
 
     /// A folder has one permission for all that is made in it.
     fn refuses_new(&self, folder: &Path, _files: bool, _folders: bool) -> Option<std::io::Error> {
-        arke_platform::linux::admin::refuses_new(folder)
+        atheer_platform::linux::admin::refuses_new(folder)
     }
 
-    /// Arke's own program as root, started by `pkexec`, runs it with the same engine
+    /// Atheer's own program as root, started by `pkexec`, runs it with the same engine
     /// (`admin.rs`).
     fn file_op_elevated(
         &self,
@@ -869,24 +869,24 @@ impl Shell for SystemShell {
     /// On a block device of this machine that isn't removable (not a share, a RAM file system, a
     /// stick). Global search indexes these: its walk stays on one file system per root.
     fn is_fixed_disk(&self, path: &Path) -> bool {
-        arke_platform::linux::disks::is_fixed_disk(path)
+        atheer_platform::linux::disks::is_fixed_disk(path)
     }
 
     /// Whether `path` is on a disk that doesn't spin (`/sys/dev/block/.../queue/rotational`).
     fn solid_state(&self, path: &Path) -> bool {
-        arke_platform::linux::disks::solid_state(path)
+        atheer_platform::linux::disks::solid_state(path)
     }
 
     /// The volume's label (`/dev/disk/by-label`), file system type and block size.
     fn volume_info(&self, root: &Path) -> Option<crate::shell::VolumeInfo> {
-        arke_platform::linux::disks::volume(root)
+        atheer_platform::linux::disks::volume(root)
     }
 
-    fn file_icon(&self, path: &Path, size: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn file_icon(&self, path: &Path, size: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         super::icons::file_icon(path, size)
     }
 
-    fn type_icon(&self, ext: &str, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn type_icon(&self, ext: &str, px: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         super::icons::type_icon(ext, px)
     }
 
@@ -894,7 +894,7 @@ impl Shell for SystemShell {
         &self,
         of: &crate::shell::SystemIcon,
         px: u32,
-    ) -> Option<arke_core::thumbs::Thumbnail> {
+    ) -> Option<atheer_core::thumbs::Thumbnail> {
         super::icons::system_icon(of, px)
     }
 
@@ -903,7 +903,7 @@ impl Shell for SystemShell {
         path: &Path,
         index: i32,
         px: u32,
-    ) -> Option<arke_core::thumbs::Thumbnail> {
+    ) -> Option<atheer_core::thumbs::Thumbnail> {
         super::icons::icon_resource(path, index, px)
     }
 
@@ -914,9 +914,9 @@ impl Shell for SystemShell {
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
-        Ok(arke_platform::linux::thumbnailer::thumbnail(path, max_side).picture())
+    ) -> Result<Option<atheer_core::thumbs::Thumbnail>, ShellError> {
+        debug_assert!(!atheer_core::fs::is_ui_thread());
+        Ok(atheer_platform::linux::thumbnailer::thumbnail(path, max_side).picture())
     }
 
     /// The desktop's PDF thumbnailer's, else the first page from poppler's tools (`pdf.rs`).
@@ -924,9 +924,9 @@ impl Shell for SystemShell {
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
-        Ok(arke_platform::linux::pdf::thumbnail(path, max_side))
+    ) -> Result<Option<atheer_core::thumbs::Thumbnail>, ShellError> {
+        debug_assert!(!atheer_core::fs::is_ui_thread());
+        Ok(atheer_platform::linux::pdf::thumbnail(path, max_side))
     }
 
     /// With poppler's `pdftoppm` when it is installed (`pdf.rs`); unsupported without it.
@@ -936,42 +936,42 @@ impl Shell for SystemShell {
         page: u32,
         max: (u32, u32),
     ) -> Result<crate::shell::PdfRender, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
-        arke_platform::linux::pdf::render_page(path, page, max).map_err(ShellError::from)
+        debug_assert!(!atheer_core::fs::is_ui_thread());
+        atheer_platform::linux::pdf::render_page(path, page, max).map_err(ShellError::from)
     }
 
     /// From FFmpeg's `ffprobe` when it is installed (`ffprobe.rs`); nothing known without it.
     fn media_details(
         &self,
         path: &Path,
-    ) -> Result<Option<arke_core::media_info::MediaDetails>, ShellError> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
-        Ok(arke_platform::linux::ffprobe::media_details(path))
+    ) -> Result<Option<atheer_core::media_info::MediaDetails>, ShellError> {
+        debug_assert!(!atheer_core::fs::is_ui_thread());
+        Ok(atheer_platform::linux::ffprobe::media_details(path))
     }
 
     fn kept_tags(&self, path: &Path) -> Vec<crate::shell::Mark> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
-        arke_platform::linux::tag_mark::read(path)
+        debug_assert!(!atheer_core::fs::is_ui_thread());
+        atheer_platform::linux::tag_mark::read(path)
     }
 
     fn keep_tags(&self, path: &Path, now: &[crate::shell::Mark], ours: &dyn Fn(&str) -> bool) {
-        debug_assert!(!arke_core::fs::is_ui_thread());
-        if let Err(err) = arke_platform::linux::tag_mark::write(path, now, ours) {
+        debug_assert!(!atheer_core::fs::is_ui_thread());
+        if let Err(err) = atheer_platform::linux::tag_mark::write(path, now, ours) {
             log::debug!("tags aren't kept with the item itself: {err}");
         }
     }
 
     fn file_id(&self, path: &Path) -> Option<crate::shell::FileId> {
-        debug_assert!(!arke_core::fs::is_ui_thread());
-        arke_platform::linux::tag_mark::file_id(path)
+        debug_assert!(!atheer_core::fs::is_ui_thread());
+        atheer_platform::linux::tag_mark::file_id(path)
     }
 
     fn locate(&self, id: crate::shell::FileId, last: &Path) -> crate::shell::Whereabouts {
-        arke_platform::linux::tag_mark::locate(id, last)
+        atheer_platform::linux::tag_mark::locate(id, last)
     }
 
-    /// In `arke-video-host`, GStreamer's player in a process of its own (`video_host.rs`), when
-    /// it is installed next to Arke and no host found GStreamer missing; otherwise Quick Look
+    /// In `atheer-video-host`, GStreamer's player in a process of its own (`video_host.rs`), when
+    /// it is installed next to Atheer and no host found GStreamer missing; otherwise Quick Look
     /// shows the poster frame. Reads no file but the first time.
     fn open_video(&self, path: &Path, max: (u32, u32)) -> Option<crate::video_host::VideoSession> {
         crate::video_host::available().then(|| crate::video_host::open(path, 0, max))
@@ -986,7 +986,7 @@ impl Shell for SystemShell {
         _extended: bool,
     ) -> Result<ShellMenu, ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "shell_menu must not run on the UI thread"
         );
         let catalog = read_actions();
@@ -1079,12 +1079,12 @@ impl Shell for SystemShell {
         super::clipboard::set_text(text)
     }
 
-    /// In the desktop's file manager, over its bus interface; without one, or when that is Arke
-    /// ("Open folders in Arke", `takeover.rs`), the folder opened with the app that opens folders
-    /// (not Arke itself).
+    /// In the desktop's file manager, over its bus interface; without one, or when that is Atheer
+    /// ("Open folders in Atheer", `takeover.rs`), the folder opened with the app that opens folders
+    /// (not Atheer itself).
     fn reveal_in_explorer(&self, path: &Path, select: bool) -> Result<(), ShellError> {
-        if super::takeover::file_manager_is_arke() {
-            log::info!("the bus's file manager is Arke: the folder opens with another app");
+        if super::takeover::file_manager_is_atheer() {
+            log::info!("the bus's file manager is Atheer: the folder opens with another app");
         } else {
             let asked = if select {
                 file_manager::show_items(&[path.to_path_buf()])
@@ -1104,7 +1104,7 @@ impl Shell for SystemShell {
         let own = std::env::current_exe().ok();
         let entry = apps::all_for(MimeDb::system(), mime::DIRECTORY)
             .into_iter()
-            .filter(|e| e.id != arke_platform::linux::DESKTOP_ID)
+            .filter(|e| e.id != atheer_platform::linux::DESKTOP_ID)
             .find(|e| {
                 let program = apps::command_lines(e, &[folder.to_path_buf()])
                     .first()
@@ -1120,7 +1120,7 @@ impl Shell for SystemShell {
     /// started this way gets a terminal around it that closes with it.
     fn run_in(&self, command_line: &str, dir: &Path) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "run_in must not run on the UI thread"
         );
         let mut line = split_line(command_line)?;
@@ -1145,7 +1145,7 @@ impl Shell for SystemShell {
     /// Directly, never through a shell: `args` is split into words as a shell would.
     fn run_program(&self, program: &Path, args: &std::ffi::OsStr) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "run_program must not run on the UI thread"
         );
         let mut line = vec![program.as_os_str().to_owned()];
@@ -1178,33 +1178,33 @@ impl Shell for SystemShell {
 
     /// Last access time (`statx`) and the space on disk (`stx_blocks`).
     fn file_details(&self, path: &Path) -> crate::shell::FileDetails {
-        arke_platform::linux::file_details::details(path)
+        atheer_platform::linux::file_details::details(path)
     }
 
     /// The folders bookmarked in the file manager's sidebar (GTK's bookmarks), local ones only.
     fn quick_access_pinned(&self) -> Option<Vec<PathBuf>> {
-        let config = arke_platform::paths::roaming_root()?;
-        arke_platform::linux::bookmarks::pinned(&config, &arke_platform::paths::home())
+        let config = atheer_platform::paths::roaming_root()?;
+        atheer_platform::linux::bookmarks::pinned(&config, &atheer_platform::paths::home())
     }
 
     /// Read-only is the write permission; hidden, system and archive have no place in a Unix
     /// file's mode, so they succeed without changing anything.
     fn set_attributes(&self, paths: &[PathBuf], set: u32, clear: u32) -> Result<(), ShellError> {
-        Ok(arke_platform::linux::file_details::set_attributes(
+        Ok(atheer_platform::linux::file_details::set_attributes(
             paths, set, clear,
         )?)
     }
 
     /// The files in the user's Templates folder, one type each.
     fn new_file_types(&self) -> crate::shell::NewTypes {
-        let home = arke_platform::paths::home();
-        let dir = arke_platform::paths::roaming_root()
-            .and_then(|config| arke_platform::linux::templates::templates_dir(&home, &config));
-        arke_platform::linux::templates::types(dir.as_deref())
+        let home = atheer_platform::paths::home();
+        let dir = atheer_platform::paths::roaming_root()
+            .and_then(|config| atheer_platform::linux::templates::templates_dir(&home, &config));
+        atheer_platform::linux::templates::types(dir.as_deref())
     }
 
     fn fill_new_file(&self, path: &Path, fill: &crate::shell::NewFill) -> Result<(), ShellError> {
-        Ok(arke_platform::linux::templates::fill(path, fill)?)
+        Ok(atheer_platform::linux::templates::fill(path, fill)?)
     }
 
     /// Symbolic links named "Link to X", as file managers make them.
@@ -1213,7 +1213,7 @@ impl Shell for SystemShell {
         sources: &[PathBuf],
         dest: &Path,
     ) -> Result<Vec<PathBuf>, ShellError> {
-        Ok(arke_platform::linux::links::create_links(
+        Ok(atheer_platform::linux::links::create_links(
             sources,
             dest,
             |name| t!("dnd.link_name", name = name).into_owned(),
@@ -1222,15 +1222,15 @@ impl Shell for SystemShell {
 
     /// A symbolic link's target, or the URL of a `.desktop` file of `Type=Link`.
     fn shortcut_target(&self, path: &Path) -> Option<(PathBuf, bool)> {
-        arke_platform::linux::links::shortcut_target(path)
+        atheer_platform::linux::links::shortcut_target(path)
     }
 
     fn recent_files_enabled(&self) -> bool {
-        arke_platform::linux::recent::enabled()
+        atheer_platform::linux::recent::enabled()
     }
 
     fn recent_files(&self, limit: usize) -> Vec<crate::home::RecentFile> {
-        arke_platform::linux::recent::files(limit)
+        atheer_platform::linux::recent::files(limit)
             .into_iter()
             .map(|r| crate::home::RecentFile {
                 path: r.path,
@@ -1240,28 +1240,28 @@ impl Shell for SystemShell {
     }
 
     fn remove_recent_file(&self, path: &Path) -> Result<(), ShellError> {
-        Ok(arke_platform::linux::recent::remove(path)?)
+        Ok(atheer_platform::linux::recent::remove(path)?)
     }
 
     /// The drive's name from UDisks2, so two partitions of one disk queue together.
     fn drive_key(&self, path: &Path) -> String {
-        arke_platform::linux::udisks::drive_key(path).unwrap_or_default()
+        atheer_platform::linux::udisks::drive_key(path).unwrap_or_default()
     }
 
     fn is_ejectable(&self, root: &Path) -> bool {
-        arke_platform::linux::udisks::is_ejectable(root)
+        atheer_platform::linux::udisks::is_ejectable(root)
     }
 
     fn is_optical(&self, root: &Path) -> bool {
-        arke_platform::linux::udisks::is_optical(root)
+        atheer_platform::linux::udisks::is_optical(root)
     }
 
     fn disc_media(&self, root: &Path) -> crate::shell::DiscMedia {
-        arke_platform::linux::udisks::disc_media(root)
+        atheer_platform::linux::udisks::disc_media(root)
     }
 
     fn eject_drive(&self, root: &Path) -> Result<(), ShellError> {
-        Ok(arke_platform::linux::udisks::eject(root)?)
+        Ok(atheer_platform::linux::udisks::eject(root)?)
     }
 
     /// The desktop's own "Open" dialog, through the XDG desktop portal.
@@ -1270,8 +1270,8 @@ impl Shell for SystemShell {
         request: &crate::shell::PickRequest,
         _owner: Option<WindowRef>,
     ) -> Result<Option<PathBuf>, ShellError> {
-        Ok(arke_platform::linux::file_chooser::pick(
-            &arke_platform::linux::file_chooser::Request {
+        Ok(atheer_platform::linux::file_chooser::pick(
+            &atheer_platform::linux::file_chooser::Request {
                 folders: request.folders,
                 title: &request.title,
                 filter_name: &request.filter_name,
@@ -1283,23 +1283,23 @@ impl Shell for SystemShell {
 
     /// UTF-8, or the character set of the user's locale when it names another (Big5, EUC-JP...).
     fn decode_ansi(&self, bytes: &[u8]) -> String {
-        arke_platform::linux::system::decode_ansi(bytes)
+        atheer_platform::linux::system::decode_ansi(bytes)
     }
 
-    /// Start at login: an entry in the user's autostart folder that starts Arke in the
+    /// Start at login: an entry in the user's autostart folder that starts Atheer in the
     /// background.
     fn set_autostart(&self, on: bool) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "set_autostart must not run on the UI thread"
         );
         Ok(desktop_entry::set_autostart(on, &entry_words())?)
     }
 
-    /// Arke in the application menu: its desktop entry and icon in the user's data folder.
+    /// Atheer in the application menu: its desktop entry and icon in the user's data folder.
     fn set_start_menu(&self, on: bool) -> Result<(), ShellError> {
         debug_assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "set_start_menu must not run on the UI thread"
         );
         // The icons are the Windows icon's PNG images; none to remove.
@@ -1314,7 +1314,7 @@ impl Shell for SystemShell {
         Ok(desktop_entry::set_menu_entry(on, &icons, &entry_words())?)
     }
 
-    /// What the dock and the application menu know Arke's windows by.
+    /// What the dock and the application menu know Atheer's windows by.
     fn taskbar_app_id(&self) -> Option<String> {
         Some(desktop_entry::APP_ID.to_owned())
     }
@@ -1327,7 +1327,7 @@ mod tests {
     use super::records_as_recent;
 
     #[test]
-    fn opened_files_but_not_launchers_folders_or_arke_s_own_go_on_the_recent_files() {
+    fn opened_files_but_not_launchers_folders_or_atheer_s_own_go_on_the_recent_files() {
         let dir = tempfile::tempdir().unwrap();
         let temp = dir.path();
         let file = temp.join("notes.txt");
@@ -1337,6 +1337,6 @@ mod tests {
         assert!(!records_as_recent(Path::new("/home/me/app.desktop"), temp));
         let remote = temp.join(crate::paths::APP_DIR).join("remote/host/a.txt");
         assert!(!records_as_recent(&remote, temp));
-        assert!(!records_as_recent(&temp.join("Arke drops/1/a.txt"), temp));
+        assert!(!records_as_recent(&temp.join("Atheer drops/1/a.txt"), temp));
     }
 }

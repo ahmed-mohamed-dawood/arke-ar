@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke answering for the desktop's file manager on the session bus: the
-//! `org.freedesktop.FileManager1` interface (`file_manager.rs` is Arke asking it), which
+//! Atheer answering for the desktop's file manager on the session bus: the
+//! `org.freedesktop.FileManager1` interface (`file_manager.rs` is Atheer asking it), which
 //! browsers' "Show in folder", mail programs and the desktops' own tools call. The app takes the
-//! name only while "Open folders in Arke" is on, and gets each call as an [`Asked`].
+//! name only while "Open folders in Atheer" is on, and gets each call as an [`Asked`].
 
 use std::path::PathBuf;
 
@@ -86,7 +86,7 @@ impl FileManager {
     }
 }
 
-/// Arke's file manager object on a session bus connection of its own; it answers once the
+/// Atheer's file manager object on a session bus connection of its own; it answers once the
 /// connection owns [`NAME`] ([`Self::own`]).
 pub struct Service {
     bus: Connection,
@@ -106,11 +106,11 @@ impl Service {
         Ok(Self { bus })
     }
 
-    /// Takes the name; whether Arke has it now or waits for it. `passing_on`: for an Arke that
+    /// Takes the name; whether Atheer has it now or waits for it. `passing_on`: for an Atheer that
     /// only passes calls on to the resident one, which gives the name up to it, and doesn't wait
-    /// for it when another program has it. Otherwise it is taken from an Arke passing calls on,
+    /// for it when another program has it. Otherwise it is taken from an Atheer passing calls on,
     /// and with another file manager running the request waits in the bus's queue: the name
-    /// comes to Arke when that one quits.
+    /// comes to Atheer when that one quits.
     pub fn own(&self, passing_on: bool) -> zbus::Result<bool> {
         let flags = if passing_on {
             RequestNameFlags::AllowReplacement | RequestNameFlags::DoNotQueue

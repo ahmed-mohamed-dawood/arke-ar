@@ -19,7 +19,7 @@ impl World {
 
     fn keeping(keep_for: Duration) -> Self {
         let dir = tempfile::Builder::new()
-            .prefix("arke-archives-test-")
+            .prefix("atheer-archives-test-")
             .tempdir()
             .unwrap();
         let archives = Archives::new(ArchiveConfig {

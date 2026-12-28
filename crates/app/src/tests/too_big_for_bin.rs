@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! GPUI tests for items that don't fit the Recycle Bin: Arke asks about them before anything of the
+//! GPUI tests for items that don't fit the Recycle Bin: Atheer asks about them before anything of the
 //! delete moves (#1132), instead of Windows asking behind the window.
 
 use super::*;
@@ -10,7 +10,7 @@ use crate::op_center::{Job, JobState, OpCenter};
 use crate::shell::BinAnswer;
 
 /// `C:\tb` with `names`, all deleted at once, of which `over` don't fit the Recycle Bin. Returns
-/// once Arke asks, with nothing deleted.
+/// once Atheer asks, with nothing deleted.
 fn delete_all<'a>(
     cx: &'a mut TestAppContext,
     shell: &Arc<FakeShell>,
@@ -30,7 +30,7 @@ fn delete_all<'a>(
     wait_watcher(&fs, dir);
 
     cx.simulate_keystrokes("ctrl-a delete");
-    wait_until(cx, &view, "Arke asks", |v| v.confirm_title().is_some());
+    wait_until(cx, &view, "Atheer asks", |v| v.confirm_title().is_some());
     let ops = shell.ops();
     assert!(
         ops.is_empty(),
@@ -78,7 +78,7 @@ fn rows(cx: &mut VisualTestContext) -> Vec<String> {
     cx.update(|_, cx| OpCenter::jobs(cx).iter().map(Job::title).collect())
 }
 
-/// #1132: the nine that fit were in the bin before Arke asked about the rest, so whoever said no
+/// #1132: the nine that fit were in the bin before Atheer asked about the rest, so whoever said no
 /// had half of them deleted. The question comes first, and Cancel leaves all twenty.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
@@ -374,7 +374,7 @@ fn an_item_kept_back_after_all_is_asked_about_then(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"C:\tb"));
     wait_watcher(&fs, dir);
     cx.simulate_keystrokes("ctrl-a delete");
-    wait_until(cx, &view, "recycled, and Arke asks", |v| {
+    wait_until(cx, &view, "recycled, and Atheer asks", |v| {
         v.running.count() == 0 && v.confirm_title().is_some() && names(v) == ["big.iso"]
     });
     let body = view.update(cx, |v, _| v.confirm_body()).unwrap();
@@ -405,7 +405,7 @@ fn an_item_no_bin_takes_is_asked_about(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"C:\tb"));
     wait_watcher(&fs, dir);
     cx.simulate_keystrokes("ctrl-a delete");
-    wait_until(cx, &view, "Arke asks", |v| {
+    wait_until(cx, &view, "Atheer asks", |v| {
         v.running.count() == 0 && v.confirm_title().is_some()
     });
     view.update(cx, |v, _| {

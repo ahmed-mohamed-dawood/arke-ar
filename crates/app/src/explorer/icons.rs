@@ -7,11 +7,11 @@
 //!
 //! - Ctrl+Shift+1/2/3/4 jump to extra large, large, medium and small icons (Explorer's keys).
 //! - Ctrl+mouse wheel and the touchpad pinch walk one order, [`ZoomTarget::order`]: Details, List,
-//!   then [`IconSize::LADDER`] (Explorer's order, minus the views Arke doesn't have).
+//!   then [`IconSize::LADDER`] (Explorer's order, minus the views Atheer doesn't have).
 //! - The size is remembered per folder together with the view (`folder_views.rs`). The four named
 //!   sizes are stored by name, as before sizes became continuous, so older builds still read them.
 //! - Thumbnails are decoded at a size matching the tile and the display scale
-//!   ([`arke_core::thumbs::source_size`]), so they stay sharp on high DPI without decoding more
+//!   ([`atheer_core::thumbs::source_size`]), so they stay sharp on high DPI without decoding more
 //!   pixels than shown.
 
 use std::borrow::Cow;
@@ -536,7 +536,7 @@ impl Explorer {
 
     /// Decode size for grid thumbnails at the current icon size and display scale.
     pub(crate) fn thumbnail_px(&self) -> u32 {
-        arke_core::thumbs::source_size(f32::from(self.tile().image), self.measured.ui_scale)
+        atheer_core::thumbs::source_size(f32::from(self.tile().image), self.measured.ui_scale)
     }
 }
 

@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Installing the service (`arke --indexd install --user <uid>`, as root through `pkexec`) and
+//! Installing the service (`atheer --indexd install --user <uid>`, as root through `pkexec`) and
 //! removing it (`uninstall`).
 //!
 //! - The program systemd starts as root must be one only root can change, or whoever could
-//!   change it would run what they like as root at the next boot. A package's `/usr/bin/arke`
+//!   change it would run what they like as root at the next boot. A package's `/usr/bin/atheer`
 //!   is used where it is (an update of the package updates the service at its next start);
-//!   another copy, in a home folder say, is copied to `/usr/local/sbin/arke-indexd` first.
+//!   another copy, in a home folder say, is copied to `/usr/local/sbin/atheer-indexd` first.
 //! - Under SELinux (Fedora, RHEL) a service runs confined as `init_t`, which may not mark file
 //!   systems for fanotify, unless its program is labeled as one (`bin_t`, what the folders of
 //!   programs are), which moves it to `unconfined_service_t`. So the program is used where it is
@@ -22,10 +22,10 @@ use std::process::Command;
 
 use super::service::Config;
 
-pub(crate) const UNIT_PATH: &str = "/etc/systemd/system/arke-indexd.service";
-const UNIT_NAME: &str = "arke-indexd.service";
+pub(crate) const UNIT_PATH: &str = "/etc/systemd/system/atheer-indexd.service";
+const UNIT_NAME: &str = "atheer-indexd.service";
 /// Where a program that isn't root's, or not in a folder of programs, is copied to.
-const COPY_PATH: &str = "/usr/local/sbin/arke-indexd";
+const COPY_PATH: &str = "/usr/local/sbin/atheer-indexd";
 /// The folders of programs, labeled `bin_t` under SELinux.
 const PROGRAM_DIRS: [&str; 6] = [
     "/usr/bin",
@@ -36,7 +36,7 @@ const PROGRAM_DIRS: [&str; 6] = [
     "/sbin",
 ];
 
-/// The systemd unit that runs `program` (with `prefix`, `--indexd` in Arke's own program).
+/// The systemd unit that runs `program` (with `prefix`, `--indexd` in Atheer's own program).
 pub(crate) fn unit(program: &Path, prefix: Option<&str>) -> String {
     let command = match prefix {
         Some(prefix) => format!("\"{}\" {prefix} run", program.display()),
@@ -46,10 +46,10 @@ pub(crate) fn unit(program: &Path, prefix: Option<&str>) -> String {
     format!(
         "\
 [Unit]
-Description=Arke index service: keeps whole-computer search up to date
-Documentation=https://github.com/Koimsurai/Arke/blob/main/docs/change-journal.md
+Description=Atheer index service: keeps whole-computer search up to date
+Documentation=https://github.com/Koimsurai/Atheer/blob/main/docs/change-journal.md
 After=local-fs.target
-# Arke removed without removing the service first (packages run no scripts): nothing to start.
+# Atheer removed without removing the service first (packages run no scripts): nothing to start.
 ConditionPathExists={program}
 
 [Service]
@@ -57,9 +57,9 @@ ExecStart={command}
 Restart=on-failure
 RestartSec=5
 # The journals, and the socket with the service's own mounts.
-StateDirectory=arke-indexd
+StateDirectory=atheer-indexd
 StateDirectoryMode=0755
-RuntimeDirectory=arke-indexd
+RuntimeDirectory=atheer-indexd
 RuntimeDirectoryMode=0755
 # fanotify and btrfs mounts; folder handles to paths; checking paths as each user.
 CapabilityBoundingSet=CAP_SYS_ADMIN CAP_DAC_READ_SEARCH CAP_SETUID CAP_SETGID
@@ -161,7 +161,7 @@ fn not_nixos() -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "on NixOS, turn the service on in the system's configuration: \
-             programs.arke.searchService.enable = true; from github:Koimsurai/arke-packages \
+             programs.atheer.searchService.enable = true; from github:Koimsurai/arke-packages \
              (see its README)",
         ))
     } else {
@@ -254,9 +254,9 @@ mod tests {
 
     #[test]
     fn the_unit_runs_the_program_with_few_rights() {
-        let text = unit(Path::new("/usr/bin/arke"), Some("--indexd"));
+        let text = unit(Path::new("/usr/bin/atheer"), Some("--indexd"));
         assert!(
-            text.contains("ExecStart=\"/usr/bin/arke\" --indexd run\n"),
+            text.contains("ExecStart=\"/usr/bin/atheer\" --indexd run\n"),
             "{text}"
         );
         assert!(text.contains(
@@ -264,11 +264,11 @@ mod tests {
         ));
         assert!(text.contains("WantedBy=multi-user.target"));
         assert!(
-            text.contains("ConditionPathExists=/usr/bin/arke\n"),
-            "removed with Arke"
+            text.contains("ConditionPathExists=/usr/bin/atheer\n"),
+            "removed with Atheer"
         );
-        let text = unit(Path::new("/opt/x/arke-indexd"), None);
-        assert!(text.contains("ExecStart=\"/opt/x/arke-indexd\" run\n"));
+        let text = unit(Path::new("/opt/x/atheer-indexd"), None);
+        assert!(text.contains("ExecStart=\"/opt/x/atheer-indexd\" run\n"));
     }
 
     #[test]
@@ -281,11 +281,11 @@ mod tests {
         assert!(!only_root_writes(1000, 1000, 0o100755), "a user's");
         assert!(in_place(Path::new("/usr/bin/sh")) || !roots_alone(Path::new("/usr/bin/sh")));
         assert!(
-            !in_place(Path::new("/opt/arke/arke")),
+            !in_place(Path::new("/opt/atheer/atheer")),
             "not a folder of programs"
         );
         assert!(
-            !in_place(Path::new("/usr/lib/arke")),
+            !in_place(Path::new("/usr/lib/atheer")),
             "not a folder of programs"
         );
     }
@@ -303,7 +303,7 @@ mod tests {
     #[test]
     fn a_program_in_a_users_folder_is_not_roots_alone() {
         let dir = tempfile::tempdir().unwrap();
-        let program = dir.path().join("arke");
+        let program = dir.path().join("atheer");
         std::fs::write(&program, b"x").unwrap();
         // SAFETY: no arguments.
         if unsafe { libc::geteuid() } != 0 {

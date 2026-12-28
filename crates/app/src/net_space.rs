@@ -33,7 +33,7 @@ pub(crate) fn read_all(
     read: &ReadSpace,
     wait: Duration,
 ) -> Vec<(PathBuf, (u64, u64))> {
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!atheer_core::fs::is_ui_thread());
     let (tx, rx) = flume::unbounded::<(PathBuf, Option<(u64, u64)>)>();
     let mut pending: Vec<(PathBuf, Arc<AtomicBool>)> = Vec::new();
     for root in roots {

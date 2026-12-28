@@ -16,7 +16,7 @@ use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use arke_core::SortColumn;
+use atheer_core::SortColumn;
 use gpui::{
     AnyElement, App, Context, Global, MouseButton, MouseDownEvent, MouseUpEvent,
     NavigationDirection, Pixels, Window, div, prelude::*, px,
@@ -168,7 +168,7 @@ pub(super) struct RowSlots {
     /// Width of the folder's buttons, which never fold (paste, new folder, the comparison's
     /// chip, #474).
     rest: super::path_bar::SlotWidth,
-    /// What the row's layout was last logged with (`arke::fold` at debug level, #528).
+    /// What the row's layout was last logged with (`atheer::fold` at debug level, #528).
     logged: Cell<Option<FoldLogged>>,
     /// What the info and the tools were worked out to take in the frame the slots were last
     /// measured in (none when the row was squeezed): what the path bar's room is moved by.
@@ -235,7 +235,7 @@ impl Explorer {
         self.follow_localized(cx);
         // Windows' type names arrive after the first sort: order by what the column shows.
         if self.sort.uses(SortColumn::Type)
-            && self.resort.type_names != Some(arke_core::format::type_names_version())
+            && self.resort.type_names != Some(atheer_core::format::type_names_version())
         {
             self.ensure_sorted(cx);
         }

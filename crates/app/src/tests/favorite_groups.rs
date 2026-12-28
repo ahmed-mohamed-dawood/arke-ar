@@ -529,7 +529,7 @@ fn a_screen_reader_hears_the_group(cx: &mut TestAppContext) {
 }
 
 /// The current folder's row is the selected one in a group as outside of it, and a folder renamed
-/// in Arke stays in its group.
+/// in Atheer stays in its group.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_group_keeps_what_its_rows_do(cx: &mut TestAppContext) {

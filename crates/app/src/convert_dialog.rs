@@ -5,7 +5,7 @@
 //! "Convert to…" (Filee, the light one): the panel that converts what is picked into another
 //! format beside it.
 //!
-//! What can be made from what is [`arke_core::convert`]'s; this is the panel, the names the
+//! What can be made from what is [`atheer_core::convert`]'s; this is the panel, the names the
 //! converted files land under, and the thread the work runs on so the window stays live. The
 //! formats offered are the ones every file picked can be made into, so a mixed selection offers
 //! nothing and the menu doesn't open it (`shared_kind`).
@@ -13,7 +13,7 @@
 //! A picture becomes another picture or one PDF (a page each, in the order picked); a PDF becomes
 //! its text; text becomes a PDF. A PDF is never drawn back into a picture, and a text with Arabic
 //! letters isn't written into a PDF yet: both are said in the panel rather than done wrong
-//! (`arke_core::convert` says why).
+//! (`atheer_core::convert` says why).
 //!
 //! The work runs one file at a time on a thread of its own, and the panel counts them; Cancel
 //! stops it between two files. A converted file is written beside the original, under its own
@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use arke_core::convert::{self, Kind, Options, PageSize, Target};
+use atheer_core::convert::{self, Kind, Options, PageSize, Target};
 use gpui::{
     AnyElement, App, ClickEvent, Context, Div, EventEmitter, FocusHandle, Focusable, KeyBinding,
     SharedString, Window, actions, div, prelude::*,
@@ -301,7 +301,7 @@ impl ConvertDialog {
         self.cancel = Arc::clone(&cancel);
         self.state = State::Working { done: 0, total };
         let (tx, rx) = flume::unbounded();
-        arke_platform::spawn_thread("filee-convert", move || {
+        atheer_platform::spawn_thread("filee-convert", move || {
             let mut made: Vec<PathBuf> = Vec::new();
             let mut failed: Vec<(PathBuf, convert::Error)> = Vec::new();
             if merged {
@@ -391,7 +391,7 @@ impl ConvertDialog {
             [one] => file_name(one),
             files => t!(
                 "convert.intro_many",
-                count = arke_core::format::format_count(files.len())
+                count = atheer_core::format::format_count(files.len())
             )
             .into_owned(),
         }
@@ -403,7 +403,7 @@ impl ConvertDialog {
             [one] => t!("convert.output", name = file_name(one)).into_owned(),
             names => t!(
                 "convert.output_many",
-                count = arke_core::format::format_count(names.len())
+                count = atheer_core::format::format_count(names.len())
             )
             .into_owned(),
         }
@@ -489,8 +489,8 @@ impl ConvertDialog {
                         .child(
                             t!(
                                 "convert.working",
-                                done = arke_core::format::format_count(*done),
-                                total = arke_core::format::format_count(*total)
+                                done = atheer_core::format::format_count(*done),
+                                total = atheer_core::format::format_count(*total)
                             )
                             .into_owned(),
                         ),
@@ -502,7 +502,7 @@ impl ConvertDialog {
                         [one] => t!("convert.done_one", name = file_name(one)).into_owned(),
                         _ => t!(
                             "convert.done_many",
-                            count = arke_core::format::format_count(made.len())
+                            count = atheer_core::format::format_count(made.len())
                         )
                         .into_owned(),
                     }));
@@ -510,8 +510,8 @@ impl ConvertDialog {
                     lines.push(div().child(
                         t!(
                             "convert.failed_many",
-                            count = arke_core::format::format_count(failed.len()),
-                            total = arke_core::format::format_count(made.len() + failed.len())
+                            count = atheer_core::format::format_count(failed.len()),
+                            total = atheer_core::format::format_count(made.len() + failed.len())
                         )
                         .into_owned(),
                     ));

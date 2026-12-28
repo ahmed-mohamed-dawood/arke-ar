@@ -32,8 +32,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use arke_core::time::days_from_civil;
-use arke_core::{Entry, SortColumn, SortSpec};
+use atheer_core::time::days_from_civil;
+use atheer_core::{Entry, SortColumn, SortSpec};
 use gpui::{AnyElement, ClickEvent, Context, SharedString, div, prelude::*, px, svg};
 use rust_i18n::t;
 
@@ -362,7 +362,7 @@ impl Groups {
 }
 
 /// "Today" for date sections: local day number and the local offset from UTC in seconds.
-pub(crate) type Today = arke_core::DayBuckets;
+pub(crate) type Today = atheer_core::DayBuckets;
 
 /// Today's day and the local offset, for date sections.
 pub(crate) fn day_buckets(shell: &dyn crate::shell::Shell) -> Today {
@@ -387,7 +387,7 @@ pub(crate) fn day_buckets(shell: &dyn crate::shell::Shell) -> Today {
 
 /// Date section label.
 fn date_group(t: Option<SystemTime>, today: Today) -> String {
-    use arke_core::DateSection as D;
+    use atheer_core::DateSection as D;
     let key = match today.section(t) {
         D::Unknown => "group.unknown",
         D::Future => "group.future",
@@ -404,9 +404,9 @@ fn date_group(t: Option<SystemTime>, today: Today) -> String {
 }
 
 /// Size section, using the same buckets as Windows (the order the list is grouped in,
-/// [`arke_core::size_bucket`]).
+/// [`atheer_core::size_bucket`]).
 fn size_group(entry: &Entry) -> String {
-    let key = match arke_core::size_bucket(entry.size) {
+    let key = match atheer_core::size_bucket(entry.size) {
         0 => "group.size_empty",
         1 => "group.size_tiny",
         2 => "group.size_small",
@@ -419,9 +419,9 @@ fn size_group(entry: &Entry) -> String {
 }
 
 /// Name section: first ASCII letter, with one section for digits and one for everything else
-/// ([`arke_core::name_bucket`]).
+/// ([`atheer_core::name_bucket`]).
 fn name_group(entry: &Entry) -> String {
-    match arke_core::name_bucket(&entry.name) {
+    match atheer_core::name_bucket(&entry.name) {
         0 => "0–9".into(),
         27 => t!("group.other").into_owned(),
         letter => char::from(b'A' + letter - 1).to_string(),
@@ -434,7 +434,7 @@ fn group_of(entry: &Entry, column: SortColumn, folders_apart: bool, today: Today
     let dir = entry.is_dir_like();
     if dir && (folders_apart || !column.groups_folders()) {
         // Same localized "folder" label as the Type column.
-        return arke_core::format::type_label(entry);
+        return atheer_core::format::type_label(entry);
     }
     match column {
         SortColumn::Name => name_group(entry),
@@ -443,7 +443,7 @@ fn group_of(entry: &Entry, column: SortColumn, folders_apart: bool, today: Today
         // be made from them without regrouping as they come; the sections are the files' types
         // instead.
         SortColumn::Type | SortColumn::Dimensions | SortColumn::Length | SortColumn::Bitrate => {
-            arke_core::format::type_label(entry)
+            atheer_core::format::type_label(entry)
         }
         SortColumn::Size => size_group(entry),
         SortColumn::Created => date_group(entry.created, today),
@@ -1128,7 +1128,7 @@ impl Explorer {
                     .flex_none()
                     .text_size(theme::fs_12())
                     .text_color(theme::text_subtle())
-                    .child(arke_core::format::format_count(count)),
+                    .child(atheer_core::format::format_count(count)),
             )
             .child(div().flex_1().h(px(1.)).mb(crate::theme::scaled_px(6.)).bg(theme::line()))
             .on_mouse_down(gpui::MouseButton::Left, cx.listener(|this, _: &gpui::MouseDownEvent, _, _| {
@@ -1221,7 +1221,7 @@ mod tests {
         assert_eq!(hit.len(), 1);
         assert_eq!(hit[0], 1..4);
     }
-    use arke_core::EntryKind;
+    use atheer_core::EntryKind;
     use std::time::Duration;
 
     fn at(today: Today, days_ago: i64) -> SystemTime {
@@ -1282,7 +1282,7 @@ mod tests {
         assert_eq!(
             headers,
             [
-                (arke_core::format::type_label(&entries[0]), 1),
+                (atheer_core::format::type_label(&entries[0]), 1),
                 ("A".into(), 2),
                 ("B".into(), 2),
                 (t!("group.other").into_owned(), 1)
@@ -1304,7 +1304,7 @@ mod tests {
             day: days_from_civil(2026, 11, 10),
             offset: 0,
         };
-        let spec = arke_core::SortSpec::by(SortColumn::Modified, false, true);
+        let spec = atheer_core::SortSpec::by(SortColumn::Modified, false, true);
         let with_date = |name: &str, kind, ago| Entry::new(name, kind, 1, Some(at(today, ago)), 0);
         let entries = vec![
             with_date("new.txt", EntryKind::File, 0),

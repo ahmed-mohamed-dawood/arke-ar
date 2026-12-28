@@ -149,8 +149,8 @@ pub(super) fn panel_name(item: crate::explorer::scope::PanelItem) -> String {
 }
 
 /// The name of `facet`'s filter: its dropdown's, and its menu's.
-pub(super) fn filter_name(facet: arke_core::index_query::Facet) -> String {
-    use arke_core::index_query::Facet;
+pub(super) fn filter_name(facet: atheer_core::index_query::Facet) -> String {
+    use atheer_core::index_query::Facet;
     match facet {
         Facet::Type => t!("filter.type"),
         Facet::Size => t!("filter.size"),
@@ -370,7 +370,7 @@ fn search_with_hung_subfolder_streams_partial_results(cx: &mut TestAppContext) {
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn filter_chips_and_content_search(cx: &mut TestAppContext) {
-    use arke_core::index_query::Facet;
+    use atheer_core::index_query::Facet;
     let fs = FakeFs::new();
     fs.insert_dir(
         r"C:\c",
@@ -481,14 +481,14 @@ fn content_search_finds_text_inside_documents(cx: &mut TestAppContext) {
     );
     fs.insert_dir(r"C:\c\sub", vec![file("scan.pdf", 1)]);
     let docx = |text: &str| {
-        arke_core::office::fixtures::docx(&format!("<w:p><w:r><w:t>{text}</w:t></w:r></w:p>"))
+        atheer_core::office::fixtures::docx(&format!("<w:p><w:r><w:t>{text}</w:t></w:r></w:p>"))
     };
     fs.set_content(r"C:\c\letter.docx", docx("Please pay Invoice 12"));
     fs.set_content(r"C:\c\other.docx", docx("nothing to see"));
     fs.set_content(r"C:\c\notes.txt", b"nothing".to_vec());
     fs.set_content(
         r"C:\c\sub\scan.pdf",
-        arke_core::pdf_text::fixtures::pdf(&[&["cover page"], &["發票 invoice 13"]], true),
+        atheer_core::pdf_text::fixtures::pdf(&[&["cover page"], &["發票 invoice 13"]], true),
     );
     let (view, cx) = setup(cx, fs, Arc::default(), r"C:\c");
     wait_until(cx, &view, "load", loaded(r"C:\c"));
@@ -647,7 +647,7 @@ fn content_search_on_an_indexed_share_uses_the_index(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"\\nas\share"));
     let global = cx.update(|_, cx| {
         GlobalSearch::init(
-            Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
+            Arc::clone(&fs) as Arc<dyn atheer_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
             Roots::Fixed(vec![PathBuf::from(r"C:\")]),
             None,
@@ -717,7 +717,7 @@ fn whole_computer_search_includes_chosen_network_locations(cx: &mut TestAppConte
     wait_until(cx, &view, "load", loaded(r"C:\t"));
     let global = cx.update(|_, cx| {
         GlobalSearch::init(
-            Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
+            Arc::clone(&fs) as Arc<dyn atheer_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
             Roots::Fixed(vec![PathBuf::from(r"C:\")]),
             None,
@@ -805,7 +805,7 @@ fn search_box_scopes_reach_the_whole_computer(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"C:\t"));
     let global = cx.update(|_, cx| {
         GlobalSearch::init(
-            Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
+            Arc::clone(&fs) as Arc<dyn atheer_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
             Roots::Fixed(vec![PathBuf::from(r"C:\")]),
             None,
@@ -890,7 +890,7 @@ fn search_box_scopes_reach_the_whole_computer(cx: &mut TestAppContext) {
 #[gpui::test]
 fn search_panel_keyboard(cx: &mut TestAppContext) {
     use crate::explorer::scope::{PanelItem, Scope};
-    use arke_core::index_query::Facet;
+    use atheer_core::index_query::Facet;
     let fs = FakeFs::new();
     fs.insert_dir(
         r"C:\k",
@@ -978,7 +978,7 @@ fn whole_pc_results_put_what_you_open_first(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"C:\t"));
     cx.update(|_, cx| {
         GlobalSearch::init(
-            Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
+            Arc::clone(&fs) as Arc<dyn atheer_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
             Roots::Fixed(vec![PathBuf::from(r"C:\")]),
             None,
@@ -1051,7 +1051,7 @@ fn whole_pc_results_say_when_the_index_is_still_being_built(cx: &mut TestAppCont
     fs.insert_dir(r"C:\t", vec![]);
     fs.insert_dir(r"C:\a", vec![file("found.txt", 1)]);
     // The walk hands searches a copy of what it has after a folder is listed, at most every 2 s
-    // (outside arke-core's own tests): C:\b, listed after 2.5 s, publishes C:\a's file. Listed in
+    // (outside atheer-core's own tests): C:\b, listed after 2.5 s, publishes C:\a's file. Listed in
     // this order (even with one walker thread), the hung C:\slow comes last.
     fs.insert_dir(r"C:\b", vec![file("other.txt", 1)]);
     fs.set_delay(r"C:\b", Duration::from_millis(2500));
@@ -1063,7 +1063,7 @@ fn whole_pc_results_say_when_the_index_is_still_being_built(cx: &mut TestAppCont
     wait_until(cx, &view, "load", loaded(r"C:\t"));
     cx.update(|_, cx| {
         GlobalSearch::init(
-            Arc::clone(&fs) as Arc<dyn arke_core::Fs>,
+            Arc::clone(&fs) as Arc<dyn atheer_core::Fs>,
             Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
             Roots::Fixed(vec![PathBuf::from(r"C:\")]),
             None,
@@ -1167,7 +1167,7 @@ fn no_filter_match_offers_wider_scopes(cx: &mut TestAppContext) {
 /// panel, another filter (whose menu opens instead) or its own button.
 #[gpui::test]
 fn filter_menu_closes_on_a_press_outside(cx: &mut TestAppContext) {
-    use arke_core::index_query::Facet;
+    use atheer_core::index_query::Facet;
     use gpui::{Modifiers, point, px};
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\k", vec![file("a.jpg", 1), file("memo.txt", 1)]);

@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The notification area icon of the resident Arke (Windows: `platform/src/windows/tray.rs`): what
-//! it can ask of Arke ([`TrayCommand`]) and the calls that show it and keep its menu current.
+//! The notification area icon of the resident Atheer (Windows: `platform/src/windows/tray.rs`): what
+//! it can ask of Atheer ([`TrayCommand`]) and the calls that show it and keep its menu current.
 
-pub(crate) use arke_platform::tray::TrayCommand;
+pub(crate) use atheer_platform::tray::TrayCommand;
 
-// Showing or hiding the icon, the menu's "Open folders in Arke" check mark and update entry, and
-// taking the icon away before Arke quits
+// Showing or hiding the icon, the menu's "Open folders in Atheer" check mark and update entry, and
+// taking the icon away before Atheer quits
 #[cfg(not(windows))]
 pub(crate) use super::port::tray::{remove, set_takeover, set_update, set_visible};
 #[cfg(windows)]
@@ -58,6 +58,6 @@ fn labels(update: Option<&str>) -> super::windows::tray::Labels {
         quit: t!("tray.quit").into_owned(),
         update: update.map(|version| t!("tray.update", version = version).into_owned()),
         // The system draws this menu: it is told which way the interface runs.
-        rtl: arke_ui::direction::is_rtl(),
+        rtl: atheer_ui::direction::is_rtl(),
     }
 }

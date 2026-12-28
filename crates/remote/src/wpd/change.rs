@@ -16,7 +16,7 @@ use std::collections::HashSet;
 use std::io::Read;
 use std::mem::ManuallyDrop;
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Devices::PortableDevices::{
     IPortableDeviceDataStream, IPortableDeviceKeyCollection, IPortableDevicePropVariantCollection,
     IPortableDeviceValues, PORTABLE_DEVICE_DELETE_NO_RECURSION, PortableDeviceKeyCollection,
@@ -588,7 +588,7 @@ mod tests {
     use super::*;
 
     /// The list of one object that delete and move hand to the device frees nothing it
-    /// doesn't own: it once freed its string twice, and Arke closed on the first delete. No
+    /// doesn't own: it once freed its string twice, and Atheer closed on the first delete. No
     /// phone is needed. (A freed string ends the test's process.)
     #[test]
     fn an_object_list_keeps_its_id() {

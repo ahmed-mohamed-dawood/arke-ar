@@ -11,7 +11,7 @@
 //! set MOVA_BENCH_SRC=D:\bench\source
 //! set MOVA_BENCH_DST=D:\bench\target
 //! set MOVA_BENCH_OUT=D:\bench\copy-speed.txt
-//! cargo test -p arke-platform --release copy_speed -- --ignored --nocapture
+//! cargo test -p atheer-platform --release copy_speed -- --ignored --nocapture
 //! ```
 //!
 //! It prints what it measured, and writes the same line to `MOVA_BENCH_OUT` when that is set.

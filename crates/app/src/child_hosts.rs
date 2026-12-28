@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The hidden helper processes `atheer.exe` also runs as: the menu, video thumbnail, file mark and
-//! video player hosts. All but the last keep shell extensions and decoders out of Arke on
+//! video player hosts. All but the last keep shell extensions and decoders out of Atheer on
 //! Windows; other systems have none of those.
 
 #[cfg(windows)]
@@ -77,7 +77,7 @@ pub(crate) fn run_phone_host() -> bool {
 }
 
 /// `atheer.exe --shell-host`: the menu process. No window, no residency or settings; only serves menu
-/// requests from Arke.
+/// requests from Atheer.
 #[cfg(windows)]
 pub(crate) fn run_shell_host() -> bool {
     if std::env::args_os()
@@ -87,7 +87,7 @@ pub(crate) fn run_shell_host() -> bool {
         return false;
     }
     rust_i18n::set_locale(&platform::sys::ui_locale());
-    arke_ui::direction::follow_locale(&platform::sys::ui_locale());
+    atheer_ui::direction::follow_locale(&platform::sys::ui_locale());
     shell_host::run();
     true
 }
@@ -104,8 +104,8 @@ pub(crate) fn prewarm_shell_host() {
         });
 }
 
-/// The menu process follows the user being away while Arke waits with no window, like the GPU
-/// devices (`shell_host/away.rs`): Arke needs no window until one is asked for.
+/// The menu process follows the user being away while Atheer waits with no window, like the GPU
+/// devices (`shell_host/away.rs`): Atheer needs no window until one is asked for.
 #[cfg(windows)]
 pub(crate) fn menu_host_no_window_needed() {
     shell_host::no_window_needed();

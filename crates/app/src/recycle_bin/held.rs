@@ -4,13 +4,13 @@
 
 //! Whether the Recycle Bin holds anything, which its icon in the sidebar shows (#2213).
 //!
-//! Followed for as long as Arke runs, through the watches the page uses ([`Outside`]): nothing is
+//! Followed for as long as Atheer runs, through the watches the page uses ([`Outside`]): nothing is
 //! read until one of the bins changes, and then only up to the first item.
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use arke_core::fs::Fs;
+use atheer_core::fs::Fs;
 use gpui::App;
 
 use super::{BATCH_EVERY, Outside, follow_bins};

@@ -30,19 +30,19 @@ impl ShareGone {
 
     /// What the user is told of it.
     fn reason() -> String {
-        arke_core::net::describe(&Self::error(), true).0
+        atheer_core::net::describe(&Self::error(), true).0
     }
 }
 
-impl arke_core::net::NetProbe for ShareGone {
+impl atheer_core::net::NetProbe for ShareGone {
     fn unc(&self, path: &Path) -> Option<PathBuf> {
         path.starts_with(Z).then(|| PathBuf::from(r"\\nas\films"))
     }
-    fn reach(&self, _server: &str) -> arke_core::net::Reach {
-        arke_core::net::Reach::Up
+    fn reach(&self, _server: &str) -> atheer_core::net::Reach {
+        atheer_core::net::Reach::Up
     }
     fn reconnect(&self, path: &Path) -> Option<std::io::Result<()>> {
-        assert!(!arke_core::fs::is_ui_thread(), "connected on the UI thread");
+        assert!(!atheer_core::fs::is_ui_thread(), "connected on the UI thread");
         path.starts_with(Z).then(|| {
             self.asked.fetch_add(1, Ordering::SeqCst);
             Err(Self::error())
@@ -75,7 +75,7 @@ fn window(cx: &mut TestAppContext) -> Window<'_> {
     });
     shell.unconnected_drives.lock().push(PathBuf::from(Z));
     let probe = Arc::new(ShareGone::default());
-    *shell.net_probe.lock() = Some(Arc::clone(&probe) as Arc<dyn arke_core::net::NetProbe>);
+    *shell.net_probe.lock() = Some(Arc::clone(&probe) as Arc<dyn atheer_core::net::NetProbe>);
     let (ws, cx) = setup_workspace_with(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\t");
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "load", loaded(r"C:\t"));

@@ -28,7 +28,7 @@ use crate::video_host::{Command, PlayState, Report, VideoSession};
 use crate::workspace::Workspace;
 
 /// The largest frame worth making when the screen can't be read: the window is never bigger than
-/// the screen it is on, and this is the largest screen Arke draws a window on.
+/// the screen it is on, and this is the largest screen Atheer draws a window on.
 const MAX_SCREEN: (u32, u32) = (2560, 1440);
 
 /// The smallest frame worth making: under this a wallpaper reads as a blurred picture the moment

@@ -117,7 +117,7 @@ fn connection(
             _ => (401, Vec::new()),
         };
         if status == 401 {
-            extra.push_str("WWW-Authenticate: Basic realm=\"arke\"\r\n");
+            extra.push_str("WWW-Authenticate: Basic realm=\"atheer\"\r\n");
         }
         let head = format!(
             "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nContent-Type: application/xml\r\n{extra}\r\n",

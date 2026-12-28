@@ -841,7 +841,7 @@ impl Workspace {
 
     pub(super) fn sidebar_in(&mut self, _: &SidebarIn, _: &mut Window, cx: &mut Context<Self>) {
         // Right to left the tree runs from the right, so Right goes out, toward the edge.
-        if arke_ui::direction::is_rtl() {
+        if atheer_ui::direction::is_rtl() {
             self.sidebar_step_out(cx);
         } else {
             self.sidebar_step_in(cx);
@@ -849,7 +849,7 @@ impl Workspace {
     }
 
     pub(super) fn sidebar_out(&mut self, _: &SidebarOut, _: &mut Window, cx: &mut Context<Self>) {
-        if arke_ui::direction::is_rtl() {
+        if atheer_ui::direction::is_rtl() {
             self.sidebar_step_in(cx);
         } else {
             self.sidebar_step_out(cx);
@@ -940,7 +940,7 @@ impl Workspace {
         };
         let items = menu(self, cx);
         if !items.is_empty() {
-            let position = if arke_ui::direction::is_rtl() {
+            let position = if atheer_ui::direction::is_rtl() {
                 gpui::point(at.right() - gpui::px(16.), at.bottom())
             } else {
                 gpui::point(at.left() + gpui::px(16.), at.bottom())

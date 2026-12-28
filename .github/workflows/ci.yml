@@ -131,8 +131,8 @@ jobs:
 
   # These crates keep their Windows code behind `#[cfg(windows)]`, so they must still build on
   # Linux: Windows-only code slipping into shared code turns this red long before a Linux or
-  # macOS port would trip over it (docs/architecture.md). The app is linted too: `ARKE_UNPORTED`
-  # lets its build script past the Windows-only stop. arke-indexd builds its Linux service here
+  # macOS port would trip over it (docs/architecture.md). The app is linted too: `ATHEER_UNPORTED`
+  # lets its build script past the Windows-only stop. atheer-indexd builds its Linux service here
   # (its tests that need root return early on the runner).
   portable:
     name: portable crates (linux)
@@ -147,8 +147,8 @@ jobs:
         with:
           shared-key: portable
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # GPUI's Linux platform (for arke-ui) links these system libraries, and the video host
-      # (arke-video-host) GStreamer's.
+      # GPUI's Linux platform (for atheer-ui) links these system libraries, and the video host
+      # (atheer-video-host) GStreamer's.
       - name: system libraries
         run: >
           sudo apt-get update && sudo apt-get install -y --no-install-recommends
@@ -157,13 +157,13 @@ jobs:
           libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       - name: check
         run: >
-          cargo check --locked -p arke-core -p arke-formats -p arke-lang -p arke-notes -p atheer-remote
-          -p atheer-platform -p arke-ui -p atheer-video -p arke-video-host
+          cargo check --locked -p atheer-core -p atheer-formats -p atheer-lang -p atheer-notes -p atheer-remote
+          -p atheer-platform -p atheer-ui -p atheer-video -p atheer-video-host
       # The lint job runs on Windows, where everything behind `#[cfg(not(windows))]` (the Linux
       # port) isn't compiled: clippy runs here too, for that code, the app's included.
       - name: clippy
         env:
-          ARKE_UNPORTED: "1"
+          ATHEER_UNPORTED: "1"
         run: >
           cargo clippy --locked --workspace --all-targets -- -D warnings
       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
@@ -173,10 +173,10 @@ jobs:
       # with the reason; the rest of these suites must pass on Linux too.
       - name: test
         env:
-          ARKE_UNPORTED: "1"
+          ATHEER_UNPORTED: "1"
         run: >
-          cargo nextest run --locked --profile ci -p arke-core -p arke-formats
-          -p atheer-platform -p arke-app -p atheer-video -p arke-video-host -p arke-indexd
+          cargo nextest run --locked --profile ci -p atheer-core -p atheer-formats
+          -p atheer-platform -p atheer-app -p atheer-video -p atheer-video-host -p atheer-indexd
 
   # The `#[ignore]` tests don't run in `test`. These do: the fast Recycle Bin writes the
   # undocumented `$I` records itself, so a Windows update that changes them must turn this red.

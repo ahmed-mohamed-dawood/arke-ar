@@ -14,7 +14,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
-use arke_lang::{AccessKeys, Plural};
+use atheer_lang::{AccessKeys, Plural};
 
 use super::checks::{Rules, problems};
 use super::resw::Source;
@@ -31,7 +31,7 @@ const USAGE: &str = "usage: cargo xtask i18n add <code> --native <name> --system
     [--text-locale <tag>[:bare]] [--readme] [--files <dir> [--files-folder <name>]] \
     [--with <language>] [--out <file>]";
 
-/// The fields of an entry of `arke_lang::LANGS`.
+/// The fields of an entry of `atheer_lang::LANGS`.
 struct NewLang {
     code: String,
     native: String,
@@ -119,7 +119,7 @@ fn parse_args(args: &[String]) -> Result<(NewLang, Options)> {
 fn validate(new: &NewLang) -> Result<()> {
     check_lang(&new.code)?;
     ensure!(
-        arke_lang::find(&new.code).is_none(),
+        atheer_lang::find(&new.code).is_none(),
         "{} is a language already (crates/lang/src/lib.rs)",
         new.code
     );
@@ -127,7 +127,7 @@ fn validate(new: &NewLang) -> Result<()> {
         !new.native.trim().is_empty() && !new.native.contains('\n'),
         "--native is what the language is called in its own words"
     );
-    if let Some(same) = arke_lang::LANGS.iter().find(|l| l.native == new.native) {
+    if let Some(same) = atheer_lang::LANGS.iter().find(|l| l.native == new.native) {
         bail!("{} is the name of {} already", new.native, same.code);
     }
     ensure!(
@@ -144,7 +144,7 @@ fn validate(new: &NewLang) -> Result<()> {
         );
     }
     for name in &new.system {
-        if let Some(other) = arke_lang::for_system(name) {
+        if let Some(other) = atheer_lang::for_system(name) {
             bail!(
                 "the system locale `{name}` stands for {} already",
                 other.code
@@ -245,7 +245,7 @@ fn preface(new: &NewLang, glossary: &[(String, String)]) -> String {
         }
     };
     let mut out = format!(
-        "# Translating Arke into {} ({}).\n#\n# The rules\n\
+        "# Translating Atheer into {} ({}).\n#\n# The rules\n\
          # - One line per text: key<TAB>text. What comes after the text is ignored; the English \
          text is there to read.\n\
          # - Keep the key as it is. Keep every %{{name}}, and add none. %USERPROFILE% (no braces) \
@@ -256,14 +256,14 @@ fn preface(new: &NewLang, glossary: &[(String, String)]) -> String {
          # - No text is left empty.\n\
          # - access.*: one character, {access}.\n\
          # - Counted texts: {plural}.\n\
-         # - Arke, file extensions and the names of programs are not translated.\n\
+         # - Atheer, file extensions and the names of programs are not translated.\n\
          # `cargo xtask i18n merge {} <this file>` checks all of it and writes nothing if a text \
          fails.\n",
         new.native, new.code, new.code
     );
     if !glossary.is_empty() {
         out.push_str(
-            "#\n# Terms of Arke's English texts and the same term in the translation of Files \
+            "#\n# Terms of Atheer's English texts and the same term in the translation of Files \
              (files-community/Files, MIT). Use the same word where it fits.\n",
         );
         for (term, said) in glossary {
@@ -542,7 +542,7 @@ mod tests {
         let rows: Vec<&str> = todo.lines().filter(|l| !l.starts_with('#')).collect();
         assert_eq!(rows, ["a.two\tHi %{name}\t你好"], "{todo}");
         assert!(
-            todo.starts_with("# Translating Arke into Xxish (xx)."),
+            todo.starts_with("# Translating Atheer into Xxish (xx)."),
             "{todo}"
         );
         assert!(said.contains("2 texts taken from Files"), "{said}");

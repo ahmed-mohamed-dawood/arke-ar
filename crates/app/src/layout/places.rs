@@ -12,7 +12,7 @@
 
 use std::path::{Path, PathBuf};
 
-use arke_core::path::same;
+use atheer_core::path::same;
 
 use super::resolve_by;
 use crate::settings::Settings;

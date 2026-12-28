@@ -6,12 +6,12 @@
 //! `crate::windows::dock::system`, which only exists on Windows; this file has the same names and
 //! the same signatures and answers with nothing.
 //!
-//! It exists so that the dock's `cfg(windows)` code in `arke-app` — a window, a taskbar and a
+//! It exists so that the dock's `cfg(windows)` code in `atheer-app` — a window, a taskbar and a
 //! strip of the screen — is type-checked on every system instead of only on Windows. Build with
 //! the `dock-typecheck` feature to use it:
 //!
 //! ```text
-//! cargo check -p arke-app --features dock-typecheck
+//! cargo check -p atheer-app --features dock-typecheck
 //! ```
 //!
 //! Nothing here runs in a real build: without the feature this module is not compiled at all, and
@@ -20,7 +20,7 @@
 
 use std::path::Path;
 
-use arke_core::thumbs::Thumbnail;
+use atheer_core::thumbs::Thumbnail;
 
 use super::hit::Part;
 use super::layout::Rect;

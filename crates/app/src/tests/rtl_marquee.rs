@@ -6,7 +6,7 @@
 //! under it there, not the mirror of them: a box over the right-hand tiles took the left-hand ones.
 //! The List view's columns are a row too, and take the same care.
 
-use arke_ui::direction::{LayoutDirection, set_layout_direction};
+use atheer_ui::direction::{LayoutDirection, set_layout_direction};
 use gpui::{Bounds, Modifiers, MouseButton, Pixels, Point, point, px};
 
 use super::*;
@@ -161,7 +161,7 @@ fn drag_over_the_first_row_of_the_list(
     let list = view.update(cx, |v, _| v.list_bounds_for_test());
     let row = drawn(cx, "row-0");
     // The blank after the last column: past it to the right, or to the left running from the right.
-    let blank = if arke_ui::direction::is_rtl() {
+    let blank = if atheer_ui::direction::is_rtl() {
         list.left() + px(20.)
     } else {
         list.right() - px(20.)

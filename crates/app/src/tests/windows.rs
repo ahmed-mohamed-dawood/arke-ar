@@ -19,7 +19,7 @@ fn p(path: &str) -> PathBuf {
 
 fn services(fs: &Arc<FakeFs>) -> Services {
     Services {
-        fs: Arc::clone(fs) as Arc<dyn arke_core::fs::Fs>,
+        fs: Arc::clone(fs) as Arc<dyn atheer_core::fs::Fs>,
         shell: Arc::new(FakeShell::default()),
         remotes: crate::remote_shell::test_remotes(),
     }
@@ -130,7 +130,7 @@ fn tab(path: &str) -> SessionTab {
 
 /// The app with no window open yet.
 fn no_window_yet(cx: &mut TestAppContext) {
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -228,7 +228,7 @@ fn single_window_mode_opens_what_comes_from_outside_as_tabs(cx: &mut TestAppCont
     assert_eq!(workspaces(cx).len(), 1, "no second window");
     assert_eq!(tabs_of(window, cx), [Some(p(r"C:\a")), Some(p(r"C:\b"))]);
 
-    // Win+E or Arke started again: a tab on Home, where new windows open.
+    // Win+E or Atheer started again: a tab on Home, where new windows open.
     let handled = cx.update(|cx| {
         crate::open_request::handle_open(cx, &services, request(None, false), Instant::now())
     });
@@ -303,12 +303,12 @@ fn with_single_window_off_each_folder_gets_a_window(cx: &mut TestAppContext) {
     assert_eq!(tabs_of(windows[1], cx), [Some(p(r"C:\b"))]);
 }
 
-/// What "Open folders in Arke" asks for: from the early path (File Explorer's launcher ended) or
+/// What "Open folders in Atheer" asks for: from the early path (File Explorer's launcher ended) or
 /// from the watcher (a File Explorer window).
 fn taken_over(path: &str, select: &[&str], early: bool) -> crate::platform::takeover::OpenRequest {
     let (reply, _) = flume::bounded(1);
     crate::platform::takeover::OpenRequest {
-        target: arke_core::takeover::Target::Folder(p(path)),
+        target: atheer_core::takeover::Target::Folder(p(path)),
         select: select.iter().map(|name| (*name).to_owned()).collect(),
         explorer_thread: 0,
         early,
@@ -404,13 +404,13 @@ fn a_late_explorer_window_uses_the_early_tab_once(cx: &mut TestAppContext) {
     let view = loaded_view(cx, early, r"C:\c");
     cx.update(|cx| {
         view.update(cx, |v, cx| {
-            v.navigate(p(r"C:\d"), arke_core::NavKind::New, cx);
+            v.navigate(p(r"C:\d"), atheer_core::NavKind::New, cx);
         });
     });
     let _ = loaded_view(cx, early, r"C:\d");
     cx.update(|cx| {
         view.update(cx, |v, cx| {
-            v.navigate(p(r"C:\c"), arke_core::NavKind::New, cx);
+            v.navigate(p(r"C:\c"), atheer_core::NavKind::New, cx);
         });
     });
     let _ = loaded_view(cx, early, r"C:\c");
@@ -480,7 +480,7 @@ fn unchecked(
 ) {
     let (reply, answer) = flume::bounded(1);
     let request = crate::platform::takeover::OpenRequest {
-        target: arke_core::takeover::Target::Folder(p(path)),
+        target: atheer_core::takeover::Target::Folder(p(path)),
         select: Vec::new(),
         explorer_thread: 0,
         early: true,
@@ -491,10 +491,10 @@ fn unchecked(
     (request, answer)
 }
 
-/// Arke's answer to a request, once it comes.
+/// Atheer's answer to a request, once it comes.
 fn answer(cx: &mut TestAppContext, reply: &flume::Receiver<bool>) -> bool {
     let mut got = None;
-    until(cx, "Arke's answer", |_| {
+    until(cx, "Atheer's answer", |_| {
         got = got.or_else(|| reply.try_recv().ok());
         got.is_some()
     });
@@ -603,7 +603,7 @@ fn every_open_window_is_saved_and_closing_one_drops_only_it(cx: &mut TestAppCont
 #[gpui::test]
 fn last_tabs_restores_every_window(cx: &mut TestAppContext) {
     let fs = fake_fs();
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -659,7 +659,7 @@ fn last_tabs_restores_every_window(cx: &mut TestAppContext) {
 fn last_tabs_restores_every_window_when_settings_arrive_late(cx: &mut TestAppContext) {
     let fs = fake_fs();
     let (ws, vcx) = {
-        arke_core::fs::mark_ui_thread();
+        atheer_core::fs::mark_ui_thread();
         rust_i18n::set_locale("en");
         cx.executor().allow_parking();
         cx.update(|cx| {
@@ -824,7 +824,7 @@ fn each_later_window_opens_a_step_beside_the_one_in_use(cx: &mut TestAppContext)
     );
 }
 
-/// "Show in folder" or "Open folder with Arke" while Arke isn't running: the first window opens
+/// "Show in folder" or "Open folder with Atheer" while Atheer isn't running: the first window opens
 /// on a folder, and the last session comes back all the same, the folder a tab of the window used
 /// last. It used to open alone and save itself over the session.
 #[gpui::test]
@@ -878,7 +878,7 @@ fn with_single_window_off_the_folder_opens_in_front_of_the_last_session(cx: &mut
     assert_eq!(saved_firsts(cx), [p(r"C:\d"), p(r"C:\a"), p(r"C:\c")]);
 }
 
-/// Win+E (File Explorer's Home) with no window open is Arke starting: the last session, without
+/// Win+E (File Explorer's Home) with no window open is Atheer starting: the last session, without
 /// a Home tab beside it.
 #[gpui::test]
 fn win_e_with_no_window_open_brings_back_the_last_session(cx: &mut TestAppContext) {
@@ -1048,7 +1048,7 @@ fn restoring_answers_after_the_front_window_and_opens_at_most_twenty(cx: &mut Te
 
 fn settings_file(name: &str, json: &str) -> (PathBuf, tempfile::TempDir) {
     let guard = tempfile::Builder::new()
-        .prefix(&format!("arke-{name}-"))
+        .prefix(&format!("atheer-{name}-"))
         .tempdir()
         .unwrap();
     let path = guard.path().join("settings.json");
@@ -1065,7 +1065,7 @@ fn wait_for_thread(what: &str, mut done: impl FnMut() -> bool) {
     }
 }
 
-/// The settings file read slowly (%APPDATA% on a network share): a folder visited and Arke
+/// The settings file read slowly (%APPDATA% on a network share): a folder visited and Atheer
 /// quitting before it is read leave the files as they were, instead of the defaults.
 #[gpui::test]
 fn nothing_is_written_before_the_settings_file_is_read(cx: &mut TestAppContext) {
@@ -1086,7 +1086,7 @@ fn nothing_is_written_before_the_settings_file_is_read(cx: &mut TestAppContext) 
 }
 
 /// An older version's settings file read late: its recent folders move to the session file with
-/// the folders visited before it was read in front, written even when Arke quits right after, and
+/// the folders visited before it was read in front, written even when Atheer quits right after, and
 /// the settings file keeps its settings without them.
 #[gpui::test]
 fn folders_visited_before_the_file_is_read_are_written_with_it(cx: &mut TestAppContext) {
@@ -1153,10 +1153,10 @@ fn opened_unsaved_tabs_are_in_one_file_or_the_other(cx: &mut TestAppContext) {
 }
 
 /// Opening folders writes no file (0.14.2): the recent folders and the tabs change in memory and
-/// are written once, when no Arke window is in front any more, and not again while nothing
+/// are written once, when no Atheer window is in front any more, and not again while nothing
 /// changed; a window closing writes what changed since. The settings file isn't written at all.
 #[gpui::test]
-fn opening_folders_writes_nothing_until_arke_is_left(cx: &mut TestAppContext) {
+fn opening_folders_writes_nothing_until_atheer_is_left(cx: &mut TestAppContext) {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("settings.json");
     let session = crate::session_state::path_beside(&path);
@@ -1171,7 +1171,7 @@ fn opening_folders_writes_nothing_until_arke_is_left(cx: &mut TestAppContext) {
     // 52 folders opened, the last one `C:\a`.
     for round in 0..52 {
         let to = [r"C:\b", r"C:\c", r"C:\d", r"C:\a"][round % 4];
-        view.update(vcx, |v, cx| v.navigate(p(to), arke_core::NavKind::New, cx));
+        view.update(vcx, |v, cx| v.navigate(p(to), atheer_core::NavKind::New, cx));
         wait_until(vcx, &view, to, loaded(to));
     }
     vcx.run_until_parked();
@@ -1181,7 +1181,7 @@ fn opening_folders_writes_nothing_until_arke_is_left(cx: &mut TestAppContext) {
 
     // Another program comes in front: written once.
     vcx.deactivate_window();
-    wait_for_thread("written on leaving Arke", || session.exists());
+    wait_for_thread("written on leaving Atheer", || session.exists());
     wait_for_thread("counted", || writes(&mut vcx.cx) == 1);
     let text = std::fs::read_to_string(&session).unwrap();
     let written: serde_json::Value = serde_json::from_str(&text).unwrap();
@@ -1201,7 +1201,7 @@ fn opening_folders_writes_nothing_until_arke_is_left(cx: &mut TestAppContext) {
     // One more folder, then the window closes: written again.
     vcx.update(|window, _| window.activate_window());
     view.update(vcx, |v, cx| {
-        v.navigate(p(r"C:\c"), arke_core::NavKind::New, cx);
+        v.navigate(p(r"C:\c"), atheer_core::NavKind::New, cx);
     });
     wait_until(vcx, &view, "c", loaded(r"C:\c"));
     vcx.update(|window, _| window.remove_window());
@@ -1344,7 +1344,7 @@ fn pinned_tabs_come_back_when_last_tabs_is_off(cx: &mut TestAppContext) {
     });
 }
 
-/// Opened on a folder (Win+E with Arke as the default, "Open in Arke"), the pinned tabs come back
+/// Opened on a folder (Win+E with Atheer as the default, "Open in Atheer"), the pinned tabs come back
 /// in front of it too, and the folder asked for is the active tab (#298).
 #[gpui::test]
 fn pinned_tabs_come_back_around_a_folder_asked_for(cx: &mut TestAppContext) {
@@ -1444,25 +1444,25 @@ fn a_pinned_tab_is_saved_when_last_tabs_is_off(cx: &mut TestAppContext) {
     );
 }
 
-/// The emailed log (#913's kind): files set to open with Arke, which has nothing to open them with.
-/// Arke started with one shows it selected in its folder and says why it doesn't open it, instead
-/// of handing it back to Windows, which started Arke with it again every 130 ms, a window each
+/// The emailed log (#913's kind): files set to open with Atheer, which has nothing to open them with.
+/// Atheer started with one shows it selected in its folder and says why it doesn't open it, instead
+/// of handing it back to Windows, which started Atheer with it again every 130 ms, a window each
 /// time. A file of another type still opens with its program. The `.7z` of that log is an archive
-/// Arke goes into by now (`archives::an_archive_opens_as_its_type_does`).
+/// Atheer goes into by now (`archives::an_archive_opens_as_its_type_does`).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
-fn a_file_that_opens_with_arke_is_shown_not_handed_back(cx: &mut TestAppContext) {
+fn a_file_that_opens_with_atheer_is_shown_not_handed_back(cx: &mut TestAppContext) {
     let fs = fake_fs();
     fs.insert_dir(r"C:\dl", vec![file("w.cab", 1), file("n.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
-    shell.arke_types.lock().push("cab".to_owned());
+    shell.atheer_types.lock().push("cab".to_owned());
     let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
     wait_until(vcx, &first, "a", loaded(r"C:\a"));
     let cx = &mut vcx.cx;
     settings(cx, |s| s.single_window = false);
     let services = Services {
-        fs: Arc::clone(&fs) as Arc<dyn arke_core::fs::Fs>,
+        fs: Arc::clone(&fs) as Arc<dyn atheer_core::fs::Fs>,
         shell: Arc::clone(&shell) as Arc<dyn crate::shell::Shell>,
         remotes: crate::remote_shell::test_remotes(),
     };
@@ -1482,7 +1482,7 @@ fn a_file_that_opens_with_arke_is_shown_not_handed_back(cx: &mut TestAppContext)
     });
     assert!(shell.opened.lock().is_empty(), "not handed back to Windows");
     let note = cx.update(|cx| view.read(cx).error.clone().unwrap_or_default());
-    assert!(note.contains(&*t!("error.opens_with_arke")), "{note}");
+    assert!(note.contains(&*t!("error.opens_with_atheer")), "{note}");
 
     let before = window_ids(cx);
     let _ = opened_window(cx, &before, |cx| open(cx, r"C:\dl\n.txt"));
@@ -1490,13 +1490,13 @@ fn a_file_that_opens_with_arke_is_shown_not_handed_back(cx: &mut TestAppContext)
     assert_eq!(*shell.opened.lock(), [p(r"C:\dl\n.txt")]);
 }
 
-/// #913's hard stop: the same folder asked for again and again within a few seconds (Arke and the
+/// #913's hard stop: the same folder asked for again and again within a few seconds (Atheer and the
 /// shell handing it to each other) opens a window the first few times, then nothing more. Each
 /// request is still answered as handled, or the `atheer.exe` that sent it would open a window
 /// itself. Another folder opens as usual.
 #[gpui::test]
 fn a_request_that_keeps_coming_back_stops_opening_windows(cx: &mut TestAppContext) {
-    use arke_core::takeover::REPEAT_LIMIT;
+    use atheer_core::takeover::REPEAT_LIMIT;
     let fs = fake_fs();
     let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
@@ -1529,13 +1529,13 @@ fn a_request_that_keeps_coming_back_stops_opening_windows(cx: &mut TestAppContex
     );
 }
 
-/// #1335: "Open folders in Arke" isn't held to #913's limit. A link to a folder clicked many times
+/// #1335: "Open folders in Atheer" isn't held to #913's limit. A link to a folder clicked many times
 /// within a second or two (File Explorer's launcher ended each time, the early path) and the
-/// windows of launchers that had handed over already (the watcher) all open in Arke; none is
-/// answered `false`, which gave the folder to File Explorer, its window in front of Arke's.
+/// windows of launchers that had handed over already (the watcher) all open in Atheer; none is
+/// answered `false`, which gave the folder to File Explorer, its window in front of Atheer's.
 #[gpui::test]
 fn a_taken_over_folder_asked_for_again_and_again_always_opens(cx: &mut TestAppContext) {
-    use arke_core::takeover::REPEAT_LIMIT;
+    use atheer_core::takeover::REPEAT_LIMIT;
     let fs = fake_fs();
     let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());
@@ -1551,7 +1551,7 @@ fn a_taken_over_folder_asked_for_again_and_again_always_opens(cx: &mut TestAppCo
         .map(|ix| {
             let (reply, answer) = flume::bounded(1);
             let request = crate::platform::takeover::OpenRequest {
-                target: arke_core::takeover::Target::Folder(p(r"C:\b")),
+                target: atheer_core::takeover::Target::Folder(p(r"C:\b")),
                 select: vec!["file_000000.txt".to_owned()],
                 explorer_thread: 0,
                 early: ix % 2 == 0,
@@ -1565,19 +1565,19 @@ fn a_taken_over_folder_asked_for_again_and_again_always_opens(cx: &mut TestAppCo
         })
         .collect();
     let got: Vec<bool> = replies.iter().map(|reply| answer(cx, reply)).collect();
-    assert_eq!(got, vec![true; asked], "every one opened in Arke");
+    assert_eq!(got, vec![true; asked], "every one opened in Atheer");
     cx.run_until_parked();
     // Each late window went to the tab its launch opened early: one window per launch.
     assert_eq!(workspaces(cx).len(), 1 + asked / 2);
 }
 
-/// #1336: Arke busy for longer than the watcher waits. The watcher showed File Explorer's window
+/// #1336: Atheer busy for longer than the watcher waits. The watcher showed File Explorer's window
 /// again and said so (`explorer_kept`): the request that comes through afterwards opens nothing,
-/// or the folder would show in Arke and in File Explorer, whose window stays once Arke's closes.
+/// or the folder would show in Atheer and in File Explorer, whose window stays once Atheer's closes.
 /// The early path never says so: its launcher was ended, so its folder opens however late, even
 /// when nobody waits for the answer any more. A window still waited for opens as usual.
 #[gpui::test]
-fn a_takeover_file_explorer_kept_does_not_open_in_arke_as_well(cx: &mut TestAppContext) {
+fn a_takeover_file_explorer_kept_does_not_open_in_atheer_as_well(cx: &mut TestAppContext) {
     let fs = fake_fs();
     let (ws, vcx) = setup_workspace(cx, Arc::clone(&fs), r"C:\a");
     let first = ws.update(vcx, |ws, _| ws.active_view().clone());

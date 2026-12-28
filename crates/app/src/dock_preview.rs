@@ -11,8 +11,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use arke_platform::dock::layout;
-use arke_ui::theme;
+use atheer_platform::dock::layout;
+use atheer_ui::theme;
 use gpui::{
     AnimationExt as _, AnyElement, App, AppContext, Bounds, Context, IntoElement, ParentElement,
     Point, Render, RenderImage, Styled, Window, WindowBackgroundAppearance, WindowBounds,

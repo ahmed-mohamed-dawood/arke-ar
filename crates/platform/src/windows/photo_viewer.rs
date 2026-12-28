@@ -15,7 +15,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use arke_core::{Entry, Fs as _, RealFs, SortKey, SortSpec, wide};
+use atheer_core::{Entry, Fs as _, RealFs, SortKey, SortSpec, wide};
 use windows::Win32::Foundation::{HWND, POINTL};
 use windows::Win32::Storage::FileSystem::WIN32_FIND_DATAW;
 use windows::Win32::System::Com::{
@@ -225,7 +225,7 @@ fn name_of(folder: &IShellFolder, child: &Pidl) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::{EntryKind, SortColumn};
+    use atheer_core::{EntryKind, SortColumn};
 
     /// The pictures in the view's order, from the one opened on and around; what the viewer can't
     /// show, folders and hidden files aren't among them, but the one opened always is.
@@ -265,7 +265,7 @@ mod tests {
     #[test]
     fn only_photo_viewers_classes_are_its() {
         assert!(!is_photo_viewer("txtfile"));
-        assert!(!is_photo_viewer("NoSuchClass.arke-test"));
+        assert!(!is_photo_viewer("NoSuchClass.atheer-test"));
     }
 
     /// The IDs come in the order asked for, whatever the folder's own order is.

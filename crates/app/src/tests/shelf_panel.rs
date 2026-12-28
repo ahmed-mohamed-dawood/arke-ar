@@ -114,7 +114,7 @@ fn picked(cx: &mut VisualTestContext) -> Vec<String> {
 fn held(cx: &mut VisualTestContext) -> Vec<String> {
     cx.update(|_, cx| {
         let shelf = ShelfStore::global(cx).read(cx).shelf();
-        let name = |path: &Path| arke_core::path::shown_name(path);
+        let name = |path: &Path| atheer_core::path::shown_name(path);
         shelf.items().iter().map(|i| name(&i.path)).collect()
     })
 }
@@ -362,7 +362,7 @@ fn the_items_work_from_the_keyboard(cx: &mut TestAppContext) {
     fs.remove(Path::new(r"C:\one"), "d.txt");
     let view = active(&ws, cx);
     view.update(cx, |v, cx| {
-        let fs: Arc<dyn arke_core::Fs> = Arc::clone(&v.services.fs);
+        let fs: Arc<dyn atheer_core::Fs> = Arc::clone(&v.services.fs);
         ShelfStore::global(cx).update(cx, |s, cx| s.recheck(fs, cx));
     });
     let gone = format!("d.txt, one, {}", t!("shelf.missing_short"));

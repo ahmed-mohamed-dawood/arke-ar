@@ -1,15 +1,15 @@
 [package]
-name = "arke-video-host"
-description = "Arke's video host on Linux: plays Quick Look's videos with GStreamer in a process of its own, and reads videos' details and thumbnails for Arke"
+name = "atheer-video-host"
+description = "Atheer's video host on Linux: plays Quick Look's videos with GStreamer in a process of its own, and reads videos' details and thumbnails for Atheer"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# A program of its own, next to `arke`: Arke never links GStreamer, so it starts on systems
+# A program of its own, next to `atheer`: Atheer never links GStreamer, so it starts on systems
 # without it. Packages recommend GStreamer rather than depend on it (packaging/linux/nfpm.yaml).
 [[bin]]
-name = "arke-video-host"
+name = "atheer-video-host"
 path = "src/main.rs"
 test = true
 doctest = false
@@ -18,12 +18,12 @@ doctest = false
 # AlmaLinux 9 has 1.22). Building needs its development files: packaging/linux/build-deps.sh
 # installs them.
 [target.'cfg(target_os = "linux")'.dependencies]
-arke-video.workspace = true
+atheer-video.workspace = true
 gstreamer = "0.25"
 gstreamer-app = "0.25"
 gstreamer-pbutils = "0.25"
 gstreamer-video = "0.25"
-# The thumbnails it writes, as PNG; the image crate Arke already builds
+# The thumbnails it writes, as PNG; the image crate Atheer already builds
 image.workspace = true
 log.workspace = true
 parking_lot.workspace = true

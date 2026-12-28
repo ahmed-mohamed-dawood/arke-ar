@@ -3,21 +3,21 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The system's mounts (`/proc/self/mountinfo`) and what the service makes of them: which file
-//! system a root is on, whether it can follow it, and the path a changed item has where Arke sees
-//! it. The table and its readings are `arke_core::mounts`, shared with the index walk and the
+//! system a root is on, whether it can follow it, and the path a changed item has where Atheer sees
+//! it. The table and its readings are `atheer_core::mounts`, shared with the index walk and the
 //! platform layer.
 //!
 //! fanotify names a changed item by its folder's handle; the service opens that handle through
 //! the mount it marked and reads the folder's path there. That path is turned into the item's
-//! place inside the file system ([`Mount::inner`]), then into its path under the mount Arke sees
+//! place inside the file system ([`Mount::inner`]), then into its path under the mount Atheer sees
 //! it through ([`Mounts::visible`]): with btrfs the mark is on the top level, mounted by the
-//! service, while Arke sees subvolumes mounted elsewhere (`/` is the subvolume `/root`).
+//! service, while Atheer sees subvolumes mounted elsewhere (`/` is the subvolume `/root`).
 
 use std::ffi::OsString;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::PathBuf;
 
-pub(crate) use arke_core::mounts::{Mount, Mounts};
+pub(crate) use atheer_core::mounts::{Mount, Mounts};
 
 /// The file system's UUID, from `/dev/disk/by-uuid`: what names a disk across boots (device names
 /// like `/dev/sdb1` can change). `None` for what has none (tmpfs).
@@ -61,10 +61,10 @@ mod tests {
 40 22 0:31 /home /home rw,relatime shared:2 - btrfs /dev/nvme0n1p3 rw,subvol=/home
 45 22 259:5 / /mnt/data\\040disk rw - ext4 /dev/sdb1 rw
 46 22 0:44 / /proc rw - proc proc rw
-50 22 0:52 / /run/arke-indexd/top/0 ro - btrfs /dev/nvme0n1p3 ro,subvolid=5
+50 22 0:52 / /run/atheer-indexd/top/0 ro - btrfs /dev/nvme0n1p3 ro,subvolid=5
 ";
 
-    const OURS: &str = "/run/arke-indexd/top";
+    const OURS: &str = "/run/atheer-indexd/top";
 
     fn mounts() -> Mounts {
         Mounts::parse(FEDORA)
@@ -92,12 +92,12 @@ mod tests {
     }
 
     #[test]
-    fn a_change_seen_at_the_top_level_lands_under_the_subvolume_arke_sees() {
+    fn a_change_seen_at_the_top_level_lands_under_the_subvolume_atheer_sees() {
         let m = mounts();
         let top = &m.0[4];
         // The folder's path through the service's mount, as readlink gives it.
         let inner = top
-            .inner(Path::new("/run/arke-indexd/top/0/home/me/docs"))
+            .inner(Path::new("/run/atheer-indexd/top/0/home/me/docs"))
             .unwrap();
         assert_eq!(inner, Path::new("/home/me/docs"));
         assert_eq!(
@@ -106,13 +106,13 @@ mod tests {
             "under /home, the subvolume /home"
         );
         let inner = top
-            .inner(Path::new("/run/arke-indexd/top/0/root/etc"))
+            .inner(Path::new("/run/atheer-indexd/top/0/root/etc"))
             .unwrap();
         assert_eq!(m.visible(top, &inner, OURS).unwrap(), Path::new("/etc"));
-        // A snapshot no one mounted isn't anywhere Arke looks.
+        // A snapshot no one mounted isn't anywhere Atheer looks.
         let inner = top
             .inner(Path::new(
-                "/run/arke-indexd/top/0/.snapshots/1/snapshot/etc",
+                "/run/atheer-indexd/top/0/.snapshots/1/snapshot/etc",
             ))
             .unwrap();
         assert_eq!(m.visible(top, &inner, OURS), None);

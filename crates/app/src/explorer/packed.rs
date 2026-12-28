@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use arke_core::archive_path::{ArchivePath, in_archive};
+use atheer_core::archive_path::{ArchivePath, in_archive};
 use gpui::{App, Context};
 use rust_i18n::t;
 
@@ -25,15 +25,15 @@ use crate::shell::{OpOutcome, OpProgress, Shell, ShellError};
 const SHOW_AFTER: Duration = Duration::from_millis(700);
 
 impl Explorer {
-    /// Opens the files `paths`, which are in archives, with their programs. Arke goes into the
+    /// Opens the files `paths`, which are in archives, with their programs. Atheer goes into the
     /// archives among them as it does outside of one (`enter.rs`).
     pub(super) fn open_packed(&self, paths: Vec<PathBuf>, cx: &mut App) {
         self.with_copies(
             paths,
             true,
             |shell, copies| {
-                // As for any file: what opens with Arke itself isn't handed over (#913).
-                if copies.iter().any(|copy| shell.opens_with_arke(copy)) {
+                // As for any file: what opens with Atheer itself isn't handed over (#913).
+                if copies.iter().any(|copy| shell.opens_with_atheer(copy)) {
                     return Err(ShellError::OpensWithArke);
                 }
                 match copies {
@@ -75,7 +75,7 @@ impl Explorer {
             move |_, copies| {
                 let args = copies
                     .iter()
-                    .map(|copy| arke_platform::terminal::argument(&app, copy.clone().into()));
+                    .map(|copy| atheer_platform::terminal::argument(&app, copy.clone().into()));
                 match std::process::Command::new(&app).args(args).spawn() {
                     Ok(_) => Ok(()),
                     Err(error) => Err(error.into()),
@@ -87,7 +87,7 @@ impl Explorer {
 
     /// Unpacks the files `paths`, asking for a password if it takes one, and gives their copies to
     /// `then`, in the background. What goes wrong is told as for opening them. `enter`: archives
-    /// Arke opens as folders are gone into instead.
+    /// Atheer opens as folders are gone into instead.
     fn with_copies(
         &self,
         paths: Vec<PathBuf>,
@@ -197,7 +197,7 @@ pub(super) fn folder_on_disk(folder: &Path) -> PathBuf {
     if !in_archive(folder) {
         return folder.to_path_buf();
     }
-    let file = arke_core::archive_path::holding_file(folder);
+    let file = atheer_core::archive_path::holding_file(folder);
     file.parent().map_or_default(Path::to_path_buf)
 }
 

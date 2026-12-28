@@ -10,7 +10,7 @@
 //! (`GetForegroundWindow`), whatever program it belongs to, because the key that asks for this
 //! works from every program (`global_hotkey.rs` in the app).
 //!
-//! Nothing here touches Arke's own windows in particular: pinning Arke above the others, or a
+//! Nothing here touches Atheer's own windows in particular: pinning Atheer above the others, or a
 //! browser, or a video player, is the same call on the same bit.
 
 use windows::Win32::Foundation::HWND;

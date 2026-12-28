@@ -1,5 +1,5 @@
 name: Feature request / 功能建议
-description: Suggest something Arke should do. / 建议 Arke 做某件事。
+description: Suggest something Atheer should do. / 建议 Atheer 做某件事。
 labels: [enhancement, triage]
 body:
   - type: markdown
@@ -35,5 +35,5 @@ body:
     attributes:
       label: Before you submit / 提交前
       options:
-        - label: I searched first, this is one request, and it isn't something [Arke won't do](https://github.com/Koimsurai/Arke#what-arke-wont-do). / 我搜索过，这里只写一个建议，也不在 [Arke 不做的事](https://github.com/Koimsurai/Arke#what-arke-wont-do) 里。
+        - label: I searched first, this is one request, and it isn't something [Atheer won't do](https://github.com/Koimsurai/Atheer#what-atheer-wont-do). / 我搜索过，这里只写一个建议，也不在 [Atheer 不做的事](https://github.com/Koimsurai/Atheer#what-atheer-wont-do) 里。
           required: true

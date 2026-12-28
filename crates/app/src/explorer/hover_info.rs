@@ -24,11 +24,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::Entry;
-use arke_core::filetype::can_read_version;
-use arke_core::format::{format_size, type_label};
-use arke_core::site::off_disk;
-use arke_core::tags::Tag;
+use atheer_core::Entry;
+use atheer_core::filetype::can_read_version;
+use atheer_core::format::{format_size, type_label};
+use atheer_core::site::off_disk;
+use atheer_core::tags::Tag;
 use gpui::{
     AnyElement, AnyTooltip, App, Context, DispatchPhase, Div, Entity, KeyDownEvent, MouseDownEvent,
     MouseMoveEvent, Pixels, Point, Render, ScrollEvent, SharedString, Task, WeakEntity, Window,
@@ -416,7 +416,7 @@ fn has_more(entry: &Entry) -> bool {
 /// What the file says of itself: a program's description and version, a picture's or video's size
 /// in pixels, a video's or song's length and bitrate.
 fn read_more(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     shell: &dyn Shell,
     path: &std::path::Path,
     entry: &Entry,

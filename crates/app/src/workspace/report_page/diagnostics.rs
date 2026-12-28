@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The parts of a problem report that describe the PC, so a reporter isn't asked again: how Arke
+//! The parts of a problem report that describe the PC, so a reporter isn't asked again: how Atheer
 //! is installed and where (the path masked), its memory and how many handles, GDI and USER
 //! objects and threads it holds, the Windows version in full, the
-//! libraries in Arke's process that other companies made, the latest crash's module, the context
+//! libraries in Atheer's process that other companies made, the latest crash's module, the context
 //! menu extensions that held a menu up, how the monitors and the window are scaled, the security
 //! software, and the drives.
 //!
@@ -13,11 +13,11 @@
 //!   report's background thread; never in the background or on a timer. The platform layer reads
 //!   (`platform::sys::report_security`, `report_drives`, `report_edition`, `report_modules`,
 //!   `report_display`, and the memory counters: `memory_use`, `private_working_set`, `gpu_memory`);
-//!   this module only words it. What GPUI says of the window, and what Arke holds ([`Held`]: panes,
+//!   this module only words it. What GPUI says of the window, and what Atheer holds ([`Held`]: panes,
 //!   listed items, searches, thumbnails), are read on the UI thread first. The crash and the menu
 //!   trouble come from the log's lines, so they are left out with the log.
 //! - Masking follows the report's: the exe's folder names are always `***` but for well-known
-//!   ones (`arke_core::scrub::mask_name`), with its root as a variable (`%ProgramFiles%`,
+//!   ones (`atheer_core::scrub::mask_name`), with its root as a variable (`%ProgramFiles%`,
 //!   `%LOCALAPPDATA%`) or only its drive; volume labels are `***` while "Hide file and folder
 //!   names" is on. Product and driver names stay: they name software, not the user. The whole
 //!   report is scrubbed afterwards as before.
@@ -25,8 +25,8 @@
 
 use std::fmt::Write as _;
 
-use arke_core::format::format_size_base;
-use arke_core::scrub;
+use atheer_core::format::format_size_base;
+use atheer_core::scrub;
 
 use crate::platform::types::{
     DisplayReport, DriveKind, DriveReport, LoadedModule, ProductState, ResourceCounts,
@@ -84,7 +84,7 @@ fn exe_roots() -> Vec<(ExePlace, &'static str, Option<String>)> {
     ]
 }
 
-/// The names of `rest` (`\Programs\Arke\atheer.exe`), each masked by [`scrub::mask_name`].
+/// The names of `rest` (`\Programs\Atheer\atheer.exe`), each masked by [`scrub::mask_name`].
 fn mask_names(rest: &str) -> String {
     rest.split('\\')
         .map(scrub::mask_name)
@@ -142,7 +142,7 @@ pub(super) fn exe_place(
 }
 
 /// How this copy was installed, from what owns the exe: a package manager, the installer (for
-/// all users when it put Arke in Program Files), or nobody (a plain exe); and whether it keeps
+/// all users when it put Atheer in Program Files), or nobody (a plain exe); and whether it keeps
 /// its files next to it (portable).
 pub(super) fn install_method(
     manager: Option<PackageManager>,
@@ -181,17 +181,17 @@ fn install_line() -> String {
     )
 }
 
-/// The line that folders are listed the old way ([`arke_core::fs::old_listing`]); nothing when
+/// The line that folders are listed the old way ([`atheer_core::fs::old_listing`]); nothing when
 /// they aren't.
 pub(super) const fn listing_line(old: bool) -> &'static str {
     if old {
-        "- Folder listing: the one before 0.14 (ARKE_OLD_LISTING is set)\n"
+        "- Folder listing: the one before 0.14 (ATHEER_OLD_LISTING is set)\n"
     } else {
         ""
     }
 }
 
-/// What Arke holds that its memory goes to, read on the UI thread when the report is prepared:
+/// What Atheer holds that its memory goes to, read on the UI thread when the report is prepared:
 /// counts kept as things are made and let go, so reading them walks no folder or list.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Held {
@@ -210,8 +210,8 @@ pub(super) struct Held {
     pub(super) compressed_bytes: usize,
 }
 
-/// Where Arke's memory goes, as the report tells it: what the system counts for the process
-/// (read on the report's thread) and what Arke holds ([`Held`], read on the UI thread).
+/// Where Atheer's memory goes, as the report tells it: what the system counts for the process
+/// (read on the report's thread) and what Atheer holds ([`Held`], read on the UI thread).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct MemoryReport {
     /// (peak working set, working set, peak commit, commit) in bytes.
@@ -264,8 +264,8 @@ pub(super) fn memory_lines(report: &MemoryReport) -> String {
         "- Memory held: {gpu}; {} listing {} items; subfolder searches keeping {} items in {}; \
          thumbnails {} decoded ({} images), {} compressed",
         counted(held.panes, "pane"),
-        arke_core::format::format_count(held.listed),
-        arke_core::format::format_count(usize::try_from(held.search_items).unwrap_or(usize::MAX)),
+        atheer_core::format::format_count(held.listed),
+        atheer_core::format::format_count(usize::try_from(held.search_items).unwrap_or(usize::MAX)),
         size(held.search_bytes),
         size(held.decoded_bytes as u64),
         held.decoded,
@@ -275,7 +275,7 @@ pub(super) fn memory_lines(report: &MemoryReport) -> String {
 }
 
 /// The resources line of the Environment section: how many handles, GDI objects, USER objects and
-/// threads Arke holds (a leak shows here); nothing when the system tells none of them.
+/// threads Atheer holds (a leak shows here); nothing when the system tells none of them.
 pub(super) fn resources_line(counts: &ResourceCounts) -> String {
     let text = crate::resource_growth::describe(counts);
     if text.is_empty() {
@@ -316,9 +316,9 @@ pub(super) fn edition_line(edition: Option<&WindowsEdition>) -> String {
 /// Libraries named in the report, at most; the rest are counted.
 const MODULES_SHOWN: usize = 40;
 
-/// The line about the libraries other companies made that Arke has loaded.
+/// The line about the libraries other companies made that Atheer has loaded.
 pub(super) fn modules_line(modules: &[LoadedModule]) -> String {
-    const LABEL: &str = "- Libraries from other companies in Arke:";
+    const LABEL: &str = "- Libraries from other companies in Atheer:";
     if modules.is_empty() {
         return format!("{LABEL} none\n");
     }
@@ -485,10 +485,10 @@ pub(super) fn display_lines(display: &DisplayReport, shown: Option<ShownWindow>)
     out
 }
 
-/// The Environment section's lines about the PC and Arke's run: install, whether folders are
+/// The Environment section's lines about the PC and Atheer's run: install, whether folders are
 /// listed the old way, memory, the Windows version, libraries from other companies, the latest
 /// crash, context menu trouble, and the display. `shown` and `native` are the window as GPUI draws it and as the system knows it, read
-/// on the UI thread, as is `held` (what Arke holds); `log` is the log (the previous file's lines,
+/// on the UI thread, as is `held` (what Atheer holds); `log` is the log (the previous file's lines,
 /// then the current file's), left out with the log itself, and so the lines taken from it.
 /// Background thread.
 pub(super) fn environment_lines(
@@ -507,7 +507,7 @@ pub(super) fn environment_lines(
     format!(
         "{}{}{}{}{}{}{}{}{}",
         install_line(),
-        listing_line(arke_core::fs::old_listing()),
+        listing_line(atheer_core::fs::old_listing()),
         memory_lines(&MemoryReport::read(held)),
         resources_line(&crate::resource_growth::check()),
         edition_line(edition.as_ref()),
@@ -650,10 +650,10 @@ mod tests {
     #[test]
     fn the_exe_path_shows_its_place_and_hides_names() {
         assert_eq!(
-            exe_place(r"C:\Program Files\Arke\atheer.exe", &roots()),
+            exe_place(r"C:\Program Files\Atheer\atheer.exe", &roots()),
             (
                 ExePlace::ProgramFiles,
-                r"%ProgramFiles%\Arke\atheer.exe".to_owned()
+                r"%ProgramFiles%\Atheer\atheer.exe".to_owned()
             )
         );
         assert_eq!(
@@ -665,18 +665,18 @@ mod tests {
         );
         assert_eq!(
             exe_place(
-                r"C:\Users\alice\AppData\Local\Programs\Arke\atheer.exe",
+                r"C:\Users\alice\AppData\Local\Programs\Atheer\atheer.exe",
                 &roots()
             ),
             (
                 ExePlace::LocalAppData,
-                r"%LOCALAPPDATA%\Programs\Arke\atheer.exe".to_owned()
+                r"%LOCALAPPDATA%\Programs\Atheer\atheer.exe".to_owned()
             )
         );
         // A verbatim prefix and forward slashes change nothing.
         assert_eq!(
             exe_place(
-                r"\\?\C:/Users/alice/AppData/Local/Programs/Arke/atheer.exe",
+                r"\\?\C:/Users/alice/AppData/Local/Programs/Atheer/atheer.exe",
                 &roots()
             )
             .0,
@@ -693,12 +693,12 @@ mod tests {
         );
         assert_eq!(
             exe_place(
-                r"C:\Users\alice\scoop\apps\arke\current\atheer.exe",
+                r"C:\Users\alice\scoop\apps\atheer\current\atheer.exe",
                 &roots()
             ),
             (
                 ExePlace::Other,
-                r"C:\Users\***\scoop\apps\arke\current\atheer.exe".to_owned()
+                r"C:\Users\***\scoop\apps\atheer\current\atheer.exe".to_owned()
             )
         );
         assert_eq!(
@@ -742,7 +742,7 @@ mod tests {
     /// Only a PC with the old listing asked for says so.
     #[test]
     fn the_old_listing_is_told_when_it_is_asked_for() {
-        assert!(listing_line(true).contains("ARKE_OLD_LISTING"));
+        assert!(listing_line(true).contains("ATHEER_OLD_LISTING"));
         assert!(listing_line(true).ends_with('\n'));
         assert_eq!(listing_line(false), "");
     }
@@ -884,22 +884,22 @@ mod tests {
         ];
         assert_eq!(
             modules_line(&modules),
-            "- Libraries from other companies in Arke: graphics.dll (Example Graphics Ltd), \
+            "- Libraries from other companies in Atheer: graphics.dll (Example Graphics Ltd), \
              hook.dll (publisher unknown)\n"
         );
         assert_eq!(
             modules_line(&[]),
-            "- Libraries from other companies in Arke: none\n"
+            "- Libraries from other companies in Atheer: none\n"
         );
     }
 
     /// The latest crash's module, by file name alone: no folder of the user's is named.
     #[test]
     fn the_last_crash_names_its_module_without_folders() {
-        let log = "[t INFO  arke] a\n\
+        let log = "[t INFO  atheer] a\n\
             [crash] exception 0xC0000005 at 0x1 in module C:\\Users\\bob\\atheer.exe+0x10 (thread main)\n\
             [crash] called from atheer.exe+0x2\n\
-            [t INFO  arke] b\n\
+            [t INFO  atheer] b\n\
             [crash] exception 0xC0000409 at 0x2 in module C:\\Program Files\\Foo\\hook.dll+0x1A2 \
             (thread ui), read of 0x0\n";
         assert_eq!(
@@ -907,7 +907,7 @@ mod tests {
             "- Last crash: hook.dll+0x1A2 (exception 0xC0000409, thread ui)\n"
         );
         assert_eq!(
-            crash_line("[t INFO  arke] nothing\n"),
+            crash_line("[t INFO  atheer] nothing\n"),
             "- Last crash: none in the log\n"
         );
     }
@@ -915,20 +915,20 @@ mod tests {
     /// Menu reads that were held up, hosts stopped for it and hosts that ended during a command.
     #[test]
     fn context_menu_trouble_is_counted_from_the_log() {
-        let log = "[t INFO  arke] menu host: a menu still not read after 5 s, at filling \"Open with\"; \
+        let log = "[t INFO  atheer] menu host: a menu still not read after 5 s, at filling \"Open with\"; \
             on its stack: a.dll, b.dll\n\
-            [t INFO  arke] menu host: a menu still not read after 6 s, at the extensions adding \
+            [t INFO  atheer] menu host: a menu still not read after 6 s, at the extensions adding \
             their items; on its stack: a.dll\n\
-            [t WARN  arke] menu host: no menu 5 s after it got to it; stopped\n\
-            [t WARN  arke] menu host: ended during a command, exit code: 0xc0000005\n\
-            [t INFO  arke] menu host: 120 ms for the menu\n";
+            [t WARN  atheer] menu host: no menu 5 s after it got to it; stopped\n\
+            [t WARN  atheer] menu host: ended during a command, exit code: 0xc0000005\n\
+            [t INFO  atheer] menu host: 120 ms for the menu\n";
         assert_eq!(
             menu_trouble_line(log),
             "- Context menu extensions: 2 stuck reads (on the stack: a.dll 2x, b.dll 1x), \
              1 host stopped after a timeout, 1 host ended during a command\n"
         );
         assert_eq!(
-            menu_trouble_line("[t INFO  arke] x\n"),
+            menu_trouble_line("[t INFO  atheer] x\n"),
             "- Context menu extensions: no stuck or crashed reads in the log\n"
         );
     }

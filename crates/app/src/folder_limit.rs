@@ -4,9 +4,9 @@
 
 //! A folder's size limit (addition 12): the dialog that sets one, or takes it off.
 //!
-//! The rule itself is `arke_core::folder_limits`; this is the only place a limit is written, and
+//! The rule itself is `atheer_core::folder_limits`; this is the only place a limit is written, and
 //! it writes it through the settings, where the Properties window reads it back. A size is typed
-//! the way sizes are written everywhere else in Arke ("5 gb", "700mb", "2048"): `parse_size`
+//! the way sizes are written everywhere else in Atheer ("5 gb", "700mb", "2048"): `parse_size`
 //! reads it, and what it doesn't understand keeps the dialog open rather than saving a guess.
 
 use std::path::PathBuf;
@@ -119,7 +119,7 @@ impl FolderLimitDialog {
     /// rather than saving a number nobody meant.
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = self.amount.read(cx).text().to_owned();
-        match arke_core::folder_limits::parse_size(&typed) {
+        match atheer_core::folder_limits::parse_size(&typed) {
             Some(bytes) => cx.emit(FolderLimitEvent::Save(bytes)),
             None => {
                 self.invalid = true;

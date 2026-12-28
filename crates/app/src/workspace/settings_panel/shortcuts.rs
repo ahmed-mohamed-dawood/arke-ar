@@ -295,7 +295,7 @@ pub(super) fn section(
                 format!("{} {}", c.label(cx), keys.join(" "))
             })
             .collect();
-        arke_core::filter::rank_paths(&texts, &query)
+        atheer_core::filter::rank_paths(&texts, &query)
             .into_iter()
             .map(|m| all[m.index])
             .collect()

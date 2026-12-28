@@ -5,7 +5,7 @@
 //! The desktop's "Open with" dialog, through the XDG desktop portal's `OpenURI.OpenFile` asked to
 //! let the user choose (`ask`): the app chooser GNOME, KDE and the rest give every program, with
 //! every app installed, not only the ones for the file's type. The desktop opens the file with
-//! the pick; Arke never learns which app it was.
+//! the pick; Atheer never learns which app it was.
 
 use std::collections::HashMap;
 use std::os::fd::OwnedFd;

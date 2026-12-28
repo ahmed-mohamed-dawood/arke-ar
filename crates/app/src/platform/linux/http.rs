@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! HTTPS GETs for update checks and downloads on Linux: `arke_platform::linux::http` (ureq, the
-//! distribution's certificates, the environment's proxy) with Arke's User-Agent. Call from a
+//! HTTPS GETs for update checks and downloads on Linux: `atheer_platform::linux::http` (ureq, the
+//! distribution's certificates, the environment's proxy) with Atheer's User-Agent. Call from a
 //! background thread.
 
 use crate::platform::http::{HttpError, user_agent};
@@ -15,7 +15,7 @@ pub(crate) fn post_json(
     body: &str,
     timeout_ms: i32,
 ) -> Result<(u16, String), HttpError> {
-    arke_platform::linux::http::post_json(&user_agent(), url, headers, body, timeout_ms)
+    atheer_platform::linux::http::post_json(&user_agent(), url, headers, body, timeout_ms)
 }
 
 /// POSTs `body` to `url` and hands the reply over as it arrives.
@@ -26,7 +26,7 @@ pub(crate) fn post_json_stream(
     timeout_ms: i32,
     on_chunk: &mut dyn FnMut(&str),
 ) -> Result<(u16, String), HttpError> {
-    arke_platform::linux::http::post_json_stream(
+    atheer_platform::linux::http::post_json_stream(
         &user_agent(),
         url,
         headers,
@@ -38,7 +38,7 @@ pub(crate) fn post_json_stream(
 
 /// GETs `url` and returns the body as text.
 pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError> {
-    arke_platform::linux::http::get_text(&user_agent(), url, headers)
+    atheer_platform::linux::http::get_text(&user_agent(), url, headers)
 }
 
 /// [`get_text`] through the HTTP proxy `proxy` (`host:port`) when given.
@@ -47,7 +47,7 @@ pub(crate) fn get_text_via(
     headers: &[&str],
     proxy: Option<&str>,
 ) -> Result<String, HttpError> {
-    arke_platform::linux::http::get_text_via(&user_agent(), url, headers, proxy)
+    atheer_platform::linux::http::get_text_via(&user_agent(), url, headers, proxy)
 }
 
 /// GETs `url` into `file`, continuing after what the file already holds (a download stopped
@@ -59,5 +59,5 @@ pub(crate) fn get_resumed_via(
     progress: &mut dyn FnMut(u64, Option<u64>) -> bool,
     proxy: Option<&str>,
 ) -> Result<(), HttpError> {
-    arke_platform::linux::http::get_resumed_via(&user_agent(), url, file, progress, proxy)
+    atheer_platform::linux::http::get_resumed_via(&user_agent(), url, file, progress, proxy)
 }

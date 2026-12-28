@@ -81,8 +81,8 @@ update.admin_how:
   en: How to make it fully automatic
   ar: إزاي يبقى تلقائي بالكامل
 update.admin_reinstall:
-  en: "To update automatically again, reinstall Atheer in its default folder (%LOCALAPPDATA%\\Programs\\Arke)."
-  ar: عشان يرجع يتحدّث تلقائي، ثبّت أثير تاني في مجلده الافتراضي (%LOCALAPPDATA%\Programs\Arke).
+  en: "To update automatically again, reinstall Atheer in its default folder (%LOCALAPPDATA%\\Programs\\Atheer)."
+  ar: عشان يرجع يتحدّث تلقائي، ثبّت أثير تاني في مجلده الافتراضي (%LOCALAPPDATA%\Programs\Atheer).
 update.found_downloading:
   en: "Found %{version}, downloading in the background %{percent}%"
   ar: "عُثر على %{version}، جارٍ التنزيل في الخلفية %{percent}%"
@@ -356,7 +356,7 @@ welcome.back:
 welcome.skip:
   en: "Start right away"
   ar: ابدأ على طول
-welcome.source_arke_desc:
+welcome.source_atheer_desc:
   en: "Tabs in the sidebar, dates like “Today” and “Yesterday”"
   ar: تبويبات في الشريط الجانبي، وتواريخ زي «النهارده» و«إمبارح»
 welcome.source_explorer_desc:
@@ -431,7 +431,7 @@ welcome.sum_connect:
   en: "Opening folders"
   ar: "فتح المجلدات"
 
-welcome.source_arke:
+welcome.source_atheer:
   en: "Atheer's own way"
   ar: "أثير كما هو"
 welcome.source_keep:

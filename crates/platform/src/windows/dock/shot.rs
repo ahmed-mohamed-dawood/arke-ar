@@ -7,7 +7,7 @@
 //! sizing and the pixel order are `crate::dock::preview`, which is built and tested everywhere;
 //! this file is the capture.
 //!
-//! NOT EVERY WINDOW WILL DRAW. A window rendered by the GPU — Arke's own are — answers
+//! NOT EVERY WINDOW WILL DRAW. A window rendered by the GPU — Atheer's own are — answers
 //! `PrintWindow` with a black rectangle, and some answer with nothing at all. Both come back as
 //! `None`, and the preview shows the program's icon and the window's title instead, which is a
 //! finished design and not a failure (`crate::dock::preview::is_blank`).
@@ -15,7 +15,7 @@
 use core::mem::size_of;
 use core::ptr::null_mut;
 
-use arke_core::thumbs::Thumbnail;
+use atheer_core::thumbs::Thumbnail;
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS,
@@ -129,7 +129,7 @@ pub fn window_shot(hwnd: isize, max_w: u32, max_h: u32) -> Option<Thumbnail> {
 
 /// The picture at the size the preview draws it: the window's own bitmap is as large as the window,
 /// and the preview is a few hundred pixels wide. The `image` crate's own resize, the one every
-/// other picture in Arke goes through.
+/// other picture in Atheer goes through.
 fn shrink(shot: &Thumbnail, width: u32, height: u32) -> Option<Thumbnail> {
     let source = image::RgbaImage::from_raw(shot.width, shot.height, shot.rgba.clone())?;
     let small = image::imageops::resize(

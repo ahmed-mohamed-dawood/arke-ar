@@ -24,9 +24,9 @@ default-members = ["crates/app", "crates/indexd"]
 exclude = ["third_party"]
 
 [workspace.package]
-# Arke's version. Only the crates that use it take it (`arke-app` and `arke-indexd`): a crate with a
+# Atheer's version. Only the crates that use it take it (`atheer-app` and `atheer-indexd`): a crate with a
 # version is rebuilt, with everything that depends on it, each time the version changes.
-version = "0.17.2"
+version = "0.17.41"
 edition = "2024"
 rust-version = "1.100"
 license = "AGPL-3.0-only"
@@ -51,23 +51,23 @@ ureq = { version = "3.5", default-features = false, features = ["rustls", "platf
 # Linux: the names of the shared thumbnail cache's files, the MD5 of a file's URI
 # (`linux/thumbnailer.rs`); already in the lock file
 md5 = "0.8"
-arke-core = { path = "crates/core" }
-arke-formats = { path = "crates/formats" }
-arke-indexd = { path = "crates/indexd" }
-arke-lang = { path = "crates/lang" }
-arke-notes = { path = "crates/notes" }
-arke-platform = { path = "crates/platform" }
-arke-remote = { path = "crates/remote" }
-arke-smart-assist = { path = "crates/smart_assist" }
-arke-ui = { path = "crates/ui" }
-arke-video = { path = "crates/video" }
+atheer-core = { path = "crates/core" }
+atheer-formats = { path = "crates/formats" }
+atheer-indexd = { path = "crates/indexd" }
+atheer-lang = { path = "crates/lang" }
+atheer-notes = { path = "crates/notes" }
+atheer-platform = { path = "crates/platform" }
+atheer-remote = { path = "crates/remote" }
+atheer-smart-assist = { path = "crates/smart_assist" }
+atheer-ui = { path = "crates/ui" }
+atheer-video = { path = "crates/video" }
 
 # The official `gpui` on crates.io stopped at 0.2.2; `gpui-pre` is a weekly snapshot of Zed
 # (0.3.14 = zed@f126950). The API changes between snapshots, so the version is pinned.
 # Equivalent git source: `git = "https://github.com/zed-industries/zed", rev = "f126950"`.
 gpui = { package = "gpui-pre", version = "=0.3.14" }
 gpui_platform = { package = "gpui-pre-platform", version = "=0.3.14" }
-# Its Windows platform (patched, see `[patch.crates-io]`): Arke takes dropped virtual files from it
+# Its Windows platform (patched, see `[patch.crates-io]`): Atheer takes dropped virtual files from it
 gpui_windows = { package = "gpui-pre-windows", version = "=0.3.14" }
 
 windows = "0.62"
@@ -132,7 +132,7 @@ anyhow = "1"
 tempfile = "3"
 # UI translations, embedded at compile time
 rust-i18n = "4"
-# Settings file (%APPDATA%\Arke\settings.json)
+# Settings file (%APPDATA%\Atheer\settings.json)
 serde = { version = "1", features = ["derive"] }
 # Smart Assist checks a Batch Rename pattern against the samples before offering it
 regex = "1"
@@ -143,7 +143,7 @@ ignore = "0.4"
 sha1 = "0.11"
 # Release tooling and update verification, and Git repositories made with SHA-256
 sha2 = "0.11"
-# Update signatures (#249): Arke verifies, the release tooling signs.
+# Update signatures (#249): Atheer verifies, the release tooling signs.
 minisign-verify = "0.2.5"
 minisign = { version = "0.7.9", default-features = false }
 # The release tooling reads the signing key's bytes itself (xtask `signing_key`).
@@ -224,7 +224,7 @@ inefficient_to_string = "warn"
 # ─── Profiles
 [profile.dev]
 # File and line numbers are enough for panics and the log's backtraces; full debug info made
-# arke.pdb over 500 MB and most of the link time. For a debugger: cargo build --profile dbg.
+# atheer.pdb over 500 MB and most of the link time. For a debugger: cargo build --profile dbg.
 debug = "line-tables-only"
 
 # Optimize dependencies in dev builds; unoptimized GPUI rendering is misleadingly slow
@@ -249,7 +249,7 @@ strip = "debuginfo"
 
 # Built for size: code that isn't what anything waits for. Signing in to a server waits for the
 # network, a typed pattern is parsed once. The ciphers of a transfer are other crates and stay as
-# fast as they are. Not `lopdf`: searching PDFs took half as long again. Not `arke-remote`: an FTP
+# fast as they are. Not `lopdf`: searching PDFs took half as long again. Not `atheer-remote`: an FTP
 # folder listing took a fifth longer to read.
 [profile.release.package]
 crypto-bigint = { opt-level = "s" }
@@ -278,7 +278,7 @@ incremental = true
 [profile.release-fast.build-override]
 incremental = false
 
-# GPUI, its Windows and Linux platforms and its Linux renderer with Arke's changes on top
+# GPUI, its Windows and Linux platforms and its Linux renderer with Atheer's changes on top
 # (third_party/README.md lists them). Re-apply when gpui-pre is upgraded.
 [patch.crates-io]
 # Test windows build the accessibility tree, so tests can read it (#322).
@@ -290,7 +290,7 @@ gpui-pre-wgpu = { path = "third_party/gpui-pre-wgpu" }
 # Automation (#795). Re-apply when GPUI moves to another accesskit_windows.
 accesskit_windows = { path = "third_party/accesskit_windows" }
 # The COMPOUND_TEXT decoder of GPUI's X11 input method client: it read only UTF-8 segments and
-# zed-xim panicked on the rest, so typing Chinese with ibus on X11 ended Arke.
+# zed-xim panicked on the rest, so typing Chinese with ibus on X11 ended Atheer.
 xim-ctext = { path = "third_party/xim-ctext" }
 # The matcher of nucleo: a substring that ends a name with a non-ASCII char in it was not found
 # (#1648). Drop this once a nucleo-matcher after 0.3.1 has the fix.

@@ -147,7 +147,7 @@ pub fn stamp(at: SystemTime) -> String {
 
 /// The time a stamp names, the other way round from [`stamp`]: `20261225-160000` is the moment
 /// the item went in the bin, which is what the bin ages it by. `None` for a name that isn't a
-/// stamp (something put in the bin by hand, or by an older Arke).
+/// stamp (something put in the bin by hand, or by an older Atheer).
 #[must_use]
 pub fn time_of_name(name: &str) -> Option<SystemTime> {
     let (date, time) = name.split_once('-')?;

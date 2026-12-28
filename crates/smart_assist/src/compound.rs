@@ -892,7 +892,7 @@ mod tests {
     /// The plan is carried out on a real folder: the folder is made, then the files inside it.
     #[test]
     fn the_plan_runs_on_a_real_folder() {
-        let root = std::env::temp_dir().join("arke-compound-test");
+        let root = std::env::temp_dir().join("atheer-compound-test");
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let plan = read(

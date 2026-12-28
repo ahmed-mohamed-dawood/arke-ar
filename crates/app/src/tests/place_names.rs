@@ -172,7 +172,7 @@ fn without_buttons(rows: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// Mapped drives and network places have "Rename" in their menu, for the name Arke shows, and a
+/// Mapped drives and network places have "Rename" in their menu, for the name Atheer shows, and a
 /// folder of the tree for its own; a local drive doesn't.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "Windows drive letters")]
@@ -216,7 +216,7 @@ fn a_mapped_drive_is_renamed_in_the_sidebar(cx: &mut TestAppContext) {
     assert_eq!(
         names(cx),
         vec![("z:".to_owned(), "Backup".to_owned())],
-        "kept in Arke's settings"
+        "kept in Atheer's settings"
     );
     assert!(ws.update(cx, |ws, cx| {
         ws.sidebar()
@@ -377,14 +377,14 @@ fn the_name_shows_wherever_the_drive_does(cx: &mut TestAppContext) {
         view.read_with(cx, |v, _| v.tab_title().to_string()),
         "Backup (Z:)"
     );
-    assert_eq!(cx.window_title().as_deref(), Some("Backup (Z:) - Arke"));
+    assert_eq!(cx.window_title().as_deref(), Some("Backup (Z:) - Atheer"));
     let crumbs = super::path_bar::crumbs(cx);
     assert_eq!(crumbs, ["Backup (Z:)"]);
 
     // Back to the default everywhere.
     rename(&ws, cx, DRIVE, "Backup (Z:)", "");
     assert_eq!(view.read_with(cx, |v, _| v.tab_title().to_string()), r"Z:\");
-    assert_eq!(cx.window_title().as_deref(), Some(r"Z:\ - Arke"));
+    assert_eq!(cx.window_title().as_deref(), Some(r"Z:\ - Atheer"));
     let crumbs = super::path_bar::crumbs(cx);
     assert_eq!(crumbs, ["Z:"]);
     view.update(cx, |v, cx| {
@@ -651,14 +651,14 @@ fn a_drive_menu_has_drive_things(cx: &mut TestAppContext) {
 }
 
 /// What can't be opened or started from a place's menu says so on the error toast, as from the
-/// file list's, instead of nothing happening. A file whose type opens with Arke isn't handed to
-/// the system, which would only start Arke with it again (#913).
+/// file list's, instead of nothing happening. A file whose type opens with Atheer isn't handed to
+/// the system, which would only start Atheer with it again (#913).
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_place_says_what_could_not_be_opened(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     shell.refuse_programs.store(true, Ordering::Relaxed);
-    shell.arke_types.lock().push("txt".into());
+    shell.atheer_types.lock().push("txt".into());
     let data = Place {
         label: "Data (E:)".into(),
         path: PathBuf::from(r"E:\"),
@@ -748,7 +748,7 @@ fn whole_rows(cx: &mut VisualTestContext) -> Vec<String> {
 fn a_folders_menu_has_the_windows_items_in_it(cx: &mut TestAppContext) {
     let shell = Arc::new(FakeShell::default());
     // Windows Terminal's own "Open in Terminal", read on its own as a packaged command: the menu
-    // has Arke's.
+    // has Atheer's.
     let terminal = "{9F156763-7844-4DC4-B2B1-901F640F5155}";
     // (The fake shell says every item's kind is `.txt`.)
     *shell.packaged_types.lock() = vec![(terminal.into(), vec![".txt".into()])];

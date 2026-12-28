@@ -4,7 +4,7 @@
 
 //! What Git and Subversion say of the items shown, for the marks after their names (#271).
 //!
-//! - Read on a background thread once the listing is complete ([`arke_core::vcs`]), for the folder
+//! - Read on a background thread once the listing is complete ([`atheer_core::vcs`]), for the folder
 //!   shown and the folders expanded in it, and again when one of them changes, when version control
 //!   writes its records (a commit, a file added), and when the window is come back to: something
 //!   deeper may have changed, which the folder's own watch doesn't tell.
@@ -24,9 +24,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-use arke_core::fs::{Fs, WatchEvent};
-use arke_core::vcs::{Compared, Scanner, Seen, Told, Unread, VcsStatus};
-use arke_core::{Entry, EntryKind};
+use atheer_core::fs::{Fs, WatchEvent};
+use atheer_core::vcs::{Compared, Scanner, Seen, Told, Unread, VcsStatus};
+use atheer_core::{Entry, EntryKind};
 use gpui::{Context, Task};
 use parking_lot::Mutex;
 
@@ -143,7 +143,7 @@ impl Listing {
     /// The row of the item `name`.
     fn row_of(&self, name: &Arc<str>) -> Arc<str> {
         match &self.row {
-            Some(row) => arke_core::tree::join(Some(row), name),
+            Some(row) => atheer_core::tree::join(Some(row), name),
             None => Arc::clone(name),
         }
     }
@@ -323,7 +323,7 @@ fn read(
                 let of_these = before
                     .statuses
                     .iter()
-                    .filter(|(row, _)| arke_core::tree::parent(row) == listing.row.as_deref());
+                    .filter(|(row, _)| atheer_core::tree::parent(row) == listing.row.as_deref());
                 statuses.extend(of_these.map(|(row, status)| (Arc::clone(row), *status)));
                 continue;
             }

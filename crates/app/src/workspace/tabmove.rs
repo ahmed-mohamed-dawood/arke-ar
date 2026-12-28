@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Moving a tab to another window. A tab dragged out of the tab list (or strip) and dropped
-//! outside the window opens in a new window there; dropped on another Arke window, it moves into
+//! outside the window opens in a new window there; dropped on another Atheer window, it moves into
 //! that one: between the tabs under the cursor over its tabs, at the end anywhere else. Single
 //! window mode doesn't apply: dragging a tab out is asking for a window.
 //!
@@ -230,8 +230,8 @@ impl Workspace {
     }
 
     /// The dragged tab was released at `screen` (screen coordinates), outside this window: it moves
-    /// into the Arke window there, or into a new window of its own. The only tab of a window
-    /// dropped on no other Arke window stays: there is nothing to tear off.
+    /// into the Atheer window there, or into a new window of its own. The only tab of a window
+    /// dropped on no other Atheer window stays: there is nothing to tear off.
     pub(super) fn drop_tab_outside(
         &mut self,
         screen: Point<Pixels>,
@@ -246,7 +246,7 @@ impl Workspace {
         let Some(id) = self.tabs.get(from).map(|t| t.id) else {
             return;
         };
-        let target = self.arke_window_at(screen, window, cx);
+        let target = self.atheer_window_at(screen, window, cx);
         if target.is_none() && self.tabs.len() == 1 {
             return;
         }
@@ -280,8 +280,8 @@ impl Workspace {
         });
     }
 
-    /// The other Arke window at `screen` and the point in it, if any.
-    pub(super) fn arke_window_at(
+    /// The other Atheer window at `screen` and the point in it, if any.
+    pub(super) fn atheer_window_at(
         &self,
         screen: Point<Pixels>,
         window: &Window,
@@ -339,7 +339,7 @@ impl Workspace {
             // Tabs on top, scrolled sideways: where the first tab is in the new window, unscrolled
             // (right to left the strip is offset the other way).
             -point(
-                if arke_ui::direction::is_rtl() {
+                if atheer_ui::direction::is_rtl() {
                     -self.strips[0].scroll.offset().x
                 } else {
                     self.strips[0].scroll.offset().x

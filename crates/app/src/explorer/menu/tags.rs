@@ -15,7 +15,7 @@
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use arke_core::tags::{TagColor, TagId, clean_name, next_color, same_name};
+use atheer_core::tags::{TagColor, TagId, clean_name, next_color, same_name};
 use gpui::{
     AnyElement, App, Context, Entity, Focusable as _, Pixels, Point, SharedString, Subscription,
     Window, anchored, deferred, div, prelude::*, px,
@@ -120,12 +120,12 @@ fn shared(targets: &[(PathBuf, bool)], cx: &App) -> Vec<TagId> {
         return Vec::new();
     };
     let items = store.read(cx).items();
-    let mut all = items.of(&arke_core::path::key(first)).to_vec();
+    let mut all = items.of(&atheer_core::path::key(first)).to_vec();
     for (path, _) in others {
         if all.is_empty() {
             break;
         }
-        let has = items.of(&arke_core::path::key(path));
+        let has = items.of(&atheer_core::path::key(path));
         all.retain(|tag| has.contains(tag));
     }
     all

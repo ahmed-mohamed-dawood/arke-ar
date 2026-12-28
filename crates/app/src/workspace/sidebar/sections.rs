@@ -155,7 +155,7 @@ pub(super) fn heading_chevron(
     let turn = move |t: f32| {
         // Right to left the chevron starts pointing left, so it turns the other way. In radians,
         // where a negative quarter turn stays in range as a fraction of a turn does not.
-        let quarter = if arke_ui::direction::is_rtl() {
+        let quarter = if atheer_ui::direction::is_rtl() {
             -std::f32::consts::FRAC_PI_2
         } else {
             std::f32::consts::FRAC_PI_2

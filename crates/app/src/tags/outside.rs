@@ -26,8 +26,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 use std::time::{Duration, Instant, SystemTime};
 
-use arke_core::tags::{CaughtUp, FileId, Item, Line, Mark, lines_text, row_key};
-use arke_core::{Entry, Fs};
+use atheer_core::tags::{CaughtUp, FileId, Item, Line, Mark, lines_text, row_key};
+use atheer_core::{Entry, Fs};
 use gpui::Context;
 use parking_lot::Mutex;
 
@@ -250,7 +250,7 @@ pub(crate) fn look(fs: &dyn Fs, shell: &dyn Shell, path: &Path, file: Option<Fil
 fn out_of_step(folder: &str, entries: &[Entry], tagged: Vec<Item>) -> Vec<Sought> {
     let keyed: HashSet<String> = tagged
         .iter()
-        .map(|item| arke_core::path::key(&item.path))
+        .map(|item| atheer_core::path::key(&item.path))
         .collect();
     let mut listed = HashSet::new();
     for entry in entries {
@@ -264,7 +264,7 @@ fn out_of_step(folder: &str, entries: &[Entry], tagged: Vec<Item>) -> Vec<Sought
     }
     tagged
         .into_iter()
-        .filter(|item| listed.contains(&arke_core::path::key(&item.path)) == item.gone)
+        .filter(|item| listed.contains(&atheer_core::path::key(&item.path)) == item.gone)
         .map(|item| (item.path, item.file))
         .collect()
 }
@@ -437,10 +437,10 @@ impl TagStore {
         if !self.loaded {
             return false;
         }
-        if self.disk.is_none() || arke_core::site::off_disk(path) {
+        if self.disk.is_none() || atheer_core::site::off_disk(path) {
             return true;
         }
-        let folder = arke_core::path::key(path);
+        let folder = atheer_core::path::key(path);
         let tagged: Vec<Item> = self
             .items
             .directly_in(&folder)
@@ -465,13 +465,13 @@ impl TagStore {
         entries: &Arc<Vec<Entry>>,
         cx: &Context<Self>,
     ) -> Option<Arc<()>> {
-        if !self.worth_asking(cx) || arke_core::site::off_disk(path) {
+        if !self.worth_asking(cx) || atheer_core::site::off_disk(path) {
             return None;
         }
-        let folder = arke_core::path::key(path);
+        let folder = atheer_core::path::key(path);
         let lost = self.looking.as_ref();
         let every = lost.is_some_and(|looked| !looked.contains(&folder));
-        let network = arke_core::fs::is_network_path(path);
+        let network = atheer_core::fs::is_network_path(path);
         if network && !every {
             return None;
         }
@@ -490,14 +490,14 @@ impl TagStore {
     /// A folder of `path`'s drive is shown, or its window came to the front: the tagged items of
     /// that drive are looked at, unless they just were.
     pub(crate) fn look_at_drive(&mut self, path: &Path, cx: &Context<Self>) {
-        let on_this_pc = !arke_core::site::off_disk(path) && !arke_core::fs::is_network_path(path);
+        let on_this_pc = !atheer_core::site::off_disk(path) && !atheer_core::fs::is_network_path(path);
         let Some(drive) = path.ancestors().last().filter(|_| on_this_pc) else {
             return;
         };
         if self.items.is_empty() || self.disk.is_none() {
             return;
         }
-        let drive = arke_core::path::key(drive);
+        let drive = atheer_core::path::key(drive);
         let not_yet = match self.outside.drives.get(&drive) {
             None => false,
             Some(Looked::Now) => true,
@@ -520,7 +520,7 @@ impl TagStore {
     /// Items at `paths` appeared: the tags they come with are taken in.
     pub(crate) fn appeared(&mut self, paths: Vec<PathBuf>, cx: &Context<Self>) {
         let unknown = |path: &PathBuf| {
-            let known = self.items.get(&arke_core::path::key(path));
+            let known = self.items.get(&atheer_core::path::key(path));
             can_tag(path) && known.is_none_or(|item| item.gone)
         };
         if !self.worth_asking(cx) {
@@ -530,7 +530,7 @@ impl TagStore {
         if let Some(first) = paths.first() {
             // A name nobody here has a tag of isn't taken from a shared folder: it may be
             // someone else's.
-            let make = !arke_core::fs::is_network_path(first);
+            let make = !atheer_core::fs::is_network_path(first);
             self.ask(Ask::Kept { paths, make }, cx);
         }
     }
@@ -568,13 +568,13 @@ impl TagStore {
     fn adopt(&mut self, found: Vec<(PathBuf, Vec<Mark>)>, make: bool, cx: &mut Context<Self>) {
         let revision = self.items.revision();
         for (path, marks) in found {
-            let key = arke_core::path::key(&path);
+            let key = atheer_core::path::key(&path);
             // What the list says holds: it is the newer of the two.
             if self.items.get(&key).is_some_and(|item| !item.gone) {
                 continue;
             }
             for mark in marks {
-                let known = arke_core::tags::named(&tags(cx), &mark.name).map(|tag| tag.id);
+                let known = atheer_core::tags::named(&tags(cx), &mark.name).map(|tag| tag.id);
                 let id = match known {
                     Some(id) => Some(id),
                     None if make => self.make_tag(&mark.name, mark.color, cx),

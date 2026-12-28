@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
-use arke_core::failure::FailReason;
+use atheer_core::failure::FailReason;
 use rust_i18n::t;
 
 pub(crate) use crate::platform::menu_handler;
@@ -27,7 +27,7 @@ pub(crate) use crate::platform::disc::DiscMedia;
 
 // Where a tagged item went (`platform/tag_mark.rs`, #312), and what is kept with it.
 pub(crate) use crate::platform::tag_mark::Whereabouts;
-pub(crate) use arke_core::tags::{FileId, Mark};
+pub(crate) use atheer_core::tags::{FileId, Mark};
 
 // The file types under "New" (`platform/shell_new.rs`, #735).
 pub(crate) use crate::platform::shell_new::{NewFill, NewType, NewTypes};
@@ -71,14 +71,14 @@ pub(crate) enum RegionalPart {
 /// [`Shell::format_time_short`] for `then`, seen at `now`: the time only today and yesterday, the
 /// month and day this year, the full date before. `regional` gives the system's own spelling of
 /// a part of `then` where it has one (Windows' regional format, #467); without, 24-hour time and
-/// Arke's dates.
+/// Atheer's dates.
 pub(crate) fn short_time_text(
     then: WallClock,
     now: WallClock,
     regional: impl FnOnce(RegionalPart) -> Option<String>,
 ) -> String {
     let day_number = |t: WallClock| {
-        arke_core::time::days_from_civil(t.year, i64::from(t.month), i64::from(t.day))
+        atheer_core::time::days_from_civil(t.year, i64::from(t.month), i64::from(t.day))
     };
     let (m, d) = (then.month.to_string(), then.day.to_string());
     let days = day_number(now) - day_number(then);
@@ -289,7 +289,7 @@ pub(crate) fn runs_itself(path: &Path) -> bool {
     })
 }
 
-/// The localized reason a share could not be connected, disconnected or mapped, for Arke's dialog
+/// The localized reason a share could not be connected, disconnected or mapped, for Atheer's dialog
 /// and notices.
 pub(crate) fn net_error_text(error: &NetError) -> String {
     match error {
@@ -343,12 +343,12 @@ pub(crate) enum ShellError {
     /// Launching was denied, usually by antivirus or policy blocking other programs.
     #[error("{}", t!("error.open_blocked", error = .0.message()))]
     OpenBlocked(#[source] OsError),
-    /// The file's type opens with Arke itself, so opening it would only come back here (#913).
-    #[error("{}", t!("error.opens_with_arke"))]
+    /// The file's type opens with Atheer itself, so opening it would only come back here (#913).
+    #[error("{}", t!("error.opens_with_atheer"))]
     OpensWithArke,
     /// A remote server sent the file on to another server (`https://host:port`) the user hasn't
     /// allowed for the location: they are asked (#381, #1404).
-    #[error("{}", arke_remote::RemoteError::Elsewhere(.0.clone()))]
+    #[error("{}", atheer_remote::RemoteError::Elsewhere(.0.clone()))]
     Elsewhere(String),
     /// Not available on this shell (default trait implementations). The text names no command: it
     /// is shown for whichever one hit it (Undo, Choose another app, ...).
@@ -447,16 +447,16 @@ pub(crate) enum ShellError {
     Net(#[from] NetError),
     /// A remote location (SFTP, WebDAV) failed.
     #[error(transparent)]
-    Remote(#[from] arke_remote::RemoteError),
+    Remote(#[from] atheer_remote::RemoteError),
     /// A Windows-only feature asked for on a remote location.
     #[error("{}", t!("error.not_on_remote"))]
     NotOnRemote,
     /// Something asked for on an item in an archive that can't be done there, or not yet.
-    #[error("{}", arke_core::archive_fs::not_available())]
+    #[error("{}", atheer_core::archive_fs::not_available())]
     NotInArchive,
     /// Something didn't come out of an archive.
     #[error(transparent)]
-    Taken(#[from] arke_core::archive_service::TakeError),
+    Taken(#[from] atheer_core::archive_service::TakeError),
     /// Ejecting a drive failed.
     #[error("{}", eject_error_text(.0))]
     Eject(#[from] EjectError),
@@ -479,8 +479,8 @@ impl ShellError {
     pub(crate) const fn is_cancelled(&self) -> bool {
         matches!(
             self,
-            Self::Remote(arke_remote::RemoteError::Cancelled)
-                | Self::Taken(arke_core::archive_service::TakeError::Cancelled)
+            Self::Remote(atheer_remote::RemoteError::Cancelled)
+                | Self::Taken(atheer_core::archive_service::TakeError::Cancelled)
         )
     }
 }
@@ -546,7 +546,7 @@ pub(crate) fn items_failed_in(failed: &[ItemFailure], roots: &[PathBuf]) -> Stri
             if !is_internal_name(&one.name())
                 && !roots
                     .iter()
-                    .any(|r| r != &one.path && arke_core::path::is_within(&one.path, r)) =>
+                    .any(|r| r != &one.path && atheer_core::path::is_within(&one.path, r)) =>
         {
             failure_text(one)
         }
@@ -666,7 +666,7 @@ pub(crate) fn failures_summary(failed: &[ItemFailure], roots: &[PathBuf]) -> Fai
     for f in failed {
         let name = roots
             .iter()
-            .find(|r| arke_core::path::is_within(&f.path, r))
+            .find(|r| atheer_core::path::is_within(&f.path, r))
             .map_or_else(
                 || f.name(),
                 |r| {
@@ -758,7 +758,7 @@ impl From<windows::core::Error> for ShellError {
     }
 }
 
-/// A platform call's failure, with the text Arke shows for it.
+/// A platform call's failure, with the text Atheer shows for it.
 impl From<PlatformError> for ShellError {
     fn from(e: PlatformError) -> Self {
         match e {
@@ -784,7 +784,7 @@ impl From<PlatformError> for ShellError {
                 std::io::Error::other(t!("ops.virtual_none").into_owned()).into()
             }
             PlatformError::VirtualShort { got, size } => {
-                let [got, size] = [got, size].map(arke_core::format::format_size);
+                let [got, size] = [got, size].map(atheer_core::format::format_size);
                 let message = t!("ops.virtual_short", got = got, size = size).into_owned();
                 std::io::Error::other(message).into()
             }
@@ -966,9 +966,9 @@ pub(crate) fn redo_of(op: &FileOp, undo: &Undo) -> Option<FileOp> {
     expect(dead_code, reason = "only Windows' drag loop sees a drag come back")
 )]
 pub(crate) enum DragOutEnd {
-    /// Dropped in another program, or cancelled. Arke's drag ends too.
+    /// Dropped in another program, or cancelled. Atheer's drag ends too.
     Finished,
-    /// Dragged back into an Arke window. Windows drag and drop is cancelled and Arke's own drag resumes
+    /// Dragged back into an Atheer window. Windows drag and drop is cancelled and Atheer's own drag resumes
     /// (the drop still picks move or copy as usual).
     Returned,
 }
@@ -980,7 +980,7 @@ pub(crate) enum DragOutEnd {
     expect(dead_code, reason = "only Windows asks a virtual machine's tools")
 )]
 pub(crate) enum BroughtOver {
-    /// They are here now, for Arke to copy.
+    /// They are here now, for Atheer to copy.
     Here(Vec<PathBuf>),
     /// The shell copied them itself after all.
     Copied,
@@ -1009,7 +1009,7 @@ pub(crate) enum DriveFault {
 )]
 pub(crate) enum FolderAccess {
     /// Not refused by its permissions (it failed for another reason), or nothing can be done
-    /// about it here (a network folder, Arke already runs as administrator): nothing to offer.
+    /// about it here (a network folder, Atheer already runs as administrator): nothing to offer.
     #[default]
     NotDenied,
     /// Its permissions refuse the user, and an administrator can add the user to them for good,
@@ -1133,7 +1133,7 @@ pub(crate) enum MarksAnswer {
 pub(crate) struct MarkSource {
     /// What the program is called, "Google Drive".
     pub(crate) name: gpui::SharedString,
-    /// Its marks are Git's or Subversion's, which Arke reads itself in a working copy.
+    /// Its marks are Git's or Subversion's, which Atheer reads itself in a working copy.
     pub(crate) versions: bool,
 }
 
@@ -1145,7 +1145,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         FileDetails::default()
     }
     /// Folders pinned to Quick Access in Windows' File Explorer, in Explorer's order. `None` when
-    /// they could not be read; `Some` of an empty list when none are pinned. Read only: Arke never
+    /// they could not be read; `Some` of an empty list when none are pinned. Read only: Atheer never
     /// changes Windows' Quick Access. Background thread.
     fn quick_access_pinned(&self) -> Option<Vec<PathBuf>> {
         None
@@ -1244,7 +1244,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// Opens a file with its default program. Background thread (runs shell extensions and other third-party code).
     /// `sort` is the order of the folder view it is opened from: viewers that step through the folder (Photos'
     /// previous and next) follow it, as when opened from File Explorer. `None` outside a folder view.
-    fn open(&self, path: &Path, sort: Option<arke_core::SortSpec>) -> Result<(), ShellError>;
+    fn open(&self, path: &Path, sort: Option<atheer_core::SortSpec>) -> Result<(), ShellError>;
     /// Opens several files with their default programs, handing the files that share a program to
     /// it in one call, as File Explorer does for Enter on a selection (#747): a player gets them
     /// as one playlist in one window instead of one window each. Returns the files that failed,
@@ -1252,22 +1252,22 @@ pub(crate) trait Shell: Send + Sync + 'static {
     fn open_many(
         &self,
         paths: &[PathBuf],
-        sort: Option<arke_core::SortSpec>,
+        sort: Option<atheer_core::SortSpec>,
     ) -> Vec<(PathBuf, ShellError)> {
         paths
             .iter()
             .filter_map(|path| Some((path.clone(), self.open(path, sort).err()?)))
             .collect()
     }
-    /// Whether the system opens `path`, a file, with this Arke: its type's default program is
-    /// Arke's own exe (#913). Handing such a file to [`Self::open`] only starts Arke with it again,
+    /// Whether the system opens `path`, a file, with this Atheer: its type's default program is
+    /// Atheer's own exe (#913). Handing such a file to [`Self::open`] only starts Atheer with it again,
     /// so it is never handed over. Background thread.
-    fn opens_with_arke(&self, path: &Path) -> bool {
+    fn opens_with_atheer(&self, path: &Path) -> bool {
         let _ = path;
         false
     }
     /// Whether the system shows `path`, an archive, as a folder in its file manager, or has no
-    /// program for its type: then Arke goes into it instead of handing it over. Asked each time one
+    /// program for its type: then Atheer goes into it instead of handing it over. Asked each time one
     /// is opened (a couple of registry reads), so a program chosen meanwhile counts at once.
     /// Background thread.
     fn opens_as_folder(&self, path: &Path) -> bool {
@@ -1299,7 +1299,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     ) -> (Result<OpOutcome, ShellError>, Option<Undo>) {
         (self.file_op(op, owner), None)
     }
-    /// Like `file_op_undoable` without the Windows progress window: progress goes to `progress` for Arke to draw,
+    /// Like `file_op_undoable` without the Windows progress window: progress goes to `progress` for Atheer to draw,
     /// and setting `progress.cancel` stops it. A copy or move goes under its items' own names: one whose name is
     /// taken is refused, never replaced, and Windows shows no conflict dialog (`SettledOp::unchecked`). Background
     /// thread.
@@ -1312,7 +1312,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         let _ = progress;
         self.file_op_undoable(op, owner)
     }
-    /// Runs a copy or move whose name conflicts Arke has settled with the user (`explorer/conflicts.rs`): every
+    /// Runs a copy or move whose name conflicts Atheer has settled with the user (`explorer/conflicts.rs`): every
     /// item lands where `op` says, nothing asks, and a target taken by anything the user didn't choose to replace
     /// is refused and reported (`FailReason::NameTaken`), never written over. Otherwise as `file_op_tracked`.
     /// Background thread.
@@ -1330,7 +1330,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         None
     }
     /// Whether an operation on `paths` that was refused for lack of permission could go through
-    /// as administrator (#586): Arke doesn't run as administrator already, and they are all on
+    /// as administrator (#586): Atheer doesn't run as administrator already, and they are all on
     /// this computer (a network share or server has permissions of its own, and programs run as
     /// administrator don't see mapped drives). Reads no file, so it is fine on the UI thread.
     fn can_elevate(&self, paths: &[PathBuf]) -> bool {
@@ -1346,7 +1346,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Runs `op` as administrator: the system asks for permission (UAC), and that is the only
     /// window. Progress goes to `progress`, and setting `progress.cancel` stops it before the next
-    /// item. Arke has settled every name conflict (`op` says where each item lands); an item whose
+    /// item. Atheer has settled every name conflict (`op` says where each item lands); an item whose
     /// name is taken after that stops the operation rather than replacing anything. Nothing is
     /// returned to undo: putting items back would need the permission again. Background thread.
     fn file_op_elevated(
@@ -1361,10 +1361,10 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// Drags files into another program via Windows drag and drop; returns on drop or cancel with how it ended.
     /// Call on the UI thread while the left button is down (the drag loop needs a thread with a window). No file system access.
     /// `image` is the cursor image from [`Shell::drag_image`]; if it is not ready only the cursor shows.
-    /// `after_lost_press`: another program took the mouse in the middle of Arke's drag (Alt+Tab,
-    /// #326). Arke, now in the background, can't read whether the button is still down, so the
+    /// `after_lost_press`: another program took the mouse in the middle of Atheer's drag (Alt+Tab,
+    /// #326). Atheer, now in the background, can't read whether the button is still down, so the
     /// drag drops only once Windows has seen the button down (otherwise it is cancelled), and
-    /// coming back over Arke doesn't hand it back (Arke's own drag is over).
+    /// coming back over Atheer doesn't hand it back (Atheer's own drag is over).
     /// `offers` is what the program the drag ends in may do with them (the drop policy's
     /// [`crate::explorer::drop_policy::Op::HandOut`]).
     fn drag_out(
@@ -1395,7 +1395,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Whether another program's window is on top of `owner` at the cursor, such as a launcher
     /// toolbar or an always-on-top window: a drag over it belongs to Windows drag and drop even
-    /// inside Arke's bounds (#128). UI thread, no file system access.
+    /// inside Atheer's bounds (#128). UI thread, no file system access.
     fn covered_at_cursor(&self, owner: Option<WindowRef>) -> bool {
         let _ = owner;
         false
@@ -1415,7 +1415,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// Builds the drag image. `base` is an existing thumbnail; falls back to the system icon. Background thread.
     fn drag_image(
         &self,
-        base: Option<arke_core::thumbs::Thumbnail>,
+        base: Option<atheer_core::thumbs::Thumbnail>,
         request: &DragImageRequest,
     ) -> Option<DragImage> {
         let _ = (base, request);
@@ -1643,12 +1643,12 @@ pub(crate) trait Shell: Send + Sync + 'static {
         true
     }
     /// System icon (only requested for `.exe`, `.lnk`, `.ico`). Background thread (COM, may read the file).
-    fn file_icon(&self, path: &Path, size: u32) -> Option<arke_core::thumbs::Thumbnail>;
+    fn file_icon(&self, path: &Path, size: u32) -> Option<atheer_core::thumbs::Thumbnail>;
 
     /// [`Self::file_icon`] for a file known to have been written over since its icon was last
     /// read: where the system keeps icons it made by name and would give the old one back, the
     /// icon is read from the file again (#2256).
-    fn file_icon_again(&self, path: &Path, size: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn file_icon_again(&self, path: &Path, size: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         self.file_icon(path, size)
     }
 
@@ -1656,21 +1656,21 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// registered for it; `None` when none is registered (the theme icon stays). Reads no file.
     /// `px` is the physical size it will be drawn at (the system's own frame for it is used when
     /// it has one; 0 for the largest available). Background thread.
-    fn type_icon(&self, _ext: &str, _px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn type_icon(&self, _ext: &str, _px: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         None
     }
 
     /// The system's own icon for `of`, for one drawn `px` physical pixels wide (#500); `None`
-    /// when it has none (Arke's stays). Reads no file but the icon's, and a local drive.
+    /// when it has none (Atheer's stays). Reads no file but the icon's, and a local drive.
     /// Background thread.
-    fn system_icon(&self, _of: &SystemIcon, _px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn system_icon(&self, _of: &SystemIcon, _px: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         None
     }
 
     /// The icon of the app that opens files of type `ext` (lowercase, no dot) by default, about
-    /// `px` physical pixels wide, for the badge on Arke's own type icons (#280); `None` when no
+    /// `px` physical pixels wide, for the badge on Atheer's own type icons (#280); `None` when no
     /// app is associated or its icon can't be read. Reads no file of that type. Background thread.
-    fn app_icon(&self, _ext: &str, _px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn app_icon(&self, _ext: &str, _px: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         None
     }
 
@@ -1681,7 +1681,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+    ) -> Result<Option<atheer_core::thumbs::Thumbnail>, ShellError> {
         let _ = (path, max_side);
         Ok(None)
     }
@@ -1709,13 +1709,13 @@ pub(crate) trait Shell: Send + Sync + 'static {
     fn media_details(
         &self,
         path: &Path,
-    ) -> Result<Option<arke_core::media_info::MediaDetails>, ShellError> {
+    ) -> Result<Option<atheer_core::media_info::MediaDetails>, ShellError> {
         let _ = path;
         Ok(None)
     }
 
     /// The version, description and maker a program or library carries (#865, #848), for files
-    /// `arke_core::filetype::can_read_version` allows. Background thread. `None`: none.
+    /// `atheer_core::filetype::can_read_version` allows. Background thread. `None`: none.
     fn program_version(&self, path: &Path) -> Option<ProgramVersion> {
         let _ = path;
         None
@@ -1728,7 +1728,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
 
     /// Keeps the `now` tags with the item at `path`, beside those there that aren't `ours`. No
-    /// failure to tell of where that can't be: Arke's own list has them. Background thread.
+    /// failure to tell of where that can't be: Atheer's own list has them. Background thread.
     fn keep_tags(&self, path: &Path, now: &[Mark], ours: &dyn Fn(&str) -> bool) {
         let _ = (path, now, ours);
     }
@@ -1791,14 +1791,14 @@ pub(crate) trait Shell: Send + Sync + 'static {
         path: &Path,
         index: i32,
         px: u32,
-    ) -> Option<arke_core::thumbs::Thumbnail> {
+    ) -> Option<atheer_core::thumbs::Thumbnail> {
         let _ = (path, index, px);
         None
     }
 
-    /// "More options": reads the Windows context menu entries (including third-party shell extensions) for Arke to draw.
+    /// "More options": reads the Windows context menu entries (including third-party shell extensions) for Atheer to draw.
     /// With `background`, `paths` is one folder and the menu is its empty-space menu (New, Open in Terminal, ...).
-    /// Shell extensions are loaded in a separate process (`shell_host.rs`), never in Arke itself. Background thread.
+    /// Shell extensions are loaded in a separate process (`shell_host.rs`), never in Atheer itself. Background thread.
     /// The menu object stays alive there; later calls invoke an entry or release it by `session`.
     /// `extended`: Shift was held, so commands registered to show only then are included (#272).
     fn shell_menu(
@@ -1820,7 +1820,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         true
     }
     /// Invokes entry `id` from [`Shell::shell_menu`]; the menu is released afterwards. `client_point` is where the
-    /// right click happened (physical pixels in Arke's client area); some commands open windows there. Background thread.
+    /// right click happened (physical pixels in Atheer's client area); some commands open windows there. Background thread.
     fn invoke_shell_menu(
         &self,
         session: u64,
@@ -1883,7 +1883,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(Vec::new())
     }
     /// One extension's menu, read on its own beside the whole menu, and how long that took.
-    /// `group` is the Arke menu asking: older menus' extension menus are released. Invoked and
+    /// `group` is the Atheer menu asking: older menus' extension menus are released. Invoked and
     /// released like [`Shell::shell_menu`]'s. Background thread.
     fn shell_menu_handler(
         &self,
@@ -1930,7 +1930,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(Vec::new())
     }
     /// One drag-and-drop handler's menu for `paths` let go on `folder`, and how long that took.
-    /// `group` is the Arke menu asking, as for [`Shell::shell_menu_handler`]; its items are
+    /// `group` is the Atheer menu asking, as for [`Shell::shell_menu_handler`]; its items are
     /// invoked and released the same way. Background thread.
     fn shell_drop_handler(
         &self,
@@ -1959,7 +1959,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Err(ShellError::Unsupported)
     }
     /// Hands the drive at `root` to File Explorer (a blank disc to burn, #470): while File
-    /// Explorer keeps opening folders on it, "Open folders in Arke" leaves them to it.
+    /// Explorer keeps opening folders on it, "Open folders in Atheer" leaves them to it.
     fn hand_drive_to_explorer(&self, root: &Path) {
         let _ = root;
     }
@@ -2021,14 +2021,14 @@ pub(crate) trait Shell: Send + Sync + 'static {
     /// Where the system keeps what [`Shell::recent_files`] and [`Shell::quick_access_pinned`]
     /// read, to watch it: the folder of the recent files' shortcuts, and the file File
     /// Explorer's Quick Access pins are kept in. `None` where they aren't files (they are then
-    /// read again each time Arke's window is activated). Background thread.
+    /// read again each time Atheer's window is activated). Background thread.
     fn recent_items_paths(&self) -> Option<(PathBuf, PathBuf)> {
         None
     }
     /// Which physical drive `path` is on, for the operation queue: jobs on the same key run one
     /// after another. The default is the volume (`E:`, or `\\server\share` for network shares). Background thread.
     fn drive_key(&self, path: &Path) -> String {
-        arke_core::watches::volume_key(path).unwrap_or_default()
+        atheer_core::watches::volume_key(path).unwrap_or_default()
     }
     /// Whether the drive can be ejected (USB, memory card, optical, external disk). Fast enough to call while opening a menu.
     fn is_ejectable(&self, root: &Path) -> bool {
@@ -2098,7 +2098,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         None
     }
     /// Windows' own unlock dialog for the locked drive at `root` (the shell's `unlock-bde` verb).
-    /// Returns once the drive can be listed (`true`) or Arke gave up waiting for it (`false`: the
+    /// Returns once the drive can be listed (`true`) or Atheer gave up waiting for it (`false`: the
     /// dialog was closed, or is still open). Background thread.
     fn unlock_drive(&self, root: &Path) -> Result<bool, ShellError> {
         let _ = root;
@@ -2127,7 +2127,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// Ejects a drive with the shell's own `eject` verb, as File Explorer's menu does, after
     /// [`Self::eject_drive`] was refused: when a program holds the drive Windows asks itself
-    /// (Retry, Continue), and forcing it is its call, not Arke's. Background thread.
+    /// (Retry, Continue), and forcing it is its call, not Atheer's. Background thread.
     fn eject_with_windows(&self, root: &Path) -> Result<(), ShellError> {
         let _ = root;
         Err(ShellError::Unsupported)
@@ -2140,7 +2140,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         cfg!(windows)
     }
     /// Windows "Choose another app" dialog, as Explorer opens it, with "Always" (saved by
-    /// Windows itself, never by Arke). Background thread.
+    /// Windows itself, never by Atheer). Background thread.
     fn choose_app(&self, path: &Path, owner: Option<WindowRef>) -> Result<(), ShellError> {
         let _ = (path, owner);
         Err(ShellError::Unsupported)
@@ -2160,7 +2160,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         &self,
         path: &Path,
         id: &str,
-        sort: Option<arke_core::SortSpec>,
+        sort: Option<atheer_core::SortSpec>,
     ) -> Result<bool, ShellError> {
         let _ = (path, id, sort);
         Err(ShellError::Unsupported)
@@ -2235,7 +2235,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
 
     /// Network location checks (probing servers, mapped drives). `None` disables probing and network folder tracking (tests).
-    fn net_probe(&self) -> Option<std::sync::Arc<dyn arke_core::net::NetProbe>> {
+    fn net_probe(&self) -> Option<std::sync::Arc<dyn atheer_core::net::NetProbe>> {
         None
     }
     /// Connects to a share (log in, or map a drive letter). On failure returns a user-facing reason. Background thread.
@@ -2253,7 +2253,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         cfg!(windows)
     }
     /// Whether SMB shares are folders of their own here, mounted by [`Self::net_connect`] (Linux:
-    /// gvfs), rather than paths Arke opens as they are (Windows): a typed address is then opened
+    /// gvfs), rather than paths Atheer opens as they are (Windows): a typed address is then opened
     /// in its folder ([`Self::smb_folder`]), or asks to sign in first.
     fn mounts_smb(&self) -> bool {
         false
@@ -2283,18 +2283,18 @@ pub(crate) trait Shell: Send + Sync + 'static {
         let _ = on;
         Ok(())
     }
-    /// Adds or removes Arke's Start menu shortcut (a file in the user's Start menu folder, no
+    /// Adds or removes Atheer's Start menu shortcut (a file in the user's Start menu folder, no
     /// registry). Background thread.
     fn set_start_menu(&self, on: bool) -> Result<(), ShellError> {
         let _ = on;
         Ok(())
     }
-    /// The ID Arke's windows go by on the taskbar (Windows: the AppUserModelID), `None` where
+    /// The ID Atheer's windows go by on the taskbar (Windows: the AppUserModelID), `None` where
     /// there is none.
     fn taskbar_app_id(&self) -> Option<String> {
         None
     }
-    /// Gives Arke's pinned shortcuts [`Self::taskbar_app_id`] (Windows: those made before Arke
+    /// Gives Atheer's pinned shortcuts [`Self::taskbar_app_id`] (Windows: those made before Atheer
     /// had it, #589), so they share the taskbar button of its windows; how many changed.
     /// Background thread.
     fn update_pinned_shortcuts(&self) -> Result<usize, ShellError> {
@@ -2311,7 +2311,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         Ok(false)
     }
     /// Windows "Open" dialog for one existing file, owned by `owner`; `None` on cancel. Shown in
-    /// a separate process so its shell extensions never load into Arke (`platform/src/windows/picker.rs`).
+    /// a separate process so its shell extensions never load into Atheer (`platform/src/windows/picker.rs`).
     /// Blocks until the dialog closes; background thread.
     fn pick_file(
         &self,
@@ -2330,12 +2330,12 @@ pub(crate) trait Shell: Send + Sync + 'static {
     }
     /// The first page of a PDF as a thumbnail fitted within `max_side`, for file lists. Where
     /// the shell can, it renders in a separate process so a malformed file can't stall or crash
-    /// Arke; the default renders in this one. Background thread. `Ok(None)`: no thumbnail.
+    /// Atheer; the default renders in this one. Background thread. `Ok(None)`: no thumbnail.
     fn pdf_thumbnail(
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+    ) -> Result<Option<atheer_core::thumbs::Thumbnail>, ShellError> {
         Ok(self
             .render_pdf(path, 0, (max_side, max_side))
             .ok()
@@ -2367,7 +2367,7 @@ pub(crate) trait Shell: Send + Sync + 'static {
         &self,
         dir: &Path,
         items: &[(Arc<str>, bool)],
-    ) -> Vec<(Arc<str>, arke_core::entry::CloudSync)> {
+    ) -> Vec<(Arc<str>, atheer_core::entry::CloudSync)> {
         let _ = (dir, items);
         Vec::new()
     }

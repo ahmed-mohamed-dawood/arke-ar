@@ -6,7 +6,7 @@
 //! a name gives the dock that theme and nothing else. The window's theme is the Appearance page's,
 //! and this list never touches it — one theme concept, two surfaces, each chosen where it is seen.
 
-use arke_ui::theme;
+use atheer_ui::theme;
 use gpui::{
     App, AppContext, Bounds, Context, IntoElement, ParentElement, Point, Render, Styled, Window,
     WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div, prelude::*, px, size,

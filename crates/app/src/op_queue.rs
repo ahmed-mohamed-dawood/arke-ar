@@ -44,7 +44,7 @@ use std::time::{Duration, SystemTime};
 use parking_lot::{Condvar, Mutex, MutexGuard};
 
 use crate::shell::{FileOp, Landing, OpProgress, SettledOp, Shell, Undo};
-use arke_platform::queue::{Hold, Id as JobId, JobSpec, Outcome as JobOutcome, Scheduler};
+use atheer_platform::queue::{Hold, Id as JobId, JobSpec, Outcome as JobOutcome, Scheduler};
 
 /// How often a waiting job checks for Cancel even without a wake-up.
 const POLL: Duration = Duration::from_millis(200);
@@ -79,7 +79,7 @@ impl Load {
 pub(crate) struct Claim {
     /// Physical drives it reads or writes ([`drive_keys`]).
     pub(crate) drives: Vec<String>,
-    /// Its items, as path keys ([`arke_core::path::key`]): sources, what it makes, what it removes.
+    /// Its items, as path keys ([`atheer_core::path::key`]): sources, what it makes, what it removes.
     pub(crate) paths: Vec<String>,
     pub(crate) load: Load,
 }
@@ -93,7 +93,7 @@ impl Claim {
     ) -> Self {
         let mut keys: Vec<String> = Vec::new();
         for path in paths {
-            let key = arke_core::path::key(path);
+            let key = atheer_core::path::key(path);
             if !keys.contains(&key) {
                 keys.push(key);
             }
@@ -161,7 +161,7 @@ impl Claim {
         if self
             .paths
             .iter()
-            .any(|p| arke_core::site::off_disk(Path::new(p)))
+            .any(|p| atheer_core::site::off_disk(Path::new(p)))
         {
             self.load = Load::Heavy;
         }
@@ -173,7 +173,7 @@ impl Claim {
     /// `other` holds its drives (a paused job doesn't).
     fn waits_for(&self, other: &Self, other_holds_drives: bool, serialize: bool) -> bool {
         let overlap = |a: &String, b: &String| {
-            arke_core::path::key_within(a, b) || arke_core::path::key_within(b, a)
+            atheer_core::path::key_within(a, b) || atheer_core::path::key_within(b, a)
         };
         self.paths
             .iter()
@@ -203,7 +203,7 @@ fn landing(sources: &[PathBuf], dest: &Path) -> Vec<PathBuf> {
 /// Whether `a` and `b` are on one volume, as far as their paths tell: a move between them is a
 /// rename. Unknown (a Recycle Bin item's parsing name) counts as the same.
 fn same_volume(a: &Path, b: &Path) -> bool {
-    use arke_core::watches::volume_key;
+    use atheer_core::watches::volume_key;
     match (volume_key(a), volume_key(b)) {
         (Some(a), Some(b)) => a == b,
         _ => true,
@@ -213,9 +213,9 @@ fn same_volume(a: &Path, b: &Path) -> bool {
 /// Whether a copy of `sources` is small ([`SMALL_TRANSFER`]): their sizes, with folders counted
 /// through `fs` up to [`SMALL_TRANSFER_ITEMS`] items. Anything that can't be read counts as
 /// large. Background thread; only called for a job that would otherwise wait.
-pub(crate) fn transfer_is_small(fs: &dyn arke_core::Fs, sources: &[PathBuf]) -> bool {
-    use arke_core::EntryKind;
-    use arke_core::fs::SizeItem;
+pub(crate) fn transfer_is_small(fs: &dyn atheer_core::Fs, sources: &[PathBuf]) -> bool {
+    use atheer_core::EntryKind;
+    use atheer_core::fs::SizeItem;
     let (mut bytes, mut items) = (0u64, 0usize);
     let mut folders: Vec<PathBuf> = Vec::new();
     for source in sources {
@@ -259,7 +259,7 @@ const CLOCKS_APART: Duration = Duration::from_secs(300);
 
 /// Where an item of a running copy or move lands ([`Turn::makes`]).
 enum Lands {
-    /// At this path ([`arke_core::path::key`]).
+    /// At this path ([`atheer_core::path::key`]).
     At(String),
     /// Beside its source, under a name only the system knows ("a - Copy"): the source's key, and
     /// since when the copy may have been made.
@@ -270,7 +270,7 @@ impl Lands {
     /// Whether the folder `key`, made at `created`, is where this item lands, holds it or is
     /// inside it.
     fn touches(&self, key: &str, created: Option<SystemTime>) -> bool {
-        use arke_core::path::key_within;
+        use atheer_core::path::key_within;
         match self {
             Self::At(target) => key_within(target, key) || key_within(key, target),
             Self::Beside(source, since) => {
@@ -391,7 +391,7 @@ impl Turn<'_> {
     /// folders among them aren't renamed ([`Queue::fills`]), and jobs on an item that lands under
     /// a name of its own ("a (2)"), which the claim couldn't know, wait as for the others.
     pub(crate) fn makes(&self, settled: &SettledOp) {
-        use arke_core::path::key;
+        use atheer_core::path::key;
         let now = SystemTime::now();
         let since = now.checked_sub(CLOCKS_APART).unwrap_or(now);
         let lands: Vec<Lands> = settled
@@ -431,14 +431,14 @@ impl Drop for Turn<'_> {
 /// counted as a large one. What it is used for there is the order, not what is in the way of what:
 /// those rules stay the queue's own ([`State::may_start`]), which know more than a claim does (a
 /// copy that lands under a name the system picks, the one-job-at-a-time-per-drive setting).
-fn scheduled(claim: &Claim) -> arke_platform::queue::Claim {
-    use arke_platform::queue::Load as Scheduled;
+fn scheduled(claim: &Claim) -> atheer_platform::queue::Claim {
+    use atheer_platform::queue::Load as Scheduled;
     let load = if claim.load.heavy() {
         Scheduled::Heavy
     } else {
         Scheduled::Light
     };
-    arke_platform::queue::Claim::new(claim.drives.clone(), claim.paths.clone(), load)
+    atheer_platform::queue::Claim::new(claim.drives.clone(), claim.paths.clone(), load)
 }
 
 /// What tells a job's progress apart in the queue: its address, compared, never followed.
@@ -643,7 +643,7 @@ impl Queue {
         dead_code,
         reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
     )]
-    pub(crate) fn jobs(&self) -> Vec<arke_platform::queue::Job> {
+    pub(crate) fn jobs(&self) -> Vec<atheer_platform::queue::Job> {
         self.state.lock().scheduler.jobs().to_vec()
     }
 
@@ -672,7 +672,7 @@ impl Queue {
     /// (`\\nas`, `z:`): a copy, or a move to another volume, that isn't paused on its card. Deletes
     /// and renames are light and don't count.
     fn transfers_at(&self, place: &Path) -> bool {
-        let place = arke_core::path::key(place);
+        let place = atheer_core::path::key(place);
         self.state
             .lock()
             .running
@@ -682,7 +682,7 @@ impl Queue {
                 r.claim
                     .paths
                     .iter()
-                    .any(|path| arke_core::path::key_within(path, &place))
+                    .any(|path| atheer_core::path::key_within(path, &place))
             })
     }
 
@@ -690,7 +690,7 @@ impl Queue {
     /// one a running copy or move puts items into: what it makes, a folder around that, or a
     /// folder inside it.
     fn fills(&self, path: &Path, created: Option<SystemTime>) -> bool {
-        let key = arke_core::path::key(path);
+        let key = atheer_core::path::key(path);
         self.state
             .lock()
             .running
@@ -720,7 +720,7 @@ pub(crate) fn enter(
 /// part of the items each. A file never is: the system keeps one it is writing from being
 /// renamed, and one it is done with may be. Background thread: looks at the item, though only
 /// when some job is at work there.
-pub(crate) fn is_being_filled(fs: &dyn arke_core::Fs, path: &Path) -> bool {
+pub(crate) fn is_being_filled(fs: &dyn atheer_core::Fs, path: &Path) -> bool {
     queue().fills(path, None)
         && fs
             .stat(path)
@@ -762,7 +762,7 @@ pub(crate) fn paused() -> bool {
     dead_code,
     reason = "the queue view reads these; it is the builder's, and no window draws a queue yet"
 )]
-pub(crate) fn jobs() -> Vec<arke_platform::queue::Job> {
+pub(crate) fn jobs() -> Vec<atheer_platform::queue::Job> {
     queue().jobs()
 }
 
@@ -834,8 +834,8 @@ pub(crate) fn drive_keys<'a>(
     for path in paths {
         // Server paths have no volume: their connection stands in for it. A place in an archive
         // has its archive file's.
-        let volume = arke_core::watches::volume_key(path)
-            .or_else(|| arke_core::remote::RemoteUrl::from_path(path).map(|url| url.origin()))
+        let volume = atheer_core::watches::volume_key(path)
+            .or_else(|| atheer_core::remote::RemoteUrl::from_path(path).map(|url| url.origin()))
             .unwrap_or_default();
         if volumes.contains(&volume) {
             continue;
@@ -1123,8 +1123,8 @@ mod tests {
         assert_eq!(
             claimed.paths,
             [
-                arke_core::path::key(Path::new(r"C:\a\x.txt")),
-                arke_core::path::key(Path::new(r"C:\b\x.txt"))
+                atheer_core::path::key(Path::new(r"C:\a\x.txt")),
+                atheer_core::path::key(Path::new(r"C:\b\x.txt"))
             ]
         );
         let within = FileOp::Move {
@@ -1159,8 +1159,8 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn a_transfer_is_small_by_what_it_holds() {
-        use arke_core::{Entry, EntryKind};
-        let fs = arke_core::fake::FakeFs::new();
+        use atheer_core::{Entry, EntryKind};
+        let fs = atheer_core::fake::FakeFs::new();
         let file = |name: &str, size: u64| Entry::new(name, EntryKind::File, size, None, 0);
         fs.insert_dir(
             r"C:\s",

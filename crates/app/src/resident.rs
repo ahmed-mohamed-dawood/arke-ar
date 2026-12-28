@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Running in the background with no window (tray only, or autostart at sign-in): Arke gives back
+//! Running in the background with no window (tray only, or autostart at sign-in): Atheer gives back
 //! what it doesn't need until a window opens again.
 //!
 //! - Frees its own caches (`droppable.rs` lists them: decoded and compressed thumbnails and
@@ -61,12 +61,12 @@ pub(crate) fn enter(cx: &mut App) {
     if RESIDENT.swap(true, Ordering::AcqRel) {
         return;
     }
-    // What changed of the session goes into its file (`session_state.rs`): Arke may stay in the
+    // What changed of the session goes into its file (`session_state.rs`): Atheer may stay in the
     // background for days.
     crate::session_state::save_soon(cx);
     crate::droppable::drop_all(cx, crate::droppable::Reason::NoWindow);
     crate::platform::sys::set_background_priority(true);
-    // What Arke put on the clipboard stops depending on it (#1888).
+    // What Atheer put on the clipboard stops depending on it (#1888).
     crate::platform::sys::before_background();
     log::info!("no window open: freed caches, lowered memory priority, EcoQoS on");
     release_gpu_when_idle(cx);
@@ -92,7 +92,7 @@ pub(crate) fn leave() {
     }
 }
 
-/// Whether Arke is in background mode (tests).
+/// Whether Atheer is in background mode (tests).
 #[cfg(test)]
 pub(crate) fn is_resident() -> bool {
     RESIDENT.load(Ordering::Acquire)

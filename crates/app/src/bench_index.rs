@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! `arke --bench index [--bench-out file]`: build the whole-disk search index once, from scratch,
+//! `atheer --bench index [--bench-out file]`: build the whole-disk search index once, from scratch,
 //! and report how long it took and how much memory it used.
 //!
 //! - Same volumes, build rules, thread count and I/O priority as the app with default settings
@@ -10,13 +10,13 @@
 //!   Only resource checks are skipped: the app defers a rebuild in battery saver, which would make
 //!   the benchmark wait forever.
 //! - The index is written to a fresh folder under `%TEMP%` that is deleted afterwards. The user's
-//!   real index, settings and logs (`%APPDATA%\Arke`, `%LOCALAPPDATA%\Arke`) are never touched.
-//! - Headless: no window, tray or single-instance pipe, so a running Arke is left alone. Logging
+//!   real index, settings and logs (`%APPDATA%\Atheer`, `%LOCALAPPDATA%\Atheer`) are never touched.
+//! - Headless: no window, tray or single-instance pipe, so a running Atheer is left alone. Logging
 //!   is off unless `RUST_LOG` is set, then it goes to stderr.
 //! - Release builds are GUI programs without a console, so the report goes to the console of the
 //!   terminal that launched it (`AttachConsole`), and to `--bench-out` (appended) when given. cmd
 //!   and PowerShell don't wait for GUI programs: the prompt comes back at once and the report
-//!   prints when the build is done (`start /wait arke --bench index` waits).
+//!   prints when the build is done (`start /wait atheer --bench index` waits).
 //! - Ctrl+C ends the process; a temp folder left behind that way is removed by the next run.
 
 use std::io::{self, Write as _};
@@ -25,16 +25,16 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::RealFs;
-use arke_core::format::format_count;
-use arke_core::index_service::IndexService;
-use arke_core::journal::{Cursor, Journal, JournalCallback, ListSink};
+use atheer_core::RealFs;
+use atheer_core::format::format_count;
+use atheer_core::index_service::IndexService;
+use atheer_core::journal::{Cursor, Journal, JournalCallback, ListSink};
 use parking_lot::Mutex;
 
 use crate::settings::Settings;
 
 /// Temp folder name prefix; the process id follows so concurrent runs don't collide.
-const TEMP_PREFIX: &str = "arke-bench-index-";
+const TEMP_PREFIX: &str = "atheer-bench-index-";
 
 /// Why the benchmark could not run.
 #[derive(Debug, thiserror::Error)]
@@ -171,7 +171,7 @@ fn measure() -> Result<Report, BenchError> {
     })
 }
 
-/// `<base>\arke-bench-index-<pid>`.
+/// `<base>\atheer-bench-index-<pid>`.
 fn temp_dir_in(base: &Path, pid: u32) -> PathBuf {
     base.join(format!("{TEMP_PREFIX}{pid}"))
 }
@@ -371,7 +371,7 @@ struct Report {
 }
 
 fn header(version: &str) -> String {
-    format!("Arke {version} index benchmark\n")
+    format!("Atheer {version} index benchmark\n")
 }
 
 impl Report {
@@ -507,7 +507,7 @@ mod tests {
         };
         assert_eq!(
             format!("{}{}", header("0.1.0"), report.body()),
-            "Arke 0.1.0 index benchmark\n\
+            "Atheer 0.1.0 index benchmark\n\
              \x20 C:\\  NTFS master file table (search service)\n\
              \x20 D:\\  directory walk (not NTFS, or the search service didn't answer)\n\
              \x20 items      3,992,215\n\
@@ -550,12 +550,12 @@ mod tests {
     fn temp_folders_are_per_process_and_recognized_later() {
         let base = Path::new(r"C:\Users\me\AppData\Local\Temp");
         let dir = temp_dir_in(base, 4242);
-        assert_eq!(dir, base.join("arke-bench-index-4242"));
+        assert_eq!(dir, base.join("atheer-bench-index-4242"));
         let name = dir.file_name().and_then(|n| n.to_str()).unwrap();
         assert_eq!(leftover_pid(name), Some(4242));
-        assert_eq!(leftover_pid("arke-bench-index-"), None);
-        assert_eq!(leftover_pid("arke-bench-index-x1"), None);
-        assert_eq!(leftover_pid("Arke"), None);
+        assert_eq!(leftover_pid("atheer-bench-index-"), None);
+        assert_eq!(leftover_pid("atheer-bench-index-x1"), None);
+        assert_eq!(leftover_pid("Atheer"), None);
     }
 
     #[test]

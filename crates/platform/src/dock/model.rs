@@ -222,7 +222,7 @@ fn name_of(exe: &std::path::Path) -> String {
     }
 }
 
-/// What a click on `item` does, given the window in front (`None`: no window of Arke's is in
+/// What a click on `item` does, given the window in front (`None`: no window of Atheer's is in
 /// front, or nothing is). An app in front is put away; an app behind comes forward; a pin with
 /// nothing open starts. Pure.
 pub fn click(item: &Item, foreground: Option<isize>) -> Click {

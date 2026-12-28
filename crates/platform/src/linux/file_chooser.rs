@@ -76,7 +76,7 @@ pub(super) fn ask(
     static COUNTER: AtomicU32 = AtomicU32::new(0);
     let bus = Connection::session()?;
     let token = format!(
-        "arke_{}_{}",
+        "atheer_{}_{}",
         std::process::id(),
         COUNTER.fetch_add(1, Ordering::Relaxed)
     );

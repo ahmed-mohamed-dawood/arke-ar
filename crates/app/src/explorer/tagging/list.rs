@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
-use arke_core::tags::{Tag, TagColor, TagId, next_color};
+use atheer_core::tags::{Tag, TagColor, TagId, next_color};
 use gpui::{
     AnyElement, App, ClickEvent, Context, Div, DragMoveEvent, Entity, ExternalPaths, FocusHandle,
     Focusable as _, KeyBinding, MouseButton, MouseDownEvent, Pixels, Point, Render, ScrollHandle,
@@ -214,12 +214,12 @@ impl TagList {
         if let Some(at) = self.at {
             return (!rows.is_empty()).then(|| at.min(rows.len() - 1));
         }
-        let typed = arke_core::tags::clean_name(&self.typed(cx));
+        let typed = atheer_core::tags::clean_name(&self.typed(cx));
         if typed.is_empty() {
             return None;
         }
         rows.iter().position(|row| match row {
-            Row::Tag(tag) => arke_core::tags::same_name(&tag.name, &typed),
+            Row::Tag(tag) => atheer_core::tags::same_name(&tag.name, &typed),
             Row::Make(_) => true,
         })
     }
@@ -629,7 +629,7 @@ impl Explorer {
         let store = TagStore::global(cx);
         let color = color.unwrap_or(tag.color);
         // Nothing left of the name: it keeps the one it had.
-        let name = if arke_core::tags::clean_name(&typed).is_empty() {
+        let name = if atheer_core::tags::clean_name(&typed).is_empty() {
             tag.name.clone()
         } else {
             typed
@@ -720,7 +720,7 @@ impl Explorer {
         if self.search.global {
             return None;
         }
-        self.current_path().map(arke_core::path::key)
+        self.current_path().map(atheer_core::path::key)
     }
 
     /// Whether the corner has more to show than its pile.
@@ -829,7 +829,7 @@ impl Explorer {
             let tag = tags.iter().find(|tag| tag.id == *id)?;
             Some(tag.name.as_str())
         });
-        let query = arke_core::index_query::tag_term(&t!("tag.word"), names);
+        let query = atheer_core::index_query::tag_term(&t!("tag.word"), names);
         self.search_below(query, window, cx);
     }
 
@@ -1399,7 +1399,7 @@ fn tag_row(ix: usize, tag: &Tag, count: usize, (current, pinned): (bool, bool)) 
                 .group_hover(group_name(ix), Styled::invisible)
                 .when(current, Styled::invisible)
                 .when(count > 0, |d| {
-                    d.child(arke_core::format::format_count(count))
+                    d.child(atheer_core::format::format_count(count))
                 }),
         )
 }

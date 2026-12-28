@@ -46,7 +46,7 @@ fn wall_fs() -> Arc<FakeFs> {
 /// A picture of shape `SHAPES[shape]` taken on `day` December 2026, named `name`, and its bytes.
 fn picture(shape: usize, day: usize, name: &str) -> (Entry, Vec<u8>) {
     let (w, h) = SHAPES[shape % SHAPES.len()];
-    let days = arke_core::time::days_from_civil(2026, 12, i64::try_from(day).unwrap());
+    let days = atheer_core::time::days_from_civil(2026, 12, i64::try_from(day).unwrap());
     let secs = u64::try_from(days * 86_400 + 12 * 3600).unwrap();
     let bytes = png_bytes(w, h);
     let entry = Entry::new(
@@ -387,7 +387,7 @@ fn the_wall_is_the_same_sorted_another_way_and_back(cx: &mut TestAppContext) {
 /// Sorts `C:\wall` by name, and waits until picture `first` is the first one.
 fn sort_by_name(view: &Entity<Explorer>, cx: &mut VisualTestContext, ascending: bool, first: &str) {
     view.update(cx, |v, cx| {
-        let sort = arke_core::SortSpec::by(arke_core::SortColumn::Name, ascending, false);
+        let sort = atheer_core::SortSpec::by(atheer_core::SortColumn::Name, ascending, false);
         v.set_sort(sort, cx);
     });
     wait_until(cx, view, "sorted", |v| {
@@ -460,7 +460,7 @@ fn pictures_out_of_time_order_offer_to_sort_by_date(cx: &mut TestAppContext) {
         .expect("the offer to sort by date");
     cx.simulate_click(offer.center(), Modifiers::none());
     wait_until(cx, &view, "sorted by date", |v| {
-        v.sort.column == arke_core::SortColumn::Modified
+        v.sort.column == atheer_core::SortColumn::Modified
     });
     redraw(cx);
     redraw(cx);

@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Windows' share panel for files, opened for one of Arke's own windows.
+//! Windows' share panel for files, opened for one of Atheer's own windows.
 //!
 //! "Share" in the Windows menu asks the window the menu is in for this panel, and Windows opens it
 //! only for a window of the process asking. The menu host has none: the command always failed there
-//! with "invalid window handle". So Arke opens the panel itself.
+//! with "invalid window handle". So Atheer opens the panel itself.
 
 use std::path::PathBuf;
 

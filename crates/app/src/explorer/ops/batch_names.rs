@@ -24,9 +24,9 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::Fs;
-use arke_core::site::off_disk;
-use arke_core::tree;
+use atheer_core::Fs;
+use atheer_core::site::off_disk;
+use atheer_core::tree;
 
 /// An item of a rename of several.
 struct Item {
@@ -232,8 +232,8 @@ impl BatchRename {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::fake::FakeFs;
-    use arke_core::{Entry, EntryKind};
+    use atheer_core::fake::FakeFs;
+    use atheer_core::{Entry, EntryKind};
 
     /// `items` of one folder, by name: one ending in "/" is a folder.
     fn batch(stem: &str, items: &[&str]) -> BatchRename {
@@ -366,7 +366,7 @@ mod tests {
     fn a_name_the_list_doesnt_show_is_passed_over() {
         let fs = FakeFs::new();
         let entry = |name: &str| Entry::new(name, EntryKind::File, 1, None, 0);
-        let folder = std::env::temp_dir().join("arke-batch-names");
+        let folder = std::env::temp_dir().join("atheer-batch-names");
         fs.insert_dir(
             &folder,
             vec![entry("a.dat"), entry("b.dat"), entry("new (2).dat")],

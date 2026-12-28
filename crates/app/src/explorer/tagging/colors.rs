@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use arke_core::tags::TagColor;
+use atheer_core::tags::TagColor;
 use gpui::{App, FocusHandle, KeyDownEvent, Pixels, Window, div, prelude::*};
 use rust_i18n::t;
 

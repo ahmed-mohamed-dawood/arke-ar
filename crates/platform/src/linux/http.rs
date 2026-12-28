@@ -11,7 +11,7 @@
 use std::io::{self, Read, Write};
 use std::time::Duration;
 
-use arke_remote::RemoteError;
+use atheer_remote::RemoteError;
 
 use crate::http::HttpError;
 
@@ -43,7 +43,7 @@ pub fn proxy_url(proxy: &str) -> String {
     }
 }
 
-/// A client with Arke's settings: the system's certificates, no compression, every status
+/// A client with Atheer's settings: the system's certificates, no compression, every status
 /// returned as such (not an error), any method, redirects followed or returned as they are
 /// ([`Options::follow_redirects`]). Through the HTTP proxy
 /// `proxy` (`host:port`) when given, else the environment's. Resolve 10 s, connect
@@ -591,14 +591,14 @@ mod tests {
 }
 
 /// Live GitHub request. Needs network, so ignored by default:
-/// `cargo test -p arke-platform -- --ignored reaches_github`.
+/// `cargo test -p atheer-platform -- --ignored reaches_github`.
 #[cfg(test)]
 mod network_tests {
     #[test]
     #[ignore = "needs network"]
     fn reaches_github() {
         let text = super::get_text(
-            "Arke/test",
+            "Atheer/test",
             "https://api.github.com/repos/rust-lang/rust/releases?per_page=2",
             &["Accept: application/vnd.github+json"],
         )

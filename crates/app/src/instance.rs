@@ -4,7 +4,7 @@
 
 //! Single instance and background residency.
 //!
-//! The first Arke creates a named pipe and stays resident after its last window closes. Later
+//! The first Atheer creates a named pipe and stays resident after its last window closes. Later
 //! launches of `atheer.exe` just pass the path to open to the resident process and exit, skipping GPU
 //! init (about 260 ms). `atheer.exe --api <json>` asks it integration API requests the same way
 //! (`api.rs`); their reply is the JSON reply instead of a status byte.
@@ -15,7 +15,7 @@
 //! - The pipe (`platform/windows/pipe.rs`) accepts local clients only
 //!   (`PIPE_REJECT_REMOTE_CLIENTS`), and its name includes the user and session plus
 //!   debug/release, so instances never cross.
-//! - No autostart of its own; residency only exists after the user launched Arke.
+//! - No autostart of its own; residency only exists after the user launched Atheer.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -25,7 +25,7 @@ use crate::bench::BenchMode;
 /// How long the resident process waits for the window to open before replying failure so the sender
 /// opens its own.
 /// Long enough for a resident paged out while idle, or on a busy PC, to come back: at 2 s a second
-/// Arke and window opened beside the one that was still coming (#933).
+/// Atheer and window opened beside the one that was still coming (#933).
 pub(crate) const SERVER_ACK_TIMEOUT: Duration = Duration::from_millis(8000);
 /// Timeout for handing a window or a selection over to the resident process, past its own wait.
 pub(crate) const OPEN_TIMEOUT: Duration = Duration::from_millis(9000);
@@ -59,7 +59,7 @@ pub(crate) struct OpenRequest {
     pub(crate) from_handler: bool,
 }
 
-/// A page Arke shows instead of a folder.
+/// A page Atheer shows instead of a folder.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Page {
     Home,
@@ -67,10 +67,10 @@ pub(crate) enum Page {
 }
 
 impl Page {
-    pub(crate) const fn target(self) -> arke_core::takeover::Target {
+    pub(crate) const fn target(self) -> atheer_core::takeover::Target {
         match self {
-            Self::Home => arke_core::takeover::Target::Home,
-            Self::RecycleBin => arke_core::takeover::Target::RecycleBin,
+            Self::Home => atheer_core::takeover::Target::Home,
+            Self::RecycleBin => atheer_core::takeover::Target::RecycleBin,
         }
     }
 }
@@ -90,18 +90,18 @@ pub(crate) enum Request {
     /// An integration API request (`api.rs`, `atheer.exe --api <json>`): the JSON text. Its reply
     /// is the JSON reply, not a status byte.
     Api(String),
-    /// Arke's Properties window for these items (full path, whether it is a folder): a program
-    /// asked the desktop's file manager for them while Arke is it (Linux:
+    /// Atheer's Properties window for these items (full path, whether it is a folder): a program
+    /// asked the desktop's file manager for them while Atheer is it (Linux:
     /// `platform/linux/takeover.rs`).
     Properties(Vec<(PathBuf, bool)>),
 }
 
-/// The status byte that answers [`Request::Quit`] when file operations are running: Arke quits
+/// The status byte that answers [`Request::Quit`] when file operations are running: Atheer quits
 /// once they are done (#1078).
 pub(crate) const QUITS_LATER: u8 = 2;
 
-/// The status byte that answers [`Request::Quit`] while the update Arke started as administrator
-/// runs: Arke stays and starts the new version itself once that ends, so the installer that asked
+/// The status byte that answers [`Request::Quit`] while the update Atheer started as administrator
+/// runs: Atheer stays and starts the new version itself once that ends, so the installer that asked
 /// needn't wait for it to be gone (#2165).
 pub(crate) const STAYS_FOR_UPDATE: u8 = 3;
 
@@ -229,7 +229,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Option<Request> {
             };
             let bench_out = as_path(fields.next()?);
             let launched_unix_ms = as_string(fields.next()?)?.parse().ok()?;
-            // Absent when an older Arke sent it.
+            // Absent when an older Atheer sent it.
             let page = match fields.next().and_then(as_string).as_deref() {
                 Some("home") => Some(Page::Home),
                 Some("recycle") => Some(Page::RecycleBin),
@@ -284,18 +284,18 @@ pub(crate) enum Asked {
     Replied(Vec<u8>),
     /// No resident process
     NoServer,
-    /// Resident process exists but didn't answer in time, or is an Arke that doesn't know the API
+    /// Resident process exists but didn't answer in time, or is an Atheer that doesn't know the API
     Failed,
 }
 
 /// What [`quit_resident_of`] did.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Quit {
-    /// No resident Arke, or it quit.
+    /// No resident Atheer, or it quit.
     Gone,
     /// It was asked but is still there after the timeout.
     StillRunning,
-    /// The resident Arke runs another exe, so it was left alone.
+    /// The resident Atheer runs another exe, so it was left alone.
     OtherCopy(PathBuf),
 }
 
@@ -309,7 +309,7 @@ pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
-/// Opens a new window by launching Arke again, on a background thread: at `path`, or where a new
+/// Opens a new window by launching Atheer again, on a background thread: at `path`, or where a new
 /// window starts without one. In background mode the running process takes it over, so it's fast.
 /// Marked as a new window, so single window mode doesn't turn it into a tab.
 pub(crate) fn open_new_window(path: Option<PathBuf>) {
@@ -395,7 +395,7 @@ mod tests {
         }
     }
 
-    /// A request from an Arke before "Open in new window" was marked is no new window request.
+    /// A request from an Atheer before "Open in new window" was marked is no new window request.
     #[test]
     fn older_open_requests_ask_for_no_new_window() {
         // Path, no benchmark, no output file, launch time 5, no page.

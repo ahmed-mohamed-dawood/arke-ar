@@ -6,7 +6,7 @@
 //! the system hands back mean. Built for every system so the tests run anywhere;
 //! `crate::windows::dock::shot` is the capture itself.
 
-use arke_core::thumbs::Thumbnail;
+use atheer_core::thumbs::Thumbnail;
 
 use super::layout::{self, Rect};
 

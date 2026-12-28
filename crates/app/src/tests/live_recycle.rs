@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Live: Delete and Ctrl+Z through Arke itself, with the real file system, the real Windows
+//! Live: Delete and Ctrl+Z through Atheer itself, with the real file system, the real Windows
 //! shell and the real Recycle Bin, for the fast Recycle Bin and its switch in Settings. Only
-//! this test's own `arke-test-fastbin-*` temp folder is touched, and what it recycles comes
+//! this test's own `atheer-test-fastbin-*` temp folder is touched, and what it recycles comes
 //! back (an interrupted run's leftovers are purged on the next run).
 //!
-//! Run with `cargo test -p arke-app --bin arke live_recycle -- --ignored --test-threads 1`.
+//! Run with `cargo test -p atheer-app --bin atheer live_recycle -- --ignored --test-threads 1`.
 
 use std::sync::atomic::Ordering;
 
-use arke_core::fs::RealFs;
+use atheer_core::fs::RealFs;
 
 use gpui::px;
 
@@ -67,8 +67,8 @@ fn settle(
     reason = "a live test run by hand reports what it did"
 )]
 #[ignore = "uses the real Recycle Bin (only this test's own temp items, restored at the end)"]
-fn delete_and_undo_through_arke_with_the_switch_on_and_off(cx: &mut TestAppContext) {
-    let sb = Sandbox::new("arke");
+fn delete_and_undo_through_atheer_with_the_switch_on_and_off(cx: &mut TestAppContext) {
+    let sb = Sandbox::new("atheer");
     fill(&sb, "big", FILES);
     fill(&sb, "small", 50);
     let start = sb.0.clone();
@@ -98,7 +98,7 @@ fn delete_and_undo_through_arke_with_the_switch_on_and_off(cx: &mut TestAppConte
     cx.simulate_keystrokes("delete");
     settle(cx, &view, "big recycled", |v| names(v) == ["small"]);
     let took = started.elapsed();
-    eprintln!("{FILES} files to the Recycle Bin through Arke: {took:?}");
+    eprintln!("{FILES} files to the Recycle Bin through Atheer: {took:?}");
     assert_eq!(
         TAKEN.load(Ordering::Relaxed),
         taken + 1,

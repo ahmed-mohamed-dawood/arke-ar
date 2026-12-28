@@ -198,7 +198,7 @@ mod tests {
         reason = "ends the harness's line so replies start on their own"
     )]
     fn host_child() {
-        if std::env::var_os("ARKE_SHELL_HOST_CHILD").is_none() {
+        if std::env::var_os("ATHEER_SHELL_HOST_CHILD").is_none() {
             return;
         }
         println!();

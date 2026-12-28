@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke's mark in the UI: 16 px at the top of the sidebar and a larger one on the About page.
+//! Atheer's mark in the UI: 16 px at the top of the sidebar and a larger one on the About page.
 //!
 //! The mark is multi-color, so it is a PNG (`cargo run -p genicon` renders it from the SVGs at 2x)
 //! rather than an SVG drawn as a one-color mask like the UI icons.
@@ -131,7 +131,7 @@ pub(crate) fn sidebar_mark() -> impl IntoElement {
         .child(img(SMALL[ix(shown())].clone()).size(theme::icon()))
 }
 
-/// The mark in a drawn Arke window, `size` wide (the welcome page's pictures).
+/// The mark in a drawn Atheer window, `size` wide (the welcome page's pictures).
 pub(crate) fn drawn_mark(size: gpui::Pixels) -> impl IntoElement {
     img(LARGE[ix(shown())].clone()).size(size).flex_none()
 }
@@ -265,7 +265,7 @@ pub(crate) fn supplied(
 /// the light one of those two.
 fn supplied_bytes(picture: Option<&'static Supplied>) -> Option<&'static [u8]> {
     let picture = picture?;
-    let (dark, light) = if arke_ui::direction::is_rtl() {
+    let (dark, light) = if atheer_ui::direction::is_rtl() {
         picture.rtl
     } else {
         picture.ltr

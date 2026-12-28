@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Folders pinned to Quick Access in Windows' File Explorer also become Arke favorites (#45).
+//! Folders pinned to Quick Access in Windows' File Explorer also become Atheer favorites (#45).
 //!
-//! One way only: Arke reads Explorer's pins and never changes them. A pin that appears in
-//! Windows is added to the favorites once; unpinning in Windows leaves Arke's favorite alone, and
-//! a favorite removed in Arke stays removed while the folder is still pinned in Windows (that is
+//! One way only: Atheer reads Explorer's pins and never changes them. A pin that appears in
+//! Windows is added to the favorites once; unpinning in Windows leaves Atheer's favorite alone, and
+//! a favorite removed in Atheer stays removed while the folder is still pinned in Windows (that is
 //! what `Settings::quick_access_seen` remembers).
 
 use std::collections::HashSet;
@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::path::key;
+use atheer_core::path::key;
 use gpui::{App, Global};
 
 use crate::settings::{Settings, SettingsStore};
@@ -206,9 +206,9 @@ mod tests {
         .collect()
     }
 
-    /// What Arke lacks comes in, into the list under the tiles, which stay as they were (#486).
+    /// What Atheer lacks comes in, into the list under the tiles, which stay as they were (#486).
     #[test]
-    fn first_sync_imports_what_arke_lacks() {
+    fn first_sync_imports_what_atheer_lacks() {
         let mut st = Settings::default();
         assert!(sync(&mut st, &[p("a"), p("b")], &places()));
         assert_eq!(st.pinned, vec![p("a"), p("b")]);
@@ -245,7 +245,7 @@ mod tests {
     }
 
     #[test]
-    fn a_favorite_removed_in_arke_stays_removed() {
+    fn a_favorite_removed_in_atheer_stays_removed() {
         let mut st = Settings::default();
         sync(&mut st, &[p("a")], &places());
         st.unpin(&p("a"), &places());

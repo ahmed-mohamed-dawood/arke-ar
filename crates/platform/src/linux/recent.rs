@@ -113,11 +113,11 @@ pub fn remove(path: &Path) -> std::io::Result<()> {
     write_list(&list, &rewritten)
 }
 
-/// Puts the file `path` on the list as opened just now by Arke with the program `exec` (its
+/// Puts the file `path` on the list as opened just now by Atheer with the program `exec` (its
 /// desktop entry's command line), as GNOME Files does for the files it opens: GTK's file
-/// dialogs, GNOME's and Arke's Recent and the dock's recent files then show it. `mime` is its
+/// dialogs, GNOME's and Atheer's Recent and the dock's recent files then show it. `mime` is its
 /// type. An entry it already had keeps when it was added and the other programs it was opened
-/// with; Arke's count goes up. Nothing is written when the list isn't kept ([`enabled`]) or can't
+/// with; Atheer's count goes up. Nothing is written when the list isn't kept ([`enabled`]) or can't
 /// be read as one. Reads and writes a file: not on the UI thread.
 pub fn add(path: &Path, mime: &str, exec: &str) -> std::io::Result<()> {
     if !enabled() {
@@ -149,8 +149,8 @@ const EMPTY_LIST: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 </xbel>
 "#;
 
-/// The name Arke's opens are recorded under, as GTK records a program's (`g_get_application_name`).
-const APP_NAME: &str = "Arke";
+/// The name Atheer's opens are recorded under, as GTK records a program's (`g_get_application_name`).
+const APP_NAME: &str = "Atheer";
 
 /// `xml` with `path` opened at `now` with `exec`: its old `<bookmark>`s cut ([`without`]) and a
 /// new one added at the end, which keeps the earliest `added` and the other programs' records.
@@ -210,7 +210,7 @@ pub(super) fn with_opened(
 struct Previous {
     /// When it was first added.
     added: Option<String>,
-    /// How many times Arke opened it.
+    /// How many times Atheer opened it.
     count: u32,
     /// The other programs' `<bookmark:application>` elements, as they are.
     others: Vec<String>,
@@ -271,7 +271,7 @@ fn escape(text: &str) -> String {
 pub(super) fn format_time(time: SystemTime) -> String {
     let since = time.duration_since(UNIX_EPOCH).unwrap_or_default();
     let secs = i64::try_from(since.as_secs()).unwrap_or(i64::MAX);
-    let (y, m, d) = arke_core::time::civil_from_days(secs.div_euclid(86_400));
+    let (y, m, d) = atheer_core::time::civil_from_days(secs.div_euclid(86_400));
     let rest = secs.rem_euclid(86_400);
     format!(
         "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}.{:06}Z",
@@ -286,7 +286,7 @@ pub(super) fn format_time(time: SystemTime) -> String {
 /// program reading it never sees half of it. A list that was there keeps who may read and write
 /// it.
 fn write_list(list: &Path, text: &str) -> std::io::Result<()> {
-    let temp = list.with_extension(format!("xbel.arke-{}", std::process::id()));
+    let temp = list.with_extension(format!("xbel.atheer-{}", std::process::id()));
     let result = (|| {
         let mut out = std::fs::File::create(&temp)?;
         out.write_all(text.as_bytes())?;
@@ -403,7 +403,7 @@ pub(super) fn parse_time(text: &str) -> Option<SystemTime> {
         _ => 0,
     };
     let secs =
-        arke_core::time::days_from_civil(y, m, d) * 86_400 + h * 3600 + min * 60 + s - offset;
+        atheer_core::time::days_from_civil(y, m, d) * 86_400 + h * 3600 + min * 60 + s - offset;
     match u64::try_from(secs) {
         Ok(secs) => Some(UNIX_EPOCH + Duration::from_secs(secs)),
         Err(_) => UNIX_EPOCH.checked_sub(Duration::from_secs(secs.unsigned_abs())),
@@ -517,7 +517,7 @@ mod tests {
             "{out}"
         );
         assert!(
-            out.contains(r#"name="Arke" exec="&apos;gedit %U&apos;""#)
+            out.contains(r#"name="Atheer" exec="&apos;gedit %U&apos;""#)
                 && out.contains(r#"count="1""#),
             "{out}"
         );
@@ -546,12 +546,12 @@ mod tests {
         );
         assert_eq!(out.matches("old.txt").count(), 1, "{out}");
         assert!(out.contains(r#"added="2024-05-01T10:00:00Z""#), "{out}");
-        // gedit's record of it stays beside Arke's.
+        // gedit's record of it stays beside Atheer's.
         assert!(
             out.contains(r#"<bookmark:application name="gedit" exec="&apos;gedit %u&apos;" modified="2024-05-02T10:00:00Z" count="1"/>"#),
             "{out}"
         );
-        assert!(out.contains(r#"name="Arke""#));
+        assert!(out.contains(r#"name="Atheer""#));
         assert_eq!(parse(&out)[0].path, path);
         assert_eq!(parse(&out).len(), 3);
     }

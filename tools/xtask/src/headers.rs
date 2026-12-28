@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! `cargo xtask headers`: the copyright and license header of Arke's own source files, which
+//! `cargo xtask headers`: the copyright and license header of Atheer's own source files, which
 //! section 7 of the AGPL asks for ("a statement of the additional terms that apply to those files,
 //! or a notice indicating where to find the applicable terms"). A test here fails while a file
 //! lacks it.

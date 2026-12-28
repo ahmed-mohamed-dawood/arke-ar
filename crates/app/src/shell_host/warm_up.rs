@@ -6,7 +6,7 @@
 //! items ([`Learned::recent`](super::learned::Learned::recent)), so their extensions are loaded and
 //! "Send to" has built its list. It runs at the priority the host was started with.
 //!
-//! What the menus had goes to Arke ([`Reply::Warmed`]), so a kind of item that was never
+//! What the menus had goes to Atheer ([`Reply::Warmed`]), so a kind of item that was never
 //! right-clicked has its other programs' items from the first time on, and Settings can show them
 //! (#2394).
 //!
@@ -40,9 +40,9 @@ struct Left {
 /// What ended the wait for a menu.
 enum Came {
     Menu(Option<ShellMenu>),
-    /// Arke asks for something.
+    /// Atheer asks for something.
     Asked(HostRequest),
-    /// Arke closed the host.
+    /// Atheer closed the host.
     Closed,
 }
 
@@ -131,7 +131,7 @@ fn warm_up(
     // Empty now, unless an extension has a file in it open still.
     let _ = std::fs::remove_dir(&dir);
     if rx.is_empty() {
-        // Send To, which Arke lists itself (#278).
+        // Send To, which Atheer lists itself (#278).
         context_menu::warm_send_to(&exe);
     }
     None
@@ -148,7 +148,7 @@ fn warmed(at: usize, item: &Path, menu: ShellMenu) -> HostReply {
     }
 }
 
-/// Waits for the menus of the warm-up that weren't waited for: each is told to Arke as it comes,
+/// Waits for the menus of the warm-up that weren't waited for: each is told to Atheer as it comes,
 /// or as one that hangs once it took [`WARM_HUNG`].
 fn watch_left(left: Vec<Left>, send_reply: impl Fn(&HostReply) + Send + 'static) {
     if left.is_empty() {

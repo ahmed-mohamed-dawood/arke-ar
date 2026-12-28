@@ -10,7 +10,7 @@
 //!   background thread (on activation, after file operations, when the shelf opens). One whose
 //!   drive or server isn't there may well exist: it stays as it was.
 //! - Items moved out of the shelf leave it once the move is done; copies stay.
-//! - Kept across restarts in `%APPDATA%\Arke\shelf.json` (`json_store.rs`; see `folder_views.rs`
+//! - Kept across restarts in `%APPDATA%\Atheer\shelf.json` (`json_store.rs`; see `folder_views.rs`
 //!   for why it isn't in `settings.json`).
 
 use std::collections::{HashMap, HashSet};
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use arke_core::Fs;
+use atheer_core::Fs;
 use gpui::{App, AppContext, Context, Entity, Global, Task};
 use serde::{Deserialize, Serialize};
 
@@ -178,7 +178,7 @@ enum Found {
         is_dir: bool,
     },
     Gone,
-    /// It can't be asked about: its drive or server isn't there, or doesn't let Arke look.
+    /// It can't be asked about: its drive or server isn't there, or doesn't let Atheer look.
     Unknown,
 }
 
@@ -214,7 +214,7 @@ pub(crate) struct StoredFile {
     items: Vec<ShelfItem>,
 }
 
-/// `%APPDATA%\Arke\shelf.json`, next to the settings.
+/// `%APPDATA%\Atheer\shelf.json`, next to the settings.
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("shelf.json")
 }
@@ -465,7 +465,7 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn an_item_on_a_drive_that_is_away_is_not_gone() {
-        let fs = arke_core::fake::FakeFs::new();
+        let fs = atheer_core::fake::FakeFs::new();
         fs.insert_dir(r"C:\there", Vec::new());
         let paths = [r"C:\there\moved", r"E:\stick\a", r"E:\stick\b"].map(p);
         let found = look_for(paths.to_vec(), &*fs);
@@ -530,7 +530,7 @@ mod tests {
 
     #[test]
     fn a_shelf_add_is_a_reference_and_leaves_the_files_alone() {
-        let dir = std::env::temp_dir().join(format!("arke-shelf-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("atheer-shelf-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a folder");
         let png = dir.join("ar logo.png");
         let mp4 = dir.join("ar logo.mp4");

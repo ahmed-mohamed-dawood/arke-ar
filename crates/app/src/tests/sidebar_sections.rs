@@ -632,7 +632,7 @@ fn the_tabs_stack_when_the_sidebar_is_short(cx: &mut TestAppContext) {
     assert!(tab_shown(cx, 4));
 }
 
-/// The sidebar gets short (a smaller window, places that come in as Arke starts) while the active
+/// The sidebar gets short (a smaller window, places that come in as Atheer starts) while the active
 /// tab's highlight is on its way to a tab just switched to: on the stack's card it is there at
 /// once, or the card would have none from then on (#1588).
 #[gpui::test]
@@ -1280,7 +1280,7 @@ fn home_and_settings_line_up_with_the_headings_and_tabs(cx: &mut TestAppContext)
 /// rows included: their chevrons turn the other way (a negative turn once panicked there).
 #[gpui::test]
 fn the_sidebar_draws_right_to_left(cx: &mut TestAppContext) {
-    use arke_ui::direction::{LayoutDirection, set_layout_direction};
+    use atheer_ui::direction::{LayoutDirection, set_layout_direction};
     let (_ws, cx) = window(cx);
     rust_i18n::set_locale("he");
     set_layout_direction(LayoutDirection::Rtl);

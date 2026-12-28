@@ -1788,7 +1788,7 @@ mod tests {
 
     /// Sorting 100,000 items, a third of them folders, grouped by name: folders in the letter
     /// groups (#1814) against folders as one group, the order it had before. Each item's group is
-    /// worked out once either way (`cargo nextest run --release -p arke-core -E
+    /// worked out once either way (`cargo nextest run --release -p atheer-core -E
     /// "test(name_groups_speed)" --run-ignored all --no-capture`).
     #[test]
     #[ignore = "benchmark; run manually"]

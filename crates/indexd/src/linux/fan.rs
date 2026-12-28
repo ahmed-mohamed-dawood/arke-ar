@@ -16,7 +16,7 @@ use std::os::fd::{AsRawFd as _, FromRawFd as _, OwnedFd};
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
 
-use arke_core::journal::Change;
+use atheer_core::journal::Change;
 
 /// What the service asks fanotify for: items created, deleted, moved, written to and with their
 /// times or permissions changed, folders included. Not `FAN_CLOSE_WRITE`: the writes already
@@ -271,7 +271,7 @@ fn open(mount: libc::c_int, handle: &[u8]) -> Option<PathBuf> {
 }
 
 /// The changes events say, as paths the service sees (for [`super::mounts`] to turn into those
-/// Arke sees). `Err` when the queue overflowed.
+/// Atheer sees). `Err` when the queue overflowed.
 pub(crate) fn changes(events: Vec<Event>, resolver: &mut Resolver) -> Result<Vec<Change>, ()> {
     let mut out = Vec::with_capacity(events.len());
     for event in events {

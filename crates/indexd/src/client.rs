@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke's side: connects to the background service and implements [`arke_core::journal::Journal`].
+//! Atheer's side: connects to the background service and implements [`atheer_core::journal::Journal`].
 //!
 //! - If the service isn't running, asks the system to start it (install granted this user that
 //!   right). Not installed means unsupported.
-//! - Connects with `SECURITY_IDENTIFICATION`, so the service can't act as Arke's user.
+//! - Connects with `SECURITY_IDENTIFICATION`, so the service can't act as Atheer's user.
 //! - Checks that the pipe's server is the service itself (matching PID), not a squatter that
 //!   created the same name first.
-//! - Every step has a timeout: a stuck service only disables live updates, it never hangs Arke.
+//! - Every step has a timeout: a stuck service only disables live updates, it never hangs Atheer.
 
 use std::io::{self, Read, Write};
 use std::path::Path;
@@ -17,8 +17,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use arke_core::journal::{Cursor, Journal, JournalCallback, JournalEvent, ListSink};
-use arke_core::wide;
+use atheer_core::journal::{Cursor, Journal, JournalCallback, JournalEvent, ListSink};
+use atheer_core::wide;
 use windows::Win32::Foundation::{
     ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY, ERROR_SERVICE_ALREADY_RUNNING, GENERIC_READ,
 };
@@ -49,11 +49,11 @@ const LIST_NEXT_TIMEOUT: Duration = Duration::from_secs(30);
 /// wants the listing, so a caller that has stopped needn't wait for the service to read the MFT.
 const LIST_ASK_EVERY: Duration = Duration::from_millis(100);
 
-/// In development, connect to a service run with `arke-indexd console` (`ARKE_INDEXD_PIPE`).
-/// Ignored in release so nobody can redirect Arke to another pipe; the server isn't verified then.
+/// In development, connect to a service run with `atheer-indexd console` (`ATHEER_INDEXD_PIPE`).
+/// Ignored in release so nobody can redirect Atheer to another pipe; the server isn't verified then.
 fn dev_pipe() -> Option<String> {
     if cfg!(debug_assertions) {
-        std::env::var("ARKE_INDEXD_PIPE").ok()
+        std::env::var("ATHEER_INDEXD_PIPE").ok()
     } else {
         None
     }
@@ -81,7 +81,7 @@ pub fn installed() -> bool {
 
 /// Version of the installed service's program (`ProductVersion` of the copy in Program Files);
 /// `None` if it can't be read (missing file, no version). The copy is made at install and isn't
-/// replaced when Arke updates, so Arke compares this with its own version.
+/// replaced when Atheer updates, so Atheer compares this with its own version.
 pub fn installed_version() -> Option<String> {
     product_version(&crate::install::install_path()?)
 }
@@ -92,7 +92,7 @@ pub fn product_version(path: &Path) -> Option<String> {
     use windows::Win32::Storage::FileSystem::{
         GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
     };
-    let name: Vec<u16> = arke_core::wide(path);
+    let name: Vec<u16> = atheer_core::wide(path);
     // SAFETY: name is NUL-terminated and valid for the call.
     let size = unsafe { GetFileVersionInfoSizeW(PCWSTR(name.as_ptr()), None) };
     if size == 0 {
@@ -212,7 +212,7 @@ fn connect(custom: Option<&str>) -> Result<OwnedHandle, ConnectError> {
     let name = wide(custom.unwrap_or(proto::PIPE_NAME));
     let started = Instant::now();
     let mut asked_to_start = false;
-    // What it waited for, logged when it gives up (Arke then watches instead, #1389).
+    // What it waited for, logged when it gives up (Atheer then watches instead, #1389).
     let mut waiting: &str;
     let pipe = loop {
         match try_open(&name) {
@@ -234,20 +234,20 @@ fn connect(custom: Option<&str>) -> Result<OwnedHandle, ConnectError> {
                     if let Err(err) = unsafe { StartServiceW(*service.0, None) }
                         && err.code() != ERROR_SERVICE_ALREADY_RUNNING.to_hresult()
                     {
-                        log::warn!("could not start the Arke index service: {err}");
+                        log::warn!("could not start the Atheer index service: {err}");
                         return Err(ConnectError::Failed);
                     }
                 }
                 std::thread::sleep(Duration::from_millis(100));
             }
             Err(err) => {
-                log::warn!("could not connect to the Arke index service: {err}");
+                log::warn!("could not connect to the Atheer index service: {err}");
                 return Err(ConnectError::Failed);
             }
         }
         if started.elapsed() > CONNECT_TIMEOUT {
             log::warn!(
-                "Arke index service: gave up after {} s waiting for {waiting}",
+                "Atheer index service: gave up after {} s waiting for {waiting}",
                 CONNECT_TIMEOUT.as_secs()
             );
             return Err(ConnectError::Failed);
@@ -259,7 +259,7 @@ fn connect(custom: Option<&str>) -> Result<OwnedHandle, ConnectError> {
         // SAFETY: pipe is a valid pipe handle; server is a valid out pointer.
         let ok = unsafe { GetNamedPipeServerProcessId(pipe.0, &raw mut server) }.is_ok();
         if !ok || service_pid(service) != Some(server) {
-            log::warn!("Arke index service pipe was not created by the service; not using it");
+            log::warn!("Atheer index service pipe was not created by the service; not using it");
             return Err(ConnectError::Failed);
         }
     }
@@ -321,14 +321,14 @@ fn session(custom: Option<&str>) -> Option<(OwnedHandle, Agreed)> {
         Err(err) if !legacy => {
             log::debug!("index service: no answer to the newer Hello ({err}), asking in version 1");
             let session = hello_on(connect(custom).ok()?, true)
-                .inspect_err(|err| log::warn!("Arke index service didn't answer: {err}"))
+                .inspect_err(|err| log::warn!("Atheer index service didn't answer: {err}"))
                 .ok()?;
-            log::info!("Arke index service speaks version 1 only: {err}");
+            log::info!("Atheer index service speaks version 1 only: {err}");
             LEGACY_SERVICE.store(true, Ordering::Relaxed);
             Some(session)
         }
         Err(err) => {
-            log::warn!("Arke index service didn't answer: {err}");
+            log::warn!("Atheer index service didn't answer: {err}");
             None
         }
     }
@@ -356,7 +356,7 @@ fn with_timeout<T: Send + 'static>(
 ) -> Option<T> {
     let (tx, rx) = flume::bounded(1);
     std::thread::Builder::new()
-        .name("arke-indexd-client".into())
+        .name("atheer-indexd-client".into())
         .spawn(move || {
             let _ = tx.send(f());
         })
@@ -374,7 +374,7 @@ fn with_timeout_while<T: Send + 'static>(
 ) -> io::Result<Option<T>> {
     let (tx, rx) = flume::bounded(1);
     std::thread::Builder::new()
-        .name("arke-indexd-client".into())
+        .name("atheer-indexd-client".into())
         .spawn(move || {
             let _ = tx.send(f());
         })?;
@@ -394,8 +394,8 @@ fn with_timeout_while<T: Send + 'static>(
 
 /// Which profile folders the service lists without their contents: every one in the profiles
 /// folder but this user's own and Public (the service's privacy rule).
-pub fn profiles() -> Option<arke_core::dirsize::Profiles> {
-    Some(arke_core::dirsize::Profiles {
+pub fn profiles() -> Option<atheer_core::dirsize::Profiles> {
+    Some(atheer_core::dirsize::Profiles {
         dir: crate::server::profiles_dir()?,
         mine: std::env::var_os("USERPROFILE").map(std::path::PathBuf::from),
     })
@@ -411,7 +411,7 @@ pub struct ServiceJournal {
 }
 
 impl ServiceJournal {
-    /// Uses the installed service (or `ARKE_INDEXD_PIPE` in debug builds).
+    /// Uses the installed service (or `ATHEER_INDEXD_PIPE` in debug builds).
     pub fn new() -> Self {
         Self {
             custom: dev_pipe(),
@@ -473,7 +473,7 @@ impl Journal for ServiceJournal {
             send(&pipe, &Request::List { root, background }).ok()?;
             Some(pipe)
         })?
-        .ok_or_else(|| io::Error::other("Arke index service unavailable"))?;
+        .ok_or_else(|| io::Error::other("Atheer index service unavailable"))?;
         // Receive on another thread so a stuck service times out here (falling back to a walk)
         // instead of stalling the index build.
         let pipe = Arc::new(pipe);
@@ -483,7 +483,7 @@ impl Journal for ServiceJournal {
         let _cancel = ListGuard(Arc::clone(&pipe));
         let (tx, rx) = flume::bounded::<io::Result<Reply>>(4);
         std::thread::Builder::new()
-            .name("arke-indexd-list".into())
+            .name("atheer-indexd-list".into())
             .spawn(move || {
                 loop {
                     let reply = receive(&pipe);
@@ -553,14 +553,14 @@ impl Journal for ServiceJournal {
             send(&pipe, &Request::Follow { root, from }).ok()?;
             Some(pipe)
         })
-        .ok_or_else(|| io::Error::other("Arke index service unavailable"))?;
+        .ok_or_else(|| io::Error::other("Atheer index service unavailable"))?;
         let follow = Arc::new(Follow {
             pipe,
             stopped: AtomicBool::new(false),
         });
         let reader = Arc::clone(&follow);
         std::thread::Builder::new()
-            .name("arke-indexd-follow".into())
+            .name("atheer-indexd-follow".into())
             .spawn(move || {
                 loop {
                     let reply = receive(&reader.pipe);
@@ -637,7 +637,7 @@ mod list_tests {
     /// not after the connect timeout.
     #[test]
     fn giving_up_while_connecting_ends_the_listing() {
-        let pipe = format!(r"\\.\pipe\arke-indexd-test.nobody.{}", std::process::id());
+        let pipe = format!(r"\\.\pipe\atheer-indexd-test.nobody.{}", std::process::id());
         let journal = ServiceJournal::at(&pipe);
         let started = Instant::now();
         let listed = journal.list(Path::new(r"C:\"), &mut |_| false);

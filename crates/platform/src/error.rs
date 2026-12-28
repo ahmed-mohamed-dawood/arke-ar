@@ -6,7 +6,7 @@
 //! ([`NetError`]) and drives ([`EjectError`]) give.
 //!
 //! These carry what happened, not what to tell the user: the app turns them into its
-//! `ShellError` (`shell.rs`), whose Display is the localized text Arke shows. The Display here is
+//! `ShellError` (`shell.rs`), whose Display is the localized text Atheer shows. The Display here is
 //! plain English, for logs and test failures.
 
 use std::path::PathBuf;

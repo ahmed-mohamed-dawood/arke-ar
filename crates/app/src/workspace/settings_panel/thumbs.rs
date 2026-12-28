@@ -79,7 +79,7 @@ fn make(path: &Path) -> Option<Arc<RenderImage>> {
         crate::thumb_host::video_thumbnail(path, PX).ok().flatten()?
     } else {
         let bytes = std::fs::read(path).ok()?;
-        arke_core::thumbs::decode_thumbnail(&bytes, PX).ok()?
+        atheer_core::thumbs::decode_thumbnail(&bytes, PX).ok()?
     };
     crate::media::to_render_image(thumb)
 }

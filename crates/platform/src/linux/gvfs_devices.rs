@@ -5,7 +5,7 @@
 //! Phones and cameras on Linux, through gvfs: where the desktop (GNOME, Cinnamon, XFCE, MATE; not
 //! KDE, which has its own) mounts an MTP phone or a PTP camera, `gvfsd-fuse` shows it as a folder
 //! of its own, `/run/user/<uid>/gvfs/mtp:host=<name>` (or `gphoto2:host=...`), with a folder for
-//! each storage in it. This reads those folders as Arke's portable devices ([`Portable`], what
+//! each storage in it. This reads those folders as Atheer's portable devices ([`Portable`], what
 //! WPD is on Windows), so a phone is a place under This PC whose locations are `mtp://<key>/...`,
 //! browsed, copied from and previewed, and, as on Windows, never written to.
 //!
@@ -20,9 +20,9 @@ use std::collections::HashMap;
 use std::io::{Read as _, Write};
 use std::path::{Component, Path, PathBuf};
 
-use arke_remote::TransferSink;
-use arke_remote::error::{RemoteError, RemoteResult};
-use arke_remote::mtp::{Device, Object, Portable, device_key, segments};
+use atheer_remote::TransferSink;
+use atheer_remote::error::{RemoteError, RemoteResult};
+use atheer_remote::mtp::{Device, Object, Portable, device_key, segments};
 use serde::Deserialize;
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Type};
 
@@ -219,7 +219,7 @@ fn display_names() -> HashMap<PathBuf, String> {
     out
 }
 
-/// What a failed read of the device's folder means for Arke.
+/// What a failed read of the device's folder means for Atheer.
 fn failure(err: std::io::Error) -> RemoteError {
     use std::io::ErrorKind;
     match err.kind() {
@@ -346,7 +346,7 @@ pub fn watch(tx: flume::Sender<DriveEvent>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_remote::NoProgress;
+    use atheer_remote::NoProgress;
 
     #[test]
     fn folders_of_phones_and_cameras_read_as_names() {

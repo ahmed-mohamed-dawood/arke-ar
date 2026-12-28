@@ -38,8 +38,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use arke_core::filetype::FileKind;
-use arke_core::{DeltaOutcome, DirModel, DirService, Entry, IoEvent, NavKind, service};
+use atheer_core::filetype::FileKind;
+use atheer_core::{DeltaOutcome, DirModel, DirService, Entry, IoEvent, NavKind, service};
 use gpui::{
     AnyElement, ClickEvent, Context, Div, ElementId, Entity, MouseDownEvent, Pixels, ScrollHandle,
     ScrollStrategy, SharedString, Stateful, UniformListScrollHandle, Window, div, point,
@@ -123,7 +123,7 @@ impl ParentColumn {
         }
         self.marked = marked;
         if let Some(listing) = &self.listing
-            && let Some(name) = arke_core::path::leaf_name(&self.marked)
+            && let Some(name) = atheer_core::path::leaf_name(&self.marked)
             && let Some(ix) = listing.model.index_of(&name)
         {
             self.scroll.scroll_to_item(ix, ScrollStrategy::Nearest);
@@ -159,7 +159,7 @@ pub(super) fn is_drive_root(path: &Path) -> bool {
 /// What the column left of the folder `here` lists: its parent (a share root's is its server,
 /// listed as its shares), or the drives for a drive root, which has none.
 fn parent_level(here: &Path) -> Option<ParentLevel> {
-    match arke_core::path::parent(here) {
+    match atheer_core::path::parent(here) {
         Some(parent) => Some(ParentLevel::Folder(parent)),
         None => is_drive_root(here).then_some(ParentLevel::Drives),
     }
@@ -528,7 +528,7 @@ impl Explorer {
         else {
             return;
         };
-        let marked = arke_core::path::leaf_name(&column.marked);
+        let marked = atheer_core::path::leaf_name(&column.marked);
         let Some(listing) = column.listing.as_mut() else {
             return;
         };
@@ -1189,7 +1189,7 @@ impl Explorer {
 
     /// Whether a middle column row ends with a folder arrow.
     fn column_row_tail_shown(entry: &Entry) -> bool {
-        entry.is_dir_like() && arke_core::filetype::file_kind(entry) == FileKind::Folder
+        entry.is_dir_like() && atheer_core::filetype::file_kind(entry) == FileKind::Folder
     }
 
     /// `level`'s divider was pressed: its column's left edge stays where it is while the width
@@ -1270,7 +1270,7 @@ impl Explorer {
                 if let Some((ViewColumn::Parent, from, start)) = this.column_view.drag {
                     this.drag_view_column(
                         ViewColumn::Parent,
-                        start + arke_ui::direction::along_x(e.position.x - from),
+                        start + atheer_ui::direction::along_x(e.position.x - from),
                         cx,
                     );
                     this.hold_level(window);
@@ -1335,7 +1335,7 @@ fn level_loading(column: Stateful<Div>) -> AnyElement {
 
 /// A level's column when its folder couldn't be listed: why, like the list's own error page.
 fn level_failed(column: Stateful<Div>, up: usize, dir: &Path, reason: &str) -> AnyElement {
-    let name = arke_core::path::leaf_name(dir).unwrap_or_else(|| dir.display().to_string());
+    let name = atheer_core::path::leaf_name(dir).unwrap_or_else(|| dir.display().to_string());
     let icon = svg()
         .path(Icon::Close.path())
         .size(theme::s_24())
@@ -1434,7 +1434,7 @@ impl Explorer {
             .get(level)
             .and_then(|c| c.listing.as_ref())
             .and_then(|l| l.model.entries.get(ix))
-            .map_or(FileKind::Other, arke_core::filetype::file_kind)
+            .map_or(FileKind::Other, atheer_core::filetype::file_kind)
     }
 
     /// Which of a level's items in `range` (of `entries`, the listing of `dir`) are cut and

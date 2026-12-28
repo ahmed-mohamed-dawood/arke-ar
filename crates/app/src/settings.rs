@@ -4,7 +4,7 @@
 
 //! User settings: pins, favorite tiles, tab layout, density, and the Settings page toggles.
 //!
-//! Stored in `%APPDATA%\Arke\settings.json`, never the registry. Reads and writes happen on background
+//! Stored in `%APPDATA%\Atheer\settings.json`, never the registry. Reads and writes happen on background
 //! threads. Startup renders with defaults and updates once the file is read. Writes are debounced to
 //! coalesce bursts, and go to a temp file that is then renamed so a crash cannot leave a broken file.
 //! The file is written only when a setting changes: the recent folders, the last session's windows
@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use arke_core::sort::{SortColumn, SortSpec};
+use atheer_core::sort::{SortColumn, SortSpec};
 use gpui::{App, AppContext, Context, Entity, Global, Subscription, Task};
 use serde::{Deserialize, Serialize};
 
@@ -280,13 +280,13 @@ pub(crate) enum ThemeMode {
     Dark,
 }
 
-/// Accent color for selection, focus and buttons. Stored as a string: `"arke"` (default orange),
+/// Accent color for selection, focus and buttons. Stored as a string: `"atheer"` (default orange),
 /// `"windows"` (system accent) or `"#rrggbb"`. Anything else falls back to the default.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "String", into = "String")]
 pub(crate) enum Accent {
     #[default]
-    Arke,
+    Atheer,
     Windows,
     /// 0xRRGGBB
     Color(u32),
@@ -319,7 +319,7 @@ impl From<String> for Accent {
     fn from(text: String) -> Self {
         match text.trim().to_ascii_lowercase().as_str() {
             "windows" => Self::Windows,
-            other => Self::parse_hex(other).map_or(Self::Arke, Self::Color),
+            other => Self::parse_hex(other).map_or(Self::Atheer, Self::Color),
         }
     }
 }
@@ -327,7 +327,7 @@ impl From<String> for Accent {
 impl From<Accent> for String {
     fn from(accent: Accent) -> Self {
         match accent {
-            Accent::Arke => "arke".into(),
+            Accent::Atheer => "atheer".into(),
             Accent::Windows => "windows".into(),
             Accent::Color(color) => Accent::hex(color).to_ascii_lowercase(),
         }
@@ -376,7 +376,7 @@ impl From<Tint> for String {
     }
 }
 
-/// Background of the dark theme: near-black (since 0.5), the gray of Arke 0.4 and earlier, or pure
+/// Background of the dark theme: near-black (since 0.5), the gray of Atheer 0.4 and earlier, or pure
 /// black for OLED screens (#2402).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -392,7 +392,7 @@ pub(crate) enum DarkShade {
 #[serde(rename_all = "snake_case")]
 pub(crate) enum FileIcons {
     #[default]
-    Arke,
+    Atheer,
     /// The system's, as in File Explorer.
     System,
     /// An icon pack's: the one the theme names (`icon_pack`), which is a folder of SVGs that
@@ -449,7 +449,7 @@ pub(crate) enum DockSlot {
     Search,
     /// The calendar button: opens the calendar.
     Calendar,
-    /// Arke's own start button: opens Windows' Start menu.
+    /// Atheer's own start button: opens Windows' Start menu.
     Start,
     /// The power button: opens the three commands below it in the row.
     Power,
@@ -674,7 +674,7 @@ pub(crate) struct DockParts {
 }
 
 impl DockSlot {
-    /// A slot from the id a theme file writes (the site's nine), or `None` for an id this Arke does
+    /// A slot from the id a theme file writes (the site's nine), or `None` for an id this Atheer does
     /// not draw — the site warns about those, and the dock leaves them out. Pure.
     pub(crate) fn from_theme_id(id: &str) -> Option<DockSlot> {
         Some(match id {
@@ -761,10 +761,10 @@ impl DockTheme {
 }
 
 impl DockParts {
-    /// The three parts a theme names, with the ids this Arke draws: an id it does not know is left
+    /// The three parts a theme names, with the ids this Atheer draws: an id it does not know is left
     /// out rather than turned into something else. A part the file leaves empty stays empty (the
     /// dock draws no island for it). Pure.
-    pub(crate) fn from_theme(parts: &arke_core::theme_file::Parts) -> DockParts {
+    pub(crate) fn from_theme(parts: &atheer_core::theme_file::Parts) -> DockParts {
         let slots = |list: &[String]| -> Vec<DockSlot> {
             list.iter()
                 .filter_map(|id| DockSlot::from_theme_id(id))
@@ -830,7 +830,7 @@ pub(crate) enum StartLocation {
     Home,
     /// The last folder visited.
     LastFolder,
-    /// Every window open when Arke last quit, with all its tabs and splits, like a browser. If a
+    /// Every window open when Atheer last quit, with all its tabs and splits, like a browser. If a
     /// window is already open, new windows open Home.
     LastSession,
     /// Home page (recent files, drives, network locations): the drives list This PC shows, as Up
@@ -1358,25 +1358,25 @@ impl FolderOrder {
     }
 }
 
-/// UI language: the system's, or one of the languages of `arke_lang`. In settings.json it is
-/// `system` or the language's [`arke_lang::Lang::setting`] (`zh_tw`, `pt_br`, `ja`).
+/// UI language: the system's, or one of the languages of `atheer_lang`. In settings.json it is
+/// `system` or the language's [`atheer_lang::Lang::setting`] (`zh_tw`, `pt_br`, `ja`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum Language {
     #[default]
     System,
-    Is(&'static arke_lang::Lang),
+    Is(&'static atheer_lang::Lang),
 }
 
 impl Language {
     /// The language whose locale code is `code`.
     #[cfg(test)]
     pub(crate) fn of(code: &str) -> Option<Self> {
-        arke_lang::find(code).map(Self::Is)
+        atheer_lang::find(code).map(Self::Is)
     }
 
-    /// Locale for this option. `ARKE_LANG` always wins (tests, debugging).
+    /// Locale for this option. `ATHEER_LANG` always wins (tests, debugging).
     pub(crate) fn locale(self) -> String {
-        if std::env::var_os("ARKE_LANG").is_some() {
+        if std::env::var_os("ATHEER_LANG").is_some() {
             return crate::platform::sys::ui_locale();
         }
         match self {
@@ -1405,13 +1405,13 @@ impl<'de> Deserialize<'de> for Language {
         // and fifteen of them are gone. Its settings come back in Arabic, the language the program
         // ships in, rather than the whole file being dropped as unreadable.
         // Arabic is the language the program ships in, so it is in the list.
-        let arabic = || arke_lang::find("ar").unwrap_or(&arke_lang::LANGS[0]);
-        Ok(arke_lang::from_setting(&name).map_or_else(|| Self::Is(arabic()), Self::Is))
+        let arabic = || atheer_lang::find("ar").unwrap_or(&atheer_lang::LANGS[0]);
+        Ok(atheer_lang::from_setting(&name).map_or_else(|| Self::Is(arabic()), Self::Is))
     }
 }
 
 // The density setting is the theme's: it sets row heights and the room around the paper.
-pub(crate) use arke_ui::theme::Density;
+pub(crate) use atheer_ui::theme::Density;
 
 /// How long reading a drive's whole file table through the index service took (Properties).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -1500,7 +1500,7 @@ pub(crate) struct Settings {
     /// Preview pane on the right.
     pub(crate) preview_pane: bool,
     /// External preview program: Space hands the item to this command line instead of opening
-    /// Arke's Quick Look (`external.rs`). Empty: off. Before 0.10 `space_quicklook` (see
+    /// Atheer's Quick Look (`external.rs`). Empty: off. Before 0.10 `space_quicklook` (see
     /// `legacy_tools::migrate`).
     pub(crate) external_preview: String,
     /// What the external preview program is sent when the selection moves to another item while
@@ -1541,7 +1541,7 @@ pub(crate) struct Settings {
     /// Folders global search does not index. The folder itself is still found, its contents are not.
     pub(crate) search_excluded: Vec<PathBuf>,
     /// The default exclusions the user added back to global search, by their ids
-    /// ([`arke_core::index::DefaultRule::id`]).
+    /// ([`atheer_core::index::DefaultRule::id`]).
     pub(crate) search_defaults_added_back: Vec<String>,
     /// Shares the user took out of the Network list: opening one no longer puts it back. The
     /// list itself, the shares opened lately, is kept with the session (`session_state.rs`): it
@@ -1638,7 +1638,7 @@ pub(crate) struct Settings {
     /// The theme file the user imported, kept in [`themes_dir`](crate::platform::themes_dir): its
     /// colours are the interface's from the start and on every change
     /// (`follow_settings::follow_theme`), and its dock block became settings when it was imported.
-    /// `None` is Arke's own palette.
+    /// `None` is Atheer's own palette.
     pub(crate) theme_file: Option<PathBuf>,
     /// The icon pack the theme is drawn with, by the folder it lives in under
     /// [`icon_packs_dir`](crate::platform::icon_packs_dir). `None` is the system's own icons.
@@ -1683,7 +1683,7 @@ pub(crate) struct Settings {
     pub(crate) start_location: StartLocation,
     /// The folder of [`StartLocation::Folder`]; kept while another place is chosen.
     pub(crate) start_folder: Option<PathBuf>,
-    /// The saved workspace the first window goes to when Arke starts, whatever the start location
+    /// The saved workspace the first window goes to when Atheer starts, whatever the start location
     /// is (#1759); chosen in the workspace's menu.
     pub(crate) start_workspace: Option<String>,
     /// Show file extensions. When off the list shows only the stem; rename still edits the full name.
@@ -1700,7 +1700,7 @@ pub(crate) struct Settings {
     pub(crate) status_marks: bool,
     /// The tags the user made, in their order (#312). What is tagged with them is not here but in
     /// a file of its own (`tags.rs`).
-    pub(crate) tags: Vec<arke_core::tags::Tag>,
+    pub(crate) tags: Vec<atheer_core::tags::Tag>,
     /// Tags are shown and offered. Off, everything of them is hidden and nothing forgotten.
     pub(crate) tags_on: bool,
     /// An item's tags are written out after its name, not only drawn.
@@ -1719,13 +1719,13 @@ pub(crate) struct Settings {
     pub(crate) remember_folder_views: bool,
     /// Keep running in the background after the last window closes, for faster reopening.
     pub(crate) keep_running: bool,
-    /// Show folders opened from anywhere in Arke instead of File Explorer (`platform/src/windows/takeover.rs`).
-    /// Only while Arke runs in the background; needs `keep_running`.
-    pub(crate) open_folders_in_arke: bool,
-    /// With `open_folders_in_arke`, Win+E and File Explorer started from the taskbar or Start
-    /// (the same verb) open Arke too. Off: File Explorer started on purpose stays File Explorer.
-    pub(crate) win_e_opens_arke: bool,
-    /// One window: folders from other programs (#11), Win+E and Arke started again open as a tab
+    /// Show folders opened from anywhere in Atheer instead of File Explorer (`platform/src/windows/takeover.rs`).
+    /// Only while Atheer runs in the background; needs `keep_running`.
+    pub(crate) open_folders_in_atheer: bool,
+    /// With `open_folders_in_atheer`, Win+E and File Explorer started from the taskbar or Start
+    /// (the same verb) open Atheer too. Off: File Explorer started on purpose stays File Explorer.
+    pub(crate) win_e_opens_atheer: bool,
+    /// One window: folders from other programs (#11), Win+E and Atheer started again open as a tab
     /// in the window used last instead of a window of their own. "Open in new window" still opens
     /// one. Before 0.7 `open_external_in_tab` (see [`Settings::migrate_single_window`]).
     pub(crate) single_window: bool,
@@ -1736,7 +1736,7 @@ pub(crate) struct Settings {
     /// Same-drive Recycle Bin moves done directly instead of through the Windows
     /// engine (`platform/src/windows/fast_recycle.rs`).
     pub(crate) fast_recycle: bool,
-    /// Copies of new items on local SSDs done by Arke, several files at once, instead of the
+    /// Copies of new items on local SSDs done by Atheer, several files at once, instead of the
     /// Windows engine (`platform/src/windows/fast_copy.rs`).
     pub(crate) fast_copy: bool,
     pub(crate) language: Language,
@@ -1756,7 +1756,7 @@ pub(crate) struct Settings {
     /// Ask before moving to the Recycle Bin. Permanent deletes are always confirmed by Windows.
     pub(crate) confirm_recycle: bool,
     /// Folder size limits (addition 12): a folder and the most bytes it may hold, as
-    /// `arke_core::folder_limits` reads them. Empty until the user sets one.
+    /// `atheer_core::folder_limits` reads them. Empty until the user sets one.
     pub(crate) folder_limits: Vec<(String, u64)>,
     /// The scheduled folder syncs (`scheduled_sync.rs`): a folder copied into another at a local
     /// time, every day or on one weekday. Kept in order; the Settings page adds and removes them.
@@ -1765,7 +1765,7 @@ pub(crate) struct Settings {
     /// it after `quarantine_days`. On unless it was turned off: the point of it is protection.
     pub(crate) quarantine: bool,
     /// How many days the quarantine bin keeps what was deleted for good
-    /// (`arke_core::quarantine::DEFAULT_DAYS` unless the setting says otherwise).
+    /// (`atheer_core::quarantine::DEFAULT_DAYS` unless the setting says otherwise).
     pub(crate) quarantine_days: u32,
     /// Ask when a rename changes the extension.
     pub(crate) warn_extension_change: bool,
@@ -1773,7 +1773,7 @@ pub(crate) struct Settings {
     pub(crate) queue_same_drive: bool,
     /// Read copies back and compare them with their sources.
     pub(crate) verify_copies: bool,
-    /// External copy program: copies and moves go to this command line instead of Arke's engine
+    /// External copy program: copies and moves go to this command line instead of Atheer's engine
     /// (`external.rs`). Empty: off. Before 0.10 `use_teracopy` (see
     /// `legacy_tools::migrate`).
     pub(crate) external_copy: String,
@@ -1791,7 +1791,7 @@ pub(crate) struct Settings {
     /// Windows' "Single-click to open an item (point to select)" (#46). Off: it only highlights,
     /// as File Explorer on Windows 11 does.
     pub(crate) point_to_select: bool,
-    /// An archive that is opened is a folder in Arke even when another program is the default for
+    /// An archive that is opened is a folder in Atheer even when another program is the default for
     /// its type (#2069).
     pub(crate) archives_as_folders: bool,
     /// Selection checkboxes to the left of items.
@@ -1866,10 +1866,10 @@ pub(crate) struct Settings {
     pub(crate) kb_sizes: bool,
     /// Notification area icon while running in the background.
     pub(crate) tray_icon: bool,
-    /// Arke context menu entries turned off (keys from `menu_layout::ENTRIES`), and other programs'
+    /// Atheer context menu entries turned off (keys from `menu_layout::ENTRIES`), and other programs'
     /// items left out of the main menu (`menu_layout::hidden_item`). What isn't known is kept.
     pub(crate) menu_hidden: Vec<String>,
-    /// Arke context menu entries in the order Arke 0.13 and earlier let them be dragged to (keys
+    /// Atheer context menu entries in the order Atheer 0.13 and earlier let them be dragged to (keys
     /// from `menu_order::DEFAULT`), empty for the built-in order (#263). Read only to make
     /// [`Settings::menu_layout`] from (`migrate_to_3`), and kept for those versions.
     pub(crate) menu_order: Vec<String>,
@@ -1932,17 +1932,17 @@ pub(crate) struct Settings {
     /// Download route for updates (`update_route.rs`): empty for GitHub directly, an https prefix
     /// or an HTTP proxy `host:port`. Only update checks and downloads use it.
     pub(crate) update_route: String,
-    /// Windows' RedirectionGuard is on for every program on this PC (a policy): the copy Arke
+    /// Windows' RedirectionGuard is on for every program on this PC (a policy): the copy Atheer
     /// started again through the desktop shell still had it, so later starts don't try that
     /// (`platform/src/windows/redirection_guard.rs`). Cleared by a start without it. Per machine:
     /// not exported.
     pub(crate) redirection_guard_by_policy: bool,
-    /// The AppUserModelID Arke last gave the user's pinned shortcuts to it (#589,
+    /// The AppUserModelID Atheer last gave the user's pinned shortcuts to it (#589,
     /// `platform/src/windows/app_id.rs`); done again only for another ID. Per machine: not
     /// exported.
     pub(crate) taskbar_pins_id: Option<String>,
     /// What's new (`whats_new.rs`): open it after an update, and the version it last saw (`None`
-    /// before Arke 0.4 recorded it).
+    /// before Atheer 0.4 recorded it).
     pub(crate) whats_new_auto: bool,
     pub(crate) whats_new_seen: Option<String>,
     /// The update whose page was read before it was installed (`Some("0.12.0")`, from its
@@ -1975,7 +1975,7 @@ pub(crate) struct Settings {
     /// How solid that glass is, percent: 100 as made, 0 gone.
     pub(crate) dock_opacity: u8,
     /// How much an icon grows under the pointer, percent of the app's own spring (`motion::Swell`,
-    /// 25%): 100 as it is everywhere else in Arke, 0 no growth at all, 150 half again as much.
+    /// 25%): 100 as it is everywhere else in Atheer, 0 no growth at all, 150 half again as much.
     pub(crate) dock_magnify: u16,
     /// The row's own order, as the user dragged it: the programs' paths, first to last. A program
     /// that is not named here stands after the ones that are, so an app opened since the order was
@@ -2015,7 +2015,7 @@ pub(crate) struct Settings {
     pub(crate) dock_split: DockSplit,
     /// What stands in each island of a split dock (`DockParts`).
     pub(crate) dock_parts: DockParts,
-    /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Arke.lnk`),
+    /// A shortcut in the Start menu (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Atheer.lnk`),
     /// rewritten at every start so it follows a moved exe. No registry.
     pub(crate) start_menu: bool,
     /// The first-run card offering the Start menu shortcut was answered or dismissed.
@@ -2144,8 +2144,8 @@ impl Default for Settings {
             default_icon_size: IconSize::default(),
             remember_folder_views: true,
             keep_running: true,
-            open_folders_in_arke: false,
-            win_e_opens_arke: false,
+            open_folders_in_atheer: false,
+            win_e_opens_atheer: false,
             single_window: true,
             nav_scope: NavScope::AcrossTabs,
             swipe_nav: true,
@@ -2160,7 +2160,7 @@ impl Default for Settings {
             sync_jobs: Vec::new(),
             smart_folders: Vec::new(),
             quarantine: true,
-            quarantine_days: arke_core::quarantine::DEFAULT_DAYS,
+            quarantine_days: atheer_core::quarantine::DEFAULT_DAYS,
             warn_extension_change: true,
             queue_same_drive: true,
             verify_copies: false,
@@ -2298,9 +2298,9 @@ impl Settings {
     /// A share typed in the path bar: no longer removed, so opening it lists it again. Only
     /// visits by other ways (a link, history) leave a removed share out.
     pub(crate) fn unforget_share(&mut self, path: &Path) {
-        if let Some(share) = arke_core::net::share_root(path) {
+        if let Some(share) = atheer_core::net::share_root(path) {
             self.net_places_removed
-                .retain(|p| !arke_core::path::same(p, &share));
+                .retain(|p| !atheer_core::path::same(p, &share));
         }
     }
 
@@ -2311,7 +2311,7 @@ impl Settings {
         if !self
             .net_places_removed
             .iter()
-            .any(|p| arke_core::path::same(p, share))
+            .any(|p| atheer_core::path::same(p, share))
         {
             self.net_places_removed.push(share.to_path_buf());
             let extra = self
@@ -2337,10 +2337,10 @@ impl Settings {
     /// WebDAV server the user has: a saved one, or the one `current` is on. A new WebDAV server is
     /// added in the dialog for it, or typed as `davs://`.
     pub(crate) fn web_page(&self, typed: &str, current: Option<&Path>) -> Option<String> {
-        let typed = arke_core::path::unquote(typed);
-        let page = arke_core::remote::web_address(typed)?;
+        let typed = atheer_core::path::unquote(typed);
+        let page = atheer_core::remote::web_address(typed)?;
         let same_server = |place: &Path| {
-            arke_core::remote::RemoteUrl::from_path(place).is_some_and(|url| {
+            atheer_core::remote::RemoteUrl::from_path(place).is_some_and(|url| {
                 url.scheme.is_dav() && url.host == page.host && url.port == page.port
             })
         };
@@ -2791,7 +2791,7 @@ impl Settings {
         PinPlace::AsList
     }
 
-    /// Arke renamed items: the favorites that are one of them, or inside one, go on to the new
+    /// Atheer renamed items: the favorites that are one of them, or inside one, go on to the new
     /// path, in their place and with the names and icons they were given. Where the new path is a
     /// favorite already (of an item long gone), one stays. A picture chosen as an icon is
     /// followed too.
@@ -2891,7 +2891,7 @@ pub(crate) struct SettingsStore {
     pub(crate) loaded: bool,
     /// Last folder before the previous exit (first recent entry at load time), for "Open at last location".
     pub(crate) last_session_folder: Option<PathBuf>,
-    /// There was no settings file at startup: Arke runs for the first time with this profile.
+    /// There was no settings file at startup: Atheer runs for the first time with this profile.
     pub(crate) first_run: bool,
     path: Option<PathBuf>,
     /// Asks for another try at once at reading the file, while it can't be read.
@@ -3222,12 +3222,12 @@ fn save_change(
     }
 }
 
-/// `%APPDATA%\Arke\settings.json` (string handling only).
+/// `%APPDATA%\Atheer\settings.json` (string handling only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::settings_file()
 }
 
-/// Turns "Open folders in Arke" off in the settings file (for `--restore-explorer`, which runs
+/// Turns "Open folders in Atheer" off in the settings file (for `--restore-explorer`, which runs
 /// without the UI). A missing file counts as off; an unreadable one is left untouched.
 pub(crate) fn turn_off_takeover(path: &Path) -> bool {
     let bytes = match json_store::bytes(path) {
@@ -3238,10 +3238,10 @@ pub(crate) fn turn_off_takeover(path: &Path) -> bool {
     let Some((mut settings, unread)) = parse_noting(&bytes, path) else {
         return false;
     };
-    if !settings.open_folders_in_arke {
+    if !settings.open_folders_in_atheer {
         return true;
     }
-    settings.open_folders_in_arke = false;
+    settings.open_folders_in_atheer = false;
     // What can't be read of it isn't in what is written.
     if !unread.is_empty() && json_store::keep_aside(path).is_err() {
         return false;
@@ -3252,14 +3252,14 @@ pub(crate) fn turn_off_takeover(path: &Path) -> bool {
     save(path, &settings).is_ok()
 }
 
-/// The "Win+E and the File Explorer icon open Arke too" switch, read straight from the settings
+/// The "Win+E and the File Explorer icon open Atheer too" switch, read straight from the settings
 /// file before anything else starts (the folder handler deciding where Home goes). Off when the
 /// file is missing or unreadable; nothing is written.
-pub(crate) fn home_opens_arke() -> bool {
-    file_switch("win_e_opens_arke")
+pub(crate) fn home_opens_atheer() -> bool {
+    file_switch("win_e_opens_atheer")
 }
 
-/// `redirection_guard_by_policy`, read straight from the settings file like [`home_opens_arke`]:
+/// `redirection_guard_by_policy`, read straight from the settings file like [`home_opens_atheer`]:
 /// startup decides with it before the settings are loaded, and only when RedirectionGuard is on.
 pub(crate) fn redirection_guard_by_policy() -> bool {
     file_switch("redirection_guard_by_policy")
@@ -3429,7 +3429,7 @@ impl Settings {
         crate::legacy_tools::migrate(self, bytes);
     }
 
-    /// Version 1 to 2: paths compare by one rule, [`arke_core::path::key`], where each feature
+    /// Version 1 to 2: paths compare by one rule, [`atheer_core::path::key`], where each feature
     /// had its own. The custom names are keyed again in the form they are now saved under
     /// ([`crate::place_names::key`]): the old key kept a `\\?\` prefix, and a hand-edited file
     /// may hold `/` or capitals. A drive root stays `z:`, the form older versions read, so a
@@ -3457,7 +3457,7 @@ impl Settings {
         }
     }
 
-    /// Version 2 to 3: the order of Arke's own entries (`menu_order`) becomes the layout of the
+    /// Version 2 to 3: the order of Atheer's own entries (`menu_order`) becomes the layout of the
     /// whole menu (`menu_layout`, #1431), which draws the menus as before: the same order, and
     /// the lines where Settings' preview of a folder's menu had them. `menu_order` stays as it
     /// was, for the versions that read it. "Compress" turned off took "Extract here" with it, which
@@ -3564,12 +3564,12 @@ impl Settings {
         }
     }
 
-    /// Before 0.14.2 folders opened in Arke with "Keep running" off too, when a file had the two
+    /// Before 0.14.2 folders opened in Atheer with "Keep running" off too, when a file had the two
     /// that way; since then they need it. Such a file has it on, so they still open after the
     /// update (#2542). Told by the file rather than by its version, which 0.14.2 didn't raise: in
     /// one of its own the two are as the user left them.
     fn keep_folders_opening(&mut self, bytes: &[u8]) {
-        if self.open_folders_in_arke
+        if self.open_folders_in_atheer
             && !self.keep_running
             && crate::session_state::in_old_settings(bytes)
         {
@@ -3638,25 +3638,25 @@ impl Settings {
         self.hidden_sections.contains(&section)
     }
 
-    /// Whether folders other programs open go to Arke now: the choice, while Arke stays in the
+    /// Whether folders other programs open go to Atheer now: the choice, while Atheer stays in the
     /// background to answer them (#2233). With "Keep running" off the choice is kept as the user
     /// made it, and the registration, the watcher and the hook stand down until it is back on.
     /// Every part that acts on the choice asks here, none reads the two switches on its own.
-    pub(crate) fn folders_open_in_arke(&self) -> bool {
-        self.open_folders_in_arke && self.keep_running
+    pub(crate) fn folders_open_in_atheer(&self) -> bool {
+        self.open_folders_in_atheer && self.keep_running
     }
 
-    /// Turns [`Self::folders_open_in_arke`] on or off, as every switch for it does. On keeps Arke
+    /// Turns [`Self::folders_open_in_atheer`] on or off, as every switch for it does. On keeps Atheer
     /// in the background as well, which it needs (#2542); off leaves that as it is.
     pub(crate) const fn open_folders(&mut self, on: bool) {
-        self.open_folders_in_arke = on;
+        self.open_folders_in_atheer = on;
         self.keep_running |= on;
     }
 
-    /// Whether Win+E and the File Explorer icon go to Arke now: [`Self::folders_open_in_arke`] and
+    /// Whether Win+E and the File Explorer icon go to Atheer now: [`Self::folders_open_in_atheer`] and
     /// the choice of this one.
-    pub(crate) fn win_e_opens_arke_now(&self) -> bool {
-        self.folders_open_in_arke() && self.win_e_opens_arke
+    pub(crate) fn win_e_opens_atheer_now(&self) -> bool {
+        self.folders_open_in_atheer() && self.win_e_opens_atheer
     }
 
     /// The folder a new window opens on when `start` names one, `last` being the last visited.
@@ -3744,13 +3744,13 @@ impl Settings {
     pub(crate) fn is_place_hidden(&self, path: &Path) -> bool {
         self.hidden_places
             .iter()
-            .any(|p| arke_core::path::same(p, path))
+            .any(|p| atheer_core::path::same(p, path))
     }
 
     /// Takes the place at `path` off the sidebar, or puts it back.
     pub(crate) fn set_place_hidden(&mut self, path: &Path, hidden: bool) {
         self.hidden_places
-            .retain(|p| !arke_core::path::same(p, path));
+            .retain(|p| !atheer_core::path::same(p, path));
         if hidden {
             self.hidden_places.push(path.to_path_buf());
         }
@@ -3792,7 +3792,7 @@ impl Settings {
     ) -> bool {
         self.search_network_auto
             && (drives.iter().chain(shares).any(|p| p == path))
-            && !arke_core::net::is_webdav_location(path, unc)
+            && !atheer_core::net::is_webdav_location(path, unc)
     }
 
     /// Network locations global search actually indexes: user-added ones plus, when auto is on, network
@@ -3856,15 +3856,15 @@ pub(crate) enum BackupError {
     /// The file is not JSON.
     #[error("{}", rust_i18n::t!("backup.not_json"))]
     NotJson(#[source] serde_json::Error),
-    /// The file is JSON but not Arke settings.
-    #[error("{}", rust_i18n::t!("backup.not_arke"))]
+    /// The file is JSON but not Atheer settings.
+    #[error("{}", rust_i18n::t!("backup.not_atheer"))]
     NotArke,
-    /// The file looks like Arke settings but a field does not fit.
+    /// The file looks like Atheer settings but a field does not fit.
     #[error("{}", rust_i18n::t!("backup.broken", error = .0))]
     Broken(#[source] serde_json::Error),
 }
 
-/// What imported settings would have Arke run that the user's own don't: only taken over once they
+/// What imported settings would have Atheer run that the user's own don't: only taken over once they
 /// were shown it and said so ([`Settings::offered_by`]).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Programs {
@@ -3876,8 +3876,8 @@ pub(crate) struct Programs {
     pub(crate) open_with: Vec<PathBuf>,
 }
 
-/// Marker in exported files so import only accepts Arke settings, not arbitrary JSON.
-const EXPORT_MARK: &str = "arke_settings_export";
+/// Marker in exported files so import only accepts Atheer settings, not arbitrary JSON.
+const EXPORT_MARK: &str = "atheer_settings_export";
 
 impl Settings {
     /// Strips per-machine state for export. The tabs, window places and recent folders aren't
@@ -3983,8 +3983,8 @@ impl Settings {
     /// This PC's tags with the `imported` ones: what is tagged here refers to them by number, and
     /// the numbers of another PC are its own. One there is here too takes the imported color, the
     /// others are added.
-    fn with_tags_of(&self, imported: Vec<arke_core::tags::Tag>) -> Vec<arke_core::tags::Tag> {
-        use arke_core::tags::{Tag, TagId, same_name};
+    fn with_tags_of(&self, imported: Vec<atheer_core::tags::Tag>) -> Vec<atheer_core::tags::Tag> {
+        use atheer_core::tags::{Tag, TagId, same_name};
         let mut tags = self.tags.clone();
         for new in imported {
             if let Some(own) = tags.iter_mut().find(|own| same_name(&own.name, &new.name)) {
@@ -4010,13 +4010,13 @@ pub(crate) fn export_json(settings: &Settings) -> Result<Vec<u8>, BackupError> {
     serde_json::to_vec_pretty(&value).map_err(BackupError::Serialize)
 }
 
-/// Parses an exported file (pure). Also accepts Arke's own `settings.json` (marker present, or settings-only fields).
+/// Parses an exported file (pure). Also accepts Atheer's own `settings.json` (marker present, or settings-only fields).
 pub(crate) fn parse_export(bytes: &[u8]) -> Result<Settings, BackupError> {
     let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
     let value: serde_json::Value = serde_json::from_slice(bytes).map_err(BackupError::NotJson)?;
-    let arke = value.get(EXPORT_MARK).is_some()
+    let atheer = value.get(EXPORT_MARK).is_some()
         || (value.get("tab_layout").is_some() && value.get("density").is_some());
-    if !value.is_object() || !arke {
+    if !value.is_object() || !atheer {
         return Err(BackupError::NotArke);
     }
     decode(bytes).map_err(BackupError::Broken)
@@ -4068,9 +4068,9 @@ mod tests {
     }
 
     #[test]
-    fn a_themes_parts_keep_what_arke_draws_and_drop_the_rest() {
+    fn a_themes_parts_keep_what_atheer_draws_and_drop_the_rest() {
         use super::{DockParts, DockSlot};
-        let parts = arke_core::theme_file::Parts {
+        let parts = atheer_core::theme_file::Parts {
             start: vec!["start".into(), "weather".into()],
             center: vec!["apps".into()],
             end: vec!["clock".into(), "cpu".into()],
@@ -4119,7 +4119,7 @@ mod tests {
                 language
             );
         }
-        for lang in arke_lang::LANGS {
+        for lang in atheer_lang::LANGS {
             let language = Language::Is(lang);
             let back = serde_json::from_value::<Language>(json(language)).unwrap();
             assert_eq!(back, language, "{}", lang.code);
@@ -4623,7 +4623,7 @@ mod tests {
         assert!(s.home_on() && s.is_hidden(SidebarSection::Network));
     }
 
-    /// A file with both the old switch and single window mode (an older Arke ran after 0.7 and
+    /// A file with both the old switch and single window mode (an older Atheer ran after 0.7 and
     /// kept the key it knew) is read, not replaced by the defaults; the new key wins.
     #[test]
     fn both_tab_switches_in_one_file_still_read() {
@@ -5188,17 +5188,17 @@ mod tests {
         let path = tmp_dir.path().join("settings.json");
         std::fs::write(
             &path,
-            br#"{"pinned":["D:\\x"],"open_folders_in_arke":true}"#,
+            br#"{"pinned":["D:\\x"],"open_folders_in_atheer":true}"#,
         )
         .unwrap();
         assert!(turn_off_takeover(&path));
         let off = load(&path).unwrap();
-        assert!(!off.open_folders_in_arke);
+        assert!(!off.open_folders_in_atheer);
         assert_eq!(off.pinned, [PathBuf::from(r"D:\x")], "other settings stay");
         // An older version's file: its recent folders go to the session file, not away.
         std::fs::write(
             &path,
-            br#"{"recent":["C:\\kept"],"open_folders_in_arke":true}"#,
+            br#"{"recent":["C:\\kept"],"open_folders_in_atheer":true}"#,
         )
         .unwrap();
         assert!(turn_off_takeover(&path));
@@ -5241,7 +5241,7 @@ mod tests {
             "new switches default to on"
         );
         assert!(
-            !old.open_folders_in_arke,
+            !old.open_folders_in_atheer,
             "taking over Explorer is opt-in, never on by default"
         );
         // Accent is a string; unknown values fall back to the default and other settings still load.
@@ -5251,7 +5251,7 @@ mod tests {
         assert_eq!(blue.density, Density::Compact);
         std::fs::write(&path, br#"{"accent":"sparkly","density":"compact"}"#).unwrap();
         let odd = load(&path).unwrap();
-        assert_eq!(odd.accent, Accent::Arke);
+        assert_eq!(odd.accent, Accent::Atheer);
         assert_eq!(odd.density, Density::Compact);
         let windows = Settings {
             accent: Accent::Windows,
@@ -5399,22 +5399,22 @@ mod tests {
     #[test]
     fn the_win_e_switch_is_read_without_loading_the_rest() {
         assert!(switch(
-            br#"{"win_e_opens_arke":true,"pinned":[]}"#,
-            "win_e_opens_arke"
+            br#"{"win_e_opens_atheer":true,"pinned":[]}"#,
+            "win_e_opens_atheer"
         ));
         assert!(switch(
-            b"\xEF\xBB\xBF{\"win_e_opens_arke\":true}",
-            "win_e_opens_arke"
+            b"\xEF\xBB\xBF{\"win_e_opens_atheer\":true}",
+            "win_e_opens_atheer"
         ));
         assert!(!switch(
-            br#"{"win_e_opens_arke":false}"#,
-            "win_e_opens_arke"
+            br#"{"win_e_opens_atheer":false}"#,
+            "win_e_opens_atheer"
         ));
         assert!(
-            !switch(br#"{"open_folders_in_arke":true}"#, "win_e_opens_arke"),
+            !switch(br#"{"open_folders_in_atheer":true}"#, "win_e_opens_atheer"),
             "off unless set"
         );
-        assert!(!switch(b"{ broken", "win_e_opens_arke"));
+        assert!(!switch(b"{ broken", "win_e_opens_atheer"));
     }
 
     #[test]
@@ -5446,14 +5446,14 @@ mod tests {
         let path = dir.join("settings.json");
         assert!(turn_off_takeover(&path), "no file, nothing to do");
         let settings = Settings {
-            open_folders_in_arke: true,
+            open_folders_in_atheer: true,
             show_hidden: true,
             ..Settings::default()
         };
         save(&path, &settings).unwrap();
         assert!(turn_off_takeover(&path));
         let kept = load(&path).unwrap();
-        assert!(!kept.open_folders_in_arke);
+        assert!(!kept.open_folders_in_atheer);
         assert!(kept.show_hidden, "other settings stay");
     }
 
@@ -5825,7 +5825,7 @@ mod tests {
                 "material": "mica", "backdrop": "acrylic",
                 "open_external_in_tab": false, "this_pc_collapsed": true,
                 "use_teracopy": false, "space_quicklook": false,
-                "arke_settings_export": 1, "future_switch": true
+                "atheer_settings_export": 1, "future_switch": true
             }"#,
         )
         .unwrap();
@@ -6131,19 +6131,19 @@ mod tests {
         assert!(saved["version"].as_u64().unwrap() >= 4);
     }
 
-    /// #2542: a file of 0.14.1 or before with folders opening in Arke and "Keep running" off has it
+    /// #2542: a file of 0.14.1 or before with folders opening in Atheer and "Keep running" off has it
     /// on, which they need since 0.14.2; one 0.14.2 wrote, where the user may have turned it off
     /// knowing that, stays as it is (#2233).
     #[test]
-    fn folders_still_open_in_arke_after_an_update() {
+    fn folders_still_open_in_atheer_after_an_update() {
         let read =
             |json: &str| parse_settings(json.as_bytes(), Path::new("settings.json")).unwrap();
         let old = read(
-            r#"{"version": 4, "recent": [], "open_folders_in_arke": true, "keep_running": false}"#,
+            r#"{"version": 4, "recent": [], "open_folders_in_atheer": true, "keep_running": false}"#,
         );
-        assert!(old.keep_running && old.folders_open_in_arke());
-        let since = read(r#"{"version": 4, "open_folders_in_arke": true, "keep_running": false}"#);
-        assert!(!since.keep_running && since.open_folders_in_arke);
+        assert!(old.keep_running && old.folders_open_in_atheer());
+        let since = read(r#"{"version": 4, "open_folders_in_atheer": true, "keep_running": false}"#);
+        assert!(!since.keep_running && since.open_folders_in_atheer);
         let unused = read(r#"{"version": 4, "recent": [], "keep_running": false}"#);
         assert!(!unused.keep_running, "nothing needs it");
     }

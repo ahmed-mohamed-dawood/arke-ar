@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Systems Arke isn't ported to yet: stand-ins with the names and signatures the facades give on
+//! Systems Atheer isn't ported to yet: stand-ins with the names and signatures the facades give on
 //! Windows, so the app builds there and the shared code stays honest. Nothing here works; a port
 //! replaces this module with one of its own beside `windows.rs`.
 //!
@@ -111,8 +111,8 @@ impl PartialEq for SharedTexture {
 #[cfg(not(target_os = "linux"))]
 impl Eq for SharedTexture {}
 
-/// "Open folders in Arke": no file manager to stand in for here, so nothing is registered,
-/// watched or hooked, and nothing calls Arke to open a folder.
+/// "Open folders in Atheer": no file manager to stand in for here, so nothing is registered,
+/// watched or hooked, and nothing calls Atheer to open a folder.
 pub(crate) mod takeover {
     use std::path::PathBuf;
 
@@ -165,14 +165,14 @@ pub(crate) mod takeover {
         "no such key here".to_owned()
     }
 
-    /// Whether the "open the file manager" key is to open Arke: nothing follows it here.
+    /// Whether the "open the file manager" key is to open Atheer: nothing follows it here.
     pub(crate) fn set_key_wanted(_wanted: bool) {}
 
-    /// Passes the system's calls on to the resident Arke: none come here, so it returns at once.
+    /// Passes the system's calls on to the resident Atheer: none come here, so it returns at once.
     #[cfg(not(target_os = "linux"))] // Ported: `linux/takeover.rs`.
     pub(crate) fn forward_until_idle() {}
 
-    /// Whether `arg` is how the system starts Arke to answer its calls: never here.
+    /// Whether `arg` is how the system starts Atheer to answer its calls: never here.
     #[cfg(not(target_os = "linux"))] // Ported: `linux/takeover.rs`.
     pub(crate) fn is_server_start_arg(_arg: &str) -> bool {
         false
@@ -209,7 +209,7 @@ pub(crate) mod takeover {
     /// What Settings shows about programs run as administrator.
     #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
     pub(crate) struct AdminProgramsStatus {
-        /// Programs running as administrator miss this Arke, and "Fix" would change that.
+        /// Programs running as administrator miss this Atheer, and "Fix" would change that.
         pub(crate) missing: bool,
         /// A job runs (an approval prompt may be up).
         pub(crate) busy: bool,
@@ -246,7 +246,7 @@ pub(crate) mod takeover {
     ) {
     }
 
-    /// `arke --restore-explorer`: nothing was registered here, so nothing is left to undo.
+    /// `atheer --restore-explorer`: nothing was registered here, so nothing is left to undo.
     #[cfg(not(target_os = "linux"))] // Ported: `linux/takeover.rs`.
     pub(crate) fn restore_cli() -> bool {
         true
@@ -273,7 +273,7 @@ pub(crate) mod tray {
         false
     }
 
-    /// The menu's "Open folders in Arke" check mark: no menu here.
+    /// The menu's "Open folders in Atheer" check mark: no menu here.
     pub(crate) fn set_takeover(_on: bool) {}
 
     /// The menu's update entry: no menu here.
@@ -286,7 +286,7 @@ pub(crate) mod tray {
     pub(crate) fn notify(_title: &str, _text: &str) {}
 }
 
-/// HTTPS GETs: Arke has no HTTP stack of its own, and the system's isn't wired up here, so every
+/// HTTPS GETs: Atheer has no HTTP stack of its own, and the system's isn't wired up here, so every
 /// request fails.
 #[cfg(not(target_os = "linux"))] // Ported: `linux/http.rs`.
 pub(crate) mod http {

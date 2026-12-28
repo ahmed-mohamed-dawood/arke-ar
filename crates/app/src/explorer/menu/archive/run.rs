@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
-use arke_core::archive::{
+use atheer_core::archive::{
     self, ArchiveError, ArchiveKind, CompressSummary, ExtractOptions, ExtractSummary, NodeId,
     TreeOptions,
 };
@@ -162,7 +162,7 @@ impl ExtractRun {
         {
             log::warn!("extract: could not flatten {}: {e}", dest.display());
         }
-        // Stopped before writing anything (a password to ask for, a method Arke can't
+        // Stopped before writing anything (a password to ask for, a method Atheer can't
         // read): the new folder goes. Only while it is empty, so nothing extracted is lost.
         if self.folder.is_some() && result.is_err() {
             let _ = std::fs::remove_dir(dest);
@@ -172,7 +172,7 @@ impl ExtractRun {
 
     /// The files `taken` it left alone because something by their name was there already are
     /// asked about as a copy's are (#1818): Keep both, Replace or Skip. They are taken out again
-    /// into a folder of Arke's own in `parent`, each at its place in it, and moved in from there
+    /// into a folder of Atheer's own in `parent`, each at its place in it, and moved in from there
     /// as any move is; what is skipped goes with that folder. Only those files are read again.
     fn ask_about(
         &self,

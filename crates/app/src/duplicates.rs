@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! "Duplicate files": the files below the folders the user picked whose content is the same
-//! ([`arke_core::duplicates`]). The walk and the reading run on a background thread with a bar and
+//! ([`atheer_core::duplicates`]). The walk and the reading run on a background thread with a bar and
 //! a Cancel button; the list shows one row per group and one per file in it, and a file's row
 //! opens the folder that holds it with the file selected.
 //!
@@ -21,9 +21,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use arke_core::duplicates::{self, Duplicates, Phase, Progress};
-use arke_core::format::format_size;
-use arke_core::fs::Fs;
+use atheer_core::duplicates::{self, Duplicates, Phase, Progress};
+use atheer_core::format::format_size;
+use atheer_core::fs::Fs;
 use gpui::{
     AnyElement, App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding,
     SharedString, UniformListScrollHandle, Window, actions, div, prelude::*, uniform_list,
@@ -152,7 +152,7 @@ impl DuplicatesDialog {
         let cancel = Arc::clone(&self.cancel);
         let progress = Arc::clone(&self.progress);
         let (tx, rx) = flume::bounded(1);
-        arke_platform::spawn_thread("duplicates", move || {
+        atheer_platform::spawn_thread("duplicates", move || {
             let _ = tx.send(duplicates::scan(fs.as_ref(), &roots, &cancel, &progress));
         });
         cx.spawn(async move |this, cx| {

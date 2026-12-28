@@ -530,7 +530,7 @@ impl Sidebar {
         let key = SharedString::from(key);
         let title = t!("shelf.title");
         let label = if held > 0 {
-            let count = arke_core::format::format_count(held);
+            let count = atheer_core::format::format_count(held);
             crate::a11y::item_label(&title, &[count])
         } else {
             title.clone().into_owned()
@@ -1160,7 +1160,7 @@ fn count_badge(held: usize) -> AnyElement {
         .bg(theme::signal())
         .text_size(theme::fs_11())
         .text_color(theme::on_signal())
-        .child(arke_core::format::format_count(held))
+        .child(atheer_core::format::format_count(held))
         .into_any_element()
 }
 

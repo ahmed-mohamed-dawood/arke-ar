@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! What's new page, like Home and the Recycle Bin a page owned by one tab. It opens by itself
-//! the first time Arke runs after an update to a version with highlights (`whats_new.rs` decides
+//! the first time Atheer runs after an update to a version with highlights (`whats_new.rs` decides
 //! when; after other updates a notice in the corner opens it), from Settings › About, and for an
 //! update that isn't installed yet (from its notice, the Updates card or the tray).
 //!
@@ -53,7 +53,7 @@ use crate::whats_new::{self, Block, ByArea, Group, Highlight, Release, Startup};
 /// Why the page is open, which decides its heading.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Mode {
-    /// Arke was just updated from `seen` (`None`: an older version that didn't record it).
+    /// Atheer was just updated from `seen` (`None`: an older version that didn't record it).
     Updated { seen: Option<String> },
     /// Opened by hand: this version and the ones before.
     Browse,
@@ -64,7 +64,7 @@ pub(crate) enum Mode {
 /// An update that showed its notice instead of the page (see
 /// [`Workspace::render_updated_notice`]).
 pub(super) struct UpdatedNotice {
-    /// The version Arke was updated to.
+    /// The version Atheer was updated to.
     version: String,
     /// The version before it, for the page the notice opens.
     seen: Option<String>,
@@ -449,7 +449,7 @@ impl WhatsNewPage {
                     .text_color(theme::text_muted())
                     .when(open, |s| {
                         s.with_transformation(gpui::Transformation::rotate(gpui::radians(
-                            arke_ui::direction::rotation(std::f32::consts::FRAC_PI_2),
+                            atheer_ui::direction::rotation(std::f32::consts::FRAC_PI_2),
                         )))
                     }),
             )
@@ -770,7 +770,7 @@ impl WhatsNewPage {
         let highlights: Vec<&Highlight> = section
             .highlights
             .iter()
-            .take(usize::from(arke_notes::MAX_HIGHLIGHTS))
+            .take(usize::from(atheer_notes::MAX_HIGHLIGHTS))
             .collect();
         let picture = |i: usize| self.pictures.get(i).and_then(Option::as_ref);
         let card = |i: usize, look| highlight_view(i, highlights[i], picture(i), look, cx);
@@ -979,7 +979,7 @@ fn part_heading(id: ElementId, label: String, tag: Option<String>) -> Stateful<D
 fn tile_picture(highlight: &Highlight) -> Option<String> {
     let media = highlight.media.as_deref()?;
     let step = usize::from(media == "own-menu");
-    arke_notes::pictures(media, highlight.steps.len())
+    atheer_notes::pictures(media, highlight.steps.len())
         .into_iter()
         .take(step + 1)
         .next_back()
@@ -993,7 +993,7 @@ fn counts<'a>(blocks: impl IntoIterator<Item = &'a Block>) -> Vec<String> {
             t!(
                 "whats_new.group_count",
                 heading = heading,
-                count = arke_core::format::format_count(n)
+                count = atheer_core::format::format_count(n)
             )
             .into_owned()
         })
@@ -1665,7 +1665,7 @@ impl Render for WhatsNewPage {
     }
 }
 
-/// The page's last line: if Arke is useful, a star on GitHub helps other people find it. Small
+/// The page's last line: if Atheer is useful, a star on GitHub helps other people find it. Small
 /// and muted, since the page opens after every update; "GitHub" is drawn as a link and the whole
 /// line opens the repository. Nothing is recorded and nothing depends on it.
 fn star_line() -> AnyElement {

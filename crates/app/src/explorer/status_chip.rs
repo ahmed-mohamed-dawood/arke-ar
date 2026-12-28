@@ -26,7 +26,7 @@
 //!   more than the pile shows, in a thin row of its own ([`Explorer::corner_beside`]). It never
 //!   covers a file.
 
-use arke_core::format::{format_count, format_size};
+use atheer_core::format::{format_count, format_size};
 use gpui::{
     AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels, Window, div,
     prelude::*,

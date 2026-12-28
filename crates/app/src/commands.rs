@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The commands of Arke: one list that the command palette (Ctrl+Shift+P) searches and the
+//! The commands of Atheer: one list that the command palette (Ctrl+Shift+P) searches and the
 //! Keyboard shortcuts settings edit.
 //!
 //! Each command is an action that already exists, plus its name (a locale key), where its keys are
@@ -50,7 +50,7 @@ const TAB_STOPS: &[&str] = &[
 /// Command palette rows for recently run commands.
 const RECENT_MAX: usize = 8;
 
-/// The system the keys are spelled for (Arke runs on Windows only).
+/// The system the keys are spelled for (Atheer runs on Windows only).
 const OS: OperatingSystem = OperatingSystem::Windows;
 
 pub(crate) struct Command {
@@ -64,11 +64,11 @@ pub(crate) struct Command {
     keys: &'static [&'static str],
     /// Keys bound only in the list, left as they are when `keys` change.
     also: &'static [&'static str],
-    /// Changes files (paste, delete, new folder, undo...), or ends Arke or changes what Windows
+    /// Changes files (paste, delete, new folder, undo...), or ends Atheer or changes what Windows
     /// opens folders with: never run through the integration API (`api.rs`), which only lists and
     /// runs the others. Mark new commands like these too.
     pub(crate) changes_files: bool,
-    /// Works in every program, not only in Arke's windows (`global_hotkey.rs`): its keys are
+    /// Works in every program, not only in Atheer's windows (`global_hotkey.rs`): its keys are
     /// registered with the system instead of bound in the key map, and it has none by default.
     pub(crate) global: bool,
     make: Make,
@@ -76,7 +76,7 @@ pub(crate) struct Command {
 
 /// What a command runs.
 enum Make {
-    /// An action of Arke's.
+    /// An action of Atheer's.
     Action(fn() -> Box<dyn Action>),
     /// One of the user's own commands (`custom_commands.rs`), by its key: `Command::name` is what
     /// the user called it.
@@ -285,7 +285,7 @@ pub(crate) static COMMANDS: &[Command] = &[
     ),
     command!(files "quit", WORKSPACE, [], crate::workspace::Quit),
     command!("edit_layout", WORKSPACE, [], crate::layout::EditLayout),
-    // No key by default (#2206): there is no convention for screen reader commands, and Arke's
+    // No key by default (#2206): there is no convention for screen reader commands, and Atheer's
     // defaults stay off the keys screen readers use; it is in the palette and can be given one in
     // Settings.
     command!(
@@ -317,7 +317,7 @@ pub(crate) static COMMANDS: &[Command] = &[
         crate::explorer::GoUp
     ),
     // No key by default (#878): File Explorer on Windows 11 gives Alt+Home nothing, so neither
-    // does Arke; it is in the palette and can be given one in Settings.
+    // does Atheer; it is in the palette and can be given one in Settings.
     command!("go_home", WORKSPACE, [], crate::workspace::GoHome),
     command!(
         "go_back",
@@ -610,7 +610,7 @@ pub(crate) fn find(id: &str) -> Option<&'static Command> {
     COMMANDS.iter().find(|c| c.id == id)
 }
 
-/// Commands that move keyboard focus into Arke's window (a box, the palette, a page). When one is
+/// Commands that move keyboard focus into Atheer's window (a box, the palette, a page). When one is
 /// run through the integration API the window comes to the front, so typing goes where the
 /// caller expects; the others leave the foreground alone.
 const MOVES_FOCUS: &[&str] = &[
@@ -630,7 +630,7 @@ const MOVES_FOCUS: &[&str] = &[
     "show_shelf",
 ];
 
-/// Whether running command `id` moves keyboard focus into Arke's window.
+/// Whether running command `id` moves keyboard focus into Atheer's window.
 pub(crate) fn moves_focus(id: &str) -> bool {
     MOVES_FOCUS.contains(&id)
 }
@@ -794,7 +794,7 @@ fn shadowed_also(binding: &KeyBinding, overrides: &Overrides) -> bool {
         return false;
     };
     let chord = key.unparse(OS);
-    // Arke's own only: the user's commands have no such keys.
+    // Atheer's own only: the user's commands have no such keys.
     COMMANDS.iter().any(|c| {
         c.also
             .iter()
@@ -1138,7 +1138,7 @@ fn apply(store: &Entity<SettingsStore>, cx: &mut App) {
 static OWN: parking_lot::RwLock<Vec<&'static Command>> = parking_lot::RwLock::new(Vec::new());
 
 /// Takes `commands` as the user's own. One that was there with the same name is kept as it was;
-/// each other is made once and stays for as long as Arke runs, as the ones built in do.
+/// each other is made once and stays for as long as Atheer runs, as the ones built in do.
 fn set_own(commands: &[CustomCommand]) {
     let is = |have: &&'static Command, own: &CustomCommand| {
         have.id == own.key() && have.name == own.name
@@ -1156,7 +1156,7 @@ fn set_own(commands: &[CustomCommand]) {
         .collect();
 }
 
-/// Every command: Arke's, then the user's own.
+/// Every command: Atheer's, then the user's own.
 pub(crate) fn all() -> Vec<&'static Command> {
     let own = OWN.read();
     COMMANDS.iter().chain(own.iter().copied()).collect()
@@ -1200,7 +1200,7 @@ mod global_tests {
             "the key it starts with"
         );
         assert_eq!(COMMANDS.iter().filter(|c| c.global).count(), 2);
-        // A function key is a fine shortcut in Arke, but not for every program.
+        // A function key is a fine shortcut in Atheer, but not for every program.
         let refresh = find("refresh").unwrap();
         assert!(assignable_to(refresh, &key("f9")));
         assert!(!assignable_to(global, &key("f9")));

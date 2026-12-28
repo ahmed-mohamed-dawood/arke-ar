@@ -65,7 +65,7 @@ impl Default for Zoom {
 fn is_svg_path(path: &std::path::Path) -> bool {
     path.extension()
         .and_then(|ext| ext.to_str())
-        .is_some_and(|ext| arke_core::filetype::is_svg_extension(&ext.to_ascii_lowercase()))
+        .is_some_and(|ext| atheer_core::filetype::is_svg_extension(&ext.to_ascii_lowercase()))
 }
 
 /// A part of a picture as fractions of the whole: left, top, right, bottom.
@@ -558,20 +558,20 @@ impl PreviewPane {
                     .map_or_default(str::to_ascii_lowercase);
                 // A picture only Windows can decode (JPEG XL: the one of these whose size is the
                 // file's, so the only one that gets here) is asked for at the zoom's size.
-                if arke_core::filetype::is_shell_image_extension(&extension) {
+                if atheer_core::filetype::is_shell_image_extension(&extension) {
                     let picture = shell.video_thumbnail(&path, ZOOM_SIDE).ok().flatten();
                     let image = picture.and_then(crate::media::to_render_image);
                     let _ = tx.send(AppEvent::ZoomImage { generation, image });
                     return;
                 }
                 // A camera raw file shows the preview it carries (#333), as big as it is.
-                let raw = arke_core::raw::is_raw_extension(&extension);
+                let raw = atheer_core::raw::is_raw_extension(&extension);
                 let photo = if raw {
-                    arke_core::thumbs::raw_photo(fs.as_ref(), &path, ZOOM_SIDE)
+                    atheer_core::thumbs::raw_photo(fs.as_ref(), &path, ZOOM_SIDE)
                 } else {
-                    fs.read(&path, arke_core::filetype::MAX_THUMBNAIL_SOURCE)
+                    fs.read(&path, atheer_core::filetype::MAX_THUMBNAIL_SOURCE)
                         .ok()
-                        .and_then(|bytes| arke_core::thumbs::decode_photo(&bytes, ZOOM_SIDE).ok())
+                        .and_then(|bytes| atheer_core::thumbs::decode_photo(&bytes, ZOOM_SIDE).ok())
                 };
                 let image = photo.and_then(|photo| crate::media::to_render_image(photo.image));
                 let _ = tx.send(AppEvent::ZoomImage { generation, image });

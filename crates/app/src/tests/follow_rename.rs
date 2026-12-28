@@ -5,7 +5,7 @@
 //! GPUI tests for a tab following its folder when the folder, or one above it, is renamed
 //! (#690): in Properties, or in File Explorer. A deleted folder is not followed.
 
-use arke_core::Location;
+use atheer_core::Location;
 
 use super::*;
 
@@ -125,7 +125,7 @@ fn a_deleted_folder_is_not_followed(cx: &mut TestAppContext) {
     });
 }
 
-/// However a folder is renamed in Arke (in the list, with several others, as administrator, or
+/// However a folder is renamed in Atheer (in the list, with several others, as administrator, or
 /// by undoing or redoing that), a pinned tab behind that shows it follows, and so does the
 /// favorite, with the name the user gave it. The system's notices, which tests don't have, only
 /// tell of some of these, and of none to the favorites.

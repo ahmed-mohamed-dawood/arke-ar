@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The one WinHTTP layer in Arke: Windows' certificate store and proxy settings apply, and no TLS
+//! The one WinHTTP layer in Atheer: Windows' certificate store and proxy settings apply, and no TLS
 //! stack is bundled. Blocking; background threads only.
 //!
 //! [`Session`], [`Exchange`], [`split_url`] and [`error_text`] are what both users build on:
@@ -10,7 +10,7 @@
 
 use std::io::Write;
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Networking::WinHttp::{
     WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_NAMED_PROXY, WINHTTP_ADDREQ_FLAG_ADD,
     WINHTTP_FLAG_SECURE, WINHTTP_OPEN_REQUEST_FLAGS, WINHTTP_OPTION_REDIRECT_POLICY,
@@ -368,7 +368,7 @@ impl WinHttp {
     /// Opens the session (no network access yet).
     pub fn new() -> RemoteResult<Self> {
         let session =
-            Session::open("Arke", None, 10_000).map_err(|e| RemoteError::Server(error_text(&e)))?;
+            Session::open("Atheer", None, 10_000).map_err(|e| RemoteError::Server(error_text(&e)))?;
         Ok(Self { session })
     }
 }

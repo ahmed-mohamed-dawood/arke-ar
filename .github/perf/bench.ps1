@@ -3,15 +3,15 @@
 #
 #   bench.ps1 -Base <exe> -Head <exe> [-Runs 5] [-Fail]
 #
-# - list benchmark (`arke <folder> --bench list`, headless): listing + sorting 100,000 items, and
+# - list benchmark (`atheer <folder> --bench list`, headless): listing + sorting 100,000 items, and
 #   the process's peak working set; and the same folder listed through the listing service as a
 #   window does it (`service_*` lines: list, sort, whole, giving the list up).
-# - startup benchmark (`arke <folder> --bench startup`, opens a window): first frame and first
+# - startup benchmark (`atheer <folder> --bench startup`, opens a window): first frame and first
 #   full listing of the same folder from a cold start, and the peak working set sampled while it
 #   ran. A runner
 #   without a usable display or GPU can't open it; that is reported, not failed.
-# - scroll benchmark (`arke <folder> --bench scroll`, opens a window): scrolls the same folder to the
-#   bottom, 40 rows a frame, with the frame log on (`ARKE_FRAME_LOG`). The median and 90th
+# - scroll benchmark (`atheer <folder> --bench scroll`, opens a window): scrolls the same folder to the
+#   bottom, 40 rows a frame, with the frame log on (`ATHEER_FRAME_LOG`). The median and 90th
 #   percentile of each scroll frame's CPU time, from the window's render to the end of its paint,
 #   and the 90th percentile of the interval between the scroll's frames.
 # - The two builds run alternately (the order flips every round) so drift on the runner hits both
@@ -38,7 +38,7 @@ $ErrorActionPreference = 'Stop'
 $temp = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
 $folder = Join-Path $temp 'perf-100k'
 $summary = if ($env:GITHUB_STEP_SUMMARY) { $env:GITHUB_STEP_SUMMARY } else { Join-Path $temp 'summary.md' }
-$env:ARKE_NO_FOLDER_HANDLER = '1'
+$env:ATHEER_NO_FOLDER_HANDLER = '1'
 $regressions = [System.Collections.Generic.List[string]]::new()
 
 function Read-Report([string] $path) {
@@ -59,7 +59,7 @@ function Get-Median([double[]] $samples) {
     return ($sorted[$mid - 1] + $sorted[$mid]) / 2
 }
 
-# `arke <folder> --bench list`; a build that doesn't know the mode starts the app instead, which is
+# `atheer <folder> --bench list`; a build that doesn't know the mode starts the app instead, which is
 # stopped after 30 s and counts as "no report".
 function Invoke-List([string] $exe) {
     $out = Join-Path $temp ("list-" + [guid]::NewGuid() + '.txt')
@@ -93,14 +93,14 @@ function Invoke-Window([string] $exe) {
     return $r
 }
 
-# `arke <folder> --bench scroll` with the frame log on. The log has one line per frame; the last
+# `atheer <folder> --bench scroll` with the frame log on. The log has one line per frame; the last
 # items / 40 of them are the scroll (the ones before open the window and list the folder).
 function Invoke-Scroll([string] $exe) {
     $out = Join-Path $temp ("scroll-" + [guid]::NewGuid() + '.txt')
     $log = Join-Path $temp ("frames-" + [guid]::NewGuid() + '.tsv')
     $r = @{}
     try {
-        $env:ARKE_FRAME_LOG = $log
+        $env:ATHEER_FRAME_LOG = $log
         $p = Start-Process -FilePath $exe -ArgumentList @($folder, '--bench', 'scroll', '--bench-out', $out, '--no-resident') -PassThru
         if (-not $p.WaitForExit(180000)) { $p.Kill() }
         $scrollFrames = [int][math]::Floor(100000 / 40)
@@ -121,7 +121,7 @@ function Invoke-Scroll([string] $exe) {
     } catch {
         Write-Host "scroll benchmark did not run: $_"
     } finally {
-        Remove-Item Env:ARKE_FRAME_LOG -ErrorAction SilentlyContinue
+        Remove-Item Env:ATHEER_FRAME_LOG -ErrorAction SilentlyContinue
     }
     Remove-Item $out, $log -ErrorAction SilentlyContinue
     return $r
@@ -225,7 +225,7 @@ if ($scroll.head.Count -eq 0) {
     Add-Table 'scrolling the 100k folder (per frame)' $scroll @(
         , @('frame_cpu_ms', 'median frame CPU', 'ms')
         , @('frame_cpu_p90_ms', '90th percentile frame CPU', 'ms')
-        # Follows the runner's display pacing as well as Arke, so it gets a wider step.
+        # Follows the runner's display pacing as well as Atheer, so it gets a wider step.
         , @('frame_interval_p90_ms', '90th percentile interval between frames', 'ms', 30, 2)
     )
     $MinMs = $savedMin

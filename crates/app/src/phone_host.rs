@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Phones and other portable devices are reached from a process of their own, `atheer.exe
-//! --phone-host`, which runs the WPD backend (`arke_remote::wpd`). Arke's side is [`PhoneHost`],
+//! --phone-host`, which runs the WPD backend (`atheer_remote::wpd`). Atheer's side is [`PhoneHost`],
 //! the [`Portable`] the remote hub is given on Windows.
 //!
 //! Windows' MTP driver can stall for minutes: after certain changes it reads everything on the
@@ -11,18 +11,18 @@
 //! ended while one of its requests is with the driver leaves the driver stuck: the device is gone
 //! until it is plugged in again (seen with a Pixel 8 Pro). Hence:
 //!
-//! - The host is never killed, nor put in the job that ends helpers with Arke. When Arke goes
+//! - The host is never killed, nor put in the job that ends helpers with Atheer. When Atheer goes
 //!   (quits, crashes or is ended) the host's input ends: it refuses what it hadn't begun,
 //!   withdraws what waits on the driver ([`Portable::give_up`]), waits until what is with the
 //!   driver comes back ([`GIVE_UP`] at most), closes the devices and exits.
-//! - Arke waits as long as the driver may take ([`GIVE_UP`]) instead of a minute. The host tells
-//!   Arke which devices are stalled ([`Answer::Stalled`]), so a folder's tab says so
-//!   (`explorer/held_up.rs`) and can be left; nothing else in Arke waits for the device.
-//! - The list of devices is read in Arke's own process: it asks Windows, not a device, and is
+//! - Atheer waits as long as the driver may take ([`GIVE_UP`]) instead of a minute. The host tells
+//!   Atheer which devices are stalled ([`Answer::Stalled`]), so a folder's tab says so
+//!   (`explorer/held_up.rs`) and can be left; nothing else in Atheer waits for the device.
+//! - The list of devices is read in Atheer's own process: it asks Windows, not a device, and is
 //!   read at every start. The host starts with the first request to a device.
 //! - A host with nothing to do for [`IDLE`] says so ([`Answer::Bye`]) and exits; what it hadn't
 //!   begun by then goes to the next host.
-//! - Its log lines go to Arke's log, among them what the driver said to a withdrawal.
+//! - Its log lines go to Atheer's log, among them what the driver said to a withdrawal.
 //!
 //! Transport: `host_pipe.rs`, as the other hosts. A file's bytes go as they are, in frames of
 //! [`PIECE`] bytes at most; a file written goes at most [`WINDOW`] pieces ahead of what the host
@@ -34,9 +34,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-use arke_core::format::{from_hex, hex};
-use arke_remote::mtp::{Access, Device, Errand, NewFile, Object, Portable, Waiting, WriteFailure};
-use arke_remote::{RemoteError, RemoteResult, TransferSink};
+use atheer_core::format::{from_hex, hex};
+use atheer_remote::mtp::{Access, Device, Errand, NewFile, Object, Portable, Waiting, WriteFailure};
+use atheer_remote::{RemoteError, RemoteResult, TransferSink};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
@@ -47,8 +47,8 @@ pub(crate) const HOST_ARG: &str = "--phone-host";
 /// The longest the driver is waited for on one request: it took 13 minutes to read a full phone
 /// again.
 const GIVE_UP: Duration = Duration::from_mins(30);
-/// Arke waits a little longer than the host, which answers once it gives up.
-const ARKE_WAITS: Duration = Duration::from_secs(30 * 60 + 30);
+/// Atheer waits a little longer than the host, which answers once it gives up.
+const ATHEER_WAITS: Duration = Duration::from_secs(30 * 60 + 30);
 /// A host with nothing to do for this long exits.
 #[cfg(not(test))]
 const IDLE: Duration = Duration::from_mins(5);
@@ -58,7 +58,7 @@ const IDLE: Duration = Duration::from_millis(1500);
 const SPAWN_COOLDOWN: Duration = Duration::from_secs(60);
 /// How often a request that waits for the host looks whether its caller gave up. The caller's
 /// `cancelled` is a question, not an event, so it is asked while the request is under way, never
-/// while the host or Arke is idle.
+/// while the host or Atheer is idle.
 const POLL: Duration = Duration::from_millis(250);
 /// Bytes of a file in one message.
 #[cfg(not(test))]
@@ -128,7 +128,7 @@ enum What {
     },
     /// The file of write `id` was all sent (its pieces come in frames).
     End,
-    /// Arke stopped waiting for request `id`.
+    /// Atheer stopped waiting for request `id`.
     Cancel,
     /// The user left a folder of the stalled device: withdraw what only looks at it.
     GiveUp {
@@ -373,7 +373,7 @@ trait Served: Portable {
     }
 }
 
-impl Served for arke_remote::wpd::Wpd {
+impl Served for atheer_remote::wpd::Wpd {
     fn close(&self) {
         Self::close(self);
     }
@@ -391,12 +391,12 @@ impl Served for arke_remote::wpd::Wpd {
     }
 }
 
-/// Entry point of `atheer.exe --phone-host`: serves Arke until its input ends, or none came for
+/// Entry point of `atheer.exe --phone-host`: serves Atheer until its input ends, or none came for
 /// [`IDLE`].
 pub(crate) fn run() {
     crate::platform::sys::keep_stdio_private();
     host_pipe::notes::install();
-    let devices = Arc::new(arke_remote::wpd::Wpd::patient(GIVE_UP));
+    let devices = Arc::new(atheer_remote::wpd::Wpd::patient(GIVE_UP));
     serve(devices, std::io::stdin(), std::io::stdout(), IDLE);
 }
 
@@ -454,7 +454,7 @@ impl Ledger {
         }
     }
 
-    /// Arke is gone: everything under way is given up on.
+    /// Atheer is gone: everything under way is given up on.
     fn cancel_all(&mut self) {
         self.leaving = true;
         for flag in self.cancels.values() {
@@ -478,7 +478,7 @@ where
         move |text| say.say(0, Answer::Note(text))
     });
     // What the loop below sleeps on: a poke wakes it when a request begins or is done, when a
-    // stall may have begun or ended, and when Arke's input ends.
+    // stall may have begun or ended, and when Atheer's input ends.
     let (poke, poked) = flume::bounded::<()>(1);
     let ledger = Arc::new(Mutex::new(Ledger {
         poke: Some(poke.clone()),
@@ -533,7 +533,7 @@ where
             busy_at = Instant::now();
         } else if busy_at.elapsed() >= idle {
             // Decided under the ledger's lock, which every request is taken under: one that
-            // comes after this is never begun, and Arke gives it to the next host.
+            // comes after this is never begun, and Atheer gives it to the next host.
             let leave = {
                 let mut ledger = ledger.lock();
                 let leave = ledger.waiting.is_empty();
@@ -563,7 +563,7 @@ where
     }
 }
 
-/// Takes one line from Arke.
+/// Takes one line from Atheer.
 fn take(devices: &Arc<dyn Served>, ledger: &Arc<Mutex<Ledger>>, say: &Sayer, ask: Ask) {
     let id = ask.id;
     match ask.what {
@@ -597,7 +597,7 @@ fn take(devices: &Arc<dyn Served>, ledger: &Arc<Mutex<Ledger>>, say: &Sayer, ask
             let pieces = {
                 let mut ledger = ledger.lock();
                 if ledger.leaving {
-                    // Never begun: Arke asks the next host.
+                    // Never begun: Atheer asks the next host.
                     return;
                 }
                 ledger.begin(&device, id, what.errand());
@@ -699,7 +699,7 @@ fn answer(
     }
 }
 
-/// Arke is gone, or the host leaves: what wasn't begun is refused, what waits on the driver is
+/// Atheer is gone, or the host leaves: what wasn't begun is refused, what waits on the driver is
 /// withdrawn, and what is with it is waited for, so the driver is never left with a request of a
 /// process that ended. Then the devices are closed.
 fn finish(devices: &dyn Served, ledger: &Mutex<Ledger>, poked: &flume::Receiver<()>) {
@@ -738,7 +738,7 @@ impl TransferSink for Flag {
     fn add_bytes(&self, _: u64) {}
 }
 
-/// Sends a file read to Arke, piece by piece.
+/// Sends a file read to Atheer, piece by piece.
 struct Chunks {
     id: u64,
     say: Sayer,
@@ -756,7 +756,7 @@ impl Write for Chunks {
     }
 }
 
-/// A file written, as its pieces come from Arke; each one taken makes room for another.
+/// A file written, as its pieces come from Atheer; each one taken makes room for another.
 struct Pieces {
     /// Where the pieces come from; `None` ends the file.
     from: flume::Receiver<Option<Vec<u8>>>,
@@ -779,7 +779,7 @@ impl Read for Pieces {
                 Err(_) => {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::BrokenPipe,
-                        "Arke stopped sending the file",
+                        "Atheer stopped sending the file",
                     ));
                 }
             }
@@ -791,9 +791,9 @@ impl Read for Pieces {
     }
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Atheer side ─────────────────────────
 
-/// What Arke and the thread that reads the host's answers share.
+/// What Atheer and the thread that reads the host's answers share.
 #[derive(Default)]
 struct Shared {
     /// Who waits for the answers to each request.
@@ -847,7 +847,7 @@ enum Heard {
     Bytes(Vec<u8>),
     /// The host ended.
     Ended,
-    /// No answer in [`ARKE_WAITS`]: the host is told the request was given up on.
+    /// No answer in [`ATHEER_WAITS`]: the host is told the request was given up on.
     Silent,
     /// The caller gave up: the host is told.
     Cancelled,
@@ -860,7 +860,7 @@ fn wait(
     answers: &flume::Receiver<Got>,
     cancelled: &dyn Fn() -> bool,
 ) -> Heard {
-    let until = Instant::now() + ARKE_WAITS;
+    let until = Instant::now() + ATHEER_WAITS;
     loop {
         if cancelled() {
             link.say(id, What::Cancel);
@@ -894,7 +894,7 @@ pub(crate) struct PhoneHost {
 impl PhoneHost {
     /// Touches no device, and starts no host until a device is asked for something.
     pub(crate) fn new() -> Self {
-        Self::with_lister(Arc::new(arke_remote::wpd::Wpd::new()))
+        Self::with_lister(Arc::new(atheer_remote::wpd::Wpd::new()))
     }
 
     fn with_lister(lister: Arc<dyn Portable>) -> Self {
@@ -1001,15 +1001,15 @@ impl PhoneHost {
     }
 }
 
-/// Starts a host: not in the job that ends helpers with Arke, and at normal priority, as files are
+/// Starts a host: not in the job that ends helpers with Atheer, and at normal priority, as files are
 /// copied through it.
 fn spawn() -> std::io::Result<Link> {
     const STAND_IN: host_pipe::StandIn = host_pipe::StandIn {
         test: "phone_host::tests::host_child",
-        env: "ARKE_PHONE_HOST_CHILD",
+        env: "ATHEER_PHONE_HOST_CHILD",
     };
-    // ARKE_TEST_HOST_BLOCKED simulates a machine that blocks child processes.
-    if std::env::var_os("ARKE_TEST_HOST_BLOCKED").is_some() {
+    // ATHEER_TEST_HOST_BLOCKED simulates a machine that blocks child processes.
+    if std::env::var_os("ATHEER_TEST_HOST_BLOCKED").is_some() {
         return Err(std::io::Error::other("blocked (test)"));
     }
     let mut command = host_pipe::host_command(&[HOST_ARG], &STAND_IN)?;
@@ -1350,8 +1350,8 @@ impl Portable for PhoneHost {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use arke_remote::NoProgress;
-    use arke_remote::testing_mtp::{FakeDevices, Node};
+    use atheer_remote::NoProgress;
+    use atheer_remote::testing_mtp::{FakeDevices, Node};
 
     use super::*;
 
@@ -1470,7 +1470,7 @@ pub(crate) mod tests {
         reason = "ends the harness's line so answers start on their own"
     )]
     fn host_child() {
-        if std::env::var_os("ARKE_PHONE_HOST_CHILD").is_some() {
+        if std::env::var_os("ATHEER_PHONE_HOST_CHILD").is_some() {
             println!();
             let devices = Arc::new(StandInDevices {
                 devices: plugged(),
@@ -1561,7 +1561,7 @@ pub(crate) mod tests {
         ));
     }
 
-    /// A stalled device is told to Arke while the request waits; giving up on it reaches the
+    /// A stalled device is told to Atheer while the request waits; giving up on it reaches the
     /// host, which withdraws it, and the request ends as cancelled. Other devices aren't stalled.
     #[test]
     fn a_stall_is_told_and_giving_up_withdraws_it() {
@@ -1586,15 +1586,15 @@ pub(crate) mod tests {
         }
     }
 
-    /// When Arke goes while a request is with the device, the host isn't ended with it: it waits
+    /// When Atheer goes while a request is with the device, the host isn't ended with it: it waits
     /// until the request is answered, then exits by itself.
     #[test]
-    fn the_host_outlasts_arke_until_its_request_returns() {
+    fn the_host_outlasts_atheer_until_its_request_returns() {
         let mut command = host_pipe::host_command(
             &[HOST_ARG],
             &host_pipe::StandIn {
                 test: "phone_host::tests::host_child",
-                env: "ARKE_PHONE_HOST_CHILD",
+                env: "ATHEER_PHONE_HOST_CHILD",
             },
         )
         .unwrap();
@@ -1614,7 +1614,7 @@ pub(crate) mod tests {
         writeln!(stdin, "{ask}").unwrap();
         stdin.flush().unwrap();
         std::thread::sleep(Duration::from_millis(300));
-        // Arke goes: the host's input ends.
+        // Atheer goes: the host's input ends.
         drop(stdin);
         std::thread::sleep(Duration::from_millis(600));
         assert!(

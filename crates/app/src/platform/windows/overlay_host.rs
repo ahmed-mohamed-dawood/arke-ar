@@ -12,10 +12,10 @@
 //! - One that hasn't answered within [`TIMEOUT`] has its process ended and is asked nothing for as
 //!   long; each further time without an answer in between doubles that, so one that never answers
 //!   is hardly asked any more, and one that was only slow comes back.
-//! - One that ended its process twice is asked nothing more until Arke is started again.
+//! - One that ended its process twice is asked nothing more until Atheer is started again.
 //! - A process with nothing to do for [`IDLE`] ends; the next request starts another. A PC with no
 //!   such component never starts one.
-//! - The processes belong to the job object that ends them with Arke.
+//! - The processes belong to the job object that ends them with Atheer.
 //!
 //! Transport is one JSON message per line over stdin/stdout (`host_pipe.rs`).
 
@@ -25,7 +25,7 @@ use std::process::{Child, ChildStdin};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
-use arke_platform::windows::overlays::{self, Component};
+use atheer_platform::windows::overlays::{self, Component};
 use gpui::RenderImage;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
@@ -73,7 +73,7 @@ struct Reply {
 #[derive(Debug, Serialize, Deserialize)]
 enum Answer {
     /// The marks' pictures by their class's place, compressed
-    /// ([`arke_core::thumb_cache::encode`]), as hex.
+    /// ([`atheer_core::thumb_cache::encode`]), as hex.
     Loaded(Vec<(usize, String)>),
     /// The class of each item's mark, by its place.
     Marks(Vec<Option<usize>>),
@@ -81,7 +81,7 @@ enum Answer {
 
 // ───────────────────────── Host side ─────────────────────────
 
-/// Entry point of `atheer.exe --overlay-host`: answers until Arke closes its input or asks nothing
+/// Entry point of `atheer.exe --overlay-host`: answers until Atheer closes its input or asks nothing
 /// for [`IDLE`].
 pub(crate) fn run() {
     let (tx, rx) = flume::unbounded::<Request>();
@@ -170,7 +170,7 @@ impl Marks {
 
     #[expect(clippy::unused_self, reason = "stands in for the real one")]
     fn pictures(&self, px: u32) -> Vec<(usize, String)> {
-        let picture = |shade| arke_core::thumbs::Thumbnail {
+        let picture = |shade| atheer_core::thumbs::Thumbnail {
             width: px,
             height: px,
             rgba: vec![shade; (px * px * 4) as usize],
@@ -195,17 +195,17 @@ impl Marks {
     }
 }
 
-fn encoded(pictures: Vec<(usize, arke_core::thumbs::Thumbnail)>) -> Vec<(usize, String)> {
+fn encoded(pictures: Vec<(usize, atheer_core::thumbs::Thumbnail)>) -> Vec<(usize, String)> {
     pictures
         .into_iter()
         .filter_map(|(at, picture)| {
-            let bytes = arke_core::thumb_cache::encode(&picture)?;
-            Some((at, arke_core::format::hex(&bytes)))
+            let bytes = atheer_core::thumb_cache::encode(&picture)?;
+            Some((at, atheer_core::format::hex(&bytes)))
         })
         .collect()
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Atheer side ─────────────────────────
 
 struct Host {
     child: Child,
@@ -316,7 +316,7 @@ enum Failure {
 impl Program {
     fn of(component: Component) -> Self {
         let dll = &component.dll;
-        let name = arke_platform::windows::program_version::product(dll).unwrap_or_else(|| {
+        let name = atheer_platform::windows::program_version::product(dll).unwrap_or_else(|| {
             dll.file_stem()
                 .map_or_default(|name| name.to_string_lossy().into_owned())
         });
@@ -437,8 +437,8 @@ impl Program {
                 host.pictures = pictures
                     .into_iter()
                     .filter_map(|(at, picture)| {
-                        let bytes = arke_core::format::from_hex(&picture)?;
-                        let picture = arke_core::thumb_cache::decode(&bytes)?;
+                        let bytes = atheer_core::format::from_hex(&picture)?;
+                        let picture = atheer_core::thumb_cache::decode(&bytes)?;
                         Some((at, crate::media::to_render_image(picture)?))
                     })
                     .collect();
@@ -472,11 +472,11 @@ fn spawn(px: u32) -> std::io::Result<Host> {
     /// What stands in for the host in tests.
     const STAND_IN: host_pipe::StandIn = host_pipe::StandIn {
         test: "platform::windows::overlay_host::tests::host_child",
-        env: "ARKE_OVERLAY_HOST_CHILD",
+        env: "ATHEER_OVERLAY_HOST_CHILD",
     };
     let mut command = host_pipe::host_command(&[HOST_ARG], &STAND_IN)?;
     let mut child = crate::platform::sys::as_background_helper(&mut command).spawn()?;
-    crate::platform::sys::end_with_arke(&child);
+    crate::platform::sys::end_with_atheer(&child);
     let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         let _ = child.kill();
         return Err(std::io::Error::other("no pipes to the overlay host"));
@@ -503,7 +503,7 @@ mod tests {
         reason = "ends the harness's line so replies start on their own"
     )]
     fn host_child() {
-        if std::env::var_os("ARKE_OVERLAY_HOST_CHILD").is_some() {
+        if std::env::var_os("ATHEER_OVERLAY_HOST_CHILD").is_some() {
             println!();
             run();
             std::process::exit(0);

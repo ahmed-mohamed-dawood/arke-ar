@@ -42,7 +42,7 @@ fn x() -> Option<&'static (RustConnection, Window)> {
 /// it chose the scale, so the owner tells it.
 static SCALE: AtomicU32 = AtomicU32::new(0);
 
-/// Says a popup's owner is an X11 window GPUI draws at `scale` (any of Arke's windows: X11 has
+/// Says a popup's owner is an X11 window GPUI draws at `scale` (any of Atheer's windows: X11 has
 /// one scale for all).
 pub(crate) fn owner_on_x11(scale: f32) {
     if scale.is_normal() && scale > 0. {
@@ -51,7 +51,7 @@ pub(crate) fn owner_on_x11(scale: f32) {
 }
 
 /// Every monitor with its work area (the screen minus panels and docks) and scale. Empty until
-/// an owner is on X11 (not under Wayland, whose XWayland display isn't the one Arke is on), or
+/// an owner is on X11 (not under Wayland, whose XWayland display isn't the one Atheer is on), or
 /// where the server can't tell.
 #[cfg_attr(
     any(test, feature = "test-support"),

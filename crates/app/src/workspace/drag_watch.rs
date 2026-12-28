@@ -13,7 +13,7 @@ use super::{Workspace, pindrop};
 use crate::explorer::Explorer;
 
 impl Workspace {
-    /// When dragged files leave the window, hand off from Arke's drag to Windows drag and drop so they can
+    /// When dragged files leave the window, hand off from Atheer's drag to Windows drag and drop so they can
     /// land in browsers, mail, the desktop and so on. Mouse moves are only tracked while a drag is active.
     pub(super) fn render_drag_out_watch(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         use crate::explorer::PendingDragOut;
@@ -40,7 +40,7 @@ impl Workspace {
                             return;
                         }
                         let size = window.viewport_size();
-                        // Over another program's window on top of Arke (a launcher toolbar, an
+                        // Over another program's window on top of Atheer (a launcher toolbar, an
                         // always-on-top window) counts as outside: the drop is for it (#128).
                         // Not asked for a finger: the mouse pointer is where the mouse left it,
                         // not under the finger, until the drag loop moves it there (#1621).
@@ -71,8 +71,8 @@ impl Workspace {
                     // Another program took the mouse in the middle of the drag (Alt+Tab, #326):
                     // the window is told the press is over (`handle_capture_changed_msg` in our
                     // GPUI patch), though the button may still be down. Windows' drag goes on
-                    // across the switch, as File Explorer's does; Arke's own can't (GPUI ends it
-                    // on this release), so there is nothing to come back to. Arke, now in the
+                    // across the switch, as File Explorer's does; Atheer's own can't (GPUI ends it
+                    // on this release), so there is nothing to come back to. Atheer, now in the
                     // background, can't read the button (`GetAsyncKeyState` says up), so Windows'
                     // drag drops only once it has seen the button down itself.
                     window.on_mouse_event(move |e: &gpui::MouseUpEvent, phase, window, cx| {
@@ -181,7 +181,7 @@ impl Workspace {
 
 /// Whether `button` is the one holding the current drag: the left button, or the right one for a
 /// right drag, which goes on into the program it is let go on: there File Explorer's own menu asks
-/// what to do, as Arke's does inside (#667).
+/// what to do, as Atheer's does inside (#667).
 fn drags(button: MouseButton, cx: &App) -> bool {
     button == MouseButton::Left
         || (button == MouseButton::Right && cx.has_global::<crate::explorer::RightDrag>())
@@ -200,7 +200,7 @@ fn hand_drag_to_windows(
         return;
     }
     // Recycle Bin items go as the shell's own, whose IDs are read in the background as the drag
-    // starts: until they are there Arke's drag goes on, and tries again on the next move.
+    // starts: until they are there Atheer's drag goes on, and tries again on the next move.
     if cx
         .global::<PendingDragOut>()
         .recycled
@@ -210,7 +210,7 @@ fn hand_drag_to_windows(
         return;
     }
     let pending = cx.remove_global::<PendingDragOut>();
-    // Items of an archive whose password isn't known: said once, and the drag stays in Arke.
+    // Items of an archive whose password isn't known: said once, and the drag stays in Atheer.
     if let Some(path) = pending.locked.clone() {
         window.defer(cx, move |window, cx| {
             if let Some(Some(workspace)) = window.root::<Workspace>() {
@@ -233,7 +233,7 @@ fn hand_drag_to_windows(
                 links: a.links,
             }
         });
-    // Keep Arke's drag alive (just hidden) so it can resume if the cursor comes back.
+    // Keep Atheer's drag alive (just hidden) so it can resume if the cursor comes back.
     cx.set_global(crate::explorer::DraggingOutside);
     window.refresh();
     let shell = Arc::clone(shell);
@@ -295,7 +295,7 @@ fn hand_drag_to_windows(
                 cx.remove_global::<crate::explorer::DraggingOutside>();
             }
             if matches!(end, Ok(crate::shell::DragOutEnd::Returned)) && cx.has_active_drag() {
-                // Dragged back in: Arke's drag continues, and leaving again hands off to Windows
+                // Dragged back in: Atheer's drag continues, and leaving again hands off to Windows
                 // again.
                 cx.set_global(pending);
             } else {

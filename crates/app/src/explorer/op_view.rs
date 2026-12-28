@@ -26,7 +26,7 @@ use crate::shell::OpProgress;
 use crate::smart_assist::SmartAssist;
 use crate::theme;
 use crate::workspace::TooltipBelowExt as _;
-use arke_smart_assist::error_explain::Explanation;
+use atheer_smart_assist::error_explain::Explanation;
 
 /// As wide as the toasts, so a running job's status line fits beside its Cancel button.
 fn panel_w() -> gpui::Pixels {
@@ -331,7 +331,7 @@ impl Explorer {
     ) -> AnyElement {
         let flyout = deferred(
             anchored()
-                .anchor(if arke_ui::direction::is_rtl() {
+                .anchor(if atheer_ui::direction::is_rtl() {
                     gpui::Anchor::TopLeft
                 } else {
                     gpui::Anchor::TopRight

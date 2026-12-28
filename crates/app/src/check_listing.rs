@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! `arke --check-listing <folder> [--out <file>]`: lists every folder below `<folder>` the way
-//! Arke does and the way std does, and compares the two item by item
-//! ([`arke_core::listing_check`], which says what it leaves out). For checking a drive or a file
+//! `atheer --check-listing <folder> [--out <file>]`: lists every folder below `<folder>` the way
+//! Atheer does and the way std does, and compares the two item by item
+//! ([`atheer_core::listing_check`], which says what it leaves out). For checking a drive or a file
 //! system that behaves unlike the others.
 //!
 //! - It only reads folders, and starts nothing else: no window, log file or resident process.
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
-use arke_core::listing_check::{self, Report};
+use atheer_core::listing_check::{self, Report};
 
 use crate::bench_index::console;
 
@@ -29,7 +29,7 @@ pub(crate) const ARG: &str = "--check-listing";
 pub(crate) fn run(args: impl Iterator<Item = OsString>) -> ExitCode {
     console::attach();
     let Some((folder, out)) = parse(args) else {
-        console::stderr("usage: arke --check-listing <folder> [--out <file>]\n");
+        console::stderr("usage: atheer --check-listing <folder> [--out <file>]\n");
         return ExitCode::FAILURE;
     };
     let folder = std::path::absolute(&folder).unwrap_or(folder);
@@ -77,7 +77,7 @@ fn progress(report: &Report, elapsed: Duration) -> String {
 
 fn text(folder: &Path, report: &Report, elapsed: Duration) -> String {
     let mut s = format!(
-        "== arke check listing {}\nfolder: {}\n",
+        "== atheer check listing {}\nfolder: {}\n",
         crate::build_info::VERSION,
         folder.display()
     );

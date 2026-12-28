@@ -11,10 +11,10 @@
 //!
 //! # Principles
 //!
-//! 1. Keys and behavior match File Explorer, unless Arke has a reason written down here.
+//! 1. Keys and behavior match File Explorer, unless Atheer has a reason written down here.
 //! 2. The same object behaves the same wherever it is shown (a folder in the list, the columns,
 //!    the path bar, the sidebar's tree or favorites, the rail, a tab, a Home card) and wherever
-//!    the drag came from (Arke's list, the shelf, another program, a touch screen).
+//!    the drag came from (Atheer's list, the shelf, another program, a touch screen).
 //! 3. The feedback tells the truth: the highlight, the drag card's line and the cursor say what
 //!    the drop will do, and over a place that takes nothing they say so.
 //! 4. Esc cancels fully: nothing is dropped, and spring-loaded folders and live reorders go back
@@ -34,10 +34,10 @@
 //! - A phone or other device takes what it said it can: over a storage it said is read-only, or
 //!   its top, the card says it takes nothing ([`DestKind::FixedPhone`]), as File Explorer offers
 //!   no drop there. Nothing is taken there to fail afterwards (#737).
-//! - Alt, or a drag with the right button, asks with Arke's own menu ([`Op::Ask`]). Its first
+//! - Alt, or a drag with the right button, asks with Atheer's own menu ([`Op::Ask`]). Its first
 //!   item (its `default`) is what the same drop would do with no key held (in the folder the
 //!   items are in already, where that is nothing, a copy: see Folders). This holds for
-//!   every drag that ends in a folder: Arke's own, files from another program, virtual files and
+//!   every drag that ends in a folder: Atheer's own, files from another program, virtual files and
 //!   shell drops alike, and for the Recycle Bin (see there).
 //!   Reason for not following File Explorer (where Alt makes shortcuts): dragging with the right
 //!   button is hard on a touchpad, and Alt is the way to the menu that works everywhere. Ctrl+Shift
@@ -45,7 +45,7 @@
 //! - A drag on a touch screen ([`Button::Touch`]) follows the same rules as the left button.
 //! - What another program lets be done with its files ([`Allowed`]) bounds all of this: what it
 //!   doesn't allow becomes a copy, and the menu doesn't offer it. Files that can only be copied
-//!   (virtual files, and files a program extracted to the temp folder for the drop, which Arke
+//!   (virtual files, and files a program extracted to the temp folder for the drop, which Atheer
 //!   holds and moves in itself) are copied whatever the keys; a menu still asks, with a copy
 //!   only.
 //! - A shell drop names no files, so it has no volume: with no key it is a copy. The keys (or what
@@ -86,7 +86,7 @@
 //!
 //! # Folders
 //!
-//! Every place that shows a folder takes the same drags in the same way: Arke's files, the shelf's,
+//! Every place that shows a folder takes the same drags in the same way: Atheer's files, the shelf's,
 //! files from another program, virtual files and shell drops. A folder doesn't take a drop into
 //! the folder the items are in already, or into one of the dragged folders ([`Dest::useful`]), and
 //! one in an archive that can't be changed takes none. A zip's own icon takes them as the folder
@@ -158,7 +158,7 @@
 //!   aren't anywhere yet, and not files on a server or a phone. A program on a server or a phone
 //!   isn't run, and a program dragged onto itself does nothing ([`Dest::useful`]).
 //! - A PowerShell script isn't one: File Explorer doesn't run one on a drop (it registers no drop
-//!   handler), and Arke starts PowerShell only for "Open in Terminal".
+//!   handler), and Atheer starts PowerShell only for "Open in Terminal".
 //! - Programs don't spring: there is nothing to open on the way.
 //!
 //! # Shortcuts
@@ -189,7 +189,7 @@
 //! # Spring-loading
 //!
 //! Holding a drag over some places acts after [`SPRING_DELAY`], the same for every place and for
-//! drags from Arke or from another program. It is undone when the drag ends without a drop.
+//! drags from Atheer or from another program. It is undone when the drag ends without a drop.
 //! - A sidebar tree row whose folder has subfolders expands ([`SpringAction::Expand`]), as File
 //!   Explorer's navigation pane does: the subfolders are right there to drop on, and the list
 //!   doesn't change under the user.
@@ -228,9 +228,9 @@
 //!
 //! # Outside this function
 //!
-//! - Windows hears that a drop from another program was a copy, whatever Arke did: Arke moves the
+//! - Windows hears that a drop from another program was a copy, whatever Atheer did: Atheer moves the
 //!   files itself, and a program told they were moved may delete them.
-//! - A drop menu on a folder ([`Op::Ask`] with [`Offers::Transfers`]) also lists, after Arke's own
+//! - A drop menu on a folder ([`Op::Ask`] with [`Offers::Transfers`]) also lists, after Atheer's own
 //!   items, what the folder's drag-and-drop handlers add (an archiver's "Extract here"), as File
 //!   Explorer's does; they run in the menu host (`explorer/menu/drop_parts.rs`).
 //! - Reorders of tabs, Home cards, column headers and menu rows are their lists' own business, as
@@ -246,7 +246,7 @@ pub(crate) const SPRING_DELAY: Duration = Duration::from_millis(800);
 /// Where a drag comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Source {
-    /// Files dragged from a listing in Arke: list rows and tiles, the columns, search results.
+    /// Files dragged from a listing in Atheer: list rows and tiles, the columns, search results.
     Files,
     /// Items dragged from the shelf, which only holds them.
     Shelf,
@@ -286,7 +286,7 @@ pub(crate) struct Payload<'a> {
     /// How many items it has, as far as they have names.
     pub(crate) count: usize,
     pub(crate) folders: Folders,
-    /// Files another program extracted to the temp folder for this drop, which Arke holds: they
+    /// Files another program extracted to the temp folder for this drop, which Atheer holds: they
     /// are gone from where they were once the drop returns.
     pub(crate) in_temp: bool,
     /// It is one file, of a kind an icon can be made from.
@@ -297,7 +297,7 @@ pub(crate) struct Payload<'a> {
 }
 
 /// What another program lets be done with the files it drags (`DROPEFFECT` of its `DoDragDrop`).
-/// Arke's own drags allow everything. Also what a drop menu on a folder offers
+/// Atheer's own drags allow everything. Also what a drop menu on a folder offers
 /// ([`Offers::Transfers`]) and what is offered to another program ([`Op::HandOut`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Allowed {
@@ -944,7 +944,7 @@ fn into_folder(input: &DropInput<'_>, role: Role) -> DropDecision {
 
 /// What can be done with the dragged items in `dest`.
 fn offers_for(input: &DropInput<'_>, dest: Dest<'_>) -> Allowed {
-    // Held files are Arke's own copies of what the program extracted: a move of them is a copy.
+    // Held files are Atheer's own copies of what the program extracted: a move of them is a copy.
     let held = input.source == Source::External && input.payload.in_temp;
     let on_disk = !held && input.source != Source::Virtual;
     Allowed {
@@ -1895,7 +1895,7 @@ mod tests {
                 takes(Op::Shell(Transfer::Link), INTO, SHORTCUTS),
             ),
             (
-                "a shell drop with Alt: Arke's menu",
+                "a shell drop with Alt: Atheer's menu",
                 drag(Shell, ROW).alt(),
                 takes(ask(Transfer::Copy, all), INTO, CHOOSE),
             ),
@@ -2834,7 +2834,7 @@ mod tests {
     }
 
     /// #1474: the keys win over the drives, as in File Explorer: Shift moves and Ctrl copies on
-    /// the same drive and across, and Ctrl+Shift makes shortcuts, for Arke's own files, the
+    /// the same drive and across, and Ctrl+Shift makes shortcuts, for Atheer's own files, the
     /// shelf's and another program's alike. The cursor shows the same.
     #[test]
     fn the_keys_win_over_the_drives() {
@@ -2944,7 +2944,7 @@ mod tests {
             Label::BrokenShortcut,
             Label::NoTarget,
         ];
-        for locale in arke_lang::codes() {
+        for locale in atheer_lang::codes() {
             for label in labels {
                 let key = label.key();
                 let text = rust_i18n::t!(key, locale = locale, dest = "@@").into_owned();

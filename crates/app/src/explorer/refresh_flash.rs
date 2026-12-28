@@ -17,7 +17,7 @@
 
 use std::time::Duration;
 
-use arke_core::Gen;
+use atheer_core::Gen;
 use gpui::{Context, Styled, Task, Window};
 
 use super::Explorer;

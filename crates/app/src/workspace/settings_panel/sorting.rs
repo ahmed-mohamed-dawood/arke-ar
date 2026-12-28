@@ -828,7 +828,7 @@ mod group_tests {
     use super::super::registry;
     use super::*;
     use crate::explorer::groups::Grouping;
-    use arke_core::SortColumn;
+    use atheer_core::SortColumn;
 
     /// #1748, #1749: the default grouping offers what the toolbar's "Group by" does: the same
     /// list, with every column a folder can be sorted by, and folders as a group of their own

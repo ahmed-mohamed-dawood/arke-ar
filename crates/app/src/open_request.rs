@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! What other programs ask Arke to show: folders taken over from File Explorer, a second
+//! What other programs ask Atheer to show: folders taken over from File Explorer, a second
 //! `atheer.exe`, "Show in folder", the global hotkey and `--search`.
 
 use std::path::{Path, PathBuf};
@@ -10,7 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use arke_core::takeover::{REPEAT_LIMIT, REPEAT_WINDOW, Repeat, Repeats, Target, target_key};
+use atheer_core::takeover::{REPEAT_LIMIT, REPEAT_WINDOW, Repeat, Repeats, Target, target_key};
 use gpui::App;
 
 use crate::app_windows::{
@@ -33,15 +33,15 @@ pub(crate) fn unix_ms_now() -> u64 {
 /// How long a launch waits to learn whether what it was given is an archive.
 const ARCHIVE_PROBE_WAIT: Duration = Duration::from_secs(1);
 
-/// What `atheer.exe <path>` opens: an archive, or a path through one, as the place in it. Arke was
-/// asked to open it ("Open with", a type that opens with Arke, #1063), so what else opens the type
+/// What `atheer.exe <path>` opens: an archive, or a path through one, as the place in it. Atheer was
+/// asked to open it ("Open with", a type that opens with Atheer, #1063), so what else opens the type
 /// doesn't matter. Any other path comes back as it is, and so does one on a share that doesn't
 /// answer in time: the tab finds out what it is. Only a name an archive could have is looked at.
 pub(crate) fn into_archive(path: PathBuf) -> PathBuf {
     let named_so = path
         .iter()
-        .any(|name| arke_core::archive::archive_kind(&name.to_string_lossy()).is_some());
-    if !named_so || arke_core::site::off_disk(&path) {
+        .any(|name| atheer_core::archive::archive_kind(&name.to_string_lossy()).is_some());
+    if !named_so || atheer_core::site::off_disk(&path) {
         return path;
     }
     let (tx, rx) = flume::bounded(1);
@@ -62,9 +62,9 @@ fn instant_from_unix_ms(launched_unix_ms: u64) -> Instant {
     now.checked_sub(ago).unwrap_or(now)
 }
 
-/// The log line for a window or tab that came from outside Arke: `from` says how it reached this
+/// The log line for a window or tab that came from outside Atheer: `from` says how it reached this
 /// process, the rest what it asked for. What started the other program (the taskbar, a shortcut)
-/// isn't known to Arke, so a launch is described by what it carried.
+/// isn't known to Atheer, so a launch is described by what it carried.
 fn open_line(
     from: &str,
     path: Option<&Path>,
@@ -87,9 +87,9 @@ fn open_line(
     format!("open from {from} ({hint}): {what}{window}")
 }
 
-/// Logs a window or tab that came from outside Arke: a launch or another `atheer.exe` handing over
+/// Logs a window or tab that came from outside Atheer: a launch or another `atheer.exe` handing over
 /// (`handle_open`), the Win+E hook, File Explorer's folders taken over, the notification area
-/// icon. Tabs opened inside Arke are not logged.
+/// icon. Tabs opened inside Atheer are not logged.
 fn note_open(
     from: &str,
     path: Option<&Path>,
@@ -121,14 +121,14 @@ pub(crate) fn note_launch(path: Option<&Path>, page: Option<Page>, new_window: b
     note_open("first launch", path, page, new_window, false);
 }
 
-/// Logs a window or tab Arke opens for something other than a folder, from `source`: the Win+E
+/// Logs a window or tab Atheer opens for something other than a folder, from `source`: the Win+E
 /// hook, the notification area icon, a search handed over.
 pub(crate) fn note_open_by(source: &str, what: &str) {
     log::info!("open from {source}: {what}");
 }
 
-/// What the resident Arke was asked to show lately through the folder verb or a second `atheer.exe`:
-/// to stop a loop with the shell (#913). Requests of "Open folders in Arke" aren't counted
+/// What the resident Atheer was asked to show lately through the folder verb or a second `atheer.exe`:
+/// to stop a loop with the shell (#913). Requests of "Open folders in Atheer" aren't counted
 /// ([`answer_taken_over`]).
 #[derive(Default)]
 struct RecentRequests(Repeats);
@@ -137,7 +137,7 @@ impl gpui::Global for RecentRequests {}
 
 /// Whether to act on a request for `target` from the folder verb or a second `atheer.exe`
 /// ([`handle_open`]). One that came more than a few times within a few seconds is left alone, and
-/// logged once: Arke and the shell would otherwise hand it to each other for ever, opening a
+/// logged once: Atheer and the shell would otherwise hand it to each other for ever, opening a
 /// window each time (the email's `.7z`, #913).
 fn act_on(cx: &mut App, target: &Target) -> bool {
     let key = target_key(target);
@@ -158,20 +158,20 @@ fn act_on(cx: &mut App, target: &Target) -> bool {
 pub(crate) fn stopped_text(target: &str) -> String {
     format!(
         "{target} came back more than {REPEAT_LIMIT} times within {} s: left alone from now on, \
-         as Arke and the shell would only hand it back and forth",
+         as Atheer and the shell would only hand it back and forth",
         REPEAT_WINDOW.as_secs()
     )
 }
 
-/// The file in `%LOCALAPPDATA%\Arke` that counts what the folder verb hands to File Explorer: the
+/// The file in `%LOCALAPPDATA%\Atheer` that counts what the folder verb hands to File Explorer: the
 /// `atheer.exe` the verb starts each time lives too briefly to count it itself.
 const HAND_BACKS_FILE: &str = "hand-backs.txt";
 
-/// Whether to hand `target`, which Arke doesn't show (a phone, Control Panel, ...), to File
+/// Whether to hand `target`, which Atheer doesn't show (a phone, Control Panel, ...), to File
 /// Explorer (#913). Not when it came back more than a few times within a few seconds: File
 /// Explorer handing it straight back through the folder verb would go round for ever.
 /// `Stop { first: true }` is the refusal to log. Shared by the folder verb's short-lived processes
-/// and the resident Arke through a small file; without one, each counts alone. Reads and writes
+/// and the resident Atheer through a small file; without one, each counts alone. Reads and writes
 /// that file: not for the UI thread.
 pub(crate) fn hand_back(target: &str) -> Repeat {
     let Some(dir) = crate::paths::local_dir() else {
@@ -186,30 +186,30 @@ pub(crate) fn hand_back(target: &str) -> Repeat {
     verdict
 }
 
-/// Answers one request of "Open folders in Arke" ([`open_taken_over`]). A folder taken without
+/// Answers one request of "Open folders in Atheer" ([`open_taken_over`]). A folder taken without
 /// looking ([`platform::takeover::OpenRequest::unchecked`]) is looked at off the
 /// UI thread first ([`open_unchecked`]) and answered once that is done; requests after it don't
 /// wait for it.
 ///
 /// Every request is answered, however often the same folder comes: [`act_on`]'s count is for the
-/// folder verb, where Arke handing something to the shell can bring it straight back (#913).
-/// Nothing goes round here. Arke shows the folder (File Explorer's launcher was ended, or its
+/// folder verb, where Atheer handing something to the shell can bring it straight back (#913).
+/// Nothing goes round here. Atheer shows the folder (File Explorer's launcher was ended, or its
 /// window closes), or it is given back once, marked so that neither the early path nor the
 /// watcher takes it again (`given_back` and `note_reveal` in the platform's takeover). Counted,
 /// a few quick clicks on a link to a folder were answered "not opened" from the fifth on, and
-/// each of those went to File Explorer, its window in front of Arke's (#1335).
+/// each of those went to File Explorer, its window in front of Atheer's (#1335).
 pub(crate) fn answer_taken_over(
     cx: &mut App,
     services: &Services,
     request: platform::takeover::OpenRequest,
 ) {
-    // The watcher stopped waiting before this came through (Arke was busy) and showed File
+    // The watcher stopped waiting before this came through (Atheer was busy) and showed File
     // Explorer's window again: opened now, the folder would show twice, and File Explorer's
-    // window would stay once Arke's closes (#1336). Never set on the early path, whose launcher
-    // was ended: Arke is the only one left to show its folder, however late.
+    // window would stay once Atheer's closes (#1336). Never set on the early path, whose launcher
+    // was ended: Atheer is the only one left to show its folder, however late.
     if request.explorer_kept.load(Ordering::SeqCst) {
         log::info!(
-            "takeover: File Explorer kept its window on {:?} (Arke answered too late), not \
+            "takeover: File Explorer kept its window on {:?} (Atheer answered too late), not \
              opening it here as well",
             request.target
         );
@@ -236,7 +236,7 @@ pub(crate) fn answer_taken_over(
     .detach();
 }
 
-/// [`open_taken_over`] for a folder nobody looked at, on the network (#285) or on a drive Arke
+/// [`open_taken_over`] for a folder nobody looked at, on the network (#285) or on a drive Atheer
 /// can't see: it is looked at on a thread of its own, since a server may take seconds to answer.
 /// Opens nothing and answers `false` when it is not a folder (missing, a file, the server
 /// unreachable, credentials needed, a drive kept from other programs): File Explorer
@@ -284,14 +284,14 @@ async fn open_unchecked(
     cx.update(|cx| open_taken_over(cx, services, request))
 }
 
-/// Opens a window showing what an Explorer window showed. Answers whether Arke has a window.
+/// Opens a window showing what an Explorer window showed. Answers whether Atheer has a window.
 ///
 /// The early path (#285) ends File Explorer's launcher before it opens a window, and the tab it
 /// opens here is marked (`Workspace::mark_early`). If that launcher had handed the folder over
 /// already, the window comes anyway and arrives here from the watcher like any other: while the
 /// marked tab still shows that folder, it comes forward with the window's selection instead of a
 /// second tab or window. The same happens for any other window on it then; nothing is closed
-/// without Arke showing it.
+/// without Atheer showing it.
 pub(crate) fn open_taken_over(
     cx: &mut App,
     services: &Services,
@@ -399,7 +399,7 @@ fn open_target_in(
     {
         return Some(host);
     }
-    // Win+E (File Explorer's Home) with no window open: Arke starting, as "New windows open to"
+    // Win+E (File Explorer's Home) with no window open: Atheer starting, as "New windows open to"
     // says (the last session, say).
     let asked =
         (target != Target::Home || last_window(cx).is_some()).then_some(Asked { target, select });
@@ -413,7 +413,7 @@ fn open_target_in(
     shown.is_ok().then_some(window)
 }
 
-/// The window a folder from another program, Win+E or Arke started again open in as a tab: the
+/// The window a folder from another program, Win+E or Atheer started again open in as a tab: the
 /// one used last, else the newest, on the virtual desktop in use ([`last_window_here`]). `None`
 /// (open a window) when no window is open there or single window mode is off.
 fn tab_host(cx: &mut App) -> Option<gpui::WindowHandle<Workspace>> {
@@ -445,9 +445,9 @@ fn show_in_tab(
     shown.is_ok()
 }
 
-/// Arke asked to open with no folder (Win+E, Arke started again): in single window mode a tab in
+/// Atheer asked to open with no folder (Win+E, Atheer started again): in single window mode a tab in
 /// the window used last, on what "New windows open to" says ([`fresh_tab`]); otherwise a window
-/// started like Arke itself.
+/// started like Atheer itself.
 pub(crate) fn open_fresh(cx: &mut App, services: &Services, received: Instant) -> bool {
     if let Some(host) = tab_host(cx) {
         let target = {
@@ -491,7 +491,7 @@ pub(crate) fn handle_open(
     // (instance.rs), which `bring_to_front` makes use of.
     // The folder handler asks for a window of its own when the shell ran `opennewwindow`, and
     // Windows runs that for a plain open on some machines: single window mode has the last word
-    // there, at the cost of File Explorer's "Open in new window" giving a tab too (#2300). Arke's
+    // there, at the cost of File Explorer's "Open in new window" giving a tab too (#2300). Atheer's
     // own "Open in new window" and `--new-window` don't come from the handler.
     let new_window = open.new_window && !(open.from_handler && tab_host(cx).is_some());
     if let Some(page) = open.page {
@@ -502,7 +502,7 @@ pub(crate) fn handle_open(
         open_in_front(cx, services, open.path, bench, started_at, received)
     } else if let Some(path) = open.path {
         // A folder handed over by the shell or another program (#11), or a file it was asked to
-        // open with Arke: that shows in its folder (`Explorer::arrived_at_file`).
+        // open with Atheer: that shows in its folder (`Explorer::arrived_at_file`).
         let target = Target::Folder(path);
         !act_on(cx, &target) || open_target_timed(cx, services, target, &[], None, Some(received))
     } else {
@@ -510,7 +510,7 @@ pub(crate) fn handle_open(
     }
 }
 
-/// `atheer.exe --search <text>` reaching the resident Arke: a window of its own that searches the
+/// `atheer.exe --search <text>` reaching the resident Atheer: a window of its own that searches the
 /// whole computer, brought to the front.
 pub(crate) fn handle_search(
     cx: &mut App,
@@ -532,7 +532,7 @@ pub(crate) fn handle_search(
 }
 
 /// The global hotkey (#293): the window used last on this virtual desktop comes forward with the
-/// cursor in "Search this PC" (what is typed there stays); with no window there (Arke in the
+/// cursor in "Search this PC" (what is typed there stays); with no window there (Atheer in the
 /// background, or its windows on other desktops, #664) a window of its own opens for it.
 pub(crate) fn bring_forward_to_search(cx: &mut App, services: &Services) {
     if let Some(host) = last_window_here(cx) {
@@ -557,17 +557,17 @@ pub(crate) fn search_computer(cx: &mut App, text: String) {
     }
 }
 
-/// "Show in folder" while Arke is the folder handler: a stand-in shell window for the folder that
-/// collects what the caller selects (`platform/src/windows/openinfolder.rs`) and forwards it to the running Arke.
+/// "Show in folder" while Atheer is the folder handler: a stand-in shell window for the folder that
+/// collects what the caller selects (`platform/src/windows/openinfolder.rs`) and forwards it to the running Atheer.
 pub(crate) fn shell_window(args: &Args) -> Option<platform::takeover::ShowInFolder> {
     let folder = args.path.as_ref().filter(|p| p.is_absolute())?;
-    // `--new-window` is Arke's own "Open in new window": no caller selects anything.
+    // `--new-window` is Atheer's own "Open in new window": no caller selects anything.
     if args.background
         || args.quit
         || args.new_window
         || args.page.is_some()
         || args.bench.is_some()
-        || std::env::var_os("ARKE_NO_SHELL_WINDOW").is_some()
+        || std::env::var_os("ATHEER_NO_SHELL_WINDOW").is_some()
     {
         return None;
     }
@@ -586,7 +586,7 @@ pub(crate) fn shell_window(args: &Args) -> Option<platform::takeover::ShowInFold
     })
 }
 
-/// The command line for the log, a relative path in it written in full from `cwd`, as Arke reads
+/// The command line for the log, a relative path in it written in full from `cwd`, as Atheer reads
 /// it: the report hides names only in full paths, and a folder name split at a space came through
 /// as a bare `2025\private` (#1409). Switches (`-x`, `/select,...`), addresses (`shell:`,
 /// `file:`) and full paths stay as they are.
@@ -616,7 +616,7 @@ pub(crate) fn select_items(
         .iter()
         .map(|p| p.to_string_lossy().into_owned())
         .collect();
-    let names = arke_core::takeover::selected_names(folder, &full);
+    let names = atheer_core::takeover::selected_names(folder, &full);
     if names.is_empty() {
         return false;
     }
@@ -656,7 +656,7 @@ pub(crate) fn select_items(
     )
 }
 
-/// Arke's Properties window for `items` (full path, whether it is a folder), asked for by another
+/// Atheer's Properties window for `items` (full path, whether it is a folder), asked for by another
 /// program, brought to the front.
 pub(crate) fn show_properties(
     cx: &mut App,
@@ -685,7 +685,7 @@ mod tests {
         std::fs::write(at("a.txt"), b"a").unwrap();
         std::fs::create_dir(at("folder.zip")).unwrap();
         let place = |inner| {
-            let place = arke_core::archive_path::ArchivePath::new(&at("pack.zip"), inner);
+            let place = atheer_core::archive_path::ArchivePath::new(&at("pack.zip"), inner);
             place.unwrap().to_path()
         };
         assert_eq!(into_archive(at("pack.zip")), place(""));
@@ -755,7 +755,7 @@ mod tests {
         );
     }
 
-    /// Win+E or Arke started again with a window open: the tab goes where "New windows open to"
+    /// Win+E or Atheer started again with a window open: the tab goes where "New windows open to"
     /// says, Home when that is the last tabs (they are open already).
     #[test]
     fn a_tab_with_no_folder_follows_the_startup_setting() {

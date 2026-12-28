@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use arke_core::tags::{TagColor, TagId, merged};
+use atheer_core::tags::{TagColor, TagId, merged};
 use gpui::{Focusable as _, Modifiers, MouseButton, point, px};
 
 use super::tab_drag::{move_to, release_at, start_row_drag};
@@ -142,7 +142,7 @@ fn tags_of(cx: &mut VisualTestContext, path: &Path) -> Vec<String> {
     cx.update(|_, cx| {
         let known = crate::tags::tags(cx);
         let store = TagStore::global(cx).read(cx);
-        let has = store.items().of(&arke_core::path::key(path));
+        let has = store.items().of(&atheer_core::path::key(path));
         has.iter()
             .filter_map(|id| known.iter().find(|tag| tag.id == *id))
             .map(|tag| tag.name.clone())
@@ -168,7 +168,7 @@ fn count(cx: &mut VisualTestContext, tag: TagId) -> usize {
         let store = TagStore::global(cx).read(cx);
         store
             .items()
-            .count_in(&arke_core::path::key(&at("")), &[tag])
+            .count_in(&atheer_core::path::key(&at("")), &[tag])
     })
 }
 
@@ -1018,7 +1018,7 @@ fn tags_follow_what_other_programs_do(cx: &mut TestAppContext) {
     let knows = |cx: &mut VisualTestContext, path: &str| {
         cx.update(|_, cx| {
             let store = TagStore::global(cx).read(cx);
-            let item = store.items().get(&arke_core::path::key(&at(path)));
+            let item = store.items().get(&atheer_core::path::key(&at(path)));
             item.is_some_and(|item| item.file.is_some())
         })
     };
@@ -1138,7 +1138,7 @@ fn another_drives_items_are_left_alone(cx: &mut TestAppContext) {
     wait_screen(cx, "its number", |cx| {
         cx.update(|_, cx| {
             let store = TagStore::global(cx).read(cx);
-            let item = store.items().get(&arke_core::path::key(&at("a.txt")));
+            let item = store.items().get(&atheer_core::path::key(&at("a.txt")));
             item.is_some_and(|item| item.file.is_some())
         })
     });
@@ -1215,9 +1215,9 @@ fn open_with_torn_list<'a>(
     let (_view, cx) = open(cx);
     cx.update(|_, cx| SettingsStore::global(cx).update(cx, SettingsStore::mark_loaded));
     let work = make(cx, "Work");
-    let mut items = arke_core::tags::TagItems::default();
+    let mut items = atheer_core::tags::TagItems::default();
     items.set([at("a.txt").as_path(), at("b.txt").as_path()], work, true);
-    let list = arke_core::tags::lines_text(items.take_lines());
+    let list = atheer_core::tags::lines_text(items.take_lines());
     std::fs::write(path, format!("{list}{{\"path\":\"C")).unwrap();
     // Put on it before the list is there to be read.
     let undo = cx.update(|_, cx| {
@@ -1228,9 +1228,9 @@ fn open_with_torn_list<'a>(
     (work, undo, cx)
 }
 
-fn read_list(path: &Path) -> arke_core::tags::Read {
+fn read_list(path: &Path) -> atheer_core::tags::Read {
     let text = std::fs::read_to_string(path).unwrap_or_default();
-    arke_core::tags::TagItems::read(&text)
+    atheer_core::tags::TagItems::read(&text)
 }
 
 /// A list whose last line was cut off is written anew once, and is a whole one from then on. What
@@ -1253,13 +1253,13 @@ fn a_torn_list_is_mended_and_changes_wait_for_it(cx: &mut TestAppContext) {
     assert!(tags_of(cx, &at("b.txt")).is_empty());
     wait_shell_in(cx, "written", || {
         let read = read_list(&path);
-        read.items.of(&arke_core::path::key(&at("a.txt"))).len() == 2
+        read.items.of(&atheer_core::path::key(&at("a.txt"))).len() == 2
             && !read.torn
             && read.unread == 0
     });
 }
 
-/// What happened right before Arke quits is in the list.
+/// What happened right before Atheer quits is in the list.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn quitting_waits_for_the_list(cx: &mut TestAppContext) {
@@ -1282,7 +1282,7 @@ fn quitting_waits_for_the_list(cx: &mut TestAppContext) {
     let deadline = Instant::now() + Duration::from_secs(20);
     loop {
         let read = read_list(&path);
-        let has = |name: &str| !read.items.of(&arke_core::path::key(&at(name))).is_empty();
+        let has = |name: &str| !read.items.of(&atheer_core::path::key(&at(name))).is_empty();
         if has("c.txt") && !has("a.txt") {
             assert!(has("b.txt"));
             return;

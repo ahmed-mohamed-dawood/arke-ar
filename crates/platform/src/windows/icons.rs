@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! System icons (for `.exe`, `.lnk`, `.ico` only), icons from icon files and program resources
-//! (folders' custom icons, the default apps' icons on Arke's type icons), and local-disk
+//! (folders' custom icons, the default apps' icons on Atheer's type icons), and local-disk
 //! detection.
 //!
 //! Icons come from `IShellItemImageFactory::GetImage(SIIGBF_ICONONLY)`, which skips
@@ -12,7 +12,7 @@
 
 use std::path::{Component, Path, Prefix};
 
-use arke_core::thumbs::{Thumbnail, decode_thumbnail};
+use atheer_core::thumbs::{Thumbnail, decode_thumbnail};
 use windows::Win32::Foundation::SIZE;
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, GetDC, GetDIBits,
@@ -31,7 +31,7 @@ use windows::core::{Interface as _, Owned, PCWSTR};
 
 use crate::types::CloudThumb;
 use crate::windows::fileops::Com;
-use arke_core::wide;
+use atheer_core::wide;
 
 /// `GetDriveTypeW` results (WinBase.h).
 const DRIVE_REMOVABLE: u32 = 2;
@@ -127,7 +127,7 @@ pub(crate) fn add_link_arrow(icon: &mut Thumbnail, px: u32) {
     let whole = icon.width.max(icon.height);
     let drawn = if px == 0 { whole } else { px } as f32;
     let scale = system_scale();
-    let share = arke_core::thumbs::link_overlay_side(drawn / scale) * scale / drawn;
+    let share = atheer_core::thumbs::link_overlay_side(drawn / scale) * scale / drawn;
     let side = (whole as f32 * share).round() as u32;
     if let Some(arrow) = crate::windows::dragimage::link_overlay(side) {
         icon.draw_overlay(&arrow, side);
@@ -269,7 +269,7 @@ fn icon_thumbnail(icon: HICON) -> Option<Thumbnail> {
 const APP_LOGO_MAX: u64 = 1024 * 1024;
 
 /// The icon of the app that opens files of type `ext` (lowercase, no dot) by default, about `px`
-/// pixels wide, for the badge on Arke's own type icons (#280). Windows' associations name it
+/// pixels wide, for the badge on Atheer's own type icons (#280). Windows' associations name it
 /// (`ASSOCSTR_APPICONREFERENCE`, as Default apps shows the app): a program's icon is read from
 /// its file as data, as [`resource_icon`] does, and a packaged app's from the logo its package
 /// names (`@{…}`). Nothing of the app runs and no file of the type is read. `None` when no app is
@@ -331,7 +331,7 @@ fn association_string(ext: &str, what: windows::Win32::UI::Shell::ASSOCSTR) -> O
 
 /// Windows' thumbnail of a file (for videos: a frame), fitted within `size`. `None` if Windows
 /// has none (no thumbnail provider or codec for it). Loads thumbnail providers, which Windows runs
-/// in its own surrogate process; Arke calls this only in its thumbnail host (`thumb_host.rs`).
+/// in its own surrogate process; Atheer calls this only in its thumbnail host (`thumb_host.rs`).
 pub fn video_thumbnail(path: &Path, size: u32) -> Option<Thumbnail> {
     video_thumbnail_why(path, size).ok()
 }
@@ -462,7 +462,7 @@ fn cache_first(
 fn cached_side_wanted(path: &Path, size: u32) -> u32 {
     let video = path.extension().is_some_and(|ext| {
         let ext = ext.to_string_lossy().to_lowercase();
-        arke_core::filetype::kind_for_extension(&ext) == arke_core::filetype::FileKind::Video
+        atheer_core::filetype::kind_for_extension(&ext) == atheer_core::filetype::FileKind::Video
     });
     if video { 0 } else { size / 4 * 3 }
 }
@@ -704,7 +704,7 @@ mod tests {
     fn an_overwritten_program_shows_its_new_icon() {
         let windir = std::env::var("windir").unwrap_or_else(|_| r"C:\Windows".into());
         let system = Path::new(&windir).join("System32");
-        let dir = crate::windows::long_tempdir("arke-icon-");
+        let dir = crate::windows::long_tempdir("atheer-icon-");
         let target = dir.path().join("app.exe");
         std::fs::copy(system.join("cmd.exe"), &target).unwrap();
         let before = file_icon(&target, 48).expect("the first icon");
@@ -806,7 +806,7 @@ mod tests {
         let dir = std::env::temp_dir();
         // As made for the size, and scaled down and up by Windows.
         for (png, px) in [(false, 48), (true, 48), (false, 32), (true, 96)] {
-            let name = format!("arke-test-icon-{}-{png}-{px}.ico", std::process::id());
+            let name = format!("atheer-test-icon-{}-{png}-{px}.ico", std::process::id());
             let path = dir.join(name);
             std::fs::write(&path, ico(48, [100, 60, 20, 128], png)).unwrap();
             let icon = resource_icon(&path, 0, px);
@@ -1028,7 +1028,7 @@ mod tests {
     /// dialog.
     #[test]
     fn an_unregistered_type_has_no_badge() {
-        assert!(super::default_app_icon("arke-test-no-such-type", 16).is_none());
+        assert!(super::default_app_icon("atheer-test-no-such-type", 16).is_none());
     }
 
     /// On this machine, whatever opens .zip: when it is File Explorer (Windows' own), no badge.
@@ -1056,7 +1056,7 @@ pub fn type_icon(ext: &str, px: u32) -> Option<Thumbnail> {
     use windows::Win32::UI::Shell::{
         SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGFI_USEFILEATTRIBUTES, SHGetFileInfoW,
     };
-    let name = wide(format!("arke-type.{ext}"));
+    let name = wide(format!("atheer-type.{ext}"));
     let mut info = SHFILEINFOW::default();
     let flags = SHGFI_ICON | SHGFI_LARGEICON | SHGFI_USEFILEATTRIBUTES;
     // SAFETY: name is NUL-terminated and outlives the call; info is a valid out struct of the

@@ -6,13 +6,13 @@
 //!
 //! They live in the settings file, beside everything else the user set up, as three strings each:
 //! the name, the folder searched under, and the query. The rules of a smart folder are
-//! `arke_core::smart_folder`; this module is only how they get there and back, so the sidebar can
+//! `atheer_core::smart_folder`; this module is only how they get there and back, so the sidebar can
 //! draw them and a change on disk can be told whether it falls under one.
 //!
 //! Paths are this computer's, like the folder limits and the favorites: a smart folder is a place
 //! on a disk, not a setting that travels.
 
-use arke_core::smart_folder::{SmartFolder, SmartFolders};
+use atheer_core::smart_folder::{SmartFolder, SmartFolders};
 
 use crate::settings::{Settings, SettingsStore};
 

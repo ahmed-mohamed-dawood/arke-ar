@@ -287,7 +287,7 @@ fn the_current_icon_and_the_heading_open_the_list(cx: &mut TestAppContext) {
     assert_eq!(shown.as_deref(), Some("Home"));
 }
 
-/// Renaming, "Open first when Arke starts" and deleting are in a workspace's menu, and deleting
+/// Renaming, "Open first when Atheer starts" and deleting are in a workspace's menu, and deleting
 /// can be undone with the start workspace it was.
 #[gpui::test]
 fn a_workspaces_menu_changes_it(cx: &mut TestAppContext) {

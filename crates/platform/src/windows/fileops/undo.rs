@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
 use windows::Win32::UI::Shell::{
     FILEOPERATION_FLAGS, FOF_NOCONFIRMMKDIR, FOF_RENAMEONCOLLISION, FileOperation, IFileOperation,
@@ -35,7 +35,7 @@ pub fn undo(
     undo_with(undo, owner, silent, None)
 }
 
-/// Undo with progress shown in Arke instead of Windows' progress window.
+/// Undo with progress shown in Atheer instead of Windows' progress window.
 pub fn undo_tracked(
     undo: &Undo,
     owner: Option<WindowRef>,
@@ -60,7 +60,7 @@ pub fn undo_tracked(
     .into();
     // Also over what is finished here after the engine.
     let touched = undo.touched();
-    let _watches = arke_core::watches::hold(touched.iter().map(PathBuf::as_path));
+    let _watches = atheer_core::watches::hold(touched.iter().map(PathBuf::as_path));
     HIDE_PROGRESS.set(true);
     let result = undo_with(undo, owner, false, Some(&recorder));
     HIDE_PROGRESS.set(false);
@@ -78,7 +78,7 @@ pub fn undo_tracked(
     };
     let refused: Vec<ItemFailure> = failed
         .into_iter()
-        .filter(|f| f.reason == arke_core::failure::FailReason::NameTaken)
+        .filter(|f| f.reason == atheer_core::failure::FailReason::NameTaken)
         .collect();
     if refused.is_empty() {
         result
@@ -93,9 +93,9 @@ fn undo_with(
     silent: bool,
     sink: Option<&IFileOperationProgressSink>,
 ) -> Result<OpOutcome, PlatformError> {
-    // Arke's own folder watches inside the items would keep them where they are (#1131).
+    // Atheer's own folder watches inside the items would keep them where they are (#1131).
     let touched = undo.touched();
-    let _watches = arke_core::watches::hold(touched.iter().map(PathBuf::as_path));
+    let _watches = atheer_core::watches::hold(touched.iter().map(PathBuf::as_path));
     match undo {
         // Created items already gone count as undone.
         Undo::Remove(paths) => {
@@ -181,9 +181,9 @@ fn undo_with(
                     .inspect_err(|e| log::warn!("copy engine didn't take the progress sink: {e}"))
                     .ok()
             });
-            // With Arke's sink, which refuses any old name that is taken now, a name taken in the
+            // With Atheer's sink, which refuses any old name that is taken now, a name taken in the
             // moment after its look gets a new one instead of a question. Without it Windows asks
-            // as it always did, but only where its window is shown: with Arke's progress
+            // as it always did, but only where its window is shown: with Atheer's progress
             // (`FOF_SILENT`) the engine would wait on a question nobody sees (#642), so the name
             // is renamed then too.
             let flags = if cookie.is_some() || HIDE_PROGRESS.get() {
@@ -217,8 +217,8 @@ fn put_back_directly(
     failed: &mut Vec<ItemFailure>,
     moved: &mut shell_notify::Pending,
 ) -> bool {
-    use arke_core::failure::{FailReason, from_hresult};
-    use arke_core::path::over_max_path;
+    use atheer_core::failure::{FailReason, from_hresult};
+    use atheer_core::path::over_max_path;
     let now = Path::new(&item.now);
     let target = item.parent.join(&item.name);
     if !over_max_path(now) && !over_max_path(&target) {

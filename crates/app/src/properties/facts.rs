@@ -7,9 +7,9 @@
 
 use std::path::PathBuf;
 
-use arke_core::dirsize::{Category, Usage};
-use arke_core::format::{format_count, format_size, type_label};
-use arke_core::path::{folder_of, shown_text};
+use atheer_core::dirsize::{Category, Usage};
+use atheer_core::format::{format_count, format_size, type_label};
+use atheer_core::path::{folder_of, shown_text};
 use rust_i18n::t;
 
 use super::{Counting, InfoRow, Properties, Row, SpaceView, count_usize, leaf, on_disk_of};
@@ -262,14 +262,14 @@ impl Properties {
     fn folder_limit(
         &self,
     ) -> Option<(
-        arke_core::folder_limits::Limit,
+        atheer_core::folder_limits::Limit,
         u64,
-        arke_core::folder_limits::Standing,
+        atheer_core::folder_limits::Standing,
     )> {
         let row = self.single().filter(|row| row.entry.is_dir_like())?;
         let size = self.usage()?.bytes;
-        let limit = arke_core::folder_limits::covers(&self.limits, &row.path)?;
-        let standing = arke_core::folder_limits::standing(limit, size);
+        let limit = atheer_core::folder_limits::covers(&self.limits, &row.path)?;
+        let standing = atheer_core::folder_limits::standing(limit, size);
         standing.is_over().then(|| (limit.clone(), size, standing))
     }
 

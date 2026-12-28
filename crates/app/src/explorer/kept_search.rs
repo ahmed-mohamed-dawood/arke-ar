@@ -12,7 +12,7 @@
 
 use std::path::Path;
 
-use arke_core::{NavKind, index_query as iq};
+use atheer_core::{NavKind, index_query as iq};
 use gpui::Context;
 
 use super::Explorer;

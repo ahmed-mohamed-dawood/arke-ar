@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! GPUI tests for remote locations, end to end against a real SFTP server on 127.0.0.1
-//! (`arke_remote::testing`): the add dialog with host key confirmation, browsing, new folder,
+//! (`atheer_remote::testing`): the add dialog with host key confirmation, browsing, new folder,
 //! permanent delete with confirmation, and upload by copying in.
 
 use super::network::{alerts, field_text, press, type_in};
@@ -11,14 +11,14 @@ use super::screen::{self, Screen};
 use super::*;
 use crate::net_dialog::NetDialogKind;
 use crate::settings::SettingsStore;
-use arke_remote::mtp::Portable;
-use arke_remote::testing::{PASSWORD, USER, serve_sftp};
+use atheer_remote::mtp::Portable;
+use atheer_remote::testing::{PASSWORD, USER, serve_sftp};
 use std::sync::Arc;
 
 /// A folder of its own, and the guard that deletes it when dropped.
 fn temp_dir(tag: &str) -> (PathBuf, tempfile::TempDir) {
     let guard = tempfile::Builder::new()
-        .prefix(&format!("arke-app-remote-{tag}-"))
+        .prefix(&format!("atheer-app-remote-{tag}-"))
         .tempdir()
         .unwrap();
     (guard.path().to_path_buf(), guard)
@@ -29,7 +29,7 @@ fn setup_remote<'a>(
     fs: Arc<FakeFs>,
     start: &str,
 ) -> (Entity<Workspace>, &'a mut VisualTestContext) {
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -37,7 +37,7 @@ fn setup_remote<'a>(
     });
     let remotes = crate::remote_shell::test_remotes();
     let services = Services {
-        fs: Arc::new(arke_remote::RoutingFs::new(fs, Arc::clone(&remotes))),
+        fs: Arc::new(atheer_remote::RoutingFs::new(fs, Arc::clone(&remotes))),
         shell: Arc::new(crate::remote_shell::RemoteShell::new(
             Arc::new(FakeShell::default()),
             Arc::clone(&remotes),
@@ -301,7 +301,7 @@ fn plain_http_sign_in_asks_before_sending_the_password(cx: &mut TestAppContext) 
     let shown = alerts(cx);
     assert!(!shown.contains(&warning), "{shown:?}");
     assert!(
-        !shown.contains(&arke_remote::RemoteError::Insecure.to_string()),
+        !shown.contains(&atheer_remote::RemoteError::Insecure.to_string()),
         "{shown:?}"
     );
     // Nothing is remembered from a sign-in that did not work.
@@ -321,7 +321,7 @@ fn plain_http_sign_in_asks_before_sending_the_password(cx: &mut TestAppContext) 
 fn an_old_signature_is_asked_about_before_the_key(cx: &mut TestAppContext) {
     let (root, _guard) = temp_dir("sha1");
     std::fs::write(root.join("hello.txt"), b"hi").unwrap();
-    let port = arke_remote::testing::serve_sftp_rsa(root, true);
+    let port = atheer_remote::testing::serve_sftp_rsa(root, true);
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
     let (ws, cx) = setup_remote(cx, fs, r"C:\o");
@@ -376,7 +376,7 @@ fn ftp_is_added_in_the_dialog_and_asks_before_going_unencrypted(cx: &mut TestApp
     let url = dialog
         .update(cx, |d, cx| d.remote_url_for_test(cx))
         .unwrap();
-    assert_eq!(url.scheme, arke_core::remote::Scheme::Ftp);
+    assert_eq!(url.scheme, atheer_core::remote::Scheme::Ftp);
     assert_eq!(url.port, 21, "FTP's own port, not SSH's");
     assert_eq!(url.user, None, "an account is not needed to be anonymous");
     type_in(cx, &t!("net.user_dav"), "u");
@@ -404,7 +404,7 @@ fn an_ftp_address_typed_with_its_password_signs_in_with_it(cx: &mut TestAppConte
     let (root, _guard) = temp_dir("ftp-typed");
     std::fs::write(root.join("hello.txt"), b"hi").unwrap();
     let server =
-        arke_remote::testing_ftp::serve_ftp(root, arke_remote::testing_ftp::FtpOptions::default());
+        atheer_remote::testing_ftp::serve_ftp(root, atheer_remote::testing_ftp::FtpOptions::default());
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
     let (ws, cx) = setup_remote(cx, fs, r"C:\o");
@@ -467,10 +467,10 @@ fn unreachable_server_fails_fast_with_retry(cx: &mut TestAppContext) {
 /// system and refuses them on servers.
 #[test]
 fn routing_fs_reads_local_link_targets_only() {
-    use arke_core::fs::Fs as _;
+    use atheer_core::fs::Fs as _;
     let local = FakeFs::new();
     local.insert_link(r"C:\l\docs", r"D:\docs");
-    let fs = arke_remote::RoutingFs::new(local, crate::remote_shell::test_remotes());
+    let fs = atheer_remote::RoutingFs::new(local, crate::remote_shell::test_remotes());
     assert_eq!(
         fs.read_link(Path::new(r"C:\l\docs")).ok(),
         Some(PathBuf::from(r"D:\docs"))
@@ -568,26 +568,26 @@ fn a_password_pasted_in_the_server_field_moves_to_the_password_field(cx: &mut Te
 
 /// A fake phone whose reads are counted.
 struct CountingPhone {
-    devices: arke_remote::testing_mtp::FakeDevices,
+    devices: atheer_remote::testing_mtp::FakeDevices,
     reads: std::sync::atomic::AtomicUsize,
 }
 
 impl Portable for CountingPhone {
-    fn devices(&self) -> arke_remote::RemoteResult<Vec<arke_remote::mtp::Device>> {
+    fn devices(&self) -> atheer_remote::RemoteResult<Vec<atheer_remote::mtp::Device>> {
         self.devices.devices()
     }
     fn list(
         &self,
         device: &str,
         path: &str,
-    ) -> arke_remote::RemoteResult<Vec<arke_remote::mtp::Object>> {
+    ) -> atheer_remote::RemoteResult<Vec<atheer_remote::mtp::Object>> {
         self.devices.list(device, path)
     }
     fn stat(
         &self,
         device: &str,
         path: &str,
-    ) -> arke_remote::RemoteResult<arke_remote::mtp::Object> {
+    ) -> atheer_remote::RemoteResult<atheer_remote::mtp::Object> {
         self.devices.stat(device, path)
     }
     fn read(
@@ -596,15 +596,15 @@ impl Portable for CountingPhone {
         path: &str,
         out: &mut dyn std::io::Write,
         max: u64,
-        sink: &dyn arke_remote::TransferSink,
-    ) -> arke_remote::RemoteResult<u64> {
+        sink: &dyn atheer_remote::TransferSink,
+    ) -> atheer_remote::RemoteResult<u64> {
         self.reads.fetch_add(1, Ordering::Relaxed);
         self.devices.read(device, path, out, max, sink)
     }
 }
 
 /// Copying a phone's folder puts it on the clipboard (as virtual files, for other programs)
-/// without reading a byte from the phone or staging anything (#529); pasting it in Arke copies
+/// without reading a byte from the phone or staging anything (#529); pasting it in Atheer copies
 /// the originals straight from the phone, with progress in bytes.
 #[test]
 #[expect(
@@ -612,8 +612,8 @@ impl Portable for CountingPhone {
     reason = "one copy followed from the clipboard to the pasted tree"
 )]
 fn copying_from_a_phone_downloads_nothing_and_pasting_downloads_with_progress() {
-    use arke_remote::testing_mtp::Node;
-    let devices = arke_remote::testing_mtp::FakeDevices::default();
+    use atheer_remote::testing_mtp::Node;
+    let devices = atheer_remote::testing_mtp::FakeDevices::default();
     devices.plug(
         "phone",
         "Phone",
@@ -784,10 +784,10 @@ fn a_moved_folder_with_a_link_in_it_stays() {
 }
 
 /// A program moved cut remote items out of a folder (#529): every pane showing that folder
-/// relists, the way panes do after Arke's own operations on a server (which sends no change
+/// relists, the way panes do after Atheer's own operations on a server (which sends no change
 /// notifications). The folder is a fake local one here; the relist only compares paths.
 #[gpui::test]
-fn a_folder_changed_outside_arke_is_relisted_where_it_shows(cx: &mut TestAppContext) {
+fn a_folder_changed_outside_atheer_is_relisted_where_it_shows(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![dir("moved"), file("a.txt", 1)]);
     let (ws, cx) = setup_workspace(cx, Arc::clone(&fs), r"C:\o");
@@ -861,7 +861,7 @@ fn a_file_sent_to_another_server_asks_before_going_there(cx: &mut TestAppContext
         saved["https://u@nas.example.com"],
         std::slice::from_ref(&cdn)
     );
-    let url = arke_core::remote::RemoteUrl::from_path(&file).unwrap();
+    let url = atheer_core::remote::RemoteUrl::from_path(&file).unwrap();
     let remotes = view.update(cx, |v, _| Arc::clone(&v.services.remotes));
     assert_eq!(remotes.redirects_allowed(&url), [cdn]);
 }

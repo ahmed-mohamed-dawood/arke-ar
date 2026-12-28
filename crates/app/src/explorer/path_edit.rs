@@ -15,18 +15,18 @@ use super::{AppEvent, Explorer, FocusPathBar, TypingIn, spawn_thread};
 use crate::text_input::{InputEvent, TextInput};
 
 /// What File Explorer is to be given for `typed` when it names one of the shell's own places by
-/// prefix (`shell:Downloads`, `::{CLSID}`, `shell:::{CLSID}`) and Arke has no page for it (#504);
-/// `None` for anything else, and for the few places Arke does show (Home, the Recycle Bin), which
+/// prefix (`shell:Downloads`, `::{CLSID}`, `shell:::{CLSID}`) and Atheer has no page for it (#504);
+/// `None` for anything else, and for the few places Atheer does show (Home, the Recycle Bin), which
 /// go the way they did.
 fn namespace_argument(typed: &str) -> Option<String> {
-    let typed = arke_core::path::unquote(typed);
+    let typed = atheer_core::path::unquote(typed);
     let lower = typed.to_ascii_lowercase();
     if !(lower.starts_with("shell:") || lower.starts_with("::")) {
         return None;
     }
-    match arke_core::takeover::route_argument(typed) {
-        arke_core::takeover::Route::Explorer(arg) => Some(arg),
-        arke_core::takeover::Route::Arke(_) => None,
+    match atheer_core::takeover::route_argument(typed) {
+        atheer_core::takeover::Route::Explorer(arg) => Some(arg),
+        atheer_core::takeover::Route::Atheer(_) => None,
     }
 }
 
@@ -84,7 +84,7 @@ impl Explorer {
         let text = self
             .display_path()
             .filter(|_| !self.path_bar.on_home())
-            .map_or_default(arke_core::path::shown_text);
+            .map_or_default(atheer_core::path::shown_text);
         self.path_bar.editing = true;
         self.path_bar.begin_edit(text, cx);
         let focus = self.path_bar.input.read(cx).focus_handle(cx);
@@ -164,17 +164,17 @@ impl Explorer {
         }
         // A shell that can't reach SMB shares says so, instead of trying a path that can't be
         // there (#1791).
-        if arke_core::net::is_smb_address(&text) && !self.services.shell.connects_smb() {
+        if atheer_core::net::is_smb_address(&text) && !self.services.shell.connects_smb() {
             self.error = Some(t!("net.smb_unsupported").into_owned());
             cx.notify();
             return;
         }
         // Where shares are folders the system mounts (Linux), the address opens in its share's
         // folder, or asks to sign in, which mounts it (#2214).
-        if arke_core::net::is_smb_address(&text) && self.services.shell.mounts_smb() {
+        if atheer_core::net::is_smb_address(&text) && self.services.shell.mounts_smb() {
             if let Some(folder) = self.services.shell.smb_folder(&text) {
-                self.navigate(folder, arke_core::NavKind::New, cx);
-            } else if let Some(share) = arke_core::net::smb_unc(&text) {
+                self.navigate(folder, atheer_core::NavKind::New, cx);
+            } else if let Some(share) = atheer_core::net::smb_unc(&text) {
                 cx.emit(super::ExplorerEvent::NetLogin(PathBuf::from(share)));
             } else {
                 self.error = Some(t!("net.need_folder").into_owned());
@@ -201,9 +201,9 @@ impl Explorer {
         // A password in a typed address (`ftp://user:password@host`, as File Explorer takes it,
         // #1169) signs in to that server this session and goes no further: the location is the
         // address without it.
-        let text = match arke_core::remote::split_password(&text) {
+        let text = match atheer_core::remote::split_password(&text) {
             Some((address, password)) => {
-                if let Some(url) = arke_core::remote::RemoteUrl::parse_input(&address) {
+                if let Some(url) = atheer_core::remote::RemoteUrl::parse_input(&address) {
                     self.services.remotes.use_typed_password(&url, password);
                 }
                 // Nor does it stay in the box, or in its Undo.
@@ -215,7 +215,7 @@ impl Explorer {
             None => text,
         };
         let expanded = self.services.shell.expand_env(&text);
-        // `shell:...` and `::{CLSID}`: Explorer's places Arke can't list (#504).
+        // `shell:...` and `::{CLSID}`: Explorer's places Atheer can't list (#504).
         if let Some(arg) = namespace_argument(&expanded) {
             self.open_namespace(arg, cx);
             return;
@@ -223,7 +223,7 @@ impl Explorer {
         let base = self
             .display_path()
             .map_or_else(|| PathBuf::from("C:\\"), Path::to_path_buf);
-        if let Some(mut target) = arke_core::path::resolve_input(&base, &expanded) {
+        if let Some(mut target) = atheer_core::path::resolve_input(&base, &expanded) {
             // `C:\docs\pack.zip\` asks for the archive as a folder, whatever opens the file: the
             // separator says so on the way there (`path::ends_with_separator`).
             if super::enter::typed_as_folder(&expanded, &target) {
@@ -238,7 +238,7 @@ impl Explorer {
                 return;
             }
             // A network location removed from the sidebar comes back when typed (#250).
-            if arke_core::net::server_of(&target).is_some() {
+            if atheer_core::net::server_of(&target).is_some() {
                 crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
                     s.update(|st| st.unforget_share(&target), cx);
                 });
@@ -264,12 +264,12 @@ impl Explorer {
     /// Cheap: no shell or disk access. Not on Home or in a pinned tab, where a path goes through
     /// other routes, and never for a remote location or one in an archive.
     fn may_be_namespace_path(&self, typed: &str, target: &Path) -> bool {
-        let typed = arke_core::path::unquote(typed);
+        let typed = atheer_core::path::unquote(typed);
         let rooted = typed.starts_with(['\\', '/', '.']) || typed.contains(':');
         if rooted
             || self.path_bar.on_home()
-            || arke_core::site::off_disk(target)
-            || arke_core::net::server_of(target).is_some()
+            || atheer_core::site::off_disk(target)
+            || atheer_core::net::server_of(target).is_some()
             || self.locked_elsewhere(target)
         {
             return false;
@@ -311,7 +311,7 @@ impl Explorer {
     /// `\`, `/`, `:`, `%`, `~`, no leading `.`) and no subfolder here has that name.
     fn command_in_path_bar(&self, text: &str) -> Option<String> {
         // A path pasted from "Copy as path" comes in quotes; it's still a path.
-        let text = arke_core::path::unquote(text);
+        let text = atheer_core::path::unquote(text);
         let first = text.split_whitespace().next()?;
         // A quoted first word is a full program path with spaces; run it as a command.
         let pathy = !first.starts_with('"')

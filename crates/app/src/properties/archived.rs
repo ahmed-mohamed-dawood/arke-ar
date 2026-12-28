@@ -10,10 +10,10 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry as MapEntry;
 use std::path::{Path, PathBuf};
 
-use arke_core::archive::{Unchangeable, zip_method_name};
-use arke_core::archive_fs::{FolderFacts, ItemFacts};
-use arke_core::archive_path::ArchivePath;
-use arke_core::dirsize::{Space, Usage};
+use atheer_core::archive::{Unchangeable, zip_method_name};
+use atheer_core::archive_fs::{FolderFacts, ItemFacts};
+use atheer_core::archive_path::ArchivePath;
+use atheer_core::dirsize::{Space, Usage};
 use rust_i18n::t;
 
 use super::{InfoRow, Loaded, Properties, Row};

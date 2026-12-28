@@ -211,7 +211,7 @@ pub(crate) fn write_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
-    arke_core::fs::replace_file(path, &path.with_extension("json.tmp"), bytes)
+    atheer_core::fs::replace_file(path, &path.with_extension("json.tmp"), bytes)
 }
 
 /// How reading a file goes.

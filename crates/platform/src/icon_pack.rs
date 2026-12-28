@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Icon packs: a folder of SVG files that stands in for the icons the system would draw — the
-//! folder, a file type, a known folder, a drive — so that one pack can make Arke look like Windows
+//! folder, a file type, a known folder, a drive — so that one pack can make Atheer look like Windows
 //! 10, Windows 11, macOS or a Linux desktop without a colour of its own changing.
 //!
 //! A pack is a folder with `manifest.json` ([`SCHEMA`]) and `icons/<key>@<px>.svg`. Nothing here
@@ -12,8 +12,8 @@
 
 use std::path::{Path, PathBuf};
 
-use arke_core::filetype::FileKind;
-use arke_core::thumbs::Thumbnail;
+use atheer_core::filetype::FileKind;
+use atheer_core::thumbs::Thumbnail;
 use serde::Deserialize;
 
 /// What a pack says it is, at the top: the same shape the themes site writes for a theme.
@@ -104,10 +104,10 @@ pub enum Want {
     Type {
         /// The extension, lowercase and without its dot.
         ext: String,
-        /// What Arke calls this kind of file.
+        /// What Atheer calls this kind of file.
         kind: FileKind,
     },
-    /// A known folder (Downloads, Pictures...), by the id Arke knows it by.
+    /// A known folder (Downloads, Pictures...), by the id Atheer knows it by.
     Known(String),
     /// A drive.
     Drive,
@@ -118,13 +118,13 @@ impl Want {
     pub fn of_extension(ext: &str) -> Want {
         let ext = ext.trim_start_matches('.').to_lowercase();
         Want::Type {
-            kind: arke_core::filetype::kind_for_extension(&ext),
+            kind: atheer_core::filetype::kind_for_extension(&ext),
             ext,
         }
     }
 }
 
-/// What Arke calls a kind of file, as a pack's key names it. Pure.
+/// What Atheer calls a kind of file, as a pack's key names it. Pure.
 pub fn kind_key(kind: FileKind) -> &'static str {
     match kind {
         FileKind::Folder => "folder",

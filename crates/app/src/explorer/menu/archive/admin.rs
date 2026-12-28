@@ -5,7 +5,7 @@
 //! Compressing and extracting into a folder only administrators may change.
 //!
 //! Such a job stops before it does anything ([`refused`]), and its card asks as a refused copy's
-//! does (`explorer/elevate.rs`). After Continue it runs again as the user, in a folder of Arke's
+//! does (`explorer/elevate.rs`). After Continue it runs again as the user, in a folder of Atheer's
 //! own ([`Bench`]), and only what it made is moved as administrator: nothing with administrator
 //! rights ever reads an archive. The system's prompt comes when that move is due. A "no" there,
 //! a cancel and a failure all take the folder with what is in it away.
@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use arke_core::archive::ArchiveError;
+use atheer_core::archive::ArchiveError;
 use gpui::Context;
 use rust_i18n::t;
 
@@ -95,7 +95,7 @@ pub(super) fn refused(
 
 /// What the name of a [`Bench::inside`] folder starts with; [`own_benches`]' mark, the id of the
 /// process that made it and a number follow.
-const BENCH_PREFIX: &str = ".arke-extract-";
+const BENCH_PREFIX: &str = ".atheer-extract-";
 
 /// What the names of the [`Bench::inside`] folders this user makes on this computer start with. A
 /// process id alone says nothing in a folder on the network, where other computers' Arkes and
@@ -115,7 +115,7 @@ fn bench_owner(name: &str, mine: &str) -> Option<u32> {
     pid.parse().ok()
 }
 
-/// Deletes the [`Bench::inside`] folders in `parent` that an Arke of this user on this computer
+/// Deletes the [`Bench::inside`] folders in `parent` that an Atheer of this user on this computer
 /// (`mine`, of [`own_benches`]) which ended mid-job (killed, crashed, a power cut) left there,
 /// hidden, with what it had taken out. All others stay: their Arkes may still be at work. Read
 /// only when names are to be asked about there: no listing pays for it.
@@ -132,7 +132,7 @@ fn remove_left_benches(parent: &Path, mine: &str, own: u32) {
         if is_folder && pid != own && !crate::platform::sys::process_running(pid) {
             match std::fs::remove_dir_all(entry.path()) {
                 Ok(()) => log::info!(
-                    "removed {}, left by an Arke that ended",
+                    "removed {}, left by an Atheer that ended",
                     entry.path().display()
                 ),
                 Err(e) => log::info!("{} is not removed: {e}", entry.path().display()),
@@ -141,7 +141,7 @@ fn remove_left_benches(parent: &Path, mine: &str, own: u32) {
     }
 }
 
-/// Where a job works: in the folder it is for, or as administrator in one of Arke's own, which is
+/// Where a job works: in the folder it is for, or as administrator in one of Atheer's own, which is
 /// deleted when this is dropped.
 pub(super) struct Bench {
     folder: PathBuf,
@@ -178,7 +178,7 @@ impl Bench {
         })
     }
 
-    /// A hidden folder of Arke's own in `parent` itself, for what is to be moved into `parent`
+    /// A hidden folder of Atheer's own in `parent` itself, for what is to be moved into `parent`
     /// with the names taken there asked about (#1818): on the same drive, so moving is renaming.
     pub(super) fn inside(parent: &Path, shell: &dyn Shell) -> Result<Self, ArchiveError> {
         let id = std::process::id();
@@ -230,7 +230,7 @@ impl Bench {
         }
     }
 
-    /// Moves what the job made in a folder of Arke's own (`made`) to where it is for, as
+    /// Moves what the job made in a folder of Atheer's own (`made`) to where it is for, as
     /// administrator: names taken there are asked about first, as for any move.
     pub(super) fn place(
         &self,
@@ -355,7 +355,7 @@ impl Explorer {
 mod tests {
     use super::{BENCH_PREFIX, bench_owner, own_benches, remove_left_benches};
 
-    const MINE: &str = ".arke-extract-00000000000000aa-";
+    const MINE: &str = ".atheer-extract-00000000000000aa-";
 
     #[test]
     fn a_bench_is_known_by_its_name() {
@@ -365,7 +365,7 @@ mod tests {
         assert_eq!(owner("notes"), None);
         assert_eq!(owner("8032"), None);
         assert_eq!(owner("x-0"), None);
-        assert_eq!(bench_owner(".arke-extract-8032-0", MINE), None);
+        assert_eq!(bench_owner(".atheer-extract-8032-0", MINE), None);
         assert_eq!(own_benches(), own_benches());
         if let Some(mine) = own_benches() {
             assert!(mine.starts_with(BENCH_PREFIX) && mine != MINE, "{mine}");
@@ -373,7 +373,7 @@ mod tests {
     }
 
     /// In a folder on the network, the process of another computer's or another user's folder
-    /// can't be looked up here: only this user's own from here goes, once its Arke has ended.
+    /// can't be looked up here: only this user's own from here goes, once its Atheer has ended.
     #[test]
     fn only_this_users_left_benches_from_here_are_removed() {
         let dir = tempfile::tempdir().unwrap();
@@ -382,8 +382,8 @@ mod tests {
         let left = format!("{MINE}{ended}-0");
         let others = [
             format!("{MINE}{}-0", std::process::id()),
-            format!(".arke-extract-00000000000000bb-{ended}-0"),
-            format!(".arke-extract-{ended}-0"),
+            format!(".atheer-extract-00000000000000bb-{ended}-0"),
+            format!(".atheer-extract-{ended}-0"),
         ];
         for name in others.iter().chain([&left]) {
             std::fs::create_dir(dir.path().join(name)).unwrap();

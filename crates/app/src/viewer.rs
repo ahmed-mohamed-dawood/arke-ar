@@ -12,7 +12,7 @@
 //! by it as Properties and the dock are: the tab the picture was opened from keeps its place and
 //! its selection, and nothing outside Atheer is started.
 //!
-//! The picture is decoded by Arke's own decoder ([`arke_core::thumbs::decode_photo`]); the types it
+//! The picture is decoded by Atheer's own decoder ([`atheer_core::thumbs::decode_photo`]); the types it
 //! has none for (HEIC, AVIF, JPEG XL), and files too big to read into memory, come from Windows'
 //! own picture of them, as Quick Look's do (#824). When neither gives one, the window says so and
 //! offers to hand the file to the program Windows has for it, rather than showing an empty stage.
@@ -20,9 +20,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::Fs;
-use arke_core::filetype::FileKind;
-use arke_core::thumbs::Thumbnail;
+use atheer_core::Fs;
+use atheer_core::filetype::FileKind;
+use atheer_core::thumbs::Thumbnail;
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, FocusHandle, Focusable, KeyDownEvent, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, RenderImage, ScrollEvent,
@@ -42,7 +42,7 @@ use crate::theme::{self, UiFont as _};
 /// screen, and well inside the decoder's own memory budget.
 const PICTURE_SIDE: u32 = 3840;
 /// A file larger than this is not read into memory to decode: Windows' picture of it is shown
-/// instead, as Quick Look shows one for the pictures Arke has no decoder for (#824).
+/// instead, as Quick Look shows one for the pictures Atheer has no decoder for (#824).
 const MAX_SOURCE: u64 = 128 * 1024 * 1024;
 /// How far in the picture zooms: eight times its fit.
 const ZOOM_MAX: f32 = 8.;
@@ -65,7 +65,7 @@ pub(crate) fn is_picture_name(name: &str) -> bool {
         return false;
     };
     matches!(
-        arke_core::filetype::kind_for_extension(&extension.to_ascii_lowercase()),
+        atheer_core::filetype::kind_for_extension(&extension.to_ascii_lowercase()),
         FileKind::Image
     )
 }
@@ -477,7 +477,7 @@ impl Viewer {
         }
         // The list's own sense of left and right: in a right-to-left window the next picture is
         // the one to the left.
-        let rtl = arke_ui::direction::is_rtl();
+        let rtl = atheer_ui::direction::is_rtl();
         match e.keystroke.key.as_str() {
             "escape" => window.remove_window(),
             "left" => self.step(rtl, cx),
@@ -753,7 +753,7 @@ impl Render for Viewer {
     }
 }
 
-/// The picture at `path`, ready to draw and in its own size: Arke's own decoder first, then
+/// The picture at `path`, ready to draw and in its own size: Atheer's own decoder first, then
 /// Windows' picture for a type it has no decoder for (HEIC, AVIF, JPEG XL) or a file too big to
 /// read into memory. Background thread.
 fn read_picture(
@@ -762,7 +762,7 @@ fn read_picture(
     path: &Path,
 ) -> Result<(Thumbnail, u32, u32), String> {
     if let Ok(bytes) = fs.read(path, MAX_SOURCE)
-        && let Ok(photo) = arke_core::thumbs::decode_photo(&bytes, PICTURE_SIDE)
+        && let Ok(photo) = atheer_core::thumbs::decode_photo(&bytes, PICTURE_SIDE)
     {
         return Ok((photo.image, photo.width, photo.height));
     }

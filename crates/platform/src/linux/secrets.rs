@@ -4,23 +4,23 @@
 
 //! Remembered passwords: the desktop's keyring through the Secret Service D-Bus API (GNOME
 //! Keyring, KWallet, KeePassXC), Linux's counterpart of Windows' Credential Manager. Written only
-//! when the user ticks "Remember"; never in settings or any file of Arke's.
+//! when the user ticks "Remember"; never in settings or any file of Atheer's.
 //!
-//! One item per server and user in the default keyring, labelled `Arke: <host>`, with the
+//! One item per server and user in the default keyring, labelled `Atheer: <host>`, with the
 //! attributes `xdg:schema` ([`SCHEMA`]), `server` and `user`, which libsecret's tools (`secret-tool
 //! search server nas`) and Seahorse show. Without a keyring nothing is remembered and nothing
 //! fails: [`SecretService`] logs and answers as if nothing were saved.
 //!
 //! A locked keyring asks the user to unlock it, in the keyring's own dialog; a dismissed dialog
-//! isn't shown again until Arke restarts. The secret travels to and from the keyring in the API's
+//! isn't shown again until Atheer restarts. The secret travels to and from the keyring in the API's
 //! `plain` session over the user's session bus, as most clients send it.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use arke_core::remote::RemoteUrl;
-use arke_remote::creds::SecretStore;
+use atheer_core::remote::RemoteUrl;
+use atheer_remote::creds::SecretStore;
 use zbus::MatchRule;
 use zbus::blocking::{Connection, MessageIterator};
 use zbus::message::Type as MessageType;
@@ -36,8 +36,8 @@ const SESSION_IFACE: &str = "org.freedesktop.Secret.Session";
 /// The keyring new items go to.
 const DEFAULT_COLLECTION: &str = "/org/freedesktop/secrets/aliases/default";
 
-/// The schema Arke's items are marked with, as libsecret names schemas.
-pub const SCHEMA: &str = "io.github.koimsurai.Arke.Password";
+/// The schema Atheer's items are marked with, as libsecret names schemas.
+pub const SCHEMA: &str = "io.github.koimsurai.Atheer.Password";
 
 /// How long the keyring's unlock dialog waits for the user.
 const PROMPT_WAIT: Duration = Duration::from_mins(2);
@@ -87,14 +87,14 @@ impl SecretStore for SecretService {
     }
 }
 
-/// The attributes Arke's item for `host` and `user` has.
+/// The attributes Atheer's item for `host` and `user` has.
 fn attributes<'a>(host: &'a str, user: &'a str) -> HashMap<&'static str, &'a str> {
     HashMap::from([("xdg:schema", SCHEMA), ("server", host), ("user", user)])
 }
 
 /// The item's label, as the keyring's manager lists it.
 fn label(host: &str) -> String {
-    format!("Arke: {host}")
+    format!("Atheer: {host}")
 }
 
 /// A `plain` session with the keyring, closed when dropped.
@@ -117,7 +117,7 @@ impl Session {
         Ok(Self { bus, path })
     }
 
-    /// Arke's items for `host` and `user`, unlocked when they can be (the user may be asked);
+    /// Atheer's items for `host` and `user`, unlocked when they can be (the user may be asked);
     /// the locked ones are left out.
     fn find(&self, host: &str, user: &str) -> zbus::Result<Vec<OwnedObjectPath>> {
         let reply = self.bus.call_method(
@@ -183,7 +183,7 @@ impl Session {
                 }
             })
             .map_err(|e| zbus::Error::Failure(e.to_string()))?;
-        // No window id: the keyring can't be told Arke's on every display server.
+        // No window id: the keyring can't be told Atheer's on every display server.
         self.bus
             .call_method(Some(SERVICE), prompt, Some(PROMPT_IFACE), "Prompt", &("",))?;
         match rx.recv_timeout(PROMPT_WAIT) {
@@ -301,13 +301,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn items_are_marked_as_arke_s_for_the_server_and_user() {
+    fn items_are_marked_as_atheer_s_for_the_server_and_user() {
         let attributes = attributes("nas.local", "me");
         assert_eq!(attributes.get("xdg:schema"), Some(&SCHEMA));
         assert_eq!(attributes.get("server"), Some(&"nas.local"));
         assert_eq!(attributes.get("user"), Some(&"me"));
         assert_eq!(attributes.len(), 3);
-        assert_eq!(label("nas.local"), "Arke: nas.local");
+        assert_eq!(label("nas.local"), "Atheer: nas.local");
     }
 
     /// Against a real keyring: run alone on a session bus of its own with an unlocked keyring
@@ -318,7 +318,7 @@ mod tests {
     fn a_password_is_saved_read_replaced_and_forgotten() {
         let store = SecretService;
         let url = |user: &str| {
-            RemoteUrl::parse_input(&format!("sftp://{user}@arke-test.invalid/home")).unwrap()
+            RemoteUrl::parse_input(&format!("sftp://{user}@atheer-test.invalid/home")).unwrap()
         };
         let me = url("me");
         store.forget(&me);

@@ -8,9 +8,9 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use arke_core::archive::{archive_kind, folder_name_for};
-use arke_core::path::shown_name;
-use arke_remote::mtp::Access;
+use atheer_core::archive::{archive_kind, folder_name_for};
+use atheer_core::path::shown_name;
+use atheer_remote::mtp::Access;
 use gpui::{App, Context, MouseDownEvent, Pixels, Point, Window, point};
 use rust_i18n::t;
 
@@ -141,7 +141,7 @@ impl Explorer {
         Some(
             view.iter()
                 .filter(|e| self.selection.contains(&e.name))
-                .all(arke_core::Entry::is_cloud_pinned),
+                .all(atheer_core::Entry::is_cloud_pinned),
         )
     }
 
@@ -327,8 +327,8 @@ impl Explorer {
         let place = targets
             .first()
             .map_or_else(|| self.display_path(), |(p, _)| Some(p.as_path()));
-        let off_disk = place.is_some_and(arke_core::site::off_disk);
-        let mut entries = if place.is_some_and(arke_core::archive_path::in_archive) {
+        let off_disk = place.is_some_and(atheer_core::site::off_disk);
+        let mut entries = if place.is_some_and(atheer_core::archive_path::in_archive) {
             let fixed = place.is_some_and(|place| self.fixed_archive(place).is_some());
             archive_menu(entries, fixed)
         } else if off_disk {
@@ -365,11 +365,11 @@ impl Explorer {
         }
         let mut menu = ContextMenu::new(position, entries, cx.focus_handle(), targets, Some(&**cx));
         menu.timeline.made = asked;
-        menu.mark("Arke's rows built");
+        menu.mark("Atheer's rows built");
         // Shift held, as File Explorer: the Windows menu includes commands registered to show
         // only then (#272).
         menu.extended = extended;
-        // A server's "New" and a zip's have Arke's own rows only, and keep them.
+        // A server's "New" and a zip's have Atheer's own rows only, and keep them.
         menu.new_list = new_list.filter(|_| !off_disk);
         menu.tags = tags;
         self.add_windows_menu(&mut menu, cx);
@@ -396,9 +396,9 @@ impl Explorer {
             let hidden = &settings.menu_hidden;
             !plan.names_buttons(if menu.extended { &[] } else { hidden })
         });
-        // The pinned commands go where the layout puts them among Arke's rows (#1431).
+        // The pinned commands go where the layout puts them among Atheer's rows (#1431).
         if menu.shell_slot.is_some() {
-            // With Shift held what was turned off is there, as Arke's rows are (`as_set`).
+            // With Shift held what was turned off is there, as Atheer's rows are (`as_set`).
             if !menu.extended {
                 let hidden = &settings.menu_hidden;
                 let names = (hidden.iter()).filter_map(|key| crate::menu_layout::item_of(key));
@@ -843,7 +843,7 @@ impl Explorer {
         let (path, is_dir) = &targets[0];
         // Inside this folder, as at the top of VS Code's explorer menu. A server's shares are
         // only listed, so nothing can be made in `\\server` itself.
-        let new_in = single && *is_dir && arke_core::net::bare_server(path).is_none();
+        let new_in = single && *is_dir && atheer_core::net::bare_server(path).is_none();
         // One folder or several, without a file among them: what opens each on its own.
         let all_folders = targets.iter().all(|(_, dir)| *dir);
         let mut entries = vec![item(lab("open", t!("menu.open")), Some("Enter"), C::Open)];
@@ -943,18 +943,18 @@ impl Explorer {
             ));
         }
         // "Convert to…" (Filee): one kind of file at a time, so the panel's formats are the ones
-        // every file picked can be made into (`arke_core::convert`).
+        // every file picked can be made into (`atheer_core::convert`).
         let convertible = !targets.is_empty()
             && targets
                 .iter()
-                .all(|(path, dir)| !dir && arke_core::convert::kind_of(path).is_some());
+                .all(|(path, dir)| !dir && atheer_core::convert::kind_of(path).is_some());
         if convertible {
             let kind = targets
                 .first()
-                .and_then(|(path, _)| arke_core::convert::kind_of(path));
+                .and_then(|(path, _)| atheer_core::convert::kind_of(path));
             if targets
                 .iter()
-                .all(|(path, _)| arke_core::convert::kind_of(path) == kind)
+                .all(|(path, _)| atheer_core::convert::kind_of(path) == kind)
             {
                 entries.push(MenuEntry::Separator);
                 entries.push(item(t!("menu.convert_to"), None, C::Convert));
@@ -968,7 +968,7 @@ impl Explorer {
                 C::SetBackground,
             ));
         }
-        // Settings backup. Whether it's really an Arke backup is checked in the background on
+        // Settings backup. Whether it's really an Atheer backup is checked in the background on
         // import.
         if single && !*is_dir && name.to_lowercase().ends_with(".json") {
             entries.push(MenuEntry::Separator);
@@ -1219,7 +1219,7 @@ impl Explorer {
         model
             .index_of(&name.to_string_lossy())
             .and_then(|ix| model.entries.get(ix))
-            .is_some_and(arke_core::Entry::is_link)
+            .is_some_and(atheer_core::Entry::is_link)
     }
 
     /// Right-click on the Details header: as File Explorer, sizing the column clicked or all of
@@ -1329,7 +1329,7 @@ impl Explorer {
         let name = drop
             .dest
             .as_deref()
-            .map_or_default(arke_core::path::shown_name);
+            .map_or_default(atheer_core::path::shown_name);
         let entry = |choice: Choice| match choice {
             Choice::Transfer(Transfer::Move) => item(
                 lab_with("drop_move", t!("dnd.menu_move", dest = name), &name),
@@ -1568,7 +1568,7 @@ const fn local_only(command: &MenuCommand) -> bool {
 }
 
 /// The menu for items on a server: without local-only commands and "Show more options" (the
-/// Windows menu needs local files). Arke's own submenus lose theirs too ("New" › "Shortcut").
+/// Windows menu needs local files). Atheer's own submenus lose theirs too ("New" › "Shortcut").
 pub(crate) fn remote_menu(entries: Vec<MenuEntry>) -> Vec<MenuEntry> {
     menu_without(entries, local_only)
 }

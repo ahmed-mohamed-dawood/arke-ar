@@ -9,7 +9,7 @@
 
 use std::path::{Path, PathBuf};
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Storage::FileSystem::GetDriveTypeW;
 use windows::Win32::System::Registry::{HKEY_CLASSES_ROOT, HKEY_LOCAL_MACHINE};
 use windows::Win32::UI::Shell::{SHFILEINFOW, SHGFI_ICONLOCATION, SHGetFileInfoW};

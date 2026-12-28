@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Log file and crash records at `%LOCALAPPDATA%\Arke\arke.log`.
+//! Log file and crash records at `%LOCALAPPDATA%\Atheer\atheer.log`.
 //!
 //! Release builds have no console, so logs go to a file written by a background
-//! thread; once it exceeds 512 KB it becomes `arke.old.log` (replacing the one before) and a new
+//! thread; once it exceeds 512 KB it becomes `atheer.old.log` (replacing the one before) and a new
 //! file starts, so a report still has what came just before. Panics are logged with the
 //! thread name. Hard crashes (usually an access violation in a third-party DLL)
 //! log the exception code, address and faulting module, then go on to Windows
@@ -13,11 +13,11 @@
 //!
 //! Before a panic or a hard crash ends the process, the writer thread gets a moment to write
 //! what is still queued: the process used to end with the last lines (the panic itself among
-//! them) still in the queue, and a report showed Arke vanish without a trace (#363).
+//! them) still in the queue, and a report showed Atheer vanish without a trace (#363).
 //!
-//! Debug builds log to stderr. `ARKE_LOG_STDERR` forces stderr in release too.
+//! Debug builds log to stderr. `ATHEER_LOG_STDERR` forces stderr in release too.
 
-use arke_core::scrub::{Identity, scrub};
+use atheer_core::scrub::{Identity, scrub};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -27,7 +27,7 @@ static LOG_PATH: OnceLock<PathBuf> = OnceLock::new();
 const MAX_LOG: u64 = 512 * 1024;
 
 /// Set in the child process of the log file test.
-const TEST_CHILD: &str = "ARKE_TEST_LOG_CHILD";
+const TEST_CHILD: &str = "ATHEER_TEST_LOG_CHILD";
 
 /// The writer thread's name; it never waits for itself.
 const WRITER: &str = "log";
@@ -114,7 +114,7 @@ fn format_line(
 fn log_time(now: SystemTime, utc_offset: i64) -> String {
     let since = now.duration_since(UNIX_EPOCH).unwrap_or_default();
     let local = i64::try_from(since.as_secs()).unwrap_or(0) + utc_offset;
-    let (year, month, day) = arke_core::time::civil_from_days(local.div_euclid(86_400));
+    let (year, month, day) = atheer_core::time::civil_from_days(local.div_euclid(86_400));
     let secs = local.rem_euclid(86_400);
     let sign = if utc_offset < 0 { '-' } else { '+' };
     let offset = utc_offset.abs() / 60;
@@ -134,10 +134,10 @@ pub(crate) fn log_path() -> Option<&'static std::path::Path> {
     LOG_PATH.get().map(PathBuf::as_path)
 }
 
-/// The previous log file next to `log` (`arke.log` -> `arke.old.log`): what the log held before
+/// The previous log file next to `log` (`atheer.log` -> `atheer.old.log`): what the log held before
 /// it passed its size limit.
 fn previous_of(log: &Path) -> PathBuf {
-    log.with_file_name("arke.old.log")
+    log.with_file_name("atheer.old.log")
 }
 
 /// The previous log file, or `None` when logging to the console. A report takes lines from it
@@ -291,7 +291,7 @@ pub(crate) fn init() {
     }
     // Tests check the file path in a child process of their own.
     let release = !cfg!(debug_assertions) || (cfg!(test) && std::env::var_os(TEST_CHILD).is_some());
-    let to_file = release && std::env::var_os("ARKE_LOG_STDERR").is_none();
+    let to_file = release && std::env::var_os("ATHEER_LOG_STDERR").is_none();
     let path = crate::paths::log_file();
     if to_file && let Some(path) = path {
         let dir = path
@@ -356,7 +356,7 @@ fn install_crash_filter() {
     crate::platform::sys::on_crash(log_crash);
 }
 
-/// Callers of the crashing function written to the log: enough to see which of Arke's own code
+/// Callers of the crashing function written to the log: enough to see which of Atheer's own code
 /// led there, through library and system frames.
 const CRASH_FRAMES: usize = 32;
 
@@ -501,12 +501,12 @@ mod tests {
         let line = format_line(
             "T",
             log::Level::Warn,
-            "arke::explorer",
+            "atheer::explorer",
             Some("crates/app/src/explorer.rs"),
             Some(1),
             format_args!("x"),
         );
-        assert_eq!(line, "[T WARN  arke::explorer] x");
+        assert_eq!(line, "[T WARN  atheer::explorer] x");
     }
 
     /// The child of the test below: logs, then panics where unwinding is impossible, which ends
@@ -538,16 +538,16 @@ mod tests {
                 "--ignored",
                 "--nocapture",
             ])
-            // The local folder's root: the log goes in Arke's folder under it.
+            // The local folder's root: the log goes in Atheer's folder under it.
             .env(if cfg!(windows) { "LOCALAPPDATA" } else { "XDG_STATE_HOME" }, &dir)
             .env(TEST_CHILD, "1")
-            .env_remove("ARKE_LOG_STDERR")
+            .env_remove("ATHEER_LOG_STDERR")
             .env_remove("RUST_LOG")
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .status()
             .unwrap();
-        let text = std::fs::read_to_string(dir.join(crate::paths::APP_DIR).join("arke.log"))
+        let text = std::fs::read_to_string(dir.join(crate::paths::APP_DIR).join("atheer.log"))
             .unwrap_or_default();
         assert!(!status.success(), "the child should end with the panic");
         assert!(
@@ -560,12 +560,12 @@ mod tests {
         );
     }
 
-    /// A log that passes its limit while Arke runs becomes the previous log, and the new one holds
+    /// A log that passes its limit while Atheer runs becomes the previous log, and the new one holds
     /// what follows; the two together keep the latest lines, and the one before them goes.
     #[test]
     fn a_log_past_its_limit_becomes_the_previous_log() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("arke.log");
+        let path = dir.path().join("atheer.log");
         let mut log = Rotating::open(&path, 100).unwrap();
         for i in 0..40 {
             // One write per line, like the writer thread's.
@@ -588,7 +588,7 @@ mod tests {
     #[test]
     fn a_log_past_its_limit_at_launch_is_kept_as_the_previous_log() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("arke.log");
+        let path = dir.path().join("atheer.log");
         std::fs::write(&path, "x".repeat(300)).unwrap();
         std::fs::write(previous_of(&path), "older").unwrap();
         let mut log = Rotating::open(&path, 100).unwrap();
@@ -604,7 +604,7 @@ mod tests {
     #[test]
     fn a_log_under_its_limit_is_appended_to() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("arke.log");
+        let path = dir.path().join("atheer.log");
         std::fs::write(&path, "kept\n").unwrap();
         let mut log = Rotating::open(&path, 100).unwrap();
         log.write_all(b"new\n").unwrap();

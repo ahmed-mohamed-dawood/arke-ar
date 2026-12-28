@@ -3,8 +3,8 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! `--details <file>`: a video's or audio file's details from GStreamer's discoverer, printed as
-//! the subset of `ffprobe -print_format json -show_format -show_streams` Arke reads
-//! (`arke_platform`'s `linux/ffprobe.rs`), so one parser reads either.
+//! the subset of `ffprobe -print_format json -show_format -show_streams` Atheer reads
+//! (`atheer_platform`'s `linux/ffprobe.rs`), so one parser reads either.
 
 use std::io::Write as _;
 use std::path::Path;
@@ -14,7 +14,7 @@ use gstreamer as gst;
 use gstreamer_pbutils as gst_pbutils;
 use serde_json::{Value, json};
 
-/// Longest the discoverer may take with the file (Arke ends the program after 8 s).
+/// Longest the discoverer may take with the file (Atheer ends the program after 8 s).
 const TIMEOUT: gst::ClockTime = gst::ClockTime::from_seconds(6);
 
 pub(crate) fn run(path: &Path) -> ExitCode {

@@ -263,7 +263,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if arke_ui::direction::is_rtl() {
+        if atheer_ui::direction::is_rtl() {
             self.menu_step_out(window, cx);
         } else {
             self.menu_step_in(cx);
@@ -273,7 +273,7 @@ impl Explorer {
     /// Left: closes the innermost submenu and returns to the row that opened it; on the icon row,
     /// the button before. Right to left, it opens the submenu instead.
     pub(super) fn menu_left(&mut self, _: &MenuLeft, window: &mut Window, cx: &mut Context<Self>) {
-        if arke_ui::direction::is_rtl() {
+        if atheer_ui::direction::is_rtl() {
             self.menu_step_in(cx);
         } else {
             self.menu_step_out(window, cx);

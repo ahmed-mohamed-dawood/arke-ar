@@ -23,7 +23,7 @@ pub(crate) enum Group {
     Screen,
     /// Reading, prayer times and the habits worth keeping.
     Focus,
-    /// Arke itself and the machine's own switches.
+    /// Atheer itself and the machine's own switches.
     System,
 }
 

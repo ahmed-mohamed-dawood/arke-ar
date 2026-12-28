@@ -16,7 +16,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use arke_core::Entry;
+use atheer_core::Entry;
 use gpui::SharedString;
 
 use super::Explorer;

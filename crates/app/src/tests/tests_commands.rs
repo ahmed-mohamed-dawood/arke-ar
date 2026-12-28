@@ -148,7 +148,7 @@ fn the_list_agrees_with_the_keys_bound_by_default(cx: &mut TestAppContext) {
 fn every_command_is_named_in_every_language() {
     for command in COMMANDS {
         let key = format!("cmd.{}", command.id);
-        for locale in arke_lang::codes() {
+        for locale in atheer_lang::codes() {
             let name = t!(&key, locale = locale).into_owned();
             assert_ne!(name, key, "{key} has no {locale} name");
         }
@@ -1316,7 +1316,7 @@ fn open_in_terminal_and_duplicate_tab_are_commands_without_a_key(cx: &mut TestAp
 }
 
 /// #2491: what the notification area icon's menu does is there without the icon too: "Open folders
-/// in Arke" on and off, said on the tab, and quitting. Neither has a key by default, and no other
+/// in Atheer" on and off, said on the tab, and quitting. Neither has a key by default, and no other
 /// program can run them.
 #[gpui::test]
 fn the_icons_commands_are_in_the_palette(cx: &mut TestAppContext) {
@@ -1332,7 +1332,7 @@ fn the_icons_commands_are_in_the_palette(cx: &mut TestAppContext) {
         SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(
                 |st| {
-                    st.open_folders_in_arke = false;
+                    st.open_folders_in_atheer = false;
                     st.keep_running = false;
                 },
                 cx,
@@ -1346,7 +1346,7 @@ fn the_icons_commands_are_in_the_palette(cx: &mut TestAppContext) {
             SettingsStore::global(cx)
                 .read(cx)
                 .settings
-                .folders_open_in_arke()
+                .folders_open_in_atheer()
         });
         let said = ws.update(cx, |ws, cx| ws.active_view().read(cx).notice.text.clone());
         (on, said)
@@ -1355,7 +1355,7 @@ fn the_icons_commands_are_in_the_palette(cx: &mut TestAppContext) {
     assert_eq!(
         toggled(cx),
         (true, text(t!("onboarding.on").into_owned())),
-        "on, with Arke kept in the background to answer"
+        "on, with Atheer kept in the background to answer"
     );
     assert_eq!(
         toggled(cx),

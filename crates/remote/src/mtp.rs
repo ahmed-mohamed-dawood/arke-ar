@@ -28,7 +28,7 @@ use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::time::SystemTime;
 
-use arke_core::{Entry, EntryKind};
+use atheer_core::{Entry, EntryKind};
 use parking_lot::Mutex;
 
 use crate::error::{RemoteError, RemoteResult};
@@ -197,7 +197,7 @@ pub struct NewFile {
     pub modified: Option<SystemTime>,
 }
 
-/// What Arke needs from the devices: the WPD backend, or a fake one in tests.
+/// What Atheer needs from the devices: the WPD backend, or a fake one in tests.
 ///
 /// The changes come with defaults that refuse ([`RemoteError::ReadOnly`]), for devices reached in
 /// ways that can only read.
@@ -387,7 +387,7 @@ pub fn device_key(name: &str, pnp_id: &str) -> String {
     }
     let slug = slug.trim_end_matches('-');
     let hash = sha2::Sha256::digest(pnp_id.to_ascii_lowercase().as_bytes());
-    let tail = arke_core::format::hex(&hash[..3]);
+    let tail = atheer_core::format::hex(&hash[..3]);
     if slug.is_empty() {
         format!("device-{tail}")
     } else {
@@ -494,7 +494,7 @@ mod tests {
         assert!(device_key("相機", "x").starts_with("device-"));
         // A valid host for a location.
         let url = format!("mtp://{a}/DCIM");
-        assert!(arke_core::remote::RemoteUrl::parse_input(&url).is_some());
+        assert!(atheer_core::remote::RemoteUrl::parse_input(&url).is_some());
     }
 
     fn info(id: &str) -> DeviceInfo {

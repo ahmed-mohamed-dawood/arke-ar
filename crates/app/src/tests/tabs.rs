@@ -5,7 +5,7 @@
 //! GPUI tests for tabs and dual pane: tab cycling, pinned tabs, saved workspaces, synchronized
 //! browsing and folder compare (`workspace.rs`, `workspace/saved.rs`, `explorer/compare.rs`).
 
-use arke_core::compare::Mark;
+use atheer_core::compare::Mark;
 use std::sync::Arc;
 
 use super::*;
@@ -425,7 +425,7 @@ pub(super) fn workspace_card_shown(cx: &mut VisualTestContext) -> bool {
 /// Opens the card for a new workspace, as the sidebar's "+" does.
 pub(super) fn open_workspace_card(cx: &mut VisualTestContext) {
     let ws = cx.update(|window, _| window.root::<Workspace>().flatten());
-    ws.expect("a window of Arke's")
+    ws.expect("a window of Atheer's")
         .update_in(cx, Workspace::toggle_new_workspace);
     cx.run_until_parked();
     assert!(workspace_card_shown(cx), "the card opens");
@@ -686,7 +686,7 @@ fn a_deleted_workspace_comes_back_with_undo(cx: &mut TestAppContext) {
 fn the_workspace_name_comes_back_with_the_session(cx: &mut TestAppContext) {
     use crate::settings::{Session, SessionTab, SessionWorkspace};
     let fs = folders(&[r"C:\p", r"C:\q", r"C:\r"]);
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     let tab = |path: &str| SessionTab {
@@ -1211,7 +1211,7 @@ fn ctrl_w_closes_the_active_side_then_the_tab(cx: &mut TestAppContext) {
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_folder_from_another_app_opens_as_a_tab_and_reuses_one_showing_it(cx: &mut TestAppContext) {
-    use arke_core::takeover::Target;
+    use atheer_core::takeover::Target;
     let fs = FakeFs::new();
     fs.insert_many(r"C:\a", 1);
     fs.insert_many(r"C:\dl", 3);
@@ -1272,7 +1272,7 @@ fn a_folder_from_another_app_opens_as_a_tab_and_reuses_one_showing_it(cx: &mut T
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_folder_shortcut_from_another_app_reuses_the_tab_on_its_target(cx: &mut TestAppContext) {
-    use arke_core::takeover::Target;
+    use atheer_core::takeover::Target;
     let fs = FakeFs::new();
     fs.insert_many(r"C:\a", 1);
     fs.insert_many(r"C:\target", 2);
@@ -1318,7 +1318,7 @@ fn a_folder_shortcut_from_another_app_reuses_the_tab_on_its_target(cx: &mut Test
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn opening_from_outside_follows_one_tab_per_folder(cx: &mut TestAppContext) {
-    use arke_core::takeover::Target;
+    use atheer_core::takeover::Target;
     let fs = FakeFs::new();
     fs.insert_many(r"C:\a", 1);
     fs.insert_many(r"C:\b", 1);
@@ -1665,11 +1665,11 @@ fn precision_touchpad_swipes_go_back_and_forward(cx: &mut TestAppContext) {
     );
 }
 
-/// Home where the tab starts, as when Arke takes File Explorer's Home over: nothing comes
+/// Home where the tab starts, as when Atheer takes File Explorer's Home over: nothing comes
 /// before it in the history.
 fn start_on_home(ws: &Entity<Workspace>, cx: &mut VisualTestContext) {
     ws.update_in(cx, |ws, window, cx| {
-        ws.show_taken_over(arke_core::takeover::Target::Home, Vec::new(), window, cx);
+        ws.show_taken_over(atheer_core::takeover::Target::Home, Vec::new(), window, cx);
     });
 }
 
@@ -2388,7 +2388,7 @@ fn closing_a_page_tab_returns_to_the_tab_it_came_from(cx: &mut TestAppContext) {
     assert_eq!(active(&ws, cx), 0, "settings was tab {settings_tab}");
 }
 
-/// #116: a window opened with no path after the settings were already read (a resident Arke, or
+/// #116: a window opened with no path after the settings were already read (a resident Atheer, or
 /// the read finishing before the window listens for it) still goes where Startup says, without
 /// waiting for some later settings change to notice.
 #[gpui::test]
@@ -2398,7 +2398,7 @@ fn a_new_window_follows_startup_when_settings_are_already_read(cx: &mut TestAppC
     for dir in [r"C:\Users\me", r"C:\last", r"C:\mine"] {
         fs.insert_many(dir, 1);
     }
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -2424,7 +2424,7 @@ fn a_new_window_follows_startup_when_settings_are_already_read(cx: &mut TestAppC
             });
         });
         let services = Services {
-            fs: Arc::clone(&fs) as Arc<dyn arke_core::fs::Fs>,
+            fs: Arc::clone(&fs) as Arc<dyn atheer_core::fs::Fs>,
             shell: Arc::new(FakeShell::default()),
             remotes: crate::remote_shell::test_remotes(),
         };
@@ -3548,20 +3548,20 @@ fn window_title_follows_the_active_tab(cx: &mut TestAppContext) {
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "alpha", loaded(r"C:\alpha"));
     cx.run_until_parked();
-    assert_eq!(cx.window_title().as_deref(), Some("alpha - Arke"));
+    assert_eq!(cx.window_title().as_deref(), Some("alpha - Atheer"));
     open_tabs(&ws, cx, &[r"C:\beta"]);
     cx.run_until_parked();
-    assert_eq!(cx.window_title().as_deref(), Some("beta - Arke"));
+    assert_eq!(cx.window_title().as_deref(), Some("beta - Atheer"));
     ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
     cx.run_until_parked();
-    assert_eq!(cx.window_title().as_deref(), Some("alpha - Arke"));
+    assert_eq!(cx.window_title().as_deref(), Some("alpha - Atheer"));
 }
 
 /// In a split tab the title follows the pane in use; a page names the window after the page.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn window_title_follows_the_active_pane_and_names_pages(cx: &mut TestAppContext) {
-    use arke_core::takeover::Target;
+    use atheer_core::takeover::Target;
     let fs = FakeFs::new();
     for dir in ["alpha", "beta"] {
         fs.insert_many(format!(r"C:\{dir}"), 1);
@@ -3570,15 +3570,15 @@ fn window_title_follows_the_active_pane_and_names_pages(cx: &mut TestAppContext)
     let view = ws.update(cx, |ws, _| ws.active_view().clone());
     wait_until(cx, &view, "alpha", loaded(r"C:\alpha"));
     let title = |cx: &mut VisualTestContext| cx.window_title().unwrap_or_default();
-    let page = |key: &str| format!("{} - Arke", t!(key));
+    let page = |key: &str| format!("{} - Atheer", t!(key));
 
     let (left, right) = split_to(&ws, cx, r"C:\beta");
     right.update(cx, |_, cx| cx.emit(ExplorerEvent::Activated));
     cx.run_until_parked();
-    assert_eq!(title(cx), "beta - Arke");
+    assert_eq!(title(cx), "beta - Atheer");
     left.update(cx, |_, cx| cx.emit(ExplorerEvent::Activated));
     cx.run_until_parked();
-    assert_eq!(title(cx), "alpha - Arke");
+    assert_eq!(title(cx), "alpha - Atheer");
 
     ws.update_in(cx, |ws, window, cx| {
         ws.open_external(Target::RecycleBin, Vec::new(), window, cx);
@@ -3596,7 +3596,7 @@ fn window_title_follows_the_active_pane_and_names_pages(cx: &mut TestAppContext)
     // Back to the split tab.
     ws.update_in(cx, |ws, window, cx| ws.activate(0, window, cx));
     cx.run_until_parked();
-    assert_eq!(title(cx), "alpha - Arke");
+    assert_eq!(title(cx), "alpha - Atheer");
 }
 
 // --- History menus that go stale, the timeline, pinned tabs (#152) ---
@@ -4405,7 +4405,7 @@ fn up_from_a_pinned_tab_selects_where_it_came_from(cx: &mut TestAppContext) {
 fn restored_pinned_tabs_are_locked(cx: &mut TestAppContext) {
     use crate::settings::{Session, SessionTab};
     let fs = folders(&[r"C:\p", r"C:\q"]);
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -4701,7 +4701,7 @@ fn back_on_one_home_tab_does_not_touch_the_other(cx: &mut TestAppContext) {
 fn session_restore_brings_back_several_home_tabs(cx: &mut TestAppContext) {
     use crate::settings::{Session, SessionTab};
     let fs = folders(&[r"C:\p", r"C:\q", r"C:\r"]);
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     let tab = |path: &str, home: bool| SessionTab {
@@ -4762,7 +4762,7 @@ fn session_restore_brings_back_several_home_tabs(cx: &mut TestAppContext) {
 fn session_restore_brings_back_settings_and_recycle_bin_tabs(cx: &mut TestAppContext) {
     use crate::settings::{Session, SessionPage, SessionTab};
     let fs = folders(&[r"C:\p", r"C:\q", r"C:\r"]);
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     let tab = |path: &str, page: Option<SessionPage>| SessionTab {
@@ -4991,7 +4991,7 @@ fn split_panes_show_the_type_column_when_there_is_room(cx: &mut TestAppContext) 
     assert_eq!(types(cx), 0, "a narrow one leaves it out");
 }
 
-/// Tabs drag with the favorites' reorder (`arke_ui::reorder`): the dragged tab's place stays
+/// Tabs drag with the favorites' reorder (`atheer_ui::reorder`): the dragged tab's place stays
 /// empty while its copy follows the pointer, the tab it passes slides into its new place, and let
 /// go over its own empty place it stays there (not sent to the end), gliding in from under the
 /// pointer.
@@ -5469,7 +5469,7 @@ fn a_reopened_tab_has_its_history_again(cx: &mut TestAppContext) {
     press(cx, "alt-right");
     assert_eq!(
         views[0].update(cx, |e, _| e.page()),
-        Some(arke_core::NavPage::Home)
+        Some(atheer_core::NavPage::Home)
     );
 }
 

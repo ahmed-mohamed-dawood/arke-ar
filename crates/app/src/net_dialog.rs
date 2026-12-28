@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Network location dialogs, drawn by Arke in place of the Windows credential prompt and Map
+//! Network location dialogs, drawn by Atheer in place of the Windows credential prompt and Map
 //! Network Drive wizard.
 //!
 //! Kinds:
@@ -15,7 +15,7 @@
 //!
 //! The password lives only in this dialog's input and the one call that submits it: never logged,
 //! never in settings, not copyable. With "Remember" checked it goes to Windows Credential Manager
-//! (same as the Windows prompt); Arke stores nothing. Connecting runs in the background and errors
+//! (same as the Windows prompt); Atheer stores nothing. Connecting runs in the background and errors
 //! are shown in the dialog for another try. SMB connections last for this sign-in only (no
 //! "reconnect at sign-in"); the dialog can hand off to the Windows dialog for that.
 //!
@@ -28,8 +28,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::remote::{RemoteUrl, Scheme};
-use arke_remote::{HostKey, RemoteError, Remotes};
+use atheer_core::remote::{RemoteUrl, Scheme};
+use atheer_remote::{HostKey, RemoteError, Remotes};
 use gpui::{
     AnyElement, App, Bounds, ClickEvent, Context, Entity, EventEmitter, FocusHandle, Focusable,
     KeyBinding, KeyDownEvent, MouseDownEvent, Pixels, ScrollStrategy, SharedString, Subscription,
@@ -326,12 +326,12 @@ impl NetDialog {
     }
 
     /// An address with a password in it (`ftp://user:password@host:port/dir`, #2151), as the path
-    /// bar takes one (`arke_core::remote::split_password`): the password moves to the masked
+    /// bar takes one (`atheer_core::remote::split_password`): the password moves to the masked
     /// Password field and the Server field keeps `user@host:port/dir`, so it is never on view,
     /// nor in the Server field's Undo (`set_text` starts that over).
     fn take_password_from_host(&mut self, cx: &mut Context<Self>) {
         let text = self.host.read(cx).text().to_owned();
-        let Some((address, password)) = arke_core::remote::split_password(&text) else {
+        let Some((address, password)) = atheer_core::remote::split_password(&text) else {
             return;
         };
         self.host
@@ -572,7 +572,7 @@ impl NetDialog {
         let trust = self
             .pending_key
             .take()
-            .filter(|p| p.key.host == arke_remote::known_hosts::host_pattern(&url.host, url.port))
+            .filter(|p| p.key.host == atheer_remote::known_hosts::host_pattern(&url.host, url.port))
             .map(|p| p.key);
         // The user said "Allow for this location" for exactly this server (editing the address
         // in the meantime asks again).
@@ -1366,7 +1366,7 @@ impl NetDialog {
     /// Sent on to another server: say where, and that the sign-in stays behind (#381).
     fn render_redirect(&self) -> Option<gpui::Div> {
         let (_, server) = self.pending_redirect.as_ref()?;
-        let host = arke_remote::redirect::shown_server(server);
+        let host = atheer_remote::redirect::shown_server(server);
         Some(
             div()
                 .p(theme::s_12())

@@ -28,11 +28,11 @@ use rust_i18n::t;
 
 use super::Workspace;
 use super::pages::Owner;
-use arke_platform::types::FileOp;
-use arke_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
-use arke_smart_assist::host::{Filter, Found, Host, Listing};
-use arke_smart_assist::plan::{Action, ActionKind};
-use arke_smart_assist::settings::{AttachMode, PermissionMode};
+use atheer_platform::types::FileOp;
+use atheer_smart_assist::assist::{Ctx, Outcome, Step, ToolAsk};
+use atheer_smart_assist::host::{Filter, Found, Host, Listing};
+use atheer_smart_assist::plan::{Action, ActionKind};
+use atheer_smart_assist::settings::{AttachMode, PermissionMode};
 
 use crate::assets::Icon;
 use crate::components::{
@@ -157,9 +157,9 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
     let Some(entries) = pane.read(cx).view() else {
         return Listing::default();
     };
-    let mut tally = arke_smart_assist::prompt::Tally {
+    let mut tally = atheer_smart_assist::prompt::Tally {
         seen: true,
-        ..arke_smart_assist::prompt::Tally::default()
+        ..atheer_smart_assist::prompt::Tally::default()
     };
     for entry in entries.iter() {
         tally.add(entry.is_dir_like(), &ext_of(&entry.name));
@@ -171,7 +171,7 @@ fn listing_of(cx: &App, pane: &Entity<crate::explorer::Explorer>) -> Listing {
     let listed = entries
         .iter()
         .take(MOST)
-        .map(|entry| arke_smart_assist::host::Listed {
+        .map(|entry| atheer_smart_assist::host::Listed {
             name: entry.name.to_string(),
             folder: entry.is_dir_like(),
             size: entry.size,
@@ -206,7 +206,7 @@ fn day_of(time: Option<SystemTime>) -> String {
         return String::new();
     };
     let days = i64::try_from(since.as_secs() / 86_400).unwrap_or(0);
-    let (year, month, day) = arke_core::time::civil_from_days(days);
+    let (year, month, day) = atheer_core::time::civil_from_days(days);
     format!("{year:04}-{month:02}-{day:02}")
 }
 
@@ -340,11 +340,11 @@ fn listing_from_disk(folder: &std::path::Path) -> Option<Listing> {
     // The names that fit in a tool's answer; the counts are over the whole folder either way.
     const MOST: usize = 200;
     let read = std::fs::read_dir(folder).ok()?;
-    let mut tally = arke_smart_assist::prompt::Tally {
+    let mut tally = atheer_smart_assist::prompt::Tally {
         seen: true,
-        ..arke_smart_assist::prompt::Tally::default()
+        ..atheer_smart_assist::prompt::Tally::default()
     };
-    let mut listed: Vec<arke_smart_assist::host::Listed> = Vec::new();
+    let mut listed: Vec<atheer_smart_assist::host::Listed> = Vec::new();
     let mut total = 0usize;
     for entry in read.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -356,7 +356,7 @@ fn listing_from_disk(folder: &std::path::Path) -> Option<Listing> {
         tally.add(is_dir, &ext);
         total += 1;
         if listed.len() < MOST {
-            listed.push(arke_smart_assist::host::Listed {
+            listed.push(atheer_smart_assist::host::Listed {
                 name,
                 folder: is_dir,
                 size: if is_dir { 0 } else { meta.len() },
@@ -987,7 +987,7 @@ impl AssistantPage {
                         query.clone(),
                         filter.limit,
                         false,
-                        arke_core::index_query::BestBy::Match,
+                        atheer_core::index_query::BestBy::Match,
                         cx,
                     )
                 });
@@ -1103,7 +1103,7 @@ impl AssistantPage {
             let _ = workspace.update(cx, |ws, cx| {
                 let view = ws.active_view().clone();
                 view.update(cx, |explorer, cx| {
-                    explorer.navigate(path, arke_core::NavKind::New, cx);
+                    explorer.navigate(path, atheer_core::NavKind::New, cx);
                 });
             });
             self.note = None;

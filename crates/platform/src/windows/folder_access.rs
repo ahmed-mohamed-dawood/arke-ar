@@ -19,10 +19,10 @@
 //! (Full control), inherited by subfolders and files (`CONTAINER_INHERIT_ACE | OBJECT_INHERIT_ACE`),
 //! merged into the folder's own entries. `SetNamedSecurityInfoW` passes it on to everything inside
 //! that inherits from the folder; an item below that doesn't inherit keeps its own permissions, as
-//! it does after File Explorer's Continue. It runs in an elevated copy of Arke (the app's
-//! `folder_continue.rs`), never in Arke itself.
+//! it does after File Explorer's Continue. It runs in an elevated copy of Atheer (the app's
+//! `folder_continue.rs`), never in Atheer itself.
 //!
-//! Some folders are Windows' own, and Arke offers nothing there ([`protection`]):
+//! Some folders are Windows' own, and Atheer offers nothing there ([`protection`]):
 //!
 //! - Hidden and System both set (`System Volume Information`, `$Recycle.Bin` and the bins of other
 //!   accounts inside it, `Config.Msi`, `Recovery`, compatibility junctions such as `Documents and
@@ -43,7 +43,7 @@
 use std::ffi::{OsStr, c_void};
 use std::path::{Component, Path};
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::{HLOCAL, LocalFree};
 use windows::Win32::Security::Authorization::{
     ConvertStringSidToSidW, EXPLICIT_ACCESS_W, GRANT_ACCESS, GetNamedSecurityInfoW,
@@ -140,19 +140,19 @@ impl Facts {
 /// it and, if so, whether it is Windows' own. Opens it once to list it, and only when that is
 /// refused reads its attributes and owner. Background thread.
 pub fn check(path: &Path) -> Access {
-    let long = arke_core::path::verbatim(path);
+    let long = atheer_core::path::verbatim(path);
     if !super::purge::access::refused(&long, (FILE_LIST_DIRECTORY | SYNCHRONIZE).0) {
         return Access::NotDenied;
     }
     protection(path).map_or(Access::Grantable, Access::Protected)
 }
 
-/// Why `path` is Windows' own folder, which Arke never changes the permissions of; `None` for any
+/// Why `path` is Windows' own folder, which Atheer never changes the permissions of; `None` for any
 /// other. Reads its attributes and owner (an owner that can't be read counts as not
 /// TrustedInstaller; the path still decides). The elevated run asks this again before it changes
 /// anything.
 pub fn protection(path: &Path) -> Option<Why> {
-    let long = arke_core::path::verbatim(path);
+    let long = atheer_core::path::verbatim(path);
     Facts {
         hidden_system: hidden_and_system(&long),
         trusted_installer: owned_by_trusted_installer(&long),
@@ -249,7 +249,7 @@ fn system_place(path: &Path) -> Option<Why> {
 /// change the folder's permissions: the elevated run's, or the owner's. Returns the Win32 error
 /// code of what failed.
 pub fn grant(path: &Path, sid: &str) -> Result<(), u32> {
-    let long = arke_core::path::verbatim(path);
+    let long = atheer_core::path::verbatim(path);
     let name = wide(long.as_os_str());
     let sid_text = wide(sid);
     let mut user = PSID::default();
@@ -368,7 +368,7 @@ mod tests {
     fn a_folder_of_the_users_own_refuses_nothing_new() {
         let temp = std::env::temp_dir();
         assert!(refuses_new(&temp, true, true).is_none());
-        assert!(refuses_new(&temp.join("arke-not-there"), true, true).is_none());
+        assert!(refuses_new(&temp.join("atheer-not-there"), true, true).is_none());
     }
 
     /// Hidden and System decide first, then the owner, then the place.
@@ -436,7 +436,7 @@ mod tests {
 
     impl Locked {
         fn new(name: &str) -> Self {
-            let dir = std::env::temp_dir().join(format!("arke-{name}-{}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("atheer-{name}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&dir);
             std::fs::create_dir_all(&dir).unwrap();
             std::fs::write(dir.join("inside.txt"), "x").unwrap();
@@ -502,7 +502,7 @@ mod tests {
     /// A folder that lists, or isn't there, isn't refused.
     #[test]
     fn what_lists_or_is_gone_is_not_denied() {
-        let dir = std::env::temp_dir().join(format!("arke-folder-open-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("atheer-folder-open-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(check(&dir), Access::NotDenied);
         assert_eq!(check(&dir.join("not there")), Access::NotDenied);
@@ -512,7 +512,7 @@ mod tests {
     /// A string that isn't a SID is refused before anything changes.
     #[test]
     fn a_bad_sid_changes_nothing() {
-        let dir = std::env::temp_dir().join(format!("arke-folder-sid-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("atheer-folder-sid-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert!(grant(&dir, "not a sid").is_err());
         std::fs::remove_dir_all(&dir).unwrap();

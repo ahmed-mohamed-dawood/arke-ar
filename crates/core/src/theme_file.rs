@@ -8,9 +8,9 @@
 //! A file is a design, not a program. Reading one is tolerant where the site is tolerant and
 //! strict where it is strict:
 //!
-//! - a field the file leaves out takes the site's documented default, which is Arke's own look, so
+//! - a field the file leaves out takes the site's documented default, which is Atheer's own look, so
 //!   the themes written before the dock had settings still read exactly as they look;
-//! - a field Arke doesn't know is ignored rather than refused (a theme written for a newer Arke
+//! - a field Atheer doesn't know is ignored rather than refused (a theme written for a newer Atheer
 //!   still imports);
 //! - a number outside its range is brought into it, as the site's checker does;
 //! - a file that is not JSON, is not a theme, has no name, mode or colours, names an id the site's
@@ -50,7 +50,7 @@ pub enum ReadError {
 /// Something the site warns about but still accepts.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Warning {
-    /// A row id Arke doesn't know: dropped from the row.
+    /// A row id Atheer doesn't know: dropped from the row.
     UnknownSlot(String),
     /// `parts` says where the three parts go, but the dock is one piece.
     PartsWithoutSplit,
@@ -148,7 +148,7 @@ pub struct Material {
     pub blur: f32,
     /// 0 to 1.
     pub opacity: f32,
-    /// A texture the site names; Arke may ignore it.
+    /// A texture the site names; Atheer may ignore it.
     pub texture: Option<String>,
 }
 
@@ -227,7 +227,7 @@ pub struct Dock {
     pub labels: bool,
     /// `bottom`, `top`, `left` or `right`.
     pub position: String,
-    /// `one` (a single bar, as Arke draws it) or `three`.
+    /// `one` (a single bar, as Atheer draws it) or `three`.
     pub split: String,
     /// `center`, `start` or `end`.
     pub align: String,
@@ -417,7 +417,7 @@ pub fn light_from_bg(bg: &Option<String>) -> Option<bool> {
     Some(luma > 0.55)
 }
 
-/// The ids of `row` that Arke knows, in the order given: one it doesn't know is dropped rather
+/// The ids of `row` that Atheer knows, in the order given: one it doesn't know is dropped rather
 /// than the whole file refused. Pure.
 pub fn known_ids(row: &[String]) -> Vec<String> {
     row.iter()
@@ -505,7 +505,7 @@ mod tests {
     }
 
     #[test]
-    fn what_a_newer_arke_writes_is_ignored_not_refused() {
+    fn what_a_newer_atheer_writes_is_ignored_not_refused() {
         let text = r##"{"schema": "atheer.theme/1", "id": "new-one", "name": "New",
                         "mode": "dark", "hologram": {"depth": 3},
                         "colors": {"bg": "#000", "surface": "#111", "text": "#fff",

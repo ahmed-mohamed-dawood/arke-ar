@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The file that remembers what is tagged ([`arke_core::tags`]), read and written in the
+//! The file that remembers what is tagged ([`atheer_core::tags`]), read and written in the
 //! background.
 //!
 //! - One thread writes it, so a later change can't land before an earlier one. What was asked
@@ -16,7 +16,7 @@ use std::io::{self, ErrorKind, Read as _, Seek as _, SeekFrom, Write as _};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use arke_core::tags::{Read, TagItems};
+use atheer_core::tags::{Read, TagItems};
 
 /// The shortest wait before what failed is tried again; each wait is as long as it has been
 /// failing for.
@@ -184,7 +184,7 @@ impl File {
         let end = list.len();
         list.push_str(&left.lines);
         let tmp = self.path.with_extension("jsonl.tmp");
-        let replaced = arke_core::fs::replace_file(&self.path, &tmp, list.as_str());
+        let replaced = atheer_core::fs::replace_file(&self.path, &tmp, list.as_str());
         if replaced.is_ok() {
             self.whole = None;
             *left = Left::default();

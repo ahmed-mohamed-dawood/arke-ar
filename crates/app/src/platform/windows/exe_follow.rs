@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Follows Arke's own exe while the resident Arke runs.
+//! Follows Atheer's own exe while the resident Atheer runs.
 //!
 //! A running exe can be renamed, or moved to another folder of its drive (a move to another drive
 //! copies it and then fails to delete the running file). The folder handler registration, the COM
 //! class, the shortcuts and the jump list name the exe by its path, so after such a move every
-//! folder opened through the registration failed until Arke was started again from the new place.
+//! folder opened through the registration failed until Atheer was started again from the new place.
 //!
 //! The exe's folder is watched, with the same directory watch a listing uses (nothing polls).
 //! When a change names the exe, or changes were lost, the file system is asked where the open exe
 //! is now (`own_exe::image_now`, one query). A new place is followed only when it is a move of
-//! Arke's own ([`follows`]): an update sets the running exe aside as `atheer.exe.old` and puts the
+//! Atheer's own ([`follows`]): an update sets the running exe aside as `atheer.exe.old` and puts the
 //! new version at its path, and the installer sets it aside as `.kept`; those are not moves. Then
 //! the watch goes to the new folder, `own_exe` notes the path for everything that starts or names
 //! the exe from then on, and the caller is told (the folder handler registers the new path).
@@ -24,7 +24,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::fs::{Fs, WatchEvent};
+use atheer_core::fs::{Fs, WatchEvent};
 use parking_lot::Mutex;
 
 /// Where the running exe is, as the file system has it.
@@ -37,18 +37,18 @@ pub(crate) trait Image: Send + Sync {
     }
 }
 
-/// This process's exe (`arke_platform::windows::own_exe`).
+/// This process's exe (`atheer_platform::windows::own_exe`).
 pub(crate) struct OwnImage;
 
 impl Image for OwnImage {
     fn now(&self) -> Option<PathBuf> {
-        // Opened the first time, at the start of the resident Arke.
-        arke_platform::windows::own_exe::hold();
-        arke_platform::windows::own_exe::image_now()
+        // Opened the first time, at the start of the resident Atheer.
+        atheer_platform::windows::own_exe::hold();
+        atheer_platform::windows::own_exe::image_now()
     }
 
     fn moved_to(&self, path: &Path) {
-        arke_platform::windows::own_exe::set_moved(path.to_path_buf());
+        atheer_platform::windows::own_exe::set_moved(path.to_path_buf());
     }
 }
 
@@ -88,7 +88,7 @@ fn run(fs: &dyn Fs, image: &dyn Image, mut at: PathBuf, moved: &dyn Fn(&Path)) {
         if !follows(&now, fs.stat(&at).is_ok()) {
             log::info!(
                 "own exe: the file system has it as {} now, which isn't followed (set aside by an \
-                 update, or no longer named as Arke)",
+                 update, or no longer named as Atheer)",
                 now.display()
             );
             continue;
@@ -120,7 +120,7 @@ fn names_of(at: &Path, known: &Path) -> Vec<String> {
         .collect()
 }
 
-/// Whether the exe the file system has at `now` is Arke's own, moved: its name is still an Arke
+/// Whether the exe the file system has at `now` is Atheer's own, moved: its name is still an Atheer
 /// exe's (an update sets the running exe aside as `atheer.exe.old`, the installer as `.kept`), and
 /// nothing is at the path it was followed at before (`old_still_there`: an update put the new
 /// version there).
@@ -128,7 +128,7 @@ fn follows(now: &Path, old_still_there: bool) -> bool {
     !old_still_there
         && now
             .file_name()
-            .is_some_and(|name| arke_core::folder_handler::is_arke_exe(&name.to_string_lossy()))
+            .is_some_and(|name| atheer_core::folder_handler::is_atheer_exe(&name.to_string_lossy()))
 }
 
 /// The same path but for letter case, as Windows compares them.
@@ -175,7 +175,7 @@ fn watch_folder(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::fake::FakeFs;
+    use atheer_core::fake::FakeFs;
     use std::time::{Duration, Instant};
 
     /// An exe whose place the test sets.
@@ -196,7 +196,7 @@ mod tests {
     }
 
     /// A rename or a move is followed; what an update or the installer sets aside is not, nor a
-    /// name that isn't Arke's, nor a place where a new version took the old path.
+    /// name that isn't Atheer's, nor a place where a new version took the old path.
     #[test]
     fn only_a_move_of_arkes_own_is_followed() {
         let moved = Path::new(r"D:\Tools\atheer.exe");
@@ -209,7 +209,7 @@ mod tests {
         for aside in [
             r"C:\Users\me\Desktop\atheer.exe.old",
             r"C:\Users\me\Desktop\atheer.exe.old3",
-            r"C:\Program Files\Arke\atheer.exe.kept",
+            r"C:\Program Files\Atheer\atheer.exe.kept",
             r"C:\Users\me\Desktop\files.exe",
         ] {
             assert!(!follows(Path::new(aside), false), "{aside}");
@@ -249,10 +249,10 @@ mod tests {
 
         // Renamed in its folder.
         fs.remove(&desktop, "atheer.exe");
-        fs.add_file(&desktop, "arke-portable.exe", 1);
-        *image.0.lock() = desktop.join("arke-portable.exe");
-        fs.emit_changed(&desktop, &["atheer.exe", "arke-portable.exe"]);
-        assert_eq!(next(), desktop.join("arke-portable.exe"));
+        fs.add_file(&desktop, "atheer-portable.exe", 1);
+        *image.0.lock() = desktop.join("atheer-portable.exe");
+        fs.emit_changed(&desktop, &["atheer.exe", "atheer-portable.exe"]);
+        assert_eq!(next(), desktop.join("atheer-portable.exe"));
         assert_eq!(
             fs.watcher_count(&desktop),
             1,
@@ -260,37 +260,37 @@ mod tests {
         );
 
         // Moved to another folder of the drive.
-        fs.remove(&desktop, "arke-portable.exe");
-        fs.add_file(&tools, "arke-portable.exe", 1);
-        *image.0.lock() = tools.join("arke-portable.exe");
-        fs.emit_changed(&desktop, &["arke-portable.exe"]);
-        assert_eq!(next(), tools.join("arke-portable.exe"));
+        fs.remove(&desktop, "atheer-portable.exe");
+        fs.add_file(&tools, "atheer-portable.exe", 1);
+        *image.0.lock() = tools.join("atheer-portable.exe");
+        fs.emit_changed(&desktop, &["atheer-portable.exe"]);
+        assert_eq!(next(), tools.join("atheer-portable.exe"));
         wait_until("the new folder is watched", || {
             fs.watcher_count(&tools) == 1 && fs.watcher_count(&desktop) == 0
         });
 
         // An update sets the running exe aside and puts the new version at its path. The look
         // asks whether something is at the old path; once it has, the look is done.
-        fs.add_file(&tools, "arke-portable.exe.old", 1);
-        *image.0.lock() = tools.join("arke-portable.exe.old");
+        fs.add_file(&tools, "atheer-portable.exe.old", 1);
+        *image.0.lock() = tools.join("atheer-portable.exe.old");
         let statted = fs.statted().len();
-        fs.emit_changed(&tools, &["arke-portable.exe", "arke-portable.exe.old"]);
+        fs.emit_changed(&tools, &["atheer-portable.exe", "atheer-portable.exe.old"]);
         wait_until("the update's look", || fs.statted().len() > statted);
 
-        // Then the new version is deleted and the running one renamed back as Arke: followed,
+        // Then the new version is deleted and the running one renamed back as Atheer: followed,
         // and it is the first move told since, so the update's was not.
-        fs.remove(&tools, "arke-portable.exe");
-        fs.remove(&tools, "arke-portable.exe.old");
+        fs.remove(&tools, "atheer-portable.exe");
+        fs.remove(&tools, "atheer-portable.exe.old");
         fs.add_file(&tools, "atheer.exe", 1);
         *image.0.lock() = tools.join("atheer.exe");
-        fs.emit_changed(&tools, &["arke-portable.exe.old", "atheer.exe"]);
+        fs.emit_changed(&tools, &["atheer-portable.exe.old", "atheer.exe"]);
         assert_eq!(next(), tools.join("atheer.exe"));
 
         // Lost changes make it look too.
         fs.remove(&tools, "atheer.exe");
-        fs.add_file(&tools, "arke-2.exe", 1);
-        *image.0.lock() = tools.join("arke-2.exe");
+        fs.add_file(&tools, "atheer-2.exe", 1);
+        *image.0.lock() = tools.join("atheer-2.exe");
         fs.emit(&tools, &WatchEvent::Rescan);
-        assert_eq!(next(), tools.join("arke-2.exe"));
+        assert_eq!(next(), tools.join("atheer-2.exe"));
     }
 }

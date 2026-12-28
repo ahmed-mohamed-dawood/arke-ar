@@ -15,7 +15,7 @@
 
 use std::path::{Path, PathBuf};
 
-use arke_platform::drive_health::{AtaSmart, Health, HealthError, HealthKind, NvmeHealth};
+use atheer_platform::drive_health::{AtaSmart, Health, HealthError, HealthKind, NvmeHealth};
 
 /// The argument that makes the program this helper instead of the window.
 pub(crate) const ARG: &str = "--elevated-check";

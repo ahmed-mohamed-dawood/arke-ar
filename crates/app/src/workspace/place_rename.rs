@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Renaming a mapped network drive, network place or saved remote location in place, in the
-//! sidebar or on Home. The name is kept in Arke's settings (`place_names.rs`) and nothing in
+//! sidebar or on Home. The name is kept in Atheer's settings (`place_names.rs`) and nothing in
 //! Windows changes.
 //!
 //! A folder of the sidebar's tree is renamed in the same box, in its row, but it is the folder
@@ -86,7 +86,7 @@ impl Workspace {
         let input = cx.new(|cx| {
             let mut input = TextInput::new("", cx);
             if folder {
-                input.set_max_len(arke_core::path::NAME_MAX);
+                input.set_max_len(atheer_core::path::NAME_MAX);
             }
             input.set_text(text, cx);
             input.select_all_text(cx);

@@ -182,7 +182,7 @@ fn with_added(
 }
 
 impl ContextMenu {
-    /// Puts the pinned Windows commands `pinned` where the layout has them among Arke's rows
+    /// Puts the pinned Windows commands `pinned` where the layout has them among Atheer's rows
     /// (#1431), in the user's submenus too, or right above "Show more options", skipping ones not
     /// in this menu unless they were drawn ahead: those stay, greyed. A submenu that has only such
     /// rows is there while it has one. The rows put there before are taken out first, so calling
@@ -244,7 +244,7 @@ impl ContextMenu {
                 now.inside.push((submenu.key, put));
             }
             match at.filter(|at| !was.top.contains(at)) {
-                // It has rows of Arke's too, so it is one of the menu's own.
+                // It has rows of Atheer's too, so it is one of the menu's own.
                 Some(at) => {
                     if let MenuEntry::Submenu { children, .. } = &mut self.entries[at] {
                         *children = rows;
@@ -332,7 +332,7 @@ impl ContextMenu {
                 self.entries.extend(row);
             }
         }
-        // Another program's letter never takes one of Arke's.
+        // Another program's letter never takes one of Atheer's.
         drop_shadowed_button_keys(&mut self.entries, |item| item.pin.is_some());
         if before != after {
             // The row is above or below the others, where a click counts as one on its first.

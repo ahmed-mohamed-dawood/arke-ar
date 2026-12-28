@@ -5,7 +5,7 @@
 //! GPUI tests for the tags' section in the sidebar (`workspace/sidebar/tags.rs`): a heading and a
 //! row per tag while there are tags, and nothing at all, heading and all, while there are none.
 
-use arke_core::tags::{Tag, TagColor, TagId};
+use atheer_core::tags::{Tag, TagColor, TagId};
 use gpui::px;
 
 use super::*;

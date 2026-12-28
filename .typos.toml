@@ -6,7 +6,7 @@
 # still checked).
 extend-ignore-re = [
   "(?m)^  (ar): .*$",
-  # The installer's own lines in other languages (installer/arke.iss, `de.KeepSettings=...`)
+  # The installer's own lines in other languages (installer/atheer.iss, `de.KeepSettings=...`)
   "(?m)^(ar)\\.[A-Za-z0-9]+=.*$",
 ]
 

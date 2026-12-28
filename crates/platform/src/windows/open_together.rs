@@ -37,7 +37,7 @@ use crate::error::PlatformError;
 
 /// Not exported by the `windows` crate (see `menu.rs`).
 const CMIC_MASK_UNICODE: u32 = 0x0000_4000;
-use arke_core::wide;
+use atheer_core::wide;
 
 /// Absolute PIDLs, freed on drop.
 struct Pidls(Vec<*mut ITEMIDLIST>);
@@ -56,7 +56,7 @@ impl Drop for Pidls {
 /// Shell refuses them: the caller opens them another way then. Returns once the verb has been
 /// handed to its program. Background thread: it runs the file types' own Shell code.
 pub fn open_together(files: &[PathBuf]) -> Result<(), PlatformError> {
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!atheer_core::fs::is_ui_thread());
     // The command runs in the first file's folder, as the context menu's do (`menu_directory`).
     let Some(folder) = files.first().and_then(|f| f.parent()) else {
         return Err(PlatformError::Unsupported);
@@ -152,7 +152,7 @@ mod tests {
             .map(|folder| {
                 let dir = tmp_dir.path().join(folder);
                 std::fs::create_dir_all(&dir).unwrap();
-                let file = dir.join("arke-item.txt");
+                let file = dir.join("atheer-item.txt");
                 std::fs::write(&file, "x").unwrap();
                 file
             })
@@ -197,7 +197,7 @@ mod tests {
     /// A file that isn't there is refused with its path, before anything is started.
     #[test]
     fn a_missing_file_names_its_path() {
-        let (tmp_dir, mut files) = files_in("arke-together-missing-", &["a"]);
+        let (tmp_dir, mut files) = files_in("atheer-together-missing-", &["a"]);
         let missing = tmp_dir.path().join("b").join("not-there.txt");
         files.push(missing.clone());
         // SAFETY: initializes STA on this test's thread; paired below.
@@ -217,7 +217,7 @@ mod tests {
     #[test]
     #[ignore = "reads this machine's file associations; run by hand"]
     fn files_of_one_folder_have_one_default_command() {
-        let tmp_dir = crate::windows::long_tempdir("arke-together-one-");
+        let tmp_dir = crate::windows::long_tempdir("atheer-together-one-");
         let files: Vec<PathBuf> = ["a.txt", "b.txt"]
             .iter()
             .map(|name| {
@@ -234,7 +234,7 @@ mod tests {
     #[test]
     #[ignore = "reads this machine's file associations; run by hand"]
     fn files_in_different_folders_have_one_default_command() {
-        let (_tmp_dir, files) = files_in("arke-together-folders-", &["a", "b", "c"]);
+        let (_tmp_dir, files) = files_in("atheer-together-folders-", &["a", "b", "c"]);
         default_of(&files).expect("a default command for files in three folders");
     }
 }

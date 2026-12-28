@@ -4,7 +4,7 @@
 
 //! Which items a packaged app's context menu command is for (#278), read from its manifest:
 //! `desktop5:ItemType Type="..."` (or `desktop10:`) around `Verb Clsid="..."`. Windows keeps
-//! these in a private store with no API to list them, so Arke learns a command's class id from
+//! these in a private store with no API to list them, so Atheer learns a command's class id from
 //! the whole Windows menu (its canonical verb) and then reads that one app's manifest: the
 //! package that registered the class (`HKCR\PackagedCom\ClassIndex`), its folder, and
 //! `AppxManifest.xml` there, or inside the `.appx` an app installed as a sparse package keeps
@@ -33,11 +33,11 @@ pub fn activate(app: &str, args: &str) -> Result<(), crate::error::PlatformError
     };
     use windows::core::PCWSTR;
     let _com = crate::windows::fileops::Com::init()?;
-    let (app, args) = (arke_core::wide(app), arke_core::wide(args));
+    let (app, args) = (atheer_core::wide(app), atheer_core::wide(args));
     // SAFETY: COM is initialized on this thread; a built-in Windows component.
     let manager: IApplicationActivationManager =
         unsafe { CoCreateInstance(&ApplicationActivationManager, None, CLSCTX_LOCAL_SERVER) }?;
-    // Ignored: without it the app's window may open behind Arke's.
+    // Ignored: without it the app's window may open behind Atheer's.
     // SAFETY: manager is a valid interface; nothing is reserved.
     let _ = unsafe { CoAllowSetForegroundWindow(&manager, None) };
     // SAFETY: both strings are NUL-terminated and outlive the call.
@@ -138,7 +138,7 @@ pub(crate) struct PackagedNew {
 }
 
 /// Every file type the user's packaged apps register for "New", with its package's full name and
-/// folder. A package's full name has its version, so each manifest is read once while Arke runs,
+/// folder. A package's full name has its version, so each manifest is read once while Atheer runs,
 /// however often this is asked. Background thread.
 pub(crate) fn new_types() -> Vec<(String, PathBuf, PackagedNew)> {
     const PACKAGES: &str =

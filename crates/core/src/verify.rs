@@ -184,7 +184,7 @@ mod tests {
     impl Temp {
         fn new(tag: &str) -> Self {
             let guard = tempfile::Builder::new()
-                .prefix(&format!("arke-verify-{tag}-"))
+                .prefix(&format!("atheer-verify-{tag}-"))
                 .tempdir()
                 .unwrap();
             Self(guard.path().to_path_buf(), guard)

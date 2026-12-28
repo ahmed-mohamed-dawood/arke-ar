@@ -286,7 +286,7 @@ fn a_folder_opens_in_the_other_pane_from_its_command_and_menu(cx: &mut TestAppCo
     });
 }
 
-/// A pane whose folder Arke deletes from the other side of a split goes up to the nearest folder
+/// A pane whose folder Atheer deletes from the other side of a split goes up to the nearest folder
 /// still there, as File Explorer does, instead of keeping a list that can't change any more.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
@@ -338,7 +338,7 @@ fn a_folder_deleted_by_another_program_is_left(cx: &mut TestAppContext) {
     let shown = Path::new(r"C:\t\a\b");
     wait_until(cx, &view, "the watch", |_| fs.watcher_count(shown) == 1);
     fs.remove_dir(Path::new(r"C:\t\a"));
-    fs.emit(shown, &arke_core::fs::WatchEvent::Rescan);
+    fs.emit(shown, &atheer_core::fs::WatchEvent::Rescan);
     wait_until(cx, &view, "up to C:\\t", loaded(r"C:\t"));
 }
 

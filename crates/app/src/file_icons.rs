@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Icons in full color on screen: the pictures of file types ([`crate::file_art`]) and of places
-//! ([`arke_ui::place_art`]), drawn once for each look and size and kept.
+//! ([`atheer_ui::place_art`]), drawn once for each look and size and kept.
 //!
 //! They are drawn at exactly the pixels they take on the display (GPUI's own SVG images are drawn
 //! bigger and shrunk), so the small form's edges stay on whole pixels at 100%. Drawing one takes
@@ -13,10 +13,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use arke_core::Entry;
-use arke_core::file_look::Look;
-use arke_core::thumbs::Thumbnail;
-use arke_ui::place_art;
+use atheer_core::Entry;
+use atheer_core::file_look::Look;
+use atheer_core::thumbs::Thumbnail;
+use atheer_ui::place_art;
 use gpui::{
     AnyElement, App, Global, Pixels, RenderImage, SvgRenderer, SvgSize, Window, img, prelude::*,
     size,
@@ -66,7 +66,7 @@ pub(crate) fn icon(look: Look, side: Pixels) -> AnyElement {
 /// The large icon of `entry`'s type as `side` pixels each way, for a picture put together in the
 /// background.
 pub(crate) fn drawn_type(entry: &Entry, side: u32, renderer: &SvgRenderer) -> Option<Thumbnail> {
-    let look = Look::of(arke_core::filetype::file_kind(entry), entry.extension());
+    let look = Look::of(atheer_core::filetype::file_kind(entry), entry.extension());
     let picture = Picture::File { look, small: false };
     let image = render(picture, i32::try_from(side).ok()?, renderer)?;
     let mut rgba = image.as_bytes(0)?.to_vec();

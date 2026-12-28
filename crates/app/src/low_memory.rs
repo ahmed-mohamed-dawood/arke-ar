@@ -4,7 +4,7 @@
 
 //! The system's "memory is low" signal, on the UI thread.
 //!
-//! [`watch`] (called once at startup) listens through `arke_platform::memory` and, each time the
+//! [`watch`] (called once at startup) listens through `atheer_platform::memory` and, each time the
 //! system runs short of memory, runs every subscriber on the UI thread. The first subscriber is
 //! `droppable::drop_all`, the second [`release_minimized_surfaces`]. Anything else that can give
 //! memory back when asked joins with [`subscribe`] and is called the same way: once per time
@@ -43,7 +43,7 @@ pub(crate) fn watch(cx: &mut App) {
     subscribe(cx, release_minimized_surfaces);
     // One pending signal is as good as many: the subscribers run for all of them.
     let (tx, rx) = flume::bounded::<()>(1);
-    arke_platform::memory::on_low_memory(move || {
+    atheer_platform::memory::on_low_memory(move || {
         let _ = tx.try_send(());
     });
     cx.spawn(async move |cx| {
@@ -54,7 +54,7 @@ pub(crate) fn watch(cx: &mut App) {
     .detach();
 }
 
-/// Each of Arke's windows that is minimized now gives back the memory its picture on screen takes
+/// Each of Atheer's windows that is minimized now gives back the memory its picture on screen takes
 /// (Windows: its swap chain, about 4 bytes per window pixel for each of its buffers, and its depth
 /// buffer), which a minimized window doesn't draw into. Restoring it makes them again at its size
 /// before its first frame, a frame drawn in full. Only when memory is short, never on minimizing:

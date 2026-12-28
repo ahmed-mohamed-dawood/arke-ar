@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The operations log read back at start: what the run before this one did is in the undo
-//! history, so Ctrl+Z and the Edit menu can take it back after Arke was closed, newest last.
+//! history, so Ctrl+Z and the Edit menu can take it back after Atheer was closed, newest last.
 
 use super::*;
 use crate::explorer::UndoHistory;

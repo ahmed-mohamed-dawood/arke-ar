@@ -586,8 +586,8 @@ fn thumbnailer_types(text: &str, installed: impl Fn(&str) -> bool) -> Vec<String
     })
 }
 
-/// What the database calls type `mime` (`PNG image`) in the language of `ui_locale` (Arke's
-/// locale name, `zh-TW`); `None` when it has no description in that language, so a name Arke
+/// What the database calls type `mime` (`PNG image`) in the language of `ui_locale` (Atheer's
+/// locale name, `zh-TW`); `None` when it has no description in that language, so a name Atheer
 /// translated itself isn't replaced by an English one (shared-mime-info leaves many types
 /// untranslated: `text/plain` has no Chinese). Reads the type's
 /// own file (`mime/image/png.xml`, which `update-mime-database` writes from the packages' XML)
@@ -883,7 +883,7 @@ mod tests {
             comment_in(xml, &langs(&["fr"])).as_deref(),
             Some("image PNG & co")
         );
-        // An empty translation counts as none, and English doesn't stand in for German: Arke's
+        // An empty translation counts as none, and English doesn't stand in for German: Atheer's
         // own name stays.
         assert_eq!(comment_in(xml, &langs(&["de"])), None);
         assert_eq!(comment_in(xml, &langs(&["ko"])), None);

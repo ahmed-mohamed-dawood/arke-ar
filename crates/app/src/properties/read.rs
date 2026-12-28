@@ -8,9 +8,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use arke_core::dirsize;
-use arke_core::filetype::{can_thumbnail, can_video_thumbnail, wants_system_icon, wants_type_icon};
-use arke_core::{Entry, EntryKind};
+use atheer_core::dirsize;
+use atheer_core::filetype::{can_thumbnail, can_video_thumbnail, wants_system_icon, wants_type_icon};
+use atheer_core::{Entry, EntryKind};
 use gpui::RenderImage;
 
 use super::{Drive, Loaded, PhotoMeta, Row, is_drive_root, root_of};
@@ -93,7 +93,7 @@ pub(super) fn read_items(
         .or(single)
         .map_or((None, false, None), |r| hero_of(services, r));
     let program = single
-        .filter(|r| arke_core::filetype::can_read_version(&r.entry))
+        .filter(|r| atheer_core::filetype::can_read_version(&r.entry))
         .and_then(|r| shell.program_version(&r.path));
     // The mark is looked for on files that are here; a cloud file that is not is left alone.
     let blocked = single
@@ -136,8 +136,8 @@ fn hero_of(services: &Services, row: &Row) -> (Option<Arc<RenderImage>>, bool, O
     if can_thumbnail(entry)
         && let Ok(bytes) = services
             .fs
-            .read(&row.path, arke_core::filetype::MAX_THUMBNAIL_SOURCE)
-        && let Ok(photo) = arke_core::thumbs::decode_photo(&bytes, HERO_DECODE)
+            .read(&row.path, atheer_core::filetype::MAX_THUMBNAIL_SOURCE)
+        && let Ok(photo) = atheer_core::thumbs::decode_photo(&bytes, HERO_DECODE)
     {
         let image = crate::media::to_render_image(photo.image);
         return (
@@ -152,9 +152,9 @@ fn hero_of(services: &Services, row: &Row) -> (Option<Arc<RenderImage>>, bool, O
     }
     // A `.ts` file shows a frame if it is a recording (D703).
     if (can_video_thumbnail(entry)
-        || (arke_core::filetype::maybe_transport_stream(entry)
-            && arke_core::filetype::sniffed_kind(services.fs.as_ref(), &row.path, entry)
-                == arke_core::filetype::FileKind::Video))
+        || (atheer_core::filetype::maybe_transport_stream(entry)
+            && atheer_core::filetype::sniffed_kind(services.fs.as_ref(), &row.path, entry)
+                == atheer_core::filetype::FileKind::Video))
         && let Ok(Some(frame)) = services.shell.video_thumbnail(&row.path, HERO_DECODE)
     {
         let image = crate::media::to_render_image(frame);

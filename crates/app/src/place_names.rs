@@ -5,7 +5,7 @@
 //! Custom names for mapped network drives, network places and saved remote locations, and the
 //! names given to favorites (#259).
 //!
-//! Kept in Arke's settings only: Windows' own drive label, its registry and `MountPoints2` are never
+//! Kept in Atheer's settings only: Windows' own drive label, its registry and `MountPoints2` are never
 //! touched. An empty name (or the default one) removes the entry and brings the default name back.
 
 use std::collections::BTreeMap;
@@ -26,10 +26,10 @@ const NAME_MAX: usize = 64;
 /// shortcut resolved to the same folder), so the Network list must not show it a second time.
 /// A mapped drive letter is a different place from its `\server\share` and does not count.
 pub(crate) fn listed_among(places: &[Place], share: &Path) -> bool {
-    let key = arke_core::path::key(share);
+    let key = atheer_core::path::key(share);
     places.iter().any(|p| {
         matches!(p.kind, PlaceKind::Drive { remote: true, .. })
-            && arke_core::path::key(&p.path) == key
+            && atheer_core::path::key(&p.path) == key
     })
 }
 
@@ -39,20 +39,20 @@ pub(crate) type Names = BTreeMap<String, String>;
 /// The key custom names are saved under, in both `Settings::place_names` and
 /// `Settings::favorite_names`; every lookup and write into those maps goes through it.
 ///
-/// [`arke_core::path::key`], except that a drive root drops its separator: `z:`, not `z:\`. That
+/// [`atheer_core::path::key`], except that a drive root drops its separator: `z:`, not `z:\`. That
 /// is the form versions before settings version 2 write and look up, so a renamed drive keeps its
-/// name when Arke is downgraded (from a nightly or RC back to stable). Within these maps `z:`
+/// name when Atheer is downgraded (from a nightly or RC back to stable). Within these maps `z:`
 /// always means the root: a place is never "the current folder on a drive". Older keys in other
 /// spellings (`\\?\`, mixed case) are brought to this form by `Settings::migrate_to_2`.
 pub(crate) fn key(path: &Path) -> String {
-    let mut key = arke_core::path::key(path);
+    let mut key = atheer_core::path::key(path);
     if is_drive_root_key(&key) {
         key.pop();
     }
     key
 }
 
-/// Whether `key` (from [`arke_core::path::key`]) is a drive root, `z:\`. Windows only.
+/// Whether `key` (from [`atheer_core::path::key`]) is a drive root, `z:\`. Windows only.
 fn is_drive_root_key(key: &str) -> bool {
     let bytes = key.as_bytes();
     cfg!(windows)
@@ -94,9 +94,9 @@ pub(crate) fn shown_name(names: &Names, path: &Path) -> Option<String> {
 }
 
 /// What a folder is called where no custom names are at hand: a phone by its name, any other as
-/// [`arke_core::path::shown_name`] has it.
+/// [`atheer_core::path::shown_name`] has it.
 pub(crate) fn folder_name(path: &Path) -> String {
-    crate::remote_shell::phone_name(path).unwrap_or_else(|| arke_core::path::shown_name(path))
+    crate::remote_shell::phone_name(path).unwrap_or_else(|| atheer_core::path::shown_name(path))
 }
 
 /// A share's default name: `\\nas\docs` -> "docs (nas)".

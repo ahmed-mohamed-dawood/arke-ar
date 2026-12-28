@@ -9,7 +9,7 @@
 //!
 //! - it isn't empty (unless the English text is blank too: `confirm.gap`);
 //! - it has the same `%{variables}`, no fewer and no more. The one exception is on purpose: a
-//!   language without plural forms (`arke_lang::Plural::Single`) says `%{count}` in its `_one`
+//!   language without plural forms (`atheer_lang::Plural::Single`) says `%{count}` in its `_one`
 //!   text, where the English one writes "1 file";
 //! - it has the same number of line breaks;
 //! - an access key (`access.*`) is one character: a letter or digit, or `-` for none, and for a
@@ -18,11 +18,11 @@
 //! That the key is a letter of the row's own words, and that no two rows of a menu share one, is
 //! checked with the menus' table, which is in the app: `explorer::menu::access::access_tests`.
 
-use arke_lang::{AccessKeys, Lang, Plural};
+use atheer_lang::{AccessKeys, Lang, Plural};
 
 use super::placeholders;
 
-/// What a language's entry in `arke_lang` says about how its texts are written. A copy of those
+/// What a language's entry in `atheer_lang` says about how its texts are written. A copy of those
 /// fields: a language `add` is just writing is not in the list yet.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Rules {
@@ -107,7 +107,7 @@ pub(super) fn warnings(en: &str, text: &str) -> Vec<String> {
 mod tests {
     use super::*;
 
-    /// The rules of a language as `arke_lang` states them, built here rather than looked up: what
+    /// The rules of a language as `atheer_lang` states them, built here rather than looked up: what
     /// is checked is the check, not which languages the app has texts in today.
     fn rules(keys: AccessKeys, plural: Plural) -> Rules {
         Rules { keys, plural }

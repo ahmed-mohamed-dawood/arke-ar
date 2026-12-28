@@ -30,7 +30,7 @@ remote.host_unknown:
   en: "First connection to this server. Check that its key fingerprint is %{fingerprint}"
   ar: "أول اتصال بهذا الخادم. تحقق من أن بصمة مفتاحه %{fingerprint}"
 remote.host_changed:
-  en: "The key of %{host} has changed. Someone may be intercepting the connection; Arke did not connect"
+  en: "The key of %{host} has changed. Someone may be intercepting the connection; Atheer did not connect"
   ar: "تغيّر مفتاح %{host}. قد يكون أحد يعترض الاتصال؛ لم يتصل أثير"
 remote.old_host_key:
   en: "This server only signs with SHA-1, which is outdated; sign in to allow it"

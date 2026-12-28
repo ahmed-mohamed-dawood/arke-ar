@@ -5,13 +5,13 @@
 //! Version, channel and update source of this build (baked in by `build.rs` from env vars).
 
 /// Full version: `0.2.0`, `0.2.0-rc.1`, `0.2.0-nightly.20261110`
-pub(crate) const VERSION: &str = env!("ARKE_VERSION");
+pub(crate) const VERSION: &str = env!("ATHEER_VERSION");
 /// Short commit hash (empty when built outside git)
-pub(crate) const COMMIT: &str = env!("ARKE_COMMIT");
+pub(crate) const COMMIT: &str = env!("ATHEER_COMMIT");
 /// GitHub repo with releases (`owner/name`); empty disables update checks
-pub(crate) const RELEASES_REPO: &str = env!("ARKE_RELEASES_REPO");
-/// Where Arke's source code is published (Settings › About › Source code).
-pub(crate) const SOURCE_URL: &str = "https://github.com/ahmed-mohamed-dawood/arke-ar";
+pub(crate) const RELEASES_REPO: &str = env!("ATHEER_RELEASES_REPO");
+/// Where Atheer's source code is published (Settings › About › Source code).
+pub(crate) const SOURCE_URL: &str = "https://github.com/ahmed-mohamed-dawood/atheer";
 
 /// The themes store, opened in the user's browser from Settings › Appearance › Theme file.
 pub(crate) const THEMES_URL: &str = "https://atheer-themes.pages.dev";
@@ -36,7 +36,7 @@ pub(crate) const MODIFICATIONS_HOLDER: &str = "Ahmed Dawood";
 /// source is. The page reads these; none of it is written in the layout, so the line follows the
 /// data when a part changes.
 pub(crate) struct Credit {
-    /// What the part is called (`Arke`, `rustyfiles`).
+    /// What the part is called (`Atheer`, `rustyfiles`).
     pub(crate) what: &'static str,
     /// Whose work it is.
     pub(crate) holder: &'static str,
@@ -100,7 +100,7 @@ pub(crate) fn notice_text() -> &'static str {
     NOTICE
 }
 
-/// What Settings › About › Licenses shows: Arke's notice and license, the third-party notices, then
+/// What Settings › About › Licenses shows: Atheer's notice and license, the third-party notices, then
 /// every crate's license text.
 pub(crate) fn licenses_text() -> String {
     let license = crate::texts::unpack(LICENSE);
@@ -141,7 +141,7 @@ impl Channel {
 
 /// Channel this binary was built for; `None` for dev builds (`cargo build`).
 pub(crate) fn built_channel() -> Option<Channel> {
-    match env!("ARKE_CHANNEL") {
+    match env!("ATHEER_CHANNEL") {
         "stable" => Some(Channel::Stable),
         "rc" => Some(Channel::Rc),
         "nightly" => Some(Channel::Nightly),

@@ -3,10 +3,10 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Sharing a folder with people on the network, through Windows' own window for it: the one File
-//! Explorer opens for "Give access to › Specific people" (#2141). Arke runs no sharing of its own.
+//! Explorer opens for "Give access to › Specific people" (#2141). Atheer runs no sharing of its own.
 //!
 //! Both calls are in `ntshrui.dll`, looked up when first asked for: a Windows without it (a
-//! stripped install) has no sharing, and Arke shows none.
+//! stripped install) has no sharing, and Atheer shows none.
 
 use std::ffi::c_void;
 use std::path::Path;

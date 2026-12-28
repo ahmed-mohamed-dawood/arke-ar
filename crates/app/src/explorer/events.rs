@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arke_core::net::FailKind;
-use arke_core::{
+use atheer_core::net::FailKind;
+use atheer_core::{
     DeltaOutcome, DirModel, Entry, Gen, History, IoEvent, Location, NavKind, Selection, SortSpec,
 };
 use gpui::{Context, ScrollStrategy};
@@ -171,7 +171,7 @@ impl Explorer {
                     self.navigate(target, NavKind::New, cx);
                 }
             }
-            AppEvent::RevealPath(path) => match arke_core::path::folder_and_name(&path) {
+            AppEvent::RevealPath(path) => match atheer_core::path::folder_and_name(&path) {
                 Some((parent, name)) => {
                     self.navigate_selecting(parent, NavKind::New, Some(name.into()), cx);
                 }
@@ -400,7 +400,7 @@ impl Explorer {
     pub(super) fn apply_folder_delta(
         &mut self,
         generation: Gen,
-        mut delta: arke_core::Delta,
+        mut delta: atheer_core::Delta,
         cx: &mut Context<Self>,
     ) {
         self.keep_localized_names(&mut delta);
@@ -441,7 +441,7 @@ impl Explorer {
     /// Tells the window which entries `delta` took out of the folder shown and which folders it
     /// brought, so the sidebar's tree follows (#914). Only names are collected: the window looks
     /// at them only if its tree lists this folder.
-    fn announce_folders(&self, delta: &arke_core::Delta, cx: &mut Context<Self>) {
+    fn announce_folders(&self, delta: &atheer_core::Delta, cx: &mut Context<Self>) {
         let Some(dir) = self.current_path() else {
             return;
         };
@@ -471,7 +471,7 @@ impl Explorer {
 
     /// The selected item named in `delta`'s upserts after it was deleted a moment ago (Word saves
     /// that way, and a slow disk can split it across two batches).
-    fn selection_coming_back(&mut self, delta: &arke_core::Delta) -> Option<Arc<str>> {
+    fn selection_coming_back(&mut self, delta: &atheer_core::Delta) -> Option<Arc<str>> {
         let (name, at) = self.vanished_selection.as_ref()?;
         if at.elapsed() > Duration::from_secs(2) {
             self.vanished_selection = None;
@@ -515,7 +515,7 @@ impl Explorer {
     fn merge_in_background(
         &mut self,
         generation: Gen,
-        delta: arke_core::Delta,
+        delta: atheer_core::Delta,
         cx: &mut Context<Self>,
     ) {
         let Some(model) = self.model.as_ref().filter(|m| m.generation == generation) else {
@@ -527,7 +527,7 @@ impl Explorer {
         let task = cx.spawn(async move |this, cx| {
             let merged = cx
                 .background_executor()
-                .spawn(async move { arke_core::model::merged(&entries, &delta, spec) })
+                .spawn(async move { atheer_core::model::merged(&entries, &delta, spec) })
                 .await;
             let _ = this.update(cx, |this, cx| {
                 this.finish_merge(generation, version, merged, &removed, cx);
@@ -622,7 +622,7 @@ impl Explorer {
         // A drive that wouldn't list may be a locked BitLocker drive, which gets its own page
         // (with Unlock) instead of the folder it was opened from: that is only known once asked,
         // so the previous folder is relisted after the answer.
-        let drive_failed = kind == FailKind::Other && arke_core::path::parent(&path).is_none();
+        let drive_failed = kind == FailKind::Other && atheer_core::path::parent(&path).is_none();
         let ask_first = restore && drive_failed && self.model.is_some();
         // Navigation failed: relist the previous folder to restore watching (the old
         // watcher stopped when
@@ -694,7 +694,7 @@ impl Explorer {
             if !missing {
                 return;
             }
-            let above = |path: &PathBuf| arke_core::path::folder_of(path);
+            let above = |path: &PathBuf| atheer_core::path::folder_of(path);
             let to = std::iter::successors(above(&path), above)
                 .find(|p| fs.stat(p).is_ok_and(|e| e.is_dir_like()));
             if let Some(to) = to {
@@ -872,7 +872,7 @@ impl Explorer {
             self.open_file(path.clone(), cx);
             kind
         };
-        match (arke_core::path::parent(&path), path.file_name()) {
+        match (atheer_core::path::parent(&path), path.file_name()) {
             (Some(parent), Some(name)) => {
                 let name: Arc<str> = name.to_string_lossy().into();
                 self.navigate_selecting(parent, kind, Some(name), cx);
@@ -991,7 +991,7 @@ impl Explorer {
         // Otherwise a refresh keeps the selection.
         let arrived = DirModel::new(path.to_path_buf(), pending.generation, sorted_by);
         if let Some(left) = self.model.replace(arrived) {
-            arke_core::model::free_aside(left.entries);
+            atheer_core::model::free_aside(left.entries);
         }
         self.filter.result = None;
         self.show_loading = false;
@@ -1032,11 +1032,11 @@ fn child_toward(dir: &Path, inner: &Path) -> Option<Arc<str>> {
             .file_name()
             .map(|n| Arc::from(n.to_string_lossy().as_ref()));
     }
-    if !arke_core::path::is_within(inner, dir) || arke_core::path::same(inner, dir) {
+    if !atheer_core::path::is_within(inner, dir) || atheer_core::path::same(inner, dir) {
         return None;
     }
     // Shown, what is in an archive is a path through the archive file.
-    let (dir, inner) = (arke_core::path::shown(dir), arke_core::path::shown(inner));
+    let (dir, inner) = (atheer_core::path::shown(dir), atheer_core::path::shown(inner));
     // By names rather than text: `inner` may be spelled unlike `dir` (`/`, `\\?\`), and the
     // prefix (drive, share) is no name.
     let depth = dir

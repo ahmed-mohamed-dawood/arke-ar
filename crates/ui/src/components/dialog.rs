@@ -53,7 +53,7 @@ pub fn bind_keys(cx: &mut App) {
 }
 
 /// What the app gives the dialogs to follow Windows' "move the pointer to the default button"
-/// setting: arke-ui doesn't call the system itself. Install it once with [`set_snap_to_default`].
+/// setting: atheer-ui doesn't call the system itself. Install it once with [`set_snap_to_default`].
 #[derive(Clone, Copy)]
 pub struct SnapToDefault {
     /// Whether the setting is on, asked each time a dialog opens, never remembered.

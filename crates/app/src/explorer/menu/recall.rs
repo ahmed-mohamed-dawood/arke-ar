@@ -505,7 +505,7 @@ impl ContextMenu {
 
     /// What the items of this menu go by: the kind of item, and what else other programs tell a
     /// menu by: several items, Shift held, and a place outside the file list, whose menu has other
-    /// rows of Arke's own. `None` for a selection of several kinds.
+    /// rows of Atheer's own. `None` for a selection of several kinds.
     fn kind_to_recall(&self, background: bool) -> Option<String> {
         let first = self.targets.first();
         let mut kind = crate::shell::item_kind_known(first, background)?;
@@ -658,7 +658,7 @@ impl ContextMenu {
     }
 
     /// Item `ix` of the other programs' turned out to be none (a submenu with nothing in it, or
-    /// with what Arke has): the next menu won't have it. `true` when its row stays, greyed, since
+    /// with what Atheer has): the next menu won't have it. `true` when its row stays, greyed, since
     /// the menu opened with the items it had the last time, whose rows don't move.
     pub(super) fn drop_item(&mut self, ix: usize) -> bool {
         let stays = self.recalled();

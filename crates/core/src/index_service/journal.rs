@@ -49,7 +49,7 @@ impl Shared {
             })
             .collect();
         *self.journaled.lock() = now.iter().map(Option::is_some).collect();
-        // Silent otherwise: such a root is watched, and changes made while Arke was closed are
+        // Silent otherwise: such a root is watched, and changes made while Atheer was closed are
         // only found by the next rebuild (#1389).
         if self.opts.journal.is_some() {
             for (root, _) in self
@@ -200,7 +200,7 @@ impl Shared {
     fn follow_again(self: &Arc<Self>, i: usize) {
         let weak = Arc::downgrade(self);
         let spawned = std::thread::Builder::new()
-            .name("arke-index-refollow".into())
+            .name("atheer-index-refollow".into())
             .spawn(move || {
                 for wait in REFOLLOW_WAITS {
                     std::thread::sleep(*wait);

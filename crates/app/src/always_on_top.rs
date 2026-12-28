@@ -7,9 +7,9 @@
 //! One action, [`ToggleAlwaysOnTop`], and one command like the others (`commands.rs`): it has a
 //! row in Settings › Keyboard shortcuts, its key can be changed or cleared there, and it is in the
 //! command palette. Its key is a global one (`global_hotkey.rs`), so it works from every program
-//! and pins whichever window is in front, not Arke's.
+//! and pins whichever window is in front, not Atheer's.
 //!
-//! The system part is arke-platform's (`windows/topmost.rs`): Windows' own "always on top" bit on
+//! The system part is atheer-platform's (`windows/topmost.rs`): Windows' own "always on top" bit on
 //! the window, set and cleared.
 
 use gpui::{App, actions};
@@ -25,7 +25,7 @@ actions!(always_on_top, [ToggleAlwaysOnTop]);
 /// Registers the action, once per process, on the UI thread.
 pub(crate) fn init(cx: &mut App) {
     // The window it changes may be any program's, so the handler is the app's rather than a
-    // view's: it runs whichever of Arke's windows has the focus, and when the palette runs it.
+    // view's: it runs whichever of Atheer's windows has the focus, and when the palette runs it.
     let _ = cx.on_action(|_: &ToggleAlwaysOnTop, _: &mut App| match toggle() {
         Some(true) => log::info!("always on top: the window in front is above the others"),
         Some(false) => log::info!("always on top: the window in front is back among them"),

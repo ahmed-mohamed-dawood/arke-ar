@@ -53,13 +53,13 @@
 //! On Linux `build` makes this machine's architecture (`--arch x86_64|aarch64`):
 //! `atheer-<version>-linux-<arch>.tar.gz` and, with nFPM, the .deb, .rpm and Arch packages of the
 //! same program (`packaging/linux/bundle.sh`, see `packaging/linux/README.md`) with its video
-//! host `arke-video-host` beside it, and copies install.sh next to them; `publish --prebuilt`
+//! host `atheer-video-host` beside it, and copies install.sh next to them; `publish --prebuilt`
 //! uploads the Linux files it finds in dist/.
 //!
 //! Both architectures are built unless `--arch` picks one: `atheer-<version>.exe` (x64) and
 //! `atheer-<version>-arm64.exe`, and with Inno Setup 6.7.4+ installed (or `ISCC` pointing at
-//! `ISCC.exe`) their installers `atheer-<version>[-arm64]-setup.exe` (`installer/arke.iss`).
-//! `ARKE_REQUIRE_SETUP` makes a missing Inno Setup an error, as the release workflow wants. ARM64 needs the MSVC ARM64 build tools (Visual Studio component
+//! `ISCC.exe`) their installers `atheer-<version>[-arm64]-setup.exe` (`installer/atheer.iss`).
+//! `ATHEER_REQUIRE_SETUP` makes a missing Inno Setup an error, as the release workflow wants. ARM64 needs the MSVC ARM64 build tools (Visual Studio component
 //! "MSVC ARM64/ARM64EC build tools") and `rustup target add aarch64-pc-windows-msvc`.
 //!
 //! Versions: stable is the `Cargo.toml` version; RC is the version the pending changesets lead to
@@ -84,7 +84,7 @@ use notes::{Area, Bump, ChangeText, LANGS};
 mod gpui_patches;
 mod headers;
 mod i18n;
-use arke_notes as notes;
+use atheer_notes as notes;
 
 fn root() -> PathBuf {
     // tools/xtask -> workspace root
@@ -425,7 +425,7 @@ fn value_of(args: &[String], name: &str) -> Option<String> {
 const LICENSES: &str = "THIRD_PARTY_LICENSES.md";
 
 /// Regenerates `THIRD_PARTY_LICENSES.md` for the crates in atheer.exe, and after them those only
-/// Linux's video host `arke-video-host` has (offline: only the license files in the local
+/// Linux's video host `atheer-video-host` has (offline: only the license files in the local
 /// registry, so the output depends on nothing but `Cargo.lock`).
 fn cmd_licenses() -> Result<()> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
@@ -462,7 +462,7 @@ fn cmd_licenses() -> Result<()> {
     };
     about("crates/app/Cargo.toml", &["-o", LICENSES, "about.hbs"])?;
     let json = |manifest: &str| -> Result<serde_json::Value> {
-        let dir = std::env::temp_dir().join(format!("arke-about-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("atheer-about-{}", std::process::id()));
         std::fs::create_dir_all(&dir)?;
         let out = dir.join("about.json");
         let path = out.to_string_lossy().into_owned();
@@ -500,7 +500,7 @@ fn host_only_licenses(app: &serde_json::Value, host: &serde_json::Value) -> Stri
         .map(|u| crate_of(&u))
         .collect();
     let mut out = String::from(
-        "\n# Also in arke-video-host\n\nLinux's video player (`arke-video-host`, beside `atheer`) \
+        "\n# Also in atheer-video-host\n\nLinux's video player (`atheer-video-host`, beside `atheer`) \
          also includes these crates.\n",
     );
     let mut any = false;
@@ -1196,7 +1196,7 @@ fn sign(file: &Path, asset: &str, version: &str, key: &minisign::SecretKey) -> R
     )
     .map_err(|e| anyhow!("signing {}: {e}", file.display()))?;
     // A key that isn't the one built into Atheer would publish a release no Atheer can update to.
-    let keys = arke_keys()?;
+    let keys = atheer_keys()?;
     let checks = keys.iter().any(|key| {
         std::fs::File::open(file)
             .is_ok_and(|data| minisign::verify(key, &signature, data, true, false, false).is_ok())
@@ -1223,7 +1223,7 @@ fn check_key(key: &minisign::SecretKey) -> Result<()> {
         None,
     )
     .map_err(|e| anyhow!("signing: {e}"))?;
-    let checks = arke_keys()?.iter().any(|public| {
+    let checks = atheer_keys()?.iter().any(|public| {
         minisign::verify(
             public,
             &signature,
@@ -1252,7 +1252,7 @@ fn cmd_sign_check() -> Result<()> {
 const UPDATE_KEYS_FILE: &str = "crates/app/src/update_sig.rs";
 
 /// The update public keys built into Atheer, read from its source.
-fn arke_keys() -> Result<Vec<minisign::PublicKey>> {
+fn atheer_keys() -> Result<Vec<minisign::PublicKey>> {
     let source = std::fs::read_to_string(root().join(UPDATE_KEYS_FILE))
         .with_context(|| format!("reading {UPDATE_KEYS_FILE}"))?;
     let keys: Vec<minisign::PublicKey> = source
@@ -1285,7 +1285,7 @@ fn build_setup(iscc: &Path, version: &str, arch: Arch, exe: &Path, dist: &Path) 
         .arg(format!("/DArch={}", arch.name))
         .arg(format!("/DSourceExe={}", exe.display()))
         .arg(format!("/O{}", dist.display()))
-        .arg(root().join("installer").join("arke.iss"))
+        .arg(root().join("installer").join("atheer.iss"))
         .status()
         .with_context(|| format!("running {}", iscc.display()))?;
     ensure!(status.success(), "Inno Setup failed");
@@ -1324,24 +1324,24 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
         "--profile",
         profile,
         "-p",
-        "arke-app",
+        "atheer-app",
         "--bin",
         "atheer",
     ]);
     // Linux plays Quick Look's videos in a program of its own, which links GStreamer and goes
     // next to `atheer` (crates/video-host).
     if linux {
-        command.args(["-p", "arke-video-host", "--bin", "arke-video-host"]);
+        command.args(["-p", "atheer-video-host", "--bin", "atheer-video-host"]);
     }
     for arch in &arches {
         command.args(["--target", arch.target]);
     }
     let status = command
         .env("CARGO_TARGET_DIR", &target_dir)
-        .env("ARKE_VERSION", &version)
-        .env("ARKE_CHANNEL", channel)
-        .env("ARKE_COMMIT", &commit)
-        .env("ARKE_RELEASES_REPO", &repo)
+        .env("ATHEER_VERSION", &version)
+        .env("ATHEER_CHANNEL", channel)
+        .env("ATHEER_COMMIT", &commit)
+        .env("ATHEER_RELEASES_REPO", &repo)
         .current_dir(root())
         .status()
         .with_context(|| format!("running {cargo} build"))?;
@@ -1386,7 +1386,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
                 );
                 packaged.push(setup);
             }
-            None if std::env::var_os("ARKE_REQUIRE_SETUP").is_some() => {
+            None if std::env::var_os("ATHEER_REQUIRE_SETUP").is_some() => {
                 bail!("Inno Setup not found (install it or set ISCC)")
             }
             None => println!("(Inno Setup not found: no installer)"),
@@ -1404,7 +1404,7 @@ fn cmd_build(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
 }
 
 /// What `cargo xtask build` left in dist/ for this version: the exes `--arch` asks for, and the
-/// Linux files the Linux build jobs made (`ARKE_REQUIRE_LINUX` makes a missing architecture an
+/// Linux files the Linux build jobs made (`ATHEER_REQUIRE_LINUX` makes a missing architecture an
 /// error). Lets CI build and test without write access and publish in a separate job.
 fn prebuilt(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
     let channel = args.first().map_or_default(String::as_str);
@@ -1424,7 +1424,7 @@ fn prebuilt(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
             packaged.push(setup);
         } else {
             ensure!(
-                std::env::var_os("ARKE_REQUIRE_SETUP").is_none(),
+                std::env::var_os("ATHEER_REQUIRE_SETUP").is_none(),
                 "{} not found",
                 setup.display()
             );
@@ -1442,7 +1442,7 @@ fn prebuilt(args: &[String]) -> Result<(String, Vec<PathBuf>)> {
 
 /// The Linux files in `dist` for `version`, and install.sh (the repo's when there are none).
 fn prebuilt_linux(dist: &Path, version: &str) -> Result<Vec<PathBuf>> {
-    let required = std::env::var_os("ARKE_REQUIRE_LINUX").is_some();
+    let required = std::env::var_os("ATHEER_REQUIRE_LINUX").is_some();
     let mut found = Vec::new();
     for arch in LINUX_ARCHES {
         let names = linux_names(version, arch);
@@ -2303,7 +2303,7 @@ mod tests {
     fn finds_the_update_key_built_into_atheer() {
         // Koimsurai's key and this build's own: a release signed with either is accepted, so an
         // older release can still update.
-        assert_eq!(arke_keys().unwrap().len(), 2);
+        assert_eq!(atheer_keys().unwrap().len(), 2);
     }
 
     /// A key Atheer doesn't know stops the release before anything is uploaded.
@@ -2345,7 +2345,7 @@ mod tests {
 
     /// The check before a release tells a key Atheer doesn't know from one it does.
     #[test]
-    fn key_check_needs_the_key_arke_has() {
+    fn key_check_needs_the_key_atheer_has() {
         let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         let err = check_key(&pair.sk).unwrap_err().to_string();
         assert!(err.contains("doesn't match"), "{err}");

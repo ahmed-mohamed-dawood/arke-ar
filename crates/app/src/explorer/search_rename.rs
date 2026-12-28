@@ -6,7 +6,7 @@
 //! with the hits' paths below the search root as the rows' names, as the rows of expanded folders
 //! have theirs.
 //!
-//! A hit renamed in Arke stays where it is in the results, also when its new name no longer
+//! A hit renamed in Atheer stays where it is in the results, also when its new name no longer
 //! matches: it would seem to be lost otherwise. It stays until something else is searched for,
 //! however often the results come again meanwhile. Undoing the rename gives it its name back.
 
@@ -14,7 +14,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::{Entry, SearchHit, SearchResults};
+use atheer_core::{Entry, SearchHit, SearchResults};
 use gpui::Context;
 
 use super::Explorer;
@@ -81,7 +81,7 @@ impl Explorer {
         Some((name, batch))
     }
 
-    /// Items were renamed in Arke (`pairs`: old path, new path): the hits that are them, or in
+    /// Items were renamed in Atheer (`pairs`: old path, new path): the hits that are them, or in
     /// them, go on under their new names where they are.
     pub(crate) fn follow_renamed_hits(
         &mut self,
@@ -100,7 +100,7 @@ impl Explorer {
             .unwrap_or_else(|| Arc::clone(&results.hits));
         let exact = order.len().saturating_sub(results.similar);
         // What the walk or the index still lists under an old name isn't there any more.
-        let key = arke_core::path::key;
+        let key = atheer_core::path::key;
         let taken: HashSet<String> = pairs.iter().map(|(_, to)| key(to)).collect();
         let left: Vec<PathBuf> = pairs
             .iter()

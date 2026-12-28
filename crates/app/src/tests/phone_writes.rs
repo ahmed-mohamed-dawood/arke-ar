@@ -10,9 +10,9 @@
 use super::*;
 use crate::remote_shell::RemoteShell;
 use crate::shell::OpProgress;
-use arke_remote::RemoteError;
-use arke_remote::mtp::{Access, Device, Object, Portable};
-use arke_remote::testing_mtp::{FakeDevices, Node, Trip};
+use atheer_remote::RemoteError;
+use atheer_remote::mtp::{Access, Device, Object, Portable};
+use atheer_remote::testing_mtp::{FakeDevices, Node, Trip};
 
 const PHONE: &str = "phone";
 const DCIM: &str = "mtp://phone/Internal/DCIM";
@@ -22,7 +22,7 @@ const DOWNLOAD: &str = "mtp://phone/Internal/Download";
 /// shell over it; files here go in the folder of its own the guard deletes.
 fn phone_as(devices: Arc<dyn Portable>) -> (Arc<FakeShell>, RemoteShell, tempfile::TempDir) {
     let dir = tempfile::Builder::new()
-        .prefix("arke-app-phone-")
+        .prefix("atheer-app-phone-")
         .tempdir()
         .unwrap();
     let remotes = crate::remote_shell::test_remotes_with(devices, dir.path().join("cache"));
@@ -211,7 +211,7 @@ fn replacing_a_file_on_a_phone_that_dates_nothing_works() {
             },
         );
         let dir = tempfile::Builder::new()
-            .prefix("arke-app-phone-")
+            .prefix("atheer-app-phone-")
             .tempdir()
             .unwrap();
         let remotes = crate::remote_shell::test_remotes_with(
@@ -223,7 +223,7 @@ fn replacing_a_file_on_a_phone_that_dates_nothing_works() {
             Arc::clone(&remotes),
         );
         // The hub learns what the device allows when it lists a folder.
-        let folder = arke_core::remote::RemoteUrl::from_path(std::path::Path::new(DCIM)).unwrap();
+        let folder = atheer_core::remote::RemoteUrl::from_path(std::path::Path::new(DCIM)).unwrap();
         remotes.list(&folder).unwrap();
         let source = local_file(&dir, "a.jpg", "new photo");
         let target = PathBuf::from(DCIM).join("a.jpg");
@@ -263,13 +263,13 @@ fn replacing_a_file_on_a_phone_that_dates_nothing_works() {
 struct ShortReads(Arc<FakeDevices>);
 
 impl Portable for ShortReads {
-    fn devices(&self) -> arke_remote::RemoteResult<Vec<Device>> {
+    fn devices(&self) -> atheer_remote::RemoteResult<Vec<Device>> {
         self.0.devices()
     }
-    fn list(&self, device: &str, path: &str) -> arke_remote::RemoteResult<Vec<Object>> {
+    fn list(&self, device: &str, path: &str) -> atheer_remote::RemoteResult<Vec<Object>> {
         self.0.list(device, path)
     }
-    fn stat(&self, device: &str, path: &str) -> arke_remote::RemoteResult<Object> {
+    fn stat(&self, device: &str, path: &str) -> atheer_remote::RemoteResult<Object> {
         self.0.stat(device, path)
     }
     fn read(
@@ -278,18 +278,18 @@ impl Portable for ShortReads {
         path: &str,
         out: &mut dyn std::io::Write,
         max: u64,
-        sink: &dyn arke_remote::TransferSink,
-    ) -> arke_remote::RemoteResult<u64> {
+        sink: &dyn atheer_remote::TransferSink,
+    ) -> atheer_remote::RemoteResult<u64> {
         let mut bytes = Vec::new();
         self.0.read(device, path, &mut bytes, max, sink)?;
         bytes.pop();
         out.write_all(&bytes)?;
         Ok(bytes.len() as u64)
     }
-    fn access(&self, device: &str, path: &str) -> arke_remote::RemoteResult<Access> {
+    fn access(&self, device: &str, path: &str) -> atheer_remote::RemoteResult<Access> {
         self.0.access(device, path)
     }
-    fn delete(&self, device: &str, path: &str) -> arke_remote::RemoteResult<()> {
+    fn delete(&self, device: &str, path: &str) -> atheer_remote::RemoteResult<()> {
         self.0.delete(device, path)
     }
 }

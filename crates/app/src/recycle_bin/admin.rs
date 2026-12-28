@@ -14,8 +14,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use arke_core::failure::FailReason;
-use arke_core::path::{key, key_within};
+use atheer_core::failure::FailReason;
+use atheer_core::path::{key, key_within};
 use gpui::{AnyElement, ClickEvent, Context, SharedString, div, prelude::*};
 use rust_i18n::t;
 
@@ -87,7 +87,7 @@ impl AdminAsk {
             [one] => t!("elevate.title_delete", name = one.name),
             many => t!(
                 "elevate.title_delete_many",
-                count = arke_core::format::format_count(many.len())
+                count = atheer_core::format::format_count(many.len())
             ),
         }
         .into_owned()
@@ -154,7 +154,7 @@ impl RecycleBin {
             if matches!(result, Ok(OpOutcome::Done)) {
                 // The records are the user's own; one left behind lists nothing.
                 for record in &records {
-                    let _ = std::fs::remove_file(arke_core::path::verbatim(record));
+                    let _ = std::fs::remove_file(atheer_core::path::verbatim(record));
                 }
             }
             let refused = worker.refused.load(Ordering::Relaxed);

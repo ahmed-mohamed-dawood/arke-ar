@@ -25,11 +25,11 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::format::format_count;
-use arke_core::index_query as iq;
-use arke_core::index_query::Facet;
-use arke_core::index_service::{Listed, OpenSearch};
-use arke_core::{Entry, EntryKind, SearchHit, SearchResults};
+use atheer_core::format::format_count;
+use atheer_core::index_query as iq;
+use atheer_core::index_query::Facet;
+use atheer_core::index_service::{Listed, OpenSearch};
+use atheer_core::{Entry, EntryKind, SearchHit, SearchResults};
 use gpui::{
     AnyElement, App, ClickEvent, Context, FocusHandle, Focusable, KeyBinding, KeyDownEvent,
     MouseButton, MouseDownEvent, Pixels, SharedString, Window, actions, anchored, deferred, div,
@@ -253,7 +253,7 @@ impl Scope {
 
 /// Convert index hits to search results: empty root, full path in `rel` (`root.join(rel)` is the
 /// path). Similar hits, when looked for, come after the exact ones (#396).
-fn to_results(found: Found, generation: arke_core::service::Gen) -> SearchResults {
+fn to_results(found: Found, generation: atheer_core::service::Gen) -> SearchResults {
     let similar = found.similar.as_ref().map_or(0, Vec::len);
     let hits: Vec<Arc<SearchHit>> = found
         .exact
@@ -452,7 +452,7 @@ impl Explorer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let dir = arke_core::site::canonical(dir);
+        let dir = atheer_core::site::canonical(dir);
         let here = self.current_path() == Some(dir.as_path());
         self.search.within = (!here).then_some(dir);
         // Walk again from the new root.
@@ -487,7 +487,7 @@ impl Explorer {
                 if let Some(name) = self.place_name(dir) {
                     return name;
                 }
-                arke_core::path::shown_name(dir)
+                atheer_core::path::shown_name(dir)
             },
             |rel| rel.display().to_string(),
         )
@@ -710,7 +710,7 @@ impl Explorer {
             input.replace_text(typed.clone(), cx);
             input.select_range(end..end, cx);
         });
-        self.query = arke_core::index_query::join_conditions(&self.filter_terms, &typed);
+        self.query = atheer_core::index_query::join_conditions(&self.filter_terms, &typed);
         self.panel.menu = None;
         self.panel.strip_open = false;
         self.on_query_changed(cx);
@@ -782,7 +782,7 @@ impl Explorer {
         if !back.is_empty() {
             self.search
                 .gone
-                .retain(|gone| !back.contains(&arke_core::path::key(gone)));
+                .retain(|gone| !back.contains(&atheer_core::path::key(gone)));
         }
         // Similar names (#396) only once asked for, or when none match as typed. Listed because
         // none did, they stay when a change brings one that does.
@@ -834,7 +834,7 @@ impl Explorer {
     }
 
     /// Joins the searches on screen, for the indexes to tell this one when a change they recorded
-    /// can alter what it lists (`arke_core::index_service::OpenSearches`).
+    /// can alter what it lists (`atheer_core::index_service::OpenSearches`).
     fn join_open_searches(&mut self, cx: &mut Context<Self>) {
         if self.pc_query.open.is_some() {
             return;
@@ -1774,7 +1774,7 @@ fn panel_icon_button(
 #[cfg(test)]
 mod tests {
     use super::{Move, PanelItem, Scope, step};
-    use arke_core::index_query::Facet;
+    use atheer_core::index_query::Facet;
 
     #[test]
     fn panel_moves_by_row_and_column_and_leaves_at_the_edges() {

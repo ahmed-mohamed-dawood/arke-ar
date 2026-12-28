@@ -4,7 +4,7 @@
 
 //! File type icons: turns a [`Look`] into an SVG, in full color.
 //!
-//! They are put together the way Arke's folders are: a few soft flat pieces, a darker one behind a
+//! They are put together the way Atheer's folders are: a few soft flat pieces, a darker one behind a
 //! lighter one with a lit upper edge, no outlines, and letters on a flap in front. Every hue has
 //! the same lightness, so no type shouts, and the hues are those of the sidebar's places (blue
 //! documents, pink pictures, green-blue music, rose videos). Vector drawings are teal, to be told
@@ -22,7 +22,7 @@
 
 use std::fmt::Write as _;
 
-use arke_core::file_look::{Art, Look};
+use atheer_core::file_look::{Art, Look};
 
 use crate::theme;
 
@@ -318,7 +318,7 @@ fn pixel_letters(out: &mut String, text: &str, ink: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::file_look::{Art, Label};
+    use atheer_core::file_look::{Art, Label};
 
     fn look(art: Art, label: &str) -> Look {
         Look {

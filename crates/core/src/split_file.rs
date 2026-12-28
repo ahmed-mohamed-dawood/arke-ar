@@ -513,7 +513,7 @@ mod tests {
     /// sizes asked for.
     #[test]
     fn a_file_cut_and_put_back_is_the_same_file() {
-        let root = std::env::temp_dir().join(format!("arke-split-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("atheer-split-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).expect("a folder");
         let source = root.join("whole.bin");
@@ -544,7 +544,7 @@ mod tests {
     /// says which part it was.
     #[test]
     fn a_damaged_part_writes_nothing() {
-        let root = std::env::temp_dir().join(format!("arke-split-bad-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("atheer-split-bad-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).expect("a folder");
         let source = root.join("whole.bin");
@@ -569,7 +569,7 @@ mod tests {
     /// A part that isn't there is named, and a missing part writes nothing either.
     #[test]
     fn a_missing_part_writes_nothing() {
-        let root = std::env::temp_dir().join(format!("arke-split-gone-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("atheer-split-gone-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).expect("a folder");
         let source = root.join("whole.bin");
@@ -590,7 +590,7 @@ mod tests {
     /// Stopping a cut leaves no parts behind, so nothing is mistaken for a whole set.
     #[test]
     fn a_stopped_cut_leaves_nothing() {
-        let root = std::env::temp_dir().join(format!("arke-split-stop-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("atheer-split-stop-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(&root).expect("a folder");
         let source = root.join("whole.bin");

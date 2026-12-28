@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Command line for the background service: `arke-indexd.exe <command>`, or
+//! Command line for the background service: `atheer-indexd.exe <command>`, or
 //! `atheer.exe --indexd <command>` in the single-exe build. Reads the NTFS USN journal and hands
-//! changes to Arke as paths. Installing it is opt-in.
+//! changes to Atheer as paths. Installing it is opt-in.
 //!
 //! ```text
-//! arke-indexd install --user <SID>   install, or add a user (admin)
-//! arke-indexd uninstall              remove (admin)
-//! arke-indexd run --allow <SID>...   started by the service control manager, not by hand
-//! arke-indexd console --allow <SID> [--pipe <name>]   run in the foreground (development)
-//! arke-indexd probe C:\ [seconds]    show journal state and print new changes (development, admin)
-//! arke-indexd mft C:\                read the MFT, print entry count and timing (read-only; admin)
+//! atheer-indexd install --user <SID>   install, or add a user (admin)
+//! atheer-indexd uninstall              remove (admin)
+//! atheer-indexd run --allow <SID>...   started by the service control manager, not by hand
+//! atheer-indexd console --allow <SID> [--pipe <name>]   run in the foreground (development)
+//! atheer-indexd probe C:\ [seconds]    show journal state and print new changes (development, admin)
+//! atheer-indexd mft C:\                read the MFT, print entry count and timing (read-only; admin)
 //! ```
 
 use std::io::Write;
@@ -30,7 +30,7 @@ fn out(line: &str) {
 }
 
 fn fail(msg: &str) -> ExitCode {
-    let _ = writeln!(std::io::stderr(), "arke-indexd: {msg}");
+    let _ = writeln!(std::io::stderr(), "atheer-indexd: {msg}");
     log::error!("{msg}");
     ExitCode::FAILURE
 }
@@ -52,14 +52,14 @@ pub(crate) fn prefix() -> Option<&'static str> {
 }
 
 /// Runs one command. `prefix` is `--indexd` for the single exe (written into the service command
-/// line on install), `None` for the standalone `arke-indexd.exe`.
+/// line on install), `None` for the standalone `atheer-indexd.exe`.
 pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
     if let Some(prefix) = prefix {
         let _ = PREFIX.set(prefix);
     }
     let Some(command) = args.first() else {
         return fail(
-            "usage: arke-indexd install --user <SID> | uninstall | console | probe <drive>",
+            "usage: atheer-indexd install --user <SID> | uninstall | console | probe <drive>",
         );
     };
     match command.as_str() {
@@ -124,7 +124,7 @@ pub fn run(args: Vec<String>, prefix: Option<&'static str>) -> ExitCode {
     }
 }
 
-/// Reads the MFT once, builds the listing with Arke's rules and prints stats only (writes nothing).
+/// Reads the MFT once, builds the listing with Atheer's rules and prints stats only (writes nothing).
 fn mft_probe(args: &[String]) -> ExitCode {
     let root = args.get(1).filter(|a| !a.starts_with("--"));
     let root = PathBuf::from(root.map_or(r"C:\", String::as_str));

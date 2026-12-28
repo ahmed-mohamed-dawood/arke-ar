@@ -4,25 +4,25 @@
 
 //! "Get access permanently" for a folder the user has no permission to open (#1069, #1085), as
 //! File Explorer's Continue does; what it grants, and which folders it leaves alone, is in
-//! `arke_platform::windows::folder_access`.
+//! `atheer_platform::windows::folder_access`.
 //!
-//! - Arke itself never runs as administrator (`docs/what-arke-wont-do.md`). A separate, short run
+//! - Atheer itself never runs as administrator (`docs/what-atheer-wont-do.md`). A separate, short run
 //!   of the same exe does the change after the system's permission prompt ([`run_cli`]):
 //!   `atheer.exe --grant-folder-access <SID> "<folder>"`. It takes exactly those two arguments:
 //!   an account's SID (a local, domain or Microsoft Entra account, never a group such as
 //!   Everyone) and an absolute local folder that isn't a drive's root. It checks again that the
 //!   folder isn't one of Windows' own, changes that folder's permissions only, and exits.
-//! - The SID is the account Arke runs as, passed in: an administrator's account typed into the
+//! - The SID is the account Atheer runs as, passed in: an administrator's account typed into the
 //!   prompt runs the elevated copy as that account, and File Explorer grants the user, not the
 //!   administrator.
-//! - It writes no registry key and no log (it runs before Arke's log is opened); the Arke that
+//! - It writes no registry key and no log (it runs before Atheer's log is opened); the Atheer that
 //!   started it logs the exit code.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use crate::shell::{AccessGrant, ShellError};
-use arke_platform::windows::folder_access;
+use atheer_platform::windows::folder_access;
 
 /// `atheer.exe --grant-folder-access <SID> "<folder>"`.
 pub(crate) const ARG: &str = "--grant-folder-access";
@@ -86,7 +86,7 @@ pub(crate) fn parse(args: &[String]) -> Option<Job> {
     let bytes = folder.as_bytes();
     let on_a_drive =
         bytes.len() > 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'\\';
-    if !on_a_drive || folder.contains('"') || arke_core::path::parent(path).is_none() {
+    if !on_a_drive || folder.contains('"') || atheer_core::path::parent(path).is_none() {
         return None;
     }
     Some(Job {
@@ -117,14 +117,14 @@ pub(crate) fn run_cli(args: &[String]) -> Option<ExitCode> {
     Some(ExitCode::from(code))
 }
 
-/// Asks for administrator approval and grants the account Arke runs as access to `folder`, for
+/// Asks for administrator approval and grants the account Atheer runs as access to `folder`, for
 /// good. Blocks until the prompt is answered and the elevated run is done. Background thread.
 pub(crate) fn grant(folder: &Path) -> Result<AccessGrant, ShellError> {
-    use arke_platform::windows::ElevateError;
+    use atheer_platform::windows::ElevateError;
     use windows::Win32::Foundation::ERROR_CANCELLED;
     let Some(sid) = super::elevation::user_sid() else {
         return Err(ShellError::Io(std::io::Error::other(
-            "the account Arke runs as can't be read",
+            "the account Atheer runs as can't be read",
         )));
     };
     let exe = std::env::current_exe()?;

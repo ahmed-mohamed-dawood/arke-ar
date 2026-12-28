@@ -6,13 +6,13 @@
 //! with" program, settings import).
 //!
 //! `IFileOpenDialog` loads third-party shell extensions (namespace extensions, thumbnail and
-//! preview handlers, icon overlays) into the process that shows it, and Arke never loads those
+//! preview handlers, icon overlays) into the process that shows it, and Atheer never loads those
 //! itself (see `shell_host.rs`). So the dialog runs in a short-lived child, `atheer.exe
-//! --pick-file`: Arke writes one JSON request line to its stdin, the child shows the dialog
-//! owned by Arke's window (modal to it, as an in-process dialog would be) and writes one JSON
+//! --pick-file`: Atheer writes one JSON request line to its stdin, the child shows the dialog
+//! owned by Atheer's window (modal to it, as an in-process dialog would be) and writes one JSON
 //! reply line with the chosen path, then exits.
 //!
-//! Arke waits for the reply on a background thread; the UI thread never blocks on the dialog.
+//! Atheer waits for the reply on a background thread; the UI thread never blocks on the dialog.
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::windows::ffi::OsStringExt;
@@ -37,7 +37,7 @@ use crate::error::PlatformError;
 use crate::types::PickRequest;
 use crate::types::WindowRef;
 use crate::windows::fileops::Com;
-use arke_core::wide;
+use atheer_core::wide;
 
 /// Starts atheer.exe as a one-shot file dialog: no window of its own, no tray, no settings.
 pub const PICK_ARG: &str = "--pick-file";
@@ -45,7 +45,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Debug, Serialize, Deserialize)]
 struct Request {
-    /// Arke's window, which owns the dialog.
+    /// Atheer's window, which owns the dialog.
     owner: Option<WindowRef>,
     pick: PickRequest,
 }
@@ -146,7 +146,7 @@ fn show(pick: &PickRequest, owner: Option<WindowRef>) -> Result<Option<PathBuf>,
     Ok(Some(path))
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Atheer side ─────────────────────────
 
 /// Shows the dialog in a child process owned by `owner` and returns the chosen file, or `None`
 /// on cancel. Blocks until the dialog closes; background thread.
@@ -154,7 +154,7 @@ pub fn pick(
     pick: &PickRequest,
     owner: Option<WindowRef>,
 ) -> Result<Option<PathBuf>, PlatformError> {
-    debug_assert!(!arke_core::fs::is_ui_thread());
+    debug_assert!(!atheer_core::fs::is_ui_thread());
     let request = serde_json::to_string(&Request {
         owner,
         pick: pick.clone(),
@@ -167,8 +167,8 @@ pub fn pick(
         .stderr(Stdio::null())
         .creation_flags(CREATE_NO_WINDOW)
         .spawn()?;
-    // Arke has the foreground; let the child bring its dialog to the front. Ignored: when
-    // refused, the dialog opens behind Arke's window, and there is nothing else to try.
+    // Atheer has the foreground; let the child bring its dialog to the front. Ignored: when
+    // refused, the dialog opens behind Atheer's window, and there is nothing else to try.
     // SAFETY: plain Win32 call taking the child's PID.
     let _ = unsafe { AllowSetForegroundWindow(child.id()) };
     let mut line = String::new();
@@ -183,13 +183,13 @@ pub fn pick(
     })();
     let _ = child.wait();
     // A modal dialog disables its owner and enables it again when it closes. If the child died
-    // with the dialog open that never happened; don't leave Arke's window disabled.
+    // with the dialog open that never happened; don't leave Atheer's window disabled.
     if let Some(owner) = owner {
         let hwnd = HWND(owner.raw() as *mut core::ffi::c_void);
-        // SAFETY: plain Win32 call on Arke's own window handle.
+        // SAFETY: plain Win32 call on Atheer's own window handle.
         if !unsafe { IsWindowEnabled(hwnd) }.as_bool() {
             // Its result (whether the window was disabled before) says nothing we need.
-            // SAFETY: plain Win32 call on Arke's own window handle.
+            // SAFETY: plain Win32 call on Atheer's own window handle.
             let _ = unsafe { EnableWindow(hwnd, true) };
         }
     }

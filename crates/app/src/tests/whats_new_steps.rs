@@ -282,7 +282,7 @@ fn it_makes_way(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("down");
     assert_eq!(shown(cx), Some((0, 1)));
 
-    let target = arke_core::takeover::Target::Folder(r"C:\other".into());
+    let target = atheer_core::takeover::Target::Folder(r"C:\other".into());
     ws.update_in(cx, |ws, window, cx| {
         ws.open_external(target, Vec::new(), window, cx);
     });

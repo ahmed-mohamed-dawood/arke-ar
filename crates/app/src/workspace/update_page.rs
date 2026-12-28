@@ -274,7 +274,7 @@ fn body(
                     |_, _, cx| open_url(update::REPOSITORY_URL, cx),
                 ))
         });
-        // The package manager upgraded Arke while this one kept running: restart into it, as for
+        // The package manager upgraded Atheer while this one kept running: restart into it, as for
         // an update downloaded in the background (`update::landed_while_resident`, #1920).
         let landed = match state {
             UpdateState::Ready(release, exe) => {
@@ -683,7 +683,7 @@ fn status_block(status: Status) -> AnyElement {
         lines,
         actions,
     } = status;
-    // A status a screen reader reads when it changes ("Checking", then "Arke is up to date"), and
+    // A status a screen reader reads when it changes ("Checking", then "Atheer is up to date"), and
     // a Tab stop, so it can be read again (#322). Only one shows at a time.
     let spoken = std::iter::once(title.as_str())
         .chain(lines.iter().map(String::as_str))

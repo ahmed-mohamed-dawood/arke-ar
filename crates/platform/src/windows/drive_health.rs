@@ -17,7 +17,7 @@
 
 use std::path::Path;
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_CANCELLED, GENERIC_READ};
 use windows::Win32::Storage::FileSystem::{
     BusTypeNvme, CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE,

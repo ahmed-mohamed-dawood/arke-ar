@@ -190,7 +190,7 @@ fn open(cx: &mut TestAppContext) -> (Entity<Explorer>, &mut VisualTestContext) {
     wait_until(cx, &view, "every item", |v| view_names(v).len() == count);
     wait_until(cx, &view, "places", |v| v.places.len() > 1);
     wait_until(cx, &view, "cloud states", |v| {
-        v.cloud.sync_of("busy zq.txt") == Some(arke_core::entry::CloudSync::Syncing)
+        v.cloud.sync_of("busy zq.txt") == Some(atheer_core::entry::CloudSync::Syncing)
     });
 
     let at = name_at(cx, "name:cut zq.txt");
@@ -366,7 +366,7 @@ fn search_results_show_the_folder_sizes_known(cx: &mut TestAppContext) {
     cx.simulate_input("docs");
     wait_until(cx, &view, "the hit", |v| final_hits(v) == ["docs"]);
     frame(cx);
-    let size = arke_core::format::format_size_column(5000);
+    let size = atheer_core::format::format_size_column(5000);
     let cell: &'static str = format!("size:docs:{size}").leak();
     assert!(cx.debug_bounds(cell).is_some(), "{cell} is drawn");
 }

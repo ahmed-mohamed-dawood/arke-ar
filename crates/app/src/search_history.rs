@@ -3,15 +3,15 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Search history: which files the user opens and which folders they visit, so "This PC" search
-//! ranks the copy they actually use first (`arke_core::frecency`, `arke_core::rank`).
+//! ranks the copy they actually use first (`atheer_core::frecency`, `atheer_core::rank`).
 //!
-//! Local only: `%APPDATA%\Arke\search_history.json`, next to the settings but not inside them (it
+//! Local only: `%APPDATA%\Atheer\search_history.json`, next to the settings but not inside them (it
 //! holds this computer's paths, so it stays out of settings export and backups). At most
-//! [`arke_core::frecency::MAX_ITEMS`] items, each fading with time. Settings › Search turns it off
+//! [`atheer_core::frecency::MAX_ITEMS`] items, each fading with time. Settings › Search turns it off
 //! (nothing is recorded or used) and clears it.
 //!
 //! Like `folder_views.rs`, the file is only read and written on background threads
-//! (`json_store.rs`): read at startup, written with the session (`session_state.rs`): when Arke may
+//! (`json_store.rs`): read at startup, written with the session (`session_state.rs`): when Atheer may
 //! not be used for a while or may end, not after every folder opened, which changes it every time.
 //! Clearing it is written at once.
 
@@ -20,7 +20,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
-use arke_core::frecency::{Frecency, FrecencySnapshot, Visit};
+use atheer_core::frecency::{Frecency, FrecencySnapshot, Visit};
 use gpui::{App, AppContext, Context, Entity, Global};
 use serde::{Deserialize, Serialize};
 
@@ -86,7 +86,7 @@ fn from_file(mut file: serde_json::Map<String, serde_json::Value>, now: u64) -> 
     }
 }
 
-/// `%APPDATA%\Arke\search_history.json`, next to the settings (string work only).
+/// `%APPDATA%\Atheer\search_history.json`, next to the settings (string work only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("search_history.json")
 }
@@ -94,7 +94,7 @@ pub(crate) fn default_path() -> Option<PathBuf> {
 /// Whether `path` is worth remembering: a local or network path, not a server (SFTP, WebDAV), a
 /// place in an archive (the computer's index has none to rank) or a virtual location.
 fn recordable(path: &Path) -> bool {
-    path.is_absolute() && !arke_core::site::off_disk(path)
+    path.is_absolute() && !atheer_core::site::off_disk(path)
 }
 
 /// The app-wide history. Explorers record into it; global search reads a snapshot.

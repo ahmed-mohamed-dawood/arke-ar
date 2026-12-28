@@ -5,16 +5,16 @@
 //! The welcome page itself: four steps, laid out like the highlights after an update
 //! (`full_page.rs`), each with a picture beside it.
 //!
-//! 1. The way of working: Arke's own, or as in File Explorer, Total/Double Commander, Directory
+//! 1. The way of working: Atheer's own, or as in File Explorer, Total/Double Commander, Directory
 //!    Opus/XYplorer or Finder, each a preset of existing settings (`onboarding.rs`).
 //! 2. The look: theme, where the tabs go and the file icons, which change as they are picked, as
 //!    in Settings.
-//! 3. Opening folders in Arke: not at all (picked), folders from other apps, or Win+E as well,
-//!    with keeping Arke running, the Start menu shortcut and starting with Windows. Nothing
-//!    outside Arke is ticked unless the user ticks it.
-//! 4. What Arke is most used for, each with a clip.
+//! 3. Opening folders in Atheer: not at all (picked), folders from other apps, or Win+E as well,
+//!    with keeping Atheer running, the Start menu shortcut and starting with Windows. Nothing
+//!    outside Atheer is ticked unless the user ticks it.
+//! 4. What Atheer is most used for, each with a clip.
 //!
-//! The pictures of the first three are Arke drawn small, as the choices so far would have it
+//! The pictures of the first three are Atheer drawn small, as the choices so far would have it
 //! (`preview.rs`). Every choice is a value Settings has. Only the look applies as it is picked;
 //! the preset and the folder handling wait for Get started, which writes them in one go through
 //! the same settings as Settings › Integration (`follow_settings.rs` does the rest).
@@ -27,8 +27,8 @@ use std::borrow::Cow;
 use std::rc::Rc;
 use std::time::SystemTime;
 
-use arke_core::Entry;
-use arke_core::filetype::FileKind;
+use atheer_core::Entry;
+use atheer_core::filetype::FileKind;
 use gpui::{
     AnimationExt as _, AnyElement, App, Context, Div, Entity, EventEmitter, FocusHandle, Focusable,
     MouseButton, MouseDownEvent, NavigationDirection, Pixels, Size, Stateful, Subscription, Window,
@@ -105,7 +105,7 @@ impl Step {
     }
 }
 
-/// The ways of working: Arke's settings as they are (no preset), then the programs.
+/// The ways of working: Atheer's settings as they are (no preset), then the programs.
 const SOURCES: [Option<Source>; 5] = [
     None,
     Some(Source::Explorer),
@@ -124,7 +124,7 @@ const THEMES: [(ThemeMode, Option<DarkShade>); 5] = [
 ];
 
 const TABS: [TabLayout; 2] = [TabLayout::Vertical, TabLayout::Horizontal];
-const FILE_ICONS: [FileIcons; 2] = [FileIcons::Arke, FileIcons::System];
+const FILE_ICONS: [FileIcons; 2] = [FileIcons::Atheer, FileIcons::System];
 
 /// Something the last step shows: its icon and the name of its clip in `assets/tour`.
 struct Topic {
@@ -193,9 +193,9 @@ const GROUPS: usize = 5;
 /// The page's state: where it is, and what is picked, held until Get started.
 pub(crate) struct WelcomePage {
     step: Step,
-    /// The preset Get started applies; `None`: Arke's settings stay as they are.
+    /// The preset Get started applies; `None`: Atheer's settings stay as they are.
     source: Option<Source>,
-    /// What the presets set was all as it comes when the page opened: leaving it alone is Arke's
+    /// What the presets set was all as it comes when the page opened: leaving it alone is Atheer's
     /// own way of working, not one the user made.
     unchanged: bool,
     /// The tab position was picked here: it is set already, and the preset leaves it alone.
@@ -210,7 +210,7 @@ pub(crate) struct WelcomePage {
     dark: bool,
     lights: Lights,
     layout: Layout,
-    /// The folder in the pictures of Arke.
+    /// The folder in the pictures of Atheer.
     sample: Vec<Entry>,
     /// Counts the pictures that came in place of another, so each one fades in.
     turn: usize,
@@ -252,7 +252,7 @@ fn as_it_comes(s: &Settings) -> bool {
 }
 
 impl WelcomePage {
-    /// No preset is picked, on the first run too: going through without choosing keeps Arke's
+    /// No preset is picked, on the first run too: going through without choosing keeps Atheer's
     /// settings as they are.
     pub(super) fn new(cx: &mut Context<Self>) -> Self {
         let mut redraw = crate::redraw::follow(crate::redraw::Stores::SETTINGS, cx);
@@ -446,7 +446,7 @@ impl WelcomePage {
     /// A way of working's name, and what is most different about it.
     fn source_words(&self, source: Option<Source>) -> (Cow<'static, str>, Cow<'static, str>) {
         match source {
-            None if self.unchanged => (t!("welcome.source_arke"), t!("welcome.source_arke_desc")),
+            None if self.unchanged => (t!("welcome.source_atheer"), t!("welcome.source_atheer_desc")),
             None => (t!("welcome.source_now"), t!("welcome.source_keep")),
             Some(source) => (
                 source.label(),
@@ -506,7 +506,7 @@ impl WelcomePage {
         let icons = self.cards(
             ("welcome-icons", Group::Icons, t!("settings.file_icons")),
             // The app's name, the same in every language.
-            [Cow::Borrowed("Arke"), t!("settings.file_icons_system")],
+            [Cow::Borrowed("Atheer"), t!("settings.file_icons_system")],
             FILE_ICONS.iter().position(|i| *i == s.file_icons),
             icon_picks,
             FILE_ICONS.map(icon_samples),
@@ -677,7 +677,7 @@ impl WelcomePage {
             .into_any_element()
     }
 
-    /// Who opens folders, then keeping Arke running, the Start menu and starting with Windows.
+    /// Who opens folders, then keeping Atheer running, the Start menu and starting with Windows.
     fn connect(
         &self,
         s: &Settings,
@@ -723,7 +723,7 @@ impl WelcomePage {
             at,
             rows,
         ));
-        // Opening folders in Arke needs it running: the box stays ticked.
+        // Opening folders in Atheer needs it running: the box stays ticked.
         let needed = connect.takeover.needs_background();
         let check = |id: &'static str,
                      name: Cow<'static, str>,
@@ -786,7 +786,7 @@ impl WelcomePage {
             .into_any_element()
     }
 
-    /// What Arke is most used for; the one chosen says how, with its clip beside.
+    /// What Atheer is most used for; the one chosen says how, with its clip beside.
     fn know(&self, ink: &OverLights, cx: &mut Context<Self>) -> AnyElement {
         let rows: Vec<_> = (0..TOPICS.len()).map(|n| self.topic(n, ink, cx)).collect();
         div()
@@ -937,7 +937,7 @@ impl WelcomePage {
         let picture = if self.step == Step::Connect {
             preview::opens_in(self.connect_now(s).takeover, shape, &self.sample, size)
         } else {
-            preview::arke(shape, &self.sample, size)
+            preview::atheer(shape, &self.sample, size)
         }
         .debug_selector(|| "welcome-stage".to_owned());
         // The first one comes with the page.
@@ -1308,7 +1308,7 @@ fn theme_picture((mode, shade): (ThemeMode, Option<DarkShade>), dark: DarkShade)
     }
 }
 
-/// A few files as Arke's own icons or the system's show them, whichever are in use.
+/// A few files as Atheer's own icons or the system's show them, whichever are in use.
 fn icon_samples(icons: FileIcons) -> AnyElement {
     let size = theme::scaled_px(20.);
     // Two: with a third the name beside them is cut in a page of the usual width.
@@ -1318,7 +1318,7 @@ fn icon_samples(icons: FileIcons) -> AnyElement {
         .flex_none()
         .gap(theme::s_4())
         .children(samples.map(|(kind, ext)| match icons {
-            FileIcons::Arke => crate::explorer::arke_icon(kind, ext, size),
+            FileIcons::Atheer => crate::explorer::atheer_icon(kind, ext, size),
             FileIcons::System | FileIcons::Pack => crate::explorer::system_icon(kind, ext, size),
         }))
         .into_any_element()

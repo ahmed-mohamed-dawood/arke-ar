@@ -12,9 +12,9 @@ use super::{MenuCommand, MenuEntry};
 use crate::shell::Access;
 
 /// Whether `locale` writes the key after the text, as `(C)`, not under a letter of it: the
-/// `keys` of its entry in `arke_lang` (`zh-HK` is Chinese, as the setting's `ARKE_LANG` may say).
+/// `keys` of its entry in `atheer_lang` (`zh-HK` is Chinese, as the setting's `ATHEER_LANG` may say).
 pub(super) fn writes_key_after(locale: &str) -> bool {
-    arke_lang::for_locale(locale).is_some_and(arke_lang::Lang::keys_after_text)
+    atheer_lang::for_locale(locale).is_some_and(atheer_lang::Lang::keys_after_text)
 }
 
 /// The access key for `letter` in `label`: its first occurrence there, compared without case and
@@ -231,7 +231,7 @@ pub(super) const fn button_key(access: Option<Access>, cues: Cues) -> Option<cha
     }
 }
 
-/// Access keys in Arke's own menus (#422).
+/// Access keys in Atheer's own menus (#422).
 #[cfg(test)]
 mod access_tests {
     use super::super::{MenuItem, action, decorate, item};
@@ -516,7 +516,7 @@ mod access_tests {
             .map(|(menu, names)| ((*menu).to_owned(), (*names).to_owned()))
             .chain(more_menus())
             .collect();
-        for locale in arke_lang::codes() {
+        for locale in atheer_lang::codes() {
             for (menu, names) in &menus {
                 let mut seen: Vec<(char, &str)> = Vec::new();
                 for name in names.split_whitespace() {
@@ -560,7 +560,7 @@ mod access_tests {
     /// text) has its letter in its word. Chinese, Japanese, Korean and Thai write it after.
     #[test]
     fn every_letter_of_a_language_with_keys_in_its_words_is_in_its_label() {
-        for lang in arke_lang::LANGS
+        for lang in atheer_lang::LANGS
             .iter()
             .filter(|lang| !lang.keys_after_text())
         {
@@ -589,7 +589,7 @@ mod access_tests {
     }
 
     /// The letters File Explorer's menu has for the same commands (#702, M-1): Open with H, Copy
-    /// path A, Pin to Quick access Q, New › Folder F and Shortcut S; Arke's own ones made way
+    /// path A, Pin to Quick access Q, New › Folder F and Shortcut S; Atheer's own ones made way
     /// (the shelf L), File Explorer itself is X everywhere, and More options keeps I. Chinese uses
     /// the same letters, written as `(H)` after the text.
     #[test]
@@ -627,7 +627,7 @@ mod access_tests {
 
     #[test]
     fn a_language_with_keys_after_its_text_writes_every_key_there() {
-        for lang in arke_lang::LANGS
+        for lang in atheer_lang::LANGS
             .iter()
             .filter(|lang| lang.keys_after_text())
         {

@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! File operations as the app asks for them on Linux. Arke runs them itself
-//! (`arke_platform::linux::file_ops`), with the trash the desktop's file managers share and the
+//! File operations as the app asks for them on Linux. Atheer runs them itself
+//! (`atheer_platform::linux::file_ops`), with the trash the desktop's file managers share and the
 //! app's words for what the system has none for. Name conflicts are settled with the user before
 //! (`explorer/conflicts.rs`) and the progress center draws the progress, so nothing here shows a
 //! window.
 
 use std::sync::Arc;
 
-use arke_platform::linux::file_ops::{self, Trash, Words};
+use atheer_platform::linux::file_ops::{self, Trash, Words};
 use rust_i18n::t;
 
 use crate::shell::{FileOp, OpOutcome, OpProgress, SettledOp, ShellError, Undo};
@@ -29,7 +29,7 @@ pub(super) fn run(
     progress: &Arc<OpProgress>,
 ) -> (Result<OpOutcome, ShellError>, Option<Undo>) {
     debug_assert!(
-        !arke_core::fs::is_ui_thread(),
+        !atheer_core::fs::is_ui_thread(),
         "file operations must not run on the UI thread"
     );
     let (result, undo) = file_ops::run(op, progress, &Trash, &words());
@@ -42,7 +42,7 @@ pub(super) fn run_settled(
     progress: &Arc<OpProgress>,
 ) -> (Result<OpOutcome, ShellError>, Option<Undo>) {
     debug_assert!(
-        !arke_core::fs::is_ui_thread(),
+        !atheer_core::fs::is_ui_thread(),
         "file operations must not run on the UI thread"
     );
     let (result, undo) = file_ops::run_settled(op, progress, &words());
@@ -53,7 +53,7 @@ pub(super) fn run_settled(
 /// it made. Background thread.
 pub(super) fn undo(undo: &Undo, progress: &Arc<OpProgress>) -> Result<OpOutcome, ShellError> {
     debug_assert!(
-        !arke_core::fs::is_ui_thread(),
+        !atheer_core::fs::is_ui_thread(),
         "undo must not run on the UI thread"
     );
     file_ops::undo(undo, progress, &Trash, &words()).map_err(ShellError::from)

@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The keys that work in every program (#293): Settings › Keyboard shortcuts › "Bring Arke forward
+//! The keys that work in every program (#293): Settings › Keyboard shortcuts › "Bring Atheer forward
 //! and search this PC", and «فوق الكل». Each one is registered with the system once the user has a
 //! key for it, and pressing it runs that command wherever the focus is.
 //!
 //! The keys are stored like every shortcut (`Settings::shortcuts`, by the command's id);
-//! `commands.rs` doesn't bind them in the key map, since they aren't for Arke's own windows. This
+//! `commands.rs` doesn't bind them in the key map, since they aren't for Atheer's own windows. This
 //! module keeps the registrations in step with the setting, and remembers why a key could not be
 //! registered for the settings row to say so.
 //!
@@ -22,7 +22,7 @@ use gpui::{App, Entity};
 use crate::platform::hotkey::{Chord, HotkeyError};
 use crate::settings::SettingsStore;
 
-/// The command that brings Arke forward and searches (#293).
+/// The command that brings Atheer forward and searches (#293).
 pub(crate) const COMMAND_ID: &str = "global_search";
 
 /// The command that keeps the window in front above the others (`always_on_top.rs`).
@@ -40,7 +40,7 @@ struct Global {
 ///
 /// The search key is Ctrl+Shift+Space, the shape of the system's own search key (Win+S). Ctrl+Space
 /// is left alone — it is the input method's in most setups — and the file list's Shift+Space
-/// preview is a key of Arke's windows, not a global one, so the two never meet. «فوق الكل» starts
+/// preview is a key of Atheer's windows, not a global one, so the two never meet. «فوق الكل» starts
 /// on Ctrl+Win+T, the key it had while it was fixed. A key another program holds fails to
 /// register, and the settings row says so instead of taking it.
 const GLOBALS: &[Global] = &[
@@ -163,7 +163,7 @@ pub(crate) fn follow(
         .detach();
     }
     cx.set_global(State::default());
-    // Gives the keys back before Arke quits, rather than leaving them to the process's end.
+    // Gives the keys back before Atheer quits, rather than leaving them to the process's end.
     cx.on_app_quit(|cx| {
         if cx.has_global::<State>() {
             for (_, key) in &mut cx.global_mut::<State>().keys {

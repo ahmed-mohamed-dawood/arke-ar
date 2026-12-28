@@ -7,7 +7,7 @@
 //! for lack of permission is offered as administrator (#586). What there is to ask is asked in
 //! this window, in a dialog with the list's words and keys.
 
-use arke_core::filetype::{FileKind, file_kind};
+use atheer_core::filetype::{FileKind, file_kind};
 use gpui::{
     AnyElement, App, ClickEvent, Context, MouseDownEvent, Window, anchored, deferred, point,
     prelude::*, px,

@@ -7,7 +7,7 @@
 //!
 //! A program registers a component for each of its marks, which is asked of every item shown
 //! whether the item has that mark. They run inside whoever asks, and one that waits for its
-//! service or a server holds up the whole window, so Arke asks them in a process of its own for
+//! service or a server holds up the whole window, so Atheer asks them in a process of its own for
 //! each program (`overlay_host.rs` in the app). Finding out which there are only reads the
 //! registry ([`components`]).
 
@@ -15,8 +15,8 @@ use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use arke_core::thumbs::Thumbnail;
-use arke_core::wide;
+use atheer_core::thumbs::Thumbnail;
+use atheer_core::wide;
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, WAIT_TIMEOUT, WPARAM};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CLSIDFromString, CoCreateInstance};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -54,7 +54,7 @@ pub struct Component {
 }
 
 impl Component {
-    /// Whether it marks what Git or Subversion says, which Arke reads itself.
+    /// Whether it marks what Git or Subversion says, which Atheer reads itself.
     pub fn marks_versions(&self) -> bool {
         file_name(&self.dll).starts_with("tortoise")
     }
@@ -66,7 +66,7 @@ fn file_name(path: &Path) -> String {
 }
 
 /// Whether the marks of the DLL `name` are left out: Windows' own (sharing, offline files,
-/// encrypted drives), and OneDrive's, whose states Arke shows itself.
+/// encrypted drives), and OneDrive's, whose states Atheer shows itself.
 fn is_left_out(name: &str) -> bool {
     [
         "shell32.dll",

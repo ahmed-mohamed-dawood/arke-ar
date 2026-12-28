@@ -1,7 +1,7 @@
 # Design rules
 
-How Arke looks and behaves, as the code has it. The values live in `arke_ui::theme`
-(`crates/ui/src/theme.rs`) and `arke_ui::motion`; the controls in `arke_ui::components`. This page
+How Atheer looks and behaves, as the code has it. The values live in `atheer_ui::theme`
+(`crates/ui/src/theme.rs`) and `atheer_ui::motion`; the controls in `atheer_ui::components`. This page
 says which token or component goes with which role, so a new page looks like the others without
 reading them. [architecture.md](architecture.md#components) says how the components are built;
 the source checks (`crates/app/src/tests/source_checks.rs`) keep literal colors and sizes, and
@@ -86,7 +86,7 @@ is only for tiny marks beside other text (counts, sort numbers, an access key). 
 
 ## Components
 
-Each is in `arke_ui::components`. A look none of them has is added there as a variant, not drawn
+Each is in `atheer_ui::components`. A look none of them has is added there as a variant, not drawn
 in the module that needs it.
 
 | Component | Sizes | States |

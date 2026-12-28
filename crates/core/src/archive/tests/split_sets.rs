@@ -319,12 +319,12 @@ fn a_zip_on_many_disks_extracts_on_several_threads() {
     }
 }
 
-/// Sets other programs made (7-Zip, WinRAR): every archive in the folder `ARKE_SPLIT_DIR`,
+/// Sets other programs made (7-Zip, WinRAR): every archive in the folder `ATHEER_SPLIT_DIR`,
 /// extracted on one and on four threads, holds what is in its `src`. By hand.
 #[test]
-#[ignore = "needs split archives made by other programs in ARKE_SPLIT_DIR"]
+#[ignore = "needs split archives made by other programs in ATHEER_SPLIT_DIR"]
 fn real_sets_extract() {
-    let dir = PathBuf::from(std::env::var_os("ARKE_SPLIT_DIR").expect("ARKE_SPLIT_DIR"));
+    let dir = PathBuf::from(std::env::var_os("ATHEER_SPLIT_DIR").expect("ATHEER_SPLIT_DIR"));
     let sb = Sandbox::new("split-real");
     let mut sets = 0;
     for entry in fs::read_dir(&dir).unwrap().flatten() {

@@ -5,8 +5,8 @@
 //! Scheduled folder sync: jobs that run themselves at a time of day (`settings::sync_jobs`).
 //!
 //! A job is one folder copied into another, one way, at a local time the user set: every day or
-//! on one weekday. It runs while Arke is running (a window open, or in the notification area); a
-//! time that went by while Arke was closed is caught up once, at the first start after, and the
+//! on one weekday. It runs while Atheer is running (a window open, or in the notification area); a
+//! time that went by while Atheer was closed is caught up once, at the first start after, and the
 //! job's line says it ran late. Nothing is ever taken from the source: the only thing a run can
 //! remove is what only the target has, and only when the job mirrors.
 //!
@@ -16,7 +16,7 @@
 //! goes on with the rest.
 //!
 //! What each job's last run did is kept in `sync-state.json` under the roaming folder, written
-//! after every run, so the Settings page can show it after a restart: the user is told what Arke
+//! after every run, so the Settings page can show it after a restart: the user is told what Atheer
 //! did on its own, and when it did it.
 
 use std::collections::BTreeMap;
@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::{Duration, SystemTime};
 
-use arke_core::scheduled_sync::{Item, Repeat, fits, plan};
+use atheer_core::scheduled_sync::{Item, Repeat, fits, plan};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
@@ -37,7 +37,7 @@ const TICK: Duration = Duration::from_secs(20);
 const STATE_FILE: &str = "sync-state.json";
 
 /// How far behind its time a run has to be to count as late: a look at the clock lands within a
-/// tick of the time it was planned for, and Arke closed over that time is further behind.
+/// tick of the time it was planned for, and Atheer closed over that time is further behind.
 const LATE_AFTER: i64 = 300;
 
 /// How deep a run goes into folders. A junction that points back up the tree would otherwise go
@@ -122,7 +122,7 @@ pub(crate) struct JobState {
     pub(crate) failed: u64,
     /// How it ended.
     pub(crate) problem: Problem,
-    /// Its time had already gone (Arke was closed): this run was the catch-up.
+    /// Its time had already gone (Atheer was closed): this run was the catch-up.
     pub(crate) late: bool,
     /// How long it took, in seconds.
     pub(crate) took: u64,
@@ -180,7 +180,7 @@ impl Shared {
 /// Starts the thread that runs the jobs, with the settings' jobs as they were at start. Called
 /// once, after the first window: a run waits for the window, so a start doesn't compete with it.
 ///
-/// A job whose time went while Arke was closed is caught up by the first look at the clock: its
+/// A job whose time went while Atheer was closed is caught up by the first look at the clock: its
 /// kept time is behind now, which is what [`tick`] runs.
 pub(crate) fn watch(jobs: Vec<SyncJob>) {
     {
@@ -188,7 +188,7 @@ pub(crate) fn watch(jobs: Vec<SyncJob>) {
         shared.states = load();
     }
     set_jobs(jobs);
-    arke_platform::spawn_thread("scheduled-sync", move || {
+    atheer_platform::spawn_thread("scheduled-sync", move || {
         loop {
             std::thread::sleep(TICK);
             tick();
@@ -252,7 +252,7 @@ fn tick() {
                 continue;
             }
             let when = shared.states.get(&job.id).map_or(0, |state| state.next);
-            // A time that has gone is a run: the one planned, or the one Arke was closed for.
+            // A time that has gone is a run: the one planned, or the one Atheer was closed for.
             if asked_now || when == 0 || when <= clock.now {
                 // Late only when it is well behind: a look at the clock lands within a tick of
                 // the time it was planned for, which is on time.
@@ -479,7 +479,7 @@ fn read_items(folder: &Path) -> std::io::Result<Vec<Item>> {
 
 /// Where the last runs are kept.
 fn state_file() -> Option<PathBuf> {
-    arke_platform::paths::roaming_file(STATE_FILE)
+    atheer_platform::paths::roaming_file(STATE_FILE)
 }
 
 /// The last runs as they were left, or nothing when the file is missing or unreadable.
@@ -508,7 +508,7 @@ fn save(shared: &Shared) {
         return;
     };
     let tmp = path.with_extension("json.tmp");
-    if let Err(err) = arke_core::fs::replace_file(&path, &tmp, &text) {
+    if let Err(err) = atheer_core::fs::replace_file(&path, &tmp, &text) {
         log::warn!("scheduled sync: the state could not be kept: {err}");
     }
 }

@@ -194,8 +194,8 @@ impl Col {
     /// The sort order this column's header picks; `None` for Link target (its values are read in
     /// the background, so there's nothing to sort the listing by yet). Dimensions, Length and
     /// Bitrate sort once every file has been read (`explorer/reads.rs`).
-    pub(crate) const fn sort_column(self) -> Option<arke_core::SortColumn> {
-        use arke_core::SortColumn as S;
+    pub(crate) const fn sort_column(self) -> Option<atheer_core::SortColumn> {
+        use atheer_core::SortColumn as S;
         Some(match self {
             Self::Name => S::Name,
             Self::Modified => S::Modified,
@@ -407,7 +407,7 @@ impl FolderColumns {
 }
 
 /// The Attributes column's name: on Unix it shows the permissions
-/// ([`arke_core::Entry::attributes_shown`]).
+/// ([`atheer_core::Entry::attributes_shown`]).
 pub(crate) fn attributes_title() -> std::borrow::Cow<'static, str> {
     if cfg!(unix) {
         rust_i18n::t!("col.permissions")
@@ -784,8 +784,8 @@ pub(crate) fn apply(settings: &Settings, cx: &mut App) {
         changed = true;
     }
     // Size units are set in core, where the formatting lives.
-    changed |= arke_core::format::set_decimal_sizes(settings.decimal_sizes);
-    changed |= arke_core::format::set_kb_column(settings.kb_sizes);
+    changed |= atheer_core::format::set_decimal_sizes(settings.decimal_sizes);
+    changed |= atheer_core::format::set_kb_column(settings.kb_sizes);
     if changed {
         // Dates and size units show in more views than the ones following these preferences
         // (Home's drives, Properties): every window repaints in full, as for a new theme

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! HTTP for WebDAV places on Linux: [`arke_remote::dav::Transport`] over ureq (the part of Arke
-//! that WinHTTP is on Windows, `arke-remote`'s `http.rs`). The distribution's certificate store and
+//! HTTP for WebDAV places on Linux: [`atheer_remote::dav::Transport`] over ureq (the part of Atheer
+//! that WinHTTP is on Windows, `atheer-remote`'s `http.rs`). The distribution's certificate store and
 //! the environment's proxy apply; a certificate the system doesn't trust is
 //! [`RemoteError::Certificate`], which the app turns into its "allow this server" question, and
 //! plain `http` is sent when the layer above allows it for that place. Blocking; background
@@ -13,9 +13,9 @@ use std::io::{self, Read, Write};
 use std::sync::Arc;
 use std::time::Duration;
 
-use arke_remote::dav::{Body, Progress, Request, Transport};
-use arke_remote::redirect::Hop;
-use arke_remote::{RemoteError, RemoteResult};
+use atheer_remote::dav::{Body, Progress, Request, Transport};
+use atheer_remote::redirect::Hop;
+use atheer_remote::{RemoteError, RemoteResult};
 use ureq::SendBody;
 
 use super::http::{Options, agent, describe, describe_io, error_text, host_of};
@@ -28,7 +28,7 @@ const MAX_REDIRECTS: usize = 5;
 
 /// Where a redirect from `from` to `location` (a URL, `//host/path` or a path on the server)
 /// goes, when it is followed: only within the same scheme, host and port, with the request as it
-/// was, login and all (Windows' `arke_remote::http::redirect_target`). `None` for another server,
+/// was, login and all (Windows' `atheer_remote::http::redirect_target`). `None` for another server,
 /// another scheme (https to http included) or a relative path.
 fn same_server_redirect(from: &str, location: &str) -> Option<String> {
     use ureq::http::Uri;
@@ -77,7 +77,7 @@ impl UreqTransport {
     /// The client can't be set up: the system's certificates can't be loaded.
     pub fn new() -> RemoteResult<Self> {
         let agent = agent(
-            "Arke",
+            "Atheer",
             None,
             Options {
                 https_only: false,
@@ -180,7 +180,7 @@ impl Transport for UreqTransport {
                 redirects += 1;
                 continue;
             }
-            match arke_remote::redirect::next_hop(
+            match atheer_remote::redirect::next_hop(
                 status,
                 location.as_deref(),
                 &url,

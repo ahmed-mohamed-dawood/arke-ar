@@ -10,7 +10,7 @@ use std::ffi::{CString, OsStr};
 use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 
-use arke_core::mounts::{Mount as CoreMount, Mounts};
+use atheer_core::mounts::{Mount as CoreMount, Mounts};
 
 /// One mounted file system.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -82,7 +82,7 @@ pub fn space(path: &Path) -> Option<(u64, u64)> {
     if unsafe { libc::statvfs(path.as_ptr(), &raw mut stat) } != 0 {
         return None;
     }
-    // All three are 64-bit on the 64-bit systems Arke runs on.
+    // All three are 64-bit on the 64-bit systems Atheer runs on.
     let block = stat.f_frsize;
     Some((
         stat.f_bavail.saturating_mul(block),
@@ -100,7 +100,7 @@ pub fn device_label(source: &str) -> Option<String> {
         .map(|link| udev_unescape(&link.file_name()))
 }
 
-/// The mounts in `text`, a mountinfo table: `arke_core::mounts` reads it, the one parser for the
+/// The mounts in `text`, a mountinfo table: `atheer_core::mounts` reads it, the one parser for the
 /// index, the change service and this layer.
 pub(super) fn parse(text: &[u8]) -> Vec<Mount> {
     Mounts::parse(text).0.into_iter().map(Mount::from).collect()

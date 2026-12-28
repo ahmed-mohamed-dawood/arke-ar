@@ -13,7 +13,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use arke_core::Entry;
+use atheer_core::Entry;
 use gpui::SharedString;
 
 use super::Explorer;
@@ -39,7 +39,7 @@ impl Explorer {
             .filter(|&rate| rate > 0)
             .map_or_else(
                 || SharedString::from(""),
-                |rate| arke_core::media_info::format_bitrate(rate).into(),
+                |rate| atheer_core::media_info::format_bitrate(rate).into(),
             )
     }
 }

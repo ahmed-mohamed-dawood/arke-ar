@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::Fs;
+use atheer_core::Fs;
 use gpui::{App, Window};
 
 use crate::explorer::{Services, spawn_thread};
@@ -62,7 +62,7 @@ pub(super) fn is_shortcut(path: &Path) -> bool {
 /// Whether where the file at `path` leads can be found out: it is a shortcut, and not one on a
 /// server, on a phone or in an archive, which the system can't read there.
 pub(super) fn is_readable(path: &Path) -> bool {
-    is_shortcut(path) && !arke_core::site::off_disk(path)
+    is_shortcut(path) && !atheer_core::site::off_disk(path)
 }
 
 /// Where the shortcut at `link` leads, as far as this drag has found out.
@@ -162,7 +162,7 @@ fn find_out(shell: &dyn Shell, fs: &dyn Fs, link: &Path, tell: impl Fn(Lead)) {
     let fixed = shell.is_fixed_disk(&target);
     let is_root = fixed && target.parent().is_none();
     // A server is no folder on a disk, and a fixed disk's root is there with it.
-    if is_root || arke_core::net::share_server(&target).is_some() {
+    if is_root || atheer_core::net::share_server(&target).is_some() {
         tell(Lead::Folder(target));
         return;
     }

@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! What [`crate::Fs`] needs of the archive code to show archives as folders: places in archives
-//! ([`ArchivePath`]) are listed and read through [`ArchiveFs`]. `RoutingFs` in arke-remote sends
+//! ([`ArchivePath`]) are listed and read through [`ArchiveFs`]. `RoutingFs` in atheer-remote sends
 //! them here, as it sends servers' to the connections.
 
 use std::collections::HashMap;

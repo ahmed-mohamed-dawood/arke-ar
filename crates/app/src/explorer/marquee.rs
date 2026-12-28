@@ -131,7 +131,7 @@ impl Explorer {
     fn marquee_origin(&self) -> Point<Pixels> {
         let origin = self.list_bounds.get().origin;
         if self.columns_active() {
-            let x = if arke_ui::direction::is_rtl() {
+            let x = if atheer_ui::direction::is_rtl() {
                 self.list_bounds.get().size.width
                     - self.current_column_start()
                     - self.box_content_width()
@@ -156,7 +156,7 @@ impl Explorer {
     /// Whether window `x` is in the levels above the column view's current column: a press there
     /// is theirs, not the current column's. They run from the right there.
     fn in_levels(&self, x: Pixels) -> bool {
-        if arke_ui::direction::is_rtl() {
+        if atheer_ui::direction::is_rtl() {
             x > self.marquee_origin().x + self.box_content_width()
         } else {
             x < self.marquee_origin().x
@@ -172,7 +172,7 @@ impl Explorer {
             area.left(),
             area.right(),
             self.box_content_width(),
-            arke_ui::direction::is_rtl(),
+            atheer_ui::direction::is_rtl(),
         )
     }
 
@@ -330,7 +330,7 @@ impl Explorer {
         // row's padding, which is blank. In the List view each column's rows start their own cell;
         // the gap between two columns is blank. Right to left the start is the right edge, and the
         // scroll moves the rows the other way.
-        let rtl = arke_ui::direction::is_rtl();
+        let rtl = atheer_ui::direction::is_rtl();
         let scroll = self.scroll_offset().x;
         let local = position.x - self.marquee_origin().x;
         let in_list = if rtl {
@@ -716,7 +716,7 @@ impl Explorer {
             // or on the left running from the right.
             let width = self.box_content_width();
             let along = |x: Pixels| {
-                if arke_ui::direction::is_rtl() {
+                if atheer_ui::direction::is_rtl() {
                     x.min(edge + width)
                 } else {
                     x.max(edge)
@@ -775,7 +775,7 @@ pub(crate) fn marquee_box(
     );
     // The engine trades the physical edges right to left, so a box placed from the left inset
     // lands mirrored there: measured from the right instead, it lands under the pointer.
-    let (x0, x1) = if arke_ui::direction::is_rtl() {
+    let (x0, x1) = if atheer_ui::direction::is_rtl() {
         (size.width - x1, size.width - x0)
     } else {
         (x0, x1)

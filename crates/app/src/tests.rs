@@ -12,10 +12,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
-use arke_core::failure::FailReason;
-use arke_core::fake::FakeFs;
-use arke_core::path::NameError;
-use arke_core::{Entry, EntryKind, NavKind, SortColumn, SortSpec};
+use atheer_core::failure::FailReason;
+use atheer_core::fake::FakeFs;
+use atheer_core::path::NameError;
+use atheer_core::{Entry, EntryKind, NavKind, SortColumn, SortSpec};
 use gpui::{App, Entity, TestAppContext, VisualTestContext};
 use parking_lot::Mutex;
 use rust_i18n::t;
@@ -377,7 +377,7 @@ struct FakeShell {
     /// What `format_time_short` says of any time; unset, the same as `format_time`.
     short_date: Mutex<Option<String>>,
     clipboard: Mutex<Option<(ClipboardFiles, u32)>>,
-    /// Remote items Arke put on the clipboard as virtual files, and the sequence number then.
+    /// Remote items Atheer put on the clipboard as virtual files, and the sequence number then.
     remote_clipboard: Mutex<Option<(Arc<crate::remote_shell::RemoteItems>, u32)>>,
     /// Virtual files on the clipboard (a Remote Desktop copy), read when there are no files.
     #[cfg(windows)]
@@ -509,7 +509,7 @@ struct FakeShell {
     drop_menus_read: Mutex<Vec<(Vec<PathBuf>, PathBuf)>>,
     /// What each of those drags offered the program it ended in.
     dragged_out_offers: Mutex<Vec<crate::shell::DragOffers>>,
-    /// Network connect requests sent by Arke's dialog.
+    /// Network connect requests sent by Atheer's dialog.
     net_connects: Mutex<Vec<crate::shell::NetConnect>>,
     /// The shares `add_network_location` was asked for (#1291).
     network_locations: Mutex<Vec<PathBuf>>,
@@ -523,9 +523,9 @@ struct FakeShell {
     terminals: Mutex<Vec<PathBuf>>,
     /// A terminal and File Explorer can't be started.
     refuse_programs: std::sync::atomic::AtomicBool,
-    /// When dragging out to another app, simulate dragging back into Arke.
+    /// When dragging out to another app, simulate dragging back into Atheer.
     drag_returns: std::sync::atomic::AtomicBool,
-    /// Another program's window is on top of Arke at the cursor.
+    /// Another program's window is on top of Atheer at the cursor.
     covered: std::sync::atomic::AtomicBool,
     /// Esc was pressed since it was last asked about (`Shell::escape_pressed`).
     escape: std::sync::atomic::AtomicBool,
@@ -552,7 +552,7 @@ struct FakeShell {
     cloud_pins: Mutex<Vec<(Vec<PathBuf>, crate::shell::CloudPin)>>,
     /// Create-shortcut requests (sources, destination).
     shortcuts_made: Mutex<Vec<(Vec<PathBuf>, PathBuf)>>,
-    /// Windows' recent files list, newest first, and the limit Arke asked for.
+    /// Windows' recent files list, newest first, and the limit Atheer asked for.
     recent: Mutex<Vec<crate::home::RecentFile>>,
     recent_limit: Mutex<Option<usize>>,
     /// How many times the recent files were read.
@@ -601,7 +601,7 @@ struct FakeShell {
     pub(crate) holding_online_only: Mutex<Vec<Arc<str>>>,
     visit_select: Mutex<Option<SelectCallback>>,
     /// Network probe handed to the directory service (servers and their shares).
-    net_probe: Mutex<Option<Arc<dyn arke_core::net::NetProbe>>>,
+    net_probe: Mutex<Option<Arc<dyn atheer_core::net::NetProbe>>>,
     /// Items deletes fail on: why, and the programs holding them.
     fail_delete: Mutex<Vec<(PathBuf, FailReason, Vec<crate::shell::Holder>)>>,
     /// Items too big for the Recycle Bin are only found out while the others are recycled, and
@@ -677,7 +677,7 @@ struct FakeShell {
     pub(crate) access_asked: Mutex<Vec<PathBuf>>,
     /// Drives that can be ejected (USB sticks); ejecting one fails as a drive in use does.
     ejectable: Mutex<Vec<PathBuf>>,
-    /// Drives Arke asked to eject itself, in order.
+    /// Drives Atheer asked to eject itself, in order.
     ejects: Mutex<Vec<PathBuf>>,
     /// Drives handed to Windows' own eject (`eject_with_windows`), in order.
     windows_ejects: Mutex<Vec<PathBuf>>,
@@ -696,8 +696,8 @@ struct FakeShell {
     pub(crate) namespace_paths: Mutex<Vec<String>>,
     /// What was handed to File Explorer as typed (`open_namespace_in_explorer`).
     pub(crate) namespace_opened: Mutex<Vec<String>>,
-    /// Extensions (lowercase, no dot) Windows opens with Arke itself (`opens_with_arke`, #913).
-    pub(crate) arke_types: Mutex<Vec<String>>,
+    /// Extensions (lowercase, no dot) Windows opens with Atheer itself (`opens_with_atheer`, #913).
+    pub(crate) atheer_types: Mutex<Vec<String>>,
     /// Extensions of archives File Explorer shows as folders (`opens_as_folder`); any other opens
     /// in a program of its own.
     pub(crate) folder_types: Mutex<Vec<&'static str>>,
@@ -710,7 +710,7 @@ struct FakeShell {
     /// (`SettledOp::drop_properties`).
     lose_properties: Mutex<Vec<PathBuf>>,
     /// Copies and moves that reached `file_op_tracked` without being settled first: those are
-    /// what Windows could have asked about. Arke itself never sends one.
+    /// what Windows could have asked about. Atheer itself never sends one.
     unsettled: Mutex<Vec<FileOp>>,
     /// Asking for administrator permission can help (`Shell::can_elevate`).
     elevation: std::sync::atomic::AtomicBool,
@@ -858,7 +858,7 @@ impl Shell for FakeShell {
 
     fn drives_now(&self) -> Option<Vec<(PathBuf, u32)>> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "drives_now called on the UI thread"
         );
         self.drives_read.fetch_add(1, Ordering::SeqCst);
@@ -867,7 +867,7 @@ impl Shell for FakeShell {
 
     fn load_places(&self) -> Vec<Place> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "load_places called on the UI thread"
         );
         let mut places = vec![Place {
@@ -881,7 +881,7 @@ impl Shell for FakeShell {
 
     fn open(&self, path: &Path, sort: Option<SortSpec>) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "open called on the UI thread"
         );
         self.opened_sorts.lock().push(sort);
@@ -891,7 +891,7 @@ impl Shell for FakeShell {
 
     fn open_many(&self, paths: &[PathBuf], sort: Option<SortSpec>) -> Vec<(PathBuf, ShellError)> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "open_many called on the UI thread"
         );
         self.opened_sorts.lock().extend(paths.iter().map(|_| sort));
@@ -900,21 +900,21 @@ impl Shell for FakeShell {
         Vec::new()
     }
 
-    fn opens_with_arke(&self, path: &Path) -> bool {
+    fn opens_with_atheer(&self, path: &Path) -> bool {
         assert!(
-            !arke_core::fs::is_ui_thread(),
-            "opens_with_arke called on the UI thread"
+            !atheer_core::fs::is_ui_thread(),
+            "opens_with_atheer called on the UI thread"
         );
         let Some(ext) = path.extension() else {
             return false;
         };
         let ext = ext.to_string_lossy().to_lowercase();
-        self.arke_types.lock().contains(&ext)
+        self.atheer_types.lock().contains(&ext)
     }
 
     fn opens_as_folder(&self, path: &Path) -> bool {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "opens_as_folder called on the UI thread"
         );
         let ext = path.extension().map(|ext| ext.to_string_lossy());
@@ -958,7 +958,7 @@ impl Shell for FakeShell {
         progress: &Arc<crate::shell::OpProgress>,
     ) -> (Result<OpOutcome, ShellError>, Option<crate::shell::Undo>) {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "file_op_settled called on the UI thread"
         );
         self.settled.lock().push(op.clone());
@@ -1032,7 +1032,7 @@ impl Shell for FakeShell {
 
     fn refuses_new(&self, folder: &Path, files: bool, folders: bool) -> Option<std::io::Error> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "refuses_new called on the UI thread"
         );
         self.locked_folders
@@ -1049,7 +1049,7 @@ impl Shell for FakeShell {
         progress: &Arc<crate::shell::OpProgress>,
     ) -> Result<OpOutcome, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "file_op_elevated called on the UI thread"
         );
         let items = match &op.op {
@@ -1066,7 +1066,7 @@ impl Shell for FakeShell {
         if gate.is_some() {
             // What the copy engine's progress sink reports: its own units, and items as they
             // finish.
-            progress.set_work(arke_platform::types::Work {
+            progress.set_work(atheer_platform::types::Work {
                 done: 1,
                 total: 4,
                 in_bytes: false,
@@ -1092,7 +1092,7 @@ impl Shell for FakeShell {
 
     fn file_op(&self, op: &FileOp, _owner: Option<WindowRef>) -> Result<OpOutcome, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "file_op called on the UI thread"
         );
         self.ops.lock().push(op.clone());
@@ -1208,7 +1208,7 @@ impl Shell for FakeShell {
 
     fn net_connect(&self, request: &crate::shell::NetConnect) -> Result<Option<u32>, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "net_connect called on the UI thread"
         );
         self.net_connects.lock().push(request.clone());
@@ -1224,7 +1224,7 @@ impl Shell for FakeShell {
         if result.is_ok()
             && let Some((root, mounted)) = self.smb_mounts.lock().as_mut()
             && let Some((server, share, _)) =
-                request.share.to_str().and_then(arke_core::net::smb_parts)
+                request.share.to_str().and_then(atheer_core::net::smb_parts)
         {
             let unc = format!(r"\\{server}\{share}").to_lowercase();
             mounted.push((unc, root.join(server).join(share)));
@@ -1237,7 +1237,7 @@ impl Shell for FakeShell {
     }
 
     fn smb_folder(&self, address: &str) -> Option<PathBuf> {
-        let (server, share, below) = arke_core::net::smb_parts(address)?;
+        let (server, share, below) = atheer_core::net::smb_parts(address)?;
         let unc = format!(r"\\{server}\{share}").to_lowercase();
         let mut folder = self
             .smb_mounts
@@ -1263,7 +1263,7 @@ impl Shell for FakeShell {
     }
 
     fn add_network_location(&self, share: &Path) -> Result<(), ShellError> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.network_locations.lock().push(share.to_path_buf());
         Ok(())
     }
@@ -1304,11 +1304,11 @@ impl Shell for FakeShell {
 
     fn drag_image(
         &self,
-        base: Option<arke_core::thumbs::Thumbnail>,
+        base: Option<atheer_core::thumbs::Thumbnail>,
         request: &crate::shell::DragImageRequest,
     ) -> Option<crate::shell::DragImage> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "drag_image called on the UI thread"
         );
         self.drag_image_requests
@@ -1327,7 +1327,7 @@ impl Shell for FakeShell {
         _owner: Option<WindowRef>,
     ) -> Result<OpOutcome, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "undo called on the UI thread"
         );
         self.undone.lock().push(undo.clone());
@@ -1340,7 +1340,7 @@ impl Shell for FakeShell {
 
     fn recycle_bin_watch_dirs(&self) -> Vec<PathBuf> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "bin folders asked on the UI thread"
         );
         self.recycle_watch.lock().clone()
@@ -1348,7 +1348,7 @@ impl Shell for FakeShell {
 
     fn recycle_bin_holds_any(&self) -> bool {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "recycle bin read on the UI thread"
         );
         !self.recycled.lock().is_empty()
@@ -1359,7 +1359,7 @@ impl Shell for FakeShell {
         found: &mut dyn FnMut(Vec<crate::shell::RecycledItem>) -> bool,
     ) -> Result<usize, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "recycle bin read on the UI thread"
         );
         let unreadable = self.recycle_unreadable.load(Ordering::Relaxed);
@@ -1394,7 +1394,7 @@ impl Shell for FakeShell {
         _owner: Option<WindowRef>,
     ) -> Result<OpOutcome, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "recycle_restore called on the UI thread"
         );
         self.recycled.lock().retain(|kept| !items.contains(kept));
@@ -1418,7 +1418,7 @@ impl Shell for FakeShell {
         _owner: Option<WindowRef>,
     ) -> Result<OpOutcome, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "recycle_restore_to called on the UI thread"
         );
         if self.restores_files.load(Ordering::Relaxed) {
@@ -1445,7 +1445,7 @@ impl Shell for FakeShell {
         items: &[crate::shell::RecycledItem],
     ) -> Result<crate::shell::RecycleIds, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "recycle_drag_ids called on the UI thread"
         );
         self.recycle_ids_read
@@ -1473,7 +1473,7 @@ impl Shell for FakeShell {
         progress: &crate::shell::OpProgress,
     ) -> Result<OpOutcome, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "recycle_purge called on the UI thread"
         );
         progress.set_work_total(items.len() as u64, false);
@@ -1512,7 +1512,7 @@ impl Shell for FakeShell {
 
     fn set_clipboard_files(&self, files: &ClipboardFiles) -> Result<u32, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "clipboard opened on the UI thread"
         );
         let gate = self.clipboard_gate.lock().clone();
@@ -1530,7 +1530,7 @@ impl Shell for FakeShell {
         items: &Arc<crate::remote_shell::RemoteItems>,
     ) -> Result<u32, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "clipboard opened on the UI thread"
         );
         let seq = self.seq.fetch_add(1, Ordering::SeqCst) + 1;
@@ -1549,7 +1549,7 @@ impl Shell for FakeShell {
 
     fn clipboard_files(&self) -> Result<Option<(ClipboardFiles, u32)>, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "clipboard opened on the UI thread"
         );
         Ok(self.clipboard.lock().clone())
@@ -1557,7 +1557,7 @@ impl Shell for FakeShell {
 
     fn clipboard_virtual_files(&self) -> Result<Option<crate::platform::VirtualDrop>, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "clipboard opened on the UI thread"
         );
         #[cfg(windows)]
@@ -1607,7 +1607,7 @@ impl Shell for FakeShell {
 
     fn clipboard_data(&self) -> Result<Option<crate::shell::ClipboardData>, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "clipboard opened on the UI thread"
         );
         Ok(self.data_clipboard.lock().clone())
@@ -1619,7 +1619,7 @@ impl Shell for FakeShell {
 
     fn is_local_disk(&self, path: &Path) -> bool {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "is_local_disk called on the UI thread"
         );
         path.starts_with(r"C:\") || self.local_disks.lock().iter().any(|d| path.starts_with(d))
@@ -1638,7 +1638,7 @@ impl Shell for FakeShell {
         use crate::shell::ShellMenuEntry as E;
         self.menu_extended.lock().push(extended);
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "shell menu read on the UI thread"
         );
         let gate = self.menu_gate.lock().clone();
@@ -1661,7 +1661,7 @@ impl Shell for FakeShell {
             icon: None,
         };
         let item = |id, label: &str| verb_item(id, label, None);
-        // "Open" and "Copy" duplicate Arke's own items (matched by verb), so they're dropped
+        // "Open" and "Copy" duplicate Atheer's own items (matched by verb), so they're dropped
         // along with the extra separator.
         let mut entries = vec![
             verb_item(4, "Open", Some("open")),
@@ -1710,7 +1710,7 @@ impl Shell for FakeShell {
         index: u32,
     ) -> Result<Vec<crate::shell::ShellMenuEntry>, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "submenu filled on the UI thread"
         );
         let gate = self.fill_gate.lock().clone();
@@ -1733,7 +1733,7 @@ impl Shell for FakeShell {
         _owner: Option<WindowRef>,
     ) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "shell menu command run on the UI thread"
         );
         self.shell_invoked.lock().push((session, id));
@@ -1752,7 +1752,7 @@ impl Shell for FakeShell {
 
     fn network_shared(&self, folder: &Path) -> Option<bool> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "sharing asked on the UI thread"
         );
         let shares = self.network_shares.lock();
@@ -1775,7 +1775,7 @@ impl Shell for FakeShell {
     }
 
     fn shell_menu_kind(&self, _paths: &[PathBuf], background: bool) -> Option<String> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         Some(
             if background {
                 r"Directory\Background"
@@ -1787,7 +1787,7 @@ impl Shell for FakeShell {
     }
 
     fn packaged_item_types(&self, clsid: &str) -> Vec<String> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.packaged_types
             .lock()
             .iter()
@@ -1797,7 +1797,7 @@ impl Shell for FakeShell {
     }
 
     fn com_class_registered(&self, clsid: &str) -> bool {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         !self
             .unregistered
             .lock()
@@ -1806,7 +1806,7 @@ impl Shell for FakeShell {
     }
 
     fn packaged_commands(&self, kind: &str) -> Vec<String> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.packaged_types
             .lock()
             .iter()
@@ -1816,7 +1816,7 @@ impl Shell for FakeShell {
     }
 
     fn packaged_commands_of_type(&self, kind: &str) -> Vec<String> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.packaged_types
             .lock()
             .iter()
@@ -1826,13 +1826,13 @@ impl Shell for FakeShell {
     }
 
     fn blocked_shell_extensions(&self) -> Arc<[String]> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.blocked_extensions.lock().clone().into()
     }
 
     fn new_file_types(&self) -> crate::shell::NewTypes {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "New's file types read on the UI thread"
         );
         self.new_types_read
@@ -1842,7 +1842,7 @@ impl Shell for FakeShell {
 
     fn fill_new_file(&self, path: &Path, fill: &crate::shell::NewFill) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "a new file filled on the UI thread"
         );
         self.filled.lock().push((path.to_path_buf(), fill.clone()));
@@ -1854,7 +1854,7 @@ impl Shell for FakeShell {
         _paths: &[PathBuf],
         _background: bool,
     ) -> Result<Vec<crate::shell::MenuHandler>, ShellError> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         Ok(self
             .extensions
             .lock()
@@ -1871,7 +1871,7 @@ impl Shell for FakeShell {
         handler: &crate::shell::MenuHandler,
         _group: u64,
     ) -> Result<(crate::shell::ShellMenu, Duration), ShellError> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         // A source this shell doesn't have (Send To, asked for on every menu) answers at once,
         // so a gated test's messages go to the sources it set up.
         if !self.extensions.lock().iter().any(|(h, _)| h == handler) {
@@ -1900,7 +1900,7 @@ impl Shell for FakeShell {
 
     fn open_terminal(&self, dir: &Path) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "open_terminal called on the UI thread"
         );
         if self.refuse_programs.load(Ordering::Relaxed) {
@@ -1912,7 +1912,7 @@ impl Shell for FakeShell {
 
     fn run_in(&self, command_line: &str, dir: &Path) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "run_in called on the UI thread"
         );
         self.ran
@@ -1923,7 +1923,7 @@ impl Shell for FakeShell {
 
     fn set_clipboard_text(&self, text: &str) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "clipboard opened on the UI thread"
         );
         *self.clipboard_text.lock() = Some(text.to_owned());
@@ -1934,7 +1934,7 @@ impl Shell for FakeShell {
 
     fn disk_spaces(&self, roots: &[PathBuf]) -> Vec<(PathBuf, (u64, u64))> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "disk space queried on the UI thread"
         );
         self.disk_free
@@ -1947,7 +1947,7 @@ impl Shell for FakeShell {
 
     fn shortcut_target(&self, path: &Path) -> Option<(PathBuf, bool)> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "shortcut target read on the UI thread"
         );
         self.shortcuts_read.lock().push(path.to_path_buf());
@@ -1972,7 +1972,7 @@ impl Shell for FakeShell {
         &self,
         _folder: &Path,
     ) -> Result<Vec<crate::shell::MenuHandler>, ShellError> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         Ok(self
             .drop_handlers
             .lock()
@@ -1988,7 +1988,7 @@ impl Shell for FakeShell {
         handler: &crate::shell::MenuHandler,
         _group: u64,
     ) -> Result<(crate::shell::ShellMenu, Duration), ShellError> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         let handlers = self.drop_handlers.lock();
         let at = handlers
             .iter()
@@ -2010,7 +2010,7 @@ impl Shell for FakeShell {
 
     fn run_with_files(&self, program: &Path, files: &[PathBuf]) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "a program started on the UI thread"
         );
         self.programs_run
@@ -2028,7 +2028,7 @@ impl Shell for FakeShell {
         dest: &Path,
     ) -> Result<Vec<PathBuf>, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "shortcuts created on the UI thread"
         );
         self.shortcuts_made
@@ -2047,7 +2047,7 @@ impl Shell for FakeShell {
         pin: crate::shell::CloudPin,
     ) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "cloud pin changed on the UI thread"
         );
         self.cloud_pins.lock().push((paths.to_vec(), pin));
@@ -2055,7 +2055,7 @@ impl Shell for FakeShell {
     }
 
     fn reveal_in_explorer(&self, path: &Path, select: bool) -> Result<(), ShellError> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         if self.refuse_programs.load(Ordering::Relaxed) {
             return Err(ShellError::Unsupported);
         }
@@ -2069,7 +2069,7 @@ impl Shell for FakeShell {
 
     fn is_namespace_path(&self, text: &str) -> bool {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "is_namespace_path called on the UI thread"
         );
         self.namespace_paths.lock().iter().any(|p| p == text)
@@ -2077,7 +2077,7 @@ impl Shell for FakeShell {
 
     fn open_namespace_in_explorer(&self, target: &str) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "open_namespace_in_explorer called on the UI thread"
         );
         self.namespace_opened.lock().push(target.to_owned());
@@ -2091,7 +2091,7 @@ impl Shell for FakeShell {
     }
 
     fn run_disc_default(&self, root: &Path) -> Result<bool, ShellError> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         let names_program = self.autorun_discs.lock().iter().any(|d| d == root);
         if names_program {
             self.discs_run.lock().push(root.to_path_buf());
@@ -2100,7 +2100,7 @@ impl Shell for FakeShell {
     }
 
     fn drive_look(&self, root: &Path) -> crate::drive_looks::DriveLook {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.drive_looks
             .lock()
             .iter()
@@ -2112,14 +2112,14 @@ impl Shell for FakeShell {
         &self,
         of: &crate::shell::SystemIcon,
         px: u32,
-    ) -> Option<arke_core::thumbs::Thumbnail> {
+    ) -> Option<atheer_core::thumbs::Thumbnail> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "system icon read on the UI thread"
         );
         self.system_icons.lock().push(of.clone());
         let none = crate::shell::SystemIcon::Type("none".into());
-        (*of != none).then(|| arke_core::thumbs::Thumbnail {
+        (*of != none).then(|| atheer_core::thumbs::Thumbnail {
             width: px,
             height: px,
             rgba: vec![255; (px * px * 4) as usize],
@@ -2127,7 +2127,7 @@ impl Shell for FakeShell {
     }
 
     fn drive_icon(&self, root: &Path, _read_drive: bool) -> Option<(PathBuf, i32)> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.drive_icons
             .lock()
             .iter()
@@ -2137,24 +2137,24 @@ impl Shell for FakeShell {
 
     /// Every font but "Plain", which has one weight, comes in three.
     fn font_weights(&self, family: &str, _locale: &str) -> Vec<(u16, String)> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         let all = [(300, "Light"), (400, "Regular"), (600, "Semibold")];
         let of = if family == "Plain" { &all[1..2] } else { &all };
         of.iter().map(|(w, name)| (*w, (*name).into())).collect()
     }
 
     fn is_drive_locked(&self, root: &Path) -> bool {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.locked_drives.lock().iter().any(|d| d == root)
     }
 
     fn is_drive_unconnected(&self, root: &Path) -> bool {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.unconnected_drives.lock().iter().any(|d| d == root)
     }
 
     fn drive_fault(&self, root: &Path) -> Option<crate::shell::DriveFault> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.broken_drives
             .lock()
             .iter()
@@ -2163,14 +2163,14 @@ impl Shell for FakeShell {
     }
 
     fn unlock_drive(&self, root: &Path) -> Result<bool, ShellError> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.unlocks_asked.lock().push(root.to_path_buf());
         self.locked_drives.lock().retain(|d| d != root);
         Ok(true)
     }
 
     fn folder_access(&self, path: &Path) -> crate::shell::FolderAccess {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.folder_access
             .lock()
             .iter()
@@ -2179,7 +2179,7 @@ impl Shell for FakeShell {
     }
 
     fn grant_folder_access(&self, path: &Path) -> Result<crate::shell::AccessGrant, ShellError> {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         self.access_asked.lock().push(path.to_path_buf());
         let answer = (*self.access_answer.lock()).unwrap_or(crate::shell::AccessGrant::Granted);
         if answer == crate::shell::AccessGrant::Granted {
@@ -2222,7 +2222,7 @@ impl Shell for FakeShell {
     }
 
     fn disc_media(&self, root: &Path) -> crate::shell::DiscMedia {
-        assert!(!arke_core::fs::is_ui_thread());
+        assert!(!atheer_core::fs::is_ui_thread());
         if self.blank_discs.lock().iter().any(|d| d == root) {
             crate::shell::DiscMedia::Blank
         } else {
@@ -2236,7 +2236,7 @@ impl Shell for FakeShell {
 
     fn run_program(&self, program: &Path, args: &std::ffi::OsStr) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "run_program called on the UI thread"
         );
         self.program_runs
@@ -2260,7 +2260,7 @@ impl Shell for FakeShell {
 
     fn write_pipe(&self, pipe: &str, line: &str) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "write_pipe called on the UI thread"
         );
         self.pipe_writes
@@ -2274,7 +2274,7 @@ impl Shell for FakeShell {
 
     fn set_default_app(&self, path: &Path, _owner: Option<WindowRef>) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "set_default_app called on the UI thread"
         );
         self.set_default_app_calls.lock().push(path.to_path_buf());
@@ -2284,7 +2284,7 @@ impl Shell for FakeShell {
 
     fn choose_app(&self, path: &Path, _owner: Option<WindowRef>) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "choose_app called on the UI thread"
         );
         self.chose_app.lock().push(path.to_path_buf());
@@ -2294,7 +2294,7 @@ impl Shell for FakeShell {
 
     fn type_apps(&self, _: &Path, _: u32) -> Vec<crate::shell::TypeApp> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "type_apps called on the UI thread"
         );
         self.type_apps_read
@@ -2317,7 +2317,7 @@ impl Shell for FakeShell {
         sort: Option<SortSpec>,
     ) -> Result<bool, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "open_with_type_app called on the UI thread"
         );
         let offered = self.type_apps.lock().iter().any(|(known, _)| known == id);
@@ -2332,7 +2332,7 @@ impl Shell for FakeShell {
 
     fn program_version(&self, path: &Path) -> Option<crate::shell::ProgramVersion> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "a version read on the UI thread"
         );
         path.ends_with("tool.exe")
@@ -2344,7 +2344,7 @@ impl Shell for FakeShell {
     }
 
     fn kept_tags(&self, path: &Path) -> Vec<crate::shell::Mark> {
-        assert!(!arke_core::fs::is_ui_thread(), "tags read on the UI thread");
+        assert!(!atheer_core::fs::is_ui_thread(), "tags read on the UI thread");
         let (kept, gate) = self.on_items.lock().ask(path);
         if let Some(gate) = gate {
             // An error: the gate is open for good.
@@ -2354,7 +2354,7 @@ impl Shell for FakeShell {
     }
 
     fn keep_tags(&self, path: &Path, now: &[crate::shell::Mark], ours: &dyn Fn(&str) -> bool) {
-        assert!(!arke_core::fs::is_ui_thread(), "tags kept on the UI thread");
+        assert!(!atheer_core::fs::is_ui_thread(), "tags kept on the UI thread");
         self.on_items.lock().keep(path, now, ours);
     }
 
@@ -2368,7 +2368,7 @@ impl Shell for FakeShell {
 
     fn mark_sources(&self) -> Vec<crate::shell::MarkSource> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "mark programs read on the UI thread"
         );
         let programs = self.mark_programs.lock();
@@ -2383,7 +2383,7 @@ impl Shell for FakeShell {
         px: u32,
     ) -> crate::shell::MarksAnswer {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "marks asked on the UI thread"
         );
         let names = items.iter().map(|(name, _)| Arc::clone(name)).collect();
@@ -2400,7 +2400,7 @@ impl Shell for FakeShell {
         let Some(marked) = marked else {
             return crate::shell::MarksAnswer::Silent(*self.mark_silence.lock());
         };
-        let picture = crate::media::to_render_image(arke_core::thumbs::Thumbnail {
+        let picture = crate::media::to_render_image(atheer_core::thumbs::Thumbnail {
             width: px,
             height: px,
             rgba: vec![255; (px * px * 4) as usize],
@@ -2417,7 +2417,7 @@ impl Shell for FakeShell {
 
     fn file_details(&self, _: &Path) -> crate::shell::FileDetails {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "file details read on the UI thread"
         );
         crate::shell::FileDetails {
@@ -2428,7 +2428,7 @@ impl Shell for FakeShell {
 
     fn set_attributes(&self, paths: &[PathBuf], set: u32, clear: u32) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "attributes set on the UI thread"
         );
         self.attribute_calls
@@ -2480,7 +2480,7 @@ impl Shell for FakeShell {
         max: (u32, u32),
     ) -> Result<crate::shell::PdfRender, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "render_pdf called on the UI thread"
         );
         self.pdf_renders
@@ -2496,7 +2496,7 @@ impl Shell for FakeShell {
         let (width, height) = (max.0.clamp(1, 40), max.1.clamp(1, 40));
         Ok(crate::shell::PdfRender {
             pages: 5,
-            image: arke_core::thumbs::Thumbnail {
+            image: atheer_core::thumbs::Thumbnail {
                 width,
                 height,
                 rgba: vec![200; (width * height * 4) as usize],
@@ -2504,7 +2504,7 @@ impl Shell for FakeShell {
         })
     }
 
-    fn net_probe(&self) -> Option<Arc<dyn arke_core::net::NetProbe>> {
+    fn net_probe(&self) -> Option<Arc<dyn atheer_core::net::NetProbe>> {
         self.net_probe.lock().clone()
     }
 
@@ -2520,7 +2520,7 @@ impl Shell for FakeShell {
 
     fn cloud_scan(&self, dir: &Path, items: &[Arc<str>]) -> crate::shell::CloudScan {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "cloud_scan called on the UI thread"
         );
         self.cloud_scans
@@ -2533,8 +2533,8 @@ impl Shell for FakeShell {
         &self,
         _: &Path,
         items: &[(Arc<str>, bool)],
-    ) -> Vec<(Arc<str>, arke_core::entry::CloudSync)> {
-        use arke_core::entry::CloudSync;
+    ) -> Vec<(Arc<str>, atheer_core::entry::CloudSync)> {
+        use atheer_core::entry::CloudSync;
         let names: Vec<Arc<str>> = items.iter().map(|(n, _)| Arc::clone(n)).collect();
         self.provider_reads.lock().push(names.clone());
         let uploading = self.uploading.lock().clone();
@@ -2572,7 +2572,7 @@ impl Shell for FakeShell {
 
     fn recent_files_enabled(&self) -> bool {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "recent files setting read on the UI thread"
         );
         !self.recent_off.load(Ordering::Relaxed)
@@ -2581,7 +2581,7 @@ impl Shell for FakeShell {
     /// Returns the whole fake list, ignoring `limit`, so the page's own cap is tested too.
     fn recent_files(&self, limit: usize) -> Vec<crate::home::RecentFile> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "recent files read on the UI thread"
         );
         *self.recent_limit.lock() = Some(limit);
@@ -2591,7 +2591,7 @@ impl Shell for FakeShell {
 
     fn recent_items_paths(&self) -> Option<(PathBuf, PathBuf)> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "recent items asked for on the UI thread"
         );
         self.recent_items.lock().clone()
@@ -2599,7 +2599,7 @@ impl Shell for FakeShell {
 
     fn remove_recent_file(&self, path: &Path) -> Result<(), ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "recent file removed on the UI thread"
         );
         self.recent.lock().retain(|r| r.path != path);
@@ -2613,7 +2613,7 @@ impl Shell for FakeShell {
         _owner: Option<WindowRef>,
     ) -> Result<Option<PathBuf>, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "file dialog shown on the UI thread"
         );
         self.pick_requests.lock().push(request.clone());
@@ -2625,41 +2625,41 @@ impl Shell for FakeShell {
         })
     }
 
-    fn file_icon(&self, path: &Path, size: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn file_icon(&self, path: &Path, size: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "file_icon called on the UI thread"
         );
         self.icons.lock().push(path.to_path_buf());
-        Some(arke_core::thumbs::Thumbnail {
+        Some(atheer_core::thumbs::Thumbnail {
             width: size,
             height: size,
             rgba: vec![255; (size * size * 4) as usize],
         })
     }
 
-    fn type_icon(&self, ext: &str, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn type_icon(&self, ext: &str, px: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "type_icon called on the UI thread"
         );
         self.type_icons.lock().push(ext.to_owned());
         self.type_icon_sizes.lock().push(px);
-        (ext == "dwg").then(|| arke_core::thumbs::Thumbnail {
+        (ext == "dwg").then(|| atheer_core::thumbs::Thumbnail {
             width: 48,
             height: 48,
             rgba: vec![255; 48 * 48 * 4],
         })
     }
 
-    fn app_icon(&self, ext: &str, px: u32) -> Option<arke_core::thumbs::Thumbnail> {
+    fn app_icon(&self, ext: &str, px: u32) -> Option<atheer_core::thumbs::Thumbnail> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "app_icon called on the UI thread"
         );
         self.app_icons.lock().push(ext.to_owned());
         let has = self.app_icon_types.lock().iter().any(|t| t == ext);
-        has.then(|| arke_core::thumbs::Thumbnail {
+        has.then(|| atheer_core::thumbs::Thumbnail {
             width: px,
             height: px,
             rgba: vec![255; (px * px * 4) as usize],
@@ -2668,7 +2668,7 @@ impl Shell for FakeShell {
 
     fn device_thumbnail(&self, path: &Path) -> Result<Option<Vec<u8>>, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "device_thumbnail called on the UI thread"
         );
         self.device_thumbs.lock().push(path.to_path_buf());
@@ -2682,9 +2682,9 @@ impl Shell for FakeShell {
         &self,
         path: &Path,
         max_side: u32,
-    ) -> Result<Option<arke_core::thumbs::Thumbnail>, ShellError> {
+    ) -> Result<Option<atheer_core::thumbs::Thumbnail>, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "video_thumbnail called on the UI thread"
         );
         self.video_thumbs.lock().push(path.to_path_buf());
@@ -2695,7 +2695,7 @@ impl Shell for FakeShell {
             return Err(ShellError::Host("can't start".into()));
         }
         Ok(
-            (!name.starts_with("broken")).then(|| arke_core::thumbs::Thumbnail {
+            (!name.starts_with("broken")).then(|| atheer_core::thumbs::Thumbnail {
                 width: max_side,
                 height: max_side * 9 / 16,
                 rgba: vec![128; (max_side * (max_side * 9 / 16) * 4) as usize],
@@ -2705,7 +2705,7 @@ impl Shell for FakeShell {
 
     fn cloud_thumbnail(&self, path: &Path, max_side: u32) -> Result<CloudThumb, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "cloud_thumbnail called on the UI thread"
         );
         self.cloud_thumbs.lock().push(path.to_path_buf());
@@ -2725,7 +2725,7 @@ impl Shell for FakeShell {
                 ..CloudThumb::default()
             });
         }
-        let picture = (!name.starts_with("uncached")).then(|| arke_core::thumbs::Thumbnail {
+        let picture = (!name.starts_with("uncached")).then(|| atheer_core::thumbs::Thumbnail {
             width: max_side,
             height: max_side,
             rgba: vec![90; (max_side * max_side * 4) as usize],
@@ -2736,9 +2736,9 @@ impl Shell for FakeShell {
     fn media_details(
         &self,
         path: &Path,
-    ) -> Result<Option<arke_core::media_info::MediaDetails>, ShellError> {
+    ) -> Result<Option<atheer_core::media_info::MediaDetails>, ShellError> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "media_details called on the UI thread"
         );
         self.detail_reads.lock().push(path.to_path_buf());
@@ -2754,7 +2754,7 @@ impl Shell for FakeShell {
             .copied()
             .unwrap_or((1920, 1080));
         Ok((!name.starts_with("silent")).then(|| {
-            arke_core::media_info::MediaDetails::from_raw(
+            atheer_core::media_info::MediaDetails::from_raw(
                 width,
                 height,
                 // 100-nanosecond units: 187 s unless the test said otherwise.
@@ -2774,9 +2774,9 @@ impl Shell for FakeShell {
         path: &Path,
         index: i32,
         px: u32,
-    ) -> Option<arke_core::thumbs::Thumbnail> {
+    ) -> Option<atheer_core::thumbs::Thumbnail> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "icon_resource called on the UI thread"
         );
         self.resource_icons
@@ -2784,7 +2784,7 @@ impl Shell for FakeShell {
             .push((path.to_path_buf(), index, px));
         path.extension()
             .is_some_and(|e| e.eq_ignore_ascii_case("ico"))
-            .then(|| arke_core::thumbs::Thumbnail {
+            .then(|| atheer_core::thumbs::Thumbnail {
                 width: px,
                 height: px,
                 rgba: vec![255; (px * px * 4) as usize],
@@ -2806,7 +2806,7 @@ fn setup<'a>(
     shell: Arc<FakeShell>,
     start: &str,
 ) -> (Entity<Explorer>, &'a mut VisualTestContext) {
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     // The locale is process-wide. Tests run in English, the default, so expected text built
     // with t!() before this call still matches.
     rust_i18n::set_locale("en");
@@ -3012,7 +3012,7 @@ fn setup_workspace_services(
     services: Services,
     start: PathBuf,
 ) -> (Entity<Workspace>, &mut VisualTestContext) {
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     // The locale is process-wide. Tests run in English, the default, so expected text built
     // with t!() before this call still matches.
     rust_i18n::set_locale("en");
@@ -3532,20 +3532,20 @@ fn whole_shelf_to_here(v: &mut Explorer, is_move: bool, cx: &mut gpui::Context<E
 }
 
 /// Test probe: every `\\` path is on the network and the server offers these shares.
-struct SharesProbe(Vec<arke_core::net::Share>);
+struct SharesProbe(Vec<atheer_core::net::Share>);
 
-impl arke_core::net::NetProbe for SharesProbe {
+impl atheer_core::net::NetProbe for SharesProbe {
     fn unc(&self, path: &Path) -> Option<PathBuf> {
         path.to_string_lossy()
             .starts_with(r"\\")
             .then(|| path.to_path_buf())
     }
-    fn reach(&self, _server: &str) -> arke_core::net::Reach {
-        arke_core::net::Reach::Up
+    fn reach(&self, _server: &str) -> atheer_core::net::Reach {
+        atheer_core::net::Reach::Up
     }
-    fn shares(&self, _server: &str) -> std::io::Result<Vec<arke_core::net::Share>> {
+    fn shares(&self, _server: &str) -> std::io::Result<Vec<atheer_core::net::Share>> {
         assert!(
-            !arke_core::fs::is_ui_thread(),
+            !atheer_core::fs::is_ui_thread(),
             "shares listed on the UI thread"
         );
         Ok(self.0.clone())
@@ -3561,7 +3561,7 @@ fn cold_window(
     started_at: Instant,
     received: Option<Instant>,
 ) -> (Entity<Workspace>, &mut VisualTestContext) {
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {

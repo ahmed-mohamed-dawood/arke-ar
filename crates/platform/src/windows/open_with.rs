@@ -6,14 +6,14 @@
 //! file's type, as File Explorer's submenu lists them, and opening the file with one of them.
 //!
 //! Only the menu host calls these (`atheer.exe --shell-host`, the app's `shell_host.rs`), never
-//! Arke's own process: opening a file with an app (`IAssocHandler::Invoke`) may create the app's
-//! own COM objects in the process that asks, and Arke loads nothing third-party. The list comes
+//! Atheer's own process: opening a file with an app (`IAssocHandler::Invoke`) may create the app's
+//! own COM objects in the process that asks, and Atheer loads nothing third-party. The list comes
 //! from the registry (`SHAssocEnumHandlers`); each app's icon is sent as where it is (a file and
-//! an index), for Arke to read as data. Both run on a thread of the host, in an STA of their own.
+//! an index), for Atheer to read as data. Both run on a thread of the host, in an STA of their own.
 
 use std::path::Path;
 
-use arke_core::{SortKey, wide};
+use atheer_core::{SortKey, wide};
 use windows::Win32::Foundation::ERROR_CANCELLED;
 use windows::Win32::System::Com::{CoTaskMemFree, IDataObject};
 use windows::Win32::UI::Shell::{
@@ -273,12 +273,12 @@ mod tests {
     fn a_class_opens_only_with_the_app_it_starts() {
         // A script's class starts the script: no app is named by that.
         let edit = |class| opening_verb(&class, r"C:\Tools\edit.exe");
-        for class in ["batfile", "exefile", "NoSuchClass.arke-test"] {
+        for class in ["batfile", "exefile", "NoSuchClass.atheer-test"] {
             assert_eq!(edit(Class::Type(class.into())), None, "{class}");
         }
         // Another program's class isn't this one's, and one Windows knows nothing of has none.
         assert_eq!(edit(Class::Type("txtfile".into())), None);
-        assert_eq!(edit(Class::Program("arke-test-no-such.exe".into())), None);
+        assert_eq!(edit(Class::Program("atheer-test-no-such.exe".into())), None);
     }
 
     #[test]

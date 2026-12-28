@@ -21,7 +21,7 @@
 //! software, as does every video after it in this host.
 //!
 //! Features named in `GST_PLUGIN_FEATURE_RANK` keep the rank given there, and
-//! `ARKE_VIDEO_HARDWARE=0` turns hardware decoding off.
+//! `ATHEER_VIDEO_HARDWARE=0` turns hardware decoding off.
 
 use std::sync::Once;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,8 +36,8 @@ static OFF: AtomicBool = AtomicBool::new(false);
 pub(crate) fn prefer() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        if std::env::var_os("ARKE_VIDEO_HARDWARE").is_some_and(|v| v == "0") {
-            log::debug!("hardware video decoding is off (ARKE_VIDEO_HARDWARE=0)");
+        if std::env::var_os("ATHEER_VIDEO_HARDWARE").is_some_and(|v| v == "0") {
+            log::debug!("hardware video decoding is off (ATHEER_VIDEO_HARDWARE=0)");
             disable();
             return;
         }

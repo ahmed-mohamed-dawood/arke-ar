@@ -7,7 +7,7 @@
 //!
 //! The bottom-right toast only says "working" and "just finished"; this keeps the list. Each
 //! running job has progress, speed, time left and cancel; finished jobs keep their result (count,
-//! duration, failure reasons) for later. Memory only, gone when Arke quits.
+//! duration, failure reasons) for later. Memory only, gone when Atheer quits.
 
 use std::collections::VecDeque;
 
@@ -148,7 +148,7 @@ pub(crate) enum AdminPhase {
     /// Its card asks: Continue runs the refused items as administrator.
     Asking,
     /// Continue was pressed on a compression or extraction: it runs as the user, in a folder of
-    /// Arke's own, and shows as any other. The system's prompt comes when it is done.
+    /// Atheer's own, and shows as any other. The system's prompt comes when it is done.
     Preparing,
     /// Continue was pressed: the system's permission prompt is up (or about to be), then the
     /// items run.
@@ -340,7 +340,7 @@ impl Job {
             return None;
         }
         if let Some(bytes) = self.byte_rate() {
-            let size = arke_core::format::format_size(bytes.round() as u64);
+            let size = atheer_core::format::format_size(bytes.round() as u64);
             return Some(t!("ops.rate_bytes", size = size).into_owned());
         }
         self.rate().map(|rate| {
@@ -428,8 +428,8 @@ impl Job {
         Some(if work.in_bytes {
             format!(
                 "{} / {}",
-                arke_core::format::format_size(done),
-                arke_core::format::format_size(total)
+                atheer_core::format::format_size(done),
+                atheer_core::format::format_size(total)
             )
         } else {
             format!("{done} / {total}")
@@ -524,7 +524,7 @@ impl Job {
                 // files over, #678): how much has come, and how fast.
                 let received = self.progress.bytes.load(Ordering::Relaxed);
                 if received > 0 && total == 0 {
-                    let size = arke_core::format::format_size(received);
+                    let size = atheer_core::format::format_size(received);
                     return self.pace(t!("ops.state_received", size = size).into_owned());
                 }
                 // The copy engine counted the items but reports nothing until one finishes (a big
@@ -648,7 +648,7 @@ fn title_parts(verb: &str, subject: Option<(&str, usize)>, locale: &str) -> Titl
             count = COUNT_MARK
         ),
     };
-    TitleParts::split(&filled, name, &arke_core::format::format_count(count))
+    TitleParts::split(&filled, name, &atheer_core::format::format_count(count))
 }
 
 /// Items per second; `None` when too short (fewer than two samples) or nothing moved.
@@ -827,7 +827,7 @@ impl OpCenter {
         }
     }
 
-    /// Shows the jobs' progress on the taskbar buttons of Arke's windows (#895). Called on each
+    /// Shows the jobs' progress on the taskbar buttons of Atheer's windows (#895). Called on each
     /// tick, but a button is told only when what it shows changes (a whole percent at most, so a
     /// few times a second), and the platform layer makes the call off the UI thread.
     fn show_on_taskbar(cx: &mut App) {
@@ -853,7 +853,7 @@ impl OpCenter {
         }
     }
 
-    /// Long jobs that just ended get a notification of the system's when no window of Arke is in
+    /// Long jobs that just ended get a notification of the system's when no window of Atheer is in
     /// front: whoever waits for them is in another program, where neither the list nor what a
     /// screen reader is told ([`crate::op_news`]) reaches them.
     fn notify_ended(cx: &mut App) {
@@ -914,7 +914,7 @@ impl OpCenter {
                     format!(", {:?} after cancel", since.elapsed())
                 });
             // What the operation did, from the platform layer: one line, for the copies, moves and
-            // deletes that leave one (`arke_platform::op_summary`).
+            // deletes that leave one (`atheer_platform::op_summary`).
             let summary = job.progress.log.take_line();
             // Let go while stuck (`tick`): it stays cancelled, as its card has said since.
             if !job.running() && job.stopping_since.is_some() {
@@ -1438,7 +1438,7 @@ mod tests {
     #[test]
     fn the_title_keeps_the_count_apart_from_the_name() {
         let name = "ClassifiedArchive-2026-final.zip";
-        for locale in arke_lang::codes() {
+        for locale in atheer_lang::codes() {
             for verb in ["op.copy", "op.move", "op.recycle"] {
                 let parts = title_parts(verb, Some((name, 1234)), locale);
                 assert_eq!(parts.name, name, "{locale} {verb}: {parts:?}");
@@ -1562,7 +1562,7 @@ mod tests {
     }
 
     /// #678: bytes coming with no total known (a virtual machine's tools bringing files over
-    /// before Arke copies them) show how much has come instead of "Getting ready".
+    /// before Atheer copies them) show how much has come instead of "Getting ready".
     #[test]
     fn bytes_coming_with_no_total_show_how_much_has_come() {
         let progress = Arc::new(OpProgress::default());
@@ -1587,7 +1587,7 @@ mod tests {
         };
         assert_eq!(job.detail(), t!("ops.state_preparing"));
         progress.bytes.store(947 << 20, Ordering::Relaxed);
-        let size = arke_core::format::format_size(947 << 20);
+        let size = atheer_core::format::format_size(947 << 20);
         assert_eq!(job.detail(), t!("ops.state_received", size = size));
     }
 
@@ -1622,7 +1622,7 @@ mod tests {
         assert_eq!(job.detail(), done);
 
         // Half done in 20 seconds, 136 MB in the last 2.
-        progress.set_work(arke_platform::types::Work {
+        progress.set_work(atheer_platform::types::Work {
             done: 500,
             total: 1000,
             in_bytes: false,
@@ -1837,7 +1837,7 @@ mod tests {
             paused_at: None,
             samples: VecDeque::new(),
         });
-        progress.set_work(arke_platform::types::Work {
+        progress.set_work(atheer_platform::types::Work {
             done: 50,
             total: 100,
             in_bytes: false,
@@ -1893,7 +1893,7 @@ mod tests {
         let mut news = crate::op_news::OpNews::default();
         // Whether a line came `secs` after the start with `done` percent, and which.
         let at = |news: &mut crate::op_news::OpNews, job: &Job, secs: u64, done: u64| {
-            progress.set_work(arke_platform::types::Work {
+            progress.set_work(atheer_platform::types::Work {
                 done,
                 total: 100,
                 in_bytes: false,
@@ -1966,7 +1966,7 @@ mod tests {
             paused_at: None,
             samples: VecDeque::new(),
         });
-        progress.set_work(arke_platform::types::Work {
+        progress.set_work(atheer_platform::types::Work {
             done: 50,
             total: 100,
             in_bytes: false,

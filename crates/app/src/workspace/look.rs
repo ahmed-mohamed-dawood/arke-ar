@@ -12,10 +12,10 @@ use crate::explorer::Explorer;
 use crate::settings::SettingsStore;
 use crate::theme;
 
-/// Actual accent color for the setting; `None` is the default Arke orange.
+/// Actual accent color for the setting; `None` is the default Atheer orange.
 pub(crate) fn chosen_accent(accent: crate::settings::Accent) -> Option<u32> {
     match accent {
-        crate::settings::Accent::Arke => None,
+        crate::settings::Accent::Atheer => None,
         // Fall back to the default if the system color cannot be read.
         crate::settings::Accent::Windows => crate::platform::sys::system_accent(),
         crate::settings::Accent::Color(color) => Some(color),
@@ -32,10 +32,10 @@ pub(super) const fn dark_style(shade: crate::settings::DarkShade) -> theme::Dark
     }
 }
 
-/// Applies light/dark mode and accent. Mode priority: ARKE_THEME, then settings, then system.
+/// Applies light/dark mode and accent. Mode priority: ATHEER_THEME, then settings, then system.
 /// With Mica the window frame follows too, so Mica picks up the same color.
 pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
-    let forced = std::env::var("ARKE_THEME")
+    let forced = std::env::var("ATHEER_THEME")
         .ok()
         .and_then(|v| match v.as_str() {
             "light" => Some(false),
@@ -67,7 +67,7 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
         crate::settings::Tint::None
         | crate::settings::Tint::Paper
         | crate::settings::Tint::White => None,
-        crate::settings::Tint::Accent => Some(accent.unwrap_or(theme::ARKE_ACCENT)),
+        crate::settings::Tint::Accent => Some(accent.unwrap_or(theme::ATHEER_ACCENT)),
         crate::settings::Tint::Color(color) => Some(color),
     });
     // The sidebar and top bar in the file list's color (#576).
@@ -75,9 +75,9 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     // The file list in pure white in the light theme.
     theme::set_white_paper(look.tint == crate::settings::Tint::White);
     crate::prefs::apply(&look, cx);
-    // The system's icons, the theme's pack, or Arke's own: the pack is read on a thread of its
+    // The system's icons, the theme's pack, or Atheer's own: the pack is read on a thread of its
     // own and takes the place of the system's pictures, so both are on the same switch.
-    crate::system_look::set(look.file_icons != crate::settings::FileIcons::Arke, cx);
+    crate::system_look::set(look.file_icons != crate::settings::FileIcons::Atheer, cx);
     crate::icon_pack::set(
         match look.file_icons {
             crate::settings::FileIcons::Pack => look.icon_pack.clone(),

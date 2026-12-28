@@ -7,7 +7,7 @@
 //! Phones came to each of these places one bug report at a time. [`ENTRIES`] lists them all with
 //! what each does with a place in an archive, so what is still missing is a line to read, not
 //! something to find out; what works and what is refused is tested below, in a zip and in an
-//! archive Arke can't write. In all of them the system ([`FakeShell`], behind the same
+//! archive Atheer can't write. In all of them the system ([`FakeShell`], behind the same
 //! [`RemoteShell`] the app has) must never be told a place in an archive: to it that is no path.
 
 use super::*;
@@ -16,9 +16,9 @@ use crate::explorer::{MenuEntryForTest, PreviewBody};
 use crate::remote_shell::RemoteShell;
 use crate::settings::SettingsStore;
 use crate::shelf::ShelfStore;
-use arke_core::archive::{ArchiveKind, Unchangeable};
-use arke_core::archive_fs::fake::FakeArchives;
-use arke_core::archive_fs::{FolderFacts, ItemFacts, not_available};
+use atheer_core::archive::{ArchiveKind, Unchangeable};
+use atheer_core::archive_fs::fake::FakeArchives;
+use atheer_core::archive_fs::{FolderFacts, ItemFacts, not_available};
 
 /// A way to get at a folder or an item.
 struct EntryPoint {
@@ -26,7 +26,7 @@ struct EntryPoint {
     what: &'static str,
     /// What it does in a zip once archives are folders.
     zip: &'static str,
-    /// The same in an archive Arke can read but not write (7z, RAR, tar).
+    /// The same in an archive Atheer can read but not write (7z, RAR, tar).
     read_only: &'static str,
     /// What of that is missing: until then it isn't offered, or says it isn't available.
     open: Option<&'static str>,
@@ -223,13 +223,13 @@ const ENTRIES: &[EntryPoint] = &[
         "an_archive_is_extracted_from_inside",
     ),
     works(
-        "dragging out, in Arke and to another program",
+        "dragging out, in Atheer and to another program",
         "copies out of it",
         "items_are_copied_out_of_an_archive",
     ),
     changes(
         "dragging out to move",
-        "moves out of it in Arke; another program gets a copy",
+        "moves out of it in Atheer; another program gets a copy",
         "items_move_out_of_a_zip_and_back",
     ),
     changes("dropping in it", "adds to it", "what_is_dragged_in_and_out"),
@@ -319,13 +319,13 @@ const ENTRIES: &[EntryPoint] = &[
         "a_tool_is_told_the_archive",
     ),
     works(
-        "`arke <path>`, \"Open with\" and a type that opens with Arke",
+        "`atheer <path>`, \"Open with\" and a type that opens with Atheer",
         "goes into it",
         "an_archive_on_the_command_line_is_gone_into",
     ),
     works(
         "an archive a program opens as a folder in File Explorer",
-        "opens here with \"Open folders in Arke\" on",
+        "opens here with \"Open folders in Atheer\" on",
         "takes_over_archives_shown_as_folders",
     ),
     works(
@@ -361,13 +361,13 @@ fn every_entry_point_has_its_test() {
 /// A folder row of the list, as a place to let go on.
 const ROW: Target = Target::Folder(Role::ListRow);
 
-/// The top of a zip and of an archive Arke can't write, both in `C:\t`, with the same in them:
+/// The top of a zip and of an archive Atheer can't write, both in `C:\t`, with the same in them:
 /// `photos` (`c.txt` in it), `a.txt` and `b.jpg`, in the list's order.
 const ROOTS: [&str; 2] = ["archive://C:/t/pack.zip!", "archive://C:/t/pack.7z!"];
 
 /// What `root` is shown as.
 fn shown(root: &str) -> String {
-    arke_core::path::shown_text(Path::new(root))
+    atheer_core::path::shown_text(Path::new(root))
 }
 
 struct World {
@@ -406,7 +406,7 @@ impl World {
         let disk: Arc<FakeFs> = Arc::clone(&self.disk);
         let archives: Arc<FakeArchives> = Arc::clone(&self.archives);
         let shell: Arc<FakeShell> = Arc::clone(&self.shell);
-        let fs = arke_remote::RoutingFs::new(disk, Arc::clone(&remotes)).with_archives(archives);
+        let fs = atheer_remote::RoutingFs::new(disk, Arc::clone(&remotes)).with_archives(archives);
         Services {
             fs: Arc::new(fs),
             shell: Arc::new(RemoteShell::new(shell, Arc::clone(&remotes))),
@@ -585,12 +585,12 @@ fn an_archive_opens_as_its_type_does(cx: &mut TestAppContext) {
     // With a separator at its end the path asks for a folder, whatever opens the file.
     type_path(cx, r"C:\t\pack.7z\");
     wait_until(cx, &view, "typed as a folder", loaded(ROOTS[1]));
-    // Set to open with Arke (#1063): into it, not back to Windows, which would start Arke again.
-    world.shell.arke_types.lock().push("7z".to_owned());
+    // Set to open with Atheer (#1063): into it, not back to Windows, which would start Atheer again.
+    world.shell.atheer_types.lock().push("7z".to_owned());
     type_path(cx, r"C:\t\docs");
     wait_until(cx, &view, "elsewhere again", loaded(r"C:\t\docs"));
     type_path(cx, r"C:\t\pack.7z");
-    wait_until(cx, &view, "Arke's own type", loaded(ROOTS[1]));
+    wait_until(cx, &view, "Atheer's own type", loaded(ROOTS[1]));
     assert_eq!(opened().len(), 2);
     world.assert_kept_in(cx);
 }
@@ -614,7 +614,7 @@ fn the_setting_goes_into_every_archive(cx: &mut TestAppContext) {
     assert_eq!(opened().len(), 1);
 }
 
-/// A tab for an archive Arke goes into, by the ways a folder gets one; none for the others.
+/// A tab for an archive Atheer goes into, by the ways a folder gets one; none for the others.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn archives_open_in_tabs_and_the_other_pane(cx: &mut TestAppContext) {
@@ -693,7 +693,7 @@ fn the_path_bar_looks_into_archives(cx: &mut TestAppContext) {
                 v.show_folders(r"C:\t".into(), current, gpui::px(50.), true, window, cx);
             });
         });
-        let name = arke_core::path::shown_name(Path::new(root));
+        let name = atheer_core::path::shown_name(Path::new(root));
         let docs = String::from("docs");
         let rows = [(docs, None::<String>, false), (name, None, true)];
         wait_until(cx, &view, "the archive is listed", |v| {
@@ -1269,7 +1269,7 @@ fn an_archive_tells_more_of_its_items(cx: &mut TestAppContext) {
     world.assert_kept_in(cx);
 }
 
-/// An empty archive is told from an empty folder, and from one whose items Arke leaves out; one
+/// An empty archive is told from an empty folder, and from one whose items Atheer leaves out; one
 /// that can't be read leaves the pane where it was with the reason, or has the error page.
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
@@ -1356,7 +1356,7 @@ fn an_archive_is_extracted_from_inside(cx: &mut TestAppContext) {
     std::fs::create_dir(disk.path().join("One")).unwrap();
 
     let world = World::new();
-    let root = arke_core::archive_path::ArchivePath::new(&archive, "").unwrap();
+    let root = atheer_core::archive_path::ArchivePath::new(&archive, "").unwrap();
     let root = root.to_path().to_string_lossy().into_owned();
     let items = vec![dir("sub"), file("a.txt", 9)];
     world.archives.insert(&root, items);
@@ -1387,7 +1387,7 @@ fn the_status_row_counts_what_is_in_an_archive(cx: &mut TestAppContext) {
             store.update(|s| s.status_chip = true, cx);
         });
     });
-    let size = arke_core::format::format_size(4305);
+    let size = atheer_core::format::format_size(4305);
     let total = t!("info.size_total", size = size).into_owned();
     for root in ROOTS {
         world.archives.set_facts(root, facts_of(root));

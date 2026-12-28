@@ -5,7 +5,7 @@
 //! GPUI tests: a folder slow to open says why when its place knows (`explorer/held_up.rs`), the
 //! tab can leave it, and leaving it gives up on it.
 
-use arke_core::fs::HeldUp;
+use atheer_core::fs::HeldUp;
 
 use super::*;
 

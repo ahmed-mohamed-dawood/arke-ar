@@ -13,9 +13,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_smart_assist::host::Host;
-use arke_smart_assist::local::LocalReader;
-use arke_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
+use atheer_smart_assist::host::Host;
+use atheer_smart_assist::local::LocalReader;
+use atheer_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
 use basit::tables::Slot;
 use basit::{Decision, Ir, Parser};
 
@@ -37,12 +37,12 @@ impl LocalReader for Basit {
     fn read(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
         // A sentence that asks for several things at once comes first: it has its own test for a
         // question, one that reads the words whole — "ملفين" holds "فين" and is not one.
-        if let Some(plan) = arke_smart_assist::compound::read(text, folder) {
+        if let Some(plan) = atheer_smart_assist::compound::read(text, folder) {
             return Some(plan);
         }
         // A question is not a change. Planning one turns the user's own words into a row with a
         // verb glued on, which is worse than saying nothing and letting the assistant answer.
-        if arke_smart_assist::local::is_question(text) {
+        if atheer_smart_assist::local::is_question(text) {
             return None;
         }
         // The sentences this reader knows: the shelf, a copy from a folder the user names, a
@@ -50,7 +50,7 @@ impl LocalReader for Basit {
         // way back up. Each is a change, so each is a plan the card asks about first.
         // The commands the crate knows by rule: one row each in its table, so a later batch grows
         // the list without touching this file.
-        if let Some(plan) = arke_smart_assist::registry::read(text, folder, host) {
+        if let Some(plan) = atheer_smart_assist::registry::read(text, folder, host) {
             return Some(plan);
         }
         // A name the sentence gives: "افتح فولدر المسلسل". The whole machine is asked, not this

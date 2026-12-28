@@ -10,9 +10,9 @@ use rust_i18n::t;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use arke_core::format::format_count;
-use arke_core::search::MAX_HITS;
-use arke_remote::mtp::Access;
+use atheer_core::format::format_count;
+use atheer_core::search::MAX_HITS;
+use atheer_remote::mtp::Access;
 use gpui::{
     AnyElement, App, ClickEvent, Context, MouseButton, MouseDownEvent, Pixels, SharedString,
     Window, div, prelude::*, px, svg,
@@ -182,7 +182,7 @@ impl Explorer {
                     .on_click(cx.listener(move |_, _: &ClickEvent, _, cx| {
                         if let Some(root) = root.clone() {
                             crate::smart_folders::add(
-                                arke_core::smart_folder::SmartFolder::new("", root, &query),
+                                atheer_core::smart_folder::SmartFolder::new("", root, &query),
                                 cx,
                             );
                         }
@@ -902,12 +902,12 @@ impl Explorer {
         self.path_bar.set_ahead(ahead);
         // Once per change: the row draws on every hover.
         let seen = (path, info, tools, share, layout);
-        if log::log_enabled!(target: "arke::fold", log::Level::Debug)
+        if log::log_enabled!(target: "atheer::fold", log::Level::Debug)
             && self.row_slots.logged.replace(Some(seen)) != Some(seen)
         {
             let (info_width, tools_width) = parts.widths(&layout);
             log::debug!(
-                target: "arke::fold",
+                target: "atheer::fold",
                 "room {room} = path slot {path} + info {info} + tools {tools}; path bar's share \
                  {share}, info {info_width} and tools {tools_width} wide: {layout:?}",
             );
@@ -1063,7 +1063,7 @@ impl Explorer {
         {
             return Some((zip, true));
         }
-        arke_core::tree::parent(&entry.name).map(|parent| (model.path.join(parent), false))
+        atheer_core::tree::parent(&entry.name).map(|parent| (model.path.join(parent), false))
     }
 
     /// Item `ix` as a place to drop on, if it is a program, a shortcut or a script, which opens
@@ -1175,7 +1175,7 @@ impl Explorer {
 
 /// The other pane's folder as Copy to/Move to name it.
 fn peer_name(peer: &Path) -> String {
-    arke_core::path::shown_name(peer)
+    atheer_core::path::shown_name(peer)
 }
 
 /// "New folder" in the pane row: the same button with and without a selection.

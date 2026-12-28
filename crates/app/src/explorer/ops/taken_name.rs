@@ -5,9 +5,9 @@
 //! A rename from the box onto a name something else has, answered as File Explorer answers it
 //! (#2150):
 //!
-//! - A file given another file's name: Arke asks whether to name it with the first free number
+//! - A file given another file's name: Atheer asks whether to name it with the first free number
 //!   instead ("two (2).txt").
-//! - A folder given another folder's name: Arke asks whether to merge them. The items of the
+//! - A folder given another folder's name: Atheer asks whether to merge them. The items of the
 //!   renamed one are then moved into the other by the same code as any move
 //!   (`explorer/conflicts.rs`), so what clashes inside is asked about, nothing is written over
 //!   without an answer, and Ctrl+Z puts it all back. The folder goes once nothing is left in it.
@@ -22,8 +22,8 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::Fs;
-use arke_core::failure::FailReason;
+use atheer_core::Fs;
+use atheer_core::failure::FailReason;
 use gpui::{Context, ScrollStrategy, Window};
 use rust_i18n::t;
 
@@ -80,7 +80,7 @@ fn instead(fs: &dyn Fs, path: &Path, name: &str, wanted: &str) -> Option<Instead
     taken.insert(wanted.to_lowercase());
     let free = crate::remote_shell::free_name(wanted, false, &taken);
     // The number may make it longer than a name can be.
-    arke_core::path::validate_file_name(&free)
+    atheer_core::path::validate_file_name(&free)
         .is_ok()
         .then_some(Instead::Rename(free))
 }
@@ -244,7 +244,7 @@ impl Explorer {
         let mut again = again;
         // A search hit follows the rename by itself.
         if !again.in_search {
-            let row = arke_core::tree::join(arke_core::tree::parent(&again.name), name);
+            let row = atheer_core::tree::join(atheer_core::tree::parent(&again.name), name);
             // Selected from now on, as the name typed in the box was.
             self.selection.select_name(Arc::clone(&row));
             self.scroll_to_cursor = Some(ScrollStrategy::Nearest);

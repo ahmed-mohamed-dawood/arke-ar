@@ -459,7 +459,7 @@ impl Workspace {
     /// resting opens the collapsed sidebar ([`PEEK_EDGE`]): measured from the start, so it is the
     /// right edge when the layout runs right to left.
     fn at_peek_edge(x: gpui::Pixels, width: gpui::Pixels) -> bool {
-        arke_ui::direction::from_start(x, width) < theme::scaled_px(PEEK_EDGE)
+        atheer_ui::direction::from_start(x, width) < theme::scaled_px(PEEK_EDGE)
     }
 
     /// The pointer moved over or left the column: open the full sidebar over the content once it
@@ -498,7 +498,7 @@ impl Workspace {
             return;
         }
         // A favorite being dragged out of it to be removed: it stays until the drag ends.
-        let x = arke_ui::direction::from_start(e.position.x, window.viewport_size().width);
+        let x = atheer_ui::direction::from_start(e.position.x, window.viewport_size().width);
         let outside =
             x > theme::sidebar_full_width() && !self.sidebar.read(cx).favorite_drag.pin_dragging;
         if !outside {
@@ -619,7 +619,7 @@ impl Sidebar {
         if editing { here } else { Self::fitting(here) }
     }
 
-    /// Vertical tabs: the sidebar top row has the Arke mark, then back, forward and refresh for the
+    /// Vertical tabs: the sidebar top row has the Atheer mark, then back, forward and refresh for the
     /// active pane (like Arc); the rest is window drag area. The mark sits on the sidebar's icon
     /// column; no name, since the taskbar and Alt+Tab already show it.
     pub(super) fn render_brand_row(&self, cx: &App) -> Option<gpui::Div> {

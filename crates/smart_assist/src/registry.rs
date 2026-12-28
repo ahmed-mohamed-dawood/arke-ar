@@ -22,7 +22,7 @@ pub enum Does {
     Open,
     /// Open the folder above this one.
     Up,
-    /// Arke's own back.
+    /// Atheer's own back.
     Back,
     /// The user's folder.
     Home,
@@ -46,8 +46,8 @@ pub enum Does {
     ShelfClear,
     /// One of the system's own verbs: print, share, compress, extract, open with.
     Shell(&'static str),
-    /// One of Arke's own commands, by the id `commands.rs` gives it.
-    Arke(&'static str),
+    /// One of Atheer's own commands, by the id `commands.rs` gives it.
+    Atheer(&'static str),
 }
 
 /// One command: the words that name it, and what it does.
@@ -89,7 +89,7 @@ pub static ROWS: &[Row] = &[
             "prank off",
             "stop prank",
         ],
-        Does::Arke("prank_stop"),
+        Does::Atheer("prank_stop"),
     ),
     #[cfg(feature = "prank")]
     row(
@@ -110,7 +110,7 @@ pub static ROWS: &[Row] = &[
             "prank",
             "prank on",
         ],
-        Does::Arke("prank_start"),
+        Does::Atheer("prank_start"),
     ),
     // ---- the system's own verbs ----
     row(&["فك الضغط", "فك ضغط", "استخرج", "extract", "unzip"], Does::Shell("extract")),
@@ -118,24 +118,24 @@ pub static ROWS: &[Row] = &[
     row(&["اطبع", "طباعة", "print"], Does::Shell("print")),
     row(&["شارك", "مشاركة", "share"], Does::Shell("share")),
     row(&["اضغط", "ضغط", "compress", "zip it"], Does::Shell("compress")),
-    // ---- Arke's own commands ----
-    row(&["ابحث في الجهاز", "بحث في الجهاز", "search computer"], Does::Arke("focus_computer_search")),
-    row(&["ابحث", "بحث", "search"], Does::Arke("focus_search")),
-    row(&["اعرض المخفي", "المخفية", "المخفيه", "المخفي", "hidden files", "show hidden"], Does::Arke("toggle_hidden")),
-    row(&["معاينة", "معاينه", "شوف الملف", "preview"], Does::Arke("toggle_preview_details")),
-    row(&["معلومات عن", "خصائص", "properties"], Does::Arke("properties")),
-    row(&["حدّث العرض", "حدث العرض", "تحديث العرض", "refresh"], Does::Arke("refresh")),
-    row(&["افتح الاعدادات", "الإعدادات", "open settings"], Does::Arke("open_settings")),
-    row(&["رتب بالاسم", "ترتيب بالاسم", "sort by name"], Does::Arke("view_list")),
-    row(&["رتب بالحجم", "ترتيب بالحجم", "sort by size"], Does::Arke("view_details")),
-    row(&["اعرض التفاصيل", "عرض التفاصيل", "view details"], Does::Arke("view_details")),
-    row(&["اعرض الايقونات", "الايقونات", "icons"], Does::Arke("view_icons")),
-    row(&["اعرض الصور", "عرض الصور", "photos"], Does::Arke("view_photos")),
-    row(&["حدد الكل", "اختار الكل", "select all"], Does::Arke("select_all")),
-    row(&["اعكس التحديد", "invert selection"], Does::Arke("invert_selection")),
-    row(&["قارن الفولدرات", "مقارنة الفولدرات", "compare folders"], Does::Arke("compare_folders")),
-    row(&["افتح طرفية", "الطرفية", "terminal"], Does::Arke("open_terminal")),
-    row(&["تاب جديد", "new tab"], Does::Arke("new_tab")),
+    // ---- Atheer's own commands ----
+    row(&["ابحث في الجهاز", "بحث في الجهاز", "search computer"], Does::Atheer("focus_computer_search")),
+    row(&["ابحث", "بحث", "search"], Does::Atheer("focus_search")),
+    row(&["اعرض المخفي", "المخفية", "المخفيه", "المخفي", "hidden files", "show hidden"], Does::Atheer("toggle_hidden")),
+    row(&["معاينة", "معاينه", "شوف الملف", "preview"], Does::Atheer("toggle_preview_details")),
+    row(&["معلومات عن", "خصائص", "properties"], Does::Atheer("properties")),
+    row(&["حدّث العرض", "حدث العرض", "تحديث العرض", "refresh"], Does::Atheer("refresh")),
+    row(&["افتح الاعدادات", "الإعدادات", "open settings"], Does::Atheer("open_settings")),
+    row(&["رتب بالاسم", "ترتيب بالاسم", "sort by name"], Does::Atheer("view_list")),
+    row(&["رتب بالحجم", "ترتيب بالحجم", "sort by size"], Does::Atheer("view_details")),
+    row(&["اعرض التفاصيل", "عرض التفاصيل", "view details"], Does::Atheer("view_details")),
+    row(&["اعرض الايقونات", "الايقونات", "icons"], Does::Atheer("view_icons")),
+    row(&["اعرض الصور", "عرض الصور", "photos"], Does::Atheer("view_photos")),
+    row(&["حدد الكل", "اختار الكل", "select all"], Does::Atheer("select_all")),
+    row(&["اعكس التحديد", "invert selection"], Does::Atheer("invert_selection")),
+    row(&["قارن الفولدرات", "مقارنة الفولدرات", "compare folders"], Does::Atheer("compare_folders")),
+    row(&["افتح طرفية", "الطرفية", "terminal"], Does::Atheer("open_terminal")),
+    row(&["تاب جديد", "new tab"], Does::Atheer("new_tab")),
     // ---- where the pane is ----
     row(&["ارجع", "رجّع", "رجوع", "back"], Does::Back),
     row(&["فوق", "اطلع", "up one", "parent folder"], Does::Up),
@@ -363,7 +363,7 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
                 Some(verb.to_owned()),
             ))
         }
-        Does::Arke(id) => Some(one(
+        Does::Atheer(id) => Some(one(
             "أمر البرنامج",
             ActionKind::RunCommand,
             folder.to_path_buf(),
@@ -648,7 +648,7 @@ mod tests {
     impl Temp {
         fn new(tag: &str) -> Self {
             let at = std::env::temp_dir().join(format!(
-                "arke-registry-{tag}-{}",
+                "atheer-registry-{tag}-{}",
                 std::process::id()
             ));
             let _ = std::fs::remove_dir_all(&at);
@@ -729,7 +729,7 @@ mod tests {
 
     #[test]
     fn a_change_with_nothing_to_change_is_no_plan() {
-        let empty = std::env::temp_dir().join(format!("arke-registry-empty-{}", std::process::id()));
+        let empty = std::env::temp_dir().join(format!("atheer-registry-empty-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&empty);
         std::fs::create_dir_all(&empty).expect("a temp folder");
         assert!(read("امسح الصور", &empty, &NoHost).is_none());
@@ -773,7 +773,7 @@ mod tests {
         ] {
             let row = named(&normalise(said)).expect(said);
             assert!(
-                matches!(row.does, Does::Arke("prank_start")),
+                matches!(row.does, Does::Atheer("prank_start")),
                 "{said} opened nothing"
             );
         }
@@ -786,7 +786,7 @@ mod tests {
         ] {
             let row = named(&normalise(said)).expect(said);
             assert!(
-                matches!(row.does, Does::Arke("prank_stop")),
+                matches!(row.does, Does::Atheer("prank_stop")),
                 "{said} did not close"
             );
         }

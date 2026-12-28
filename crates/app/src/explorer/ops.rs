@@ -15,11 +15,11 @@ use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::Selection;
-use arke_core::archive_path::{holding_file, in_archive};
-use arke_core::failure::FailReason;
-use arke_core::path::NameError;
-use arke_core::site::off_disk;
+use atheer_core::Selection;
+use atheer_core::archive_path::{holding_file, in_archive};
+use atheer_core::failure::FailReason;
+use atheer_core::path::NameError;
+use atheer_core::site::off_disk;
 use gpui::{
     App, AppContext, Context, Entity, Focusable, Global, KeyBinding, ScrollStrategy, Subscription,
     Window, actions,
@@ -280,7 +280,7 @@ impl UndoHistory {
     }
 
     /// Starts the history with what the run before this one left in the operations log, so Ctrl+Z
-    /// and the Edit menu can take back what was done before Arke was closed. The file was read at
+    /// and the Edit menu can take back what was done before Atheer was closed. The file was read at
     /// startup ([`crate::op_log::open`]); this only puts what it holds where Ctrl+Z looks.
     pub(crate) fn seed_from_log(cx: &mut App) {
         Self::seed(cx, crate::op_log::recent());
@@ -507,7 +507,7 @@ impl Explorer {
 /// Whether everything a rename failed on failed for a reason that is `one_of` those meant; `None`
 /// where the error is about something else than the items.
 fn all_failed_for(error: &ShellError, one_of: impl Fn(FailReason) -> bool) -> Option<bool> {
-    use arke_core::failure::{from_hresult, from_io};
+    use atheer_core::failure::{from_hresult, from_io};
     match error {
         ShellError::Items { failed } => {
             (!failed.is_empty()).then(|| failed.iter().all(|f| one_of(f.reason)))
@@ -564,7 +564,7 @@ pub(crate) struct Renaming {
 /// that ends in a period or space is normal halfway through "report.txt", so those wait for
 /// Enter (see [`commit_problem`]).
 pub(crate) fn typing_problem(text: &str) -> Option<NameError> {
-    match arke_core::path::validate_file_name(text.trim()) {
+    match atheer_core::path::validate_file_name(text.trim()) {
         Err(problem @ (NameError::BadChars | NameError::TooLong | NameError::Quarantine)) => {
             Some(problem)
         }
@@ -579,7 +579,7 @@ pub(crate) fn commit_problem(text: &str) -> Option<NameError> {
     if name.is_empty() {
         return None;
     }
-    arke_core::path::validate_file_name(name).err()
+    atheer_core::path::validate_file_name(name).err()
 }
 
 /// What to do after an operation finishes.
@@ -632,7 +632,7 @@ pub(crate) struct OpFollowUp {
     /// ran, and the card or the dialog asks again.
     refused: bool,
     /// For a copy or move, the items that failed only because the destination can't keep some
-    /// of their properties, placed to run again without them ([`lossy_rerun`]): Arke asks about
+    /// of their properties, placed to run again without them ([`lossy_rerun`]): Atheer asks about
     /// them instead of reporting them.
     lossy: Option<Box<SettledOp>>,
     /// A new file of a type from a folder's "New" (#735): what it is given once it is made,
@@ -669,7 +669,7 @@ pub(crate) struct OpFollowUp {
 impl OpFollowUp {
     /// This follow-up of `op` and `op` itself, with the items of a rename of several named around
     /// what the list doesn't show ([`BatchRename::names_around_unlisted`]). Background thread.
-    fn around_unlisted(mut self, op: FileOp, fs: &dyn arke_core::Fs) -> (Self, FileOp) {
+    fn around_unlisted(mut self, op: FileOp, fs: &dyn atheer_core::Fs) -> (Self, FileOp) {
         let FileOp::RenameMany { items } = &op else {
             return (self, op);
         };
@@ -787,7 +787,7 @@ pub(crate) struct PendingCreate {
 #[derive(Default)]
 pub(crate) struct Running {
     count: usize,
-    /// Progress of the running file operation (drawn by Arke) and which operation it is.
+    /// Progress of the running file operation (drawn by Atheer) and which operation it is.
     pub(crate) progress: Option<(Arc<crate::shell::OpProgress>, &'static str)>,
     /// The ones that were shown before the latest and haven't ended: the card goes back to the
     /// last of them when the latest ends first.
@@ -912,7 +912,7 @@ impl Announce {
 pub(crate) struct JobEnv {
     shell: Arc<dyn crate::shell::Shell>,
     /// Reads the destination of a copy or move for the names taken there.
-    fs: Arc<dyn arke_core::Fs>,
+    fs: Arc<dyn atheer_core::Fs>,
     /// Where a copy or move asks the user about those names (`AppEvent::ConflictAsk`).
     asks: flume::Sender<AppEvent>,
     owner: Option<WindowRef>,
@@ -932,7 +932,7 @@ pub(crate) struct JobEnv {
 /// something straight into a server (`\\server`). A server's shares are only listed: deleting a
 /// share root would delete everything in it. Copying a share somewhere else is fine.
 pub(crate) fn changes_share_list(op: &FileOp) -> bool {
-    use arke_core::net::{bare_server, is_share_root};
+    use atheer_core::net::{bare_server, is_share_root};
     let into_server = |dest: &Path| bare_server(dest).is_some();
     let any_share = |paths: &[PathBuf]| paths.iter().any(|p| is_share_root(p));
     match op {
@@ -954,11 +954,11 @@ fn into_itself(op: &FileOp) -> Vec<ItemFailure> {
     };
     sources
         .iter()
-        .filter(|source| arke_core::path::is_within(dest, source))
+        .filter(|source| atheer_core::path::is_within(dest, source))
         .map(|source| {
             ItemFailure::new(
                 source.clone(),
-                arke_core::failure::FailReason::Other,
+                atheer_core::failure::FailReason::Other,
                 t!("fail.into_itself").into_owned(),
             )
         })
@@ -981,7 +981,7 @@ type JobOutcome = (
 /// own, a Keep both name, or for a folder that merged, the folder's. A copy beside itself is
 /// named by the system: known once it is among `created`, what the copy reported making.
 fn landed(settled: &SettledOp, created: &[PathBuf]) -> Vec<Arc<str>> {
-    use arke_core::path::key as path_key;
+    use atheer_core::path::key as path_key;
     let (FileOp::Copy { sources, dest } | FileOp::Move { sources, dest }) = &settled.op else {
         return Vec::new();
     };
@@ -1019,7 +1019,7 @@ fn landed(settled: &SettledOp, created: &[PathBuf]) -> Vec<Arc<str>> {
 /// copies beside themselves, which the system named, the copies it reported making that are
 /// nobody else's ([`pair_copies`]).
 fn settled_copies(settled: &SettledOp, created: &[PathBuf]) -> Vec<(PathBuf, Option<PathBuf>)> {
-    use arke_core::path::key as path_key;
+    use atheer_core::path::key as path_key;
     let FileOp::Copy { dest, .. } = &settled.op else {
         return Vec::new();
     };
@@ -1231,7 +1231,7 @@ impl JobEnv {
             return (Err(refused), None, false, None, None);
         }
         let paths = op_paths(op);
-        // Servers (SFTP, WebDAV) are Arke's own: the external copy program and verify-after-copy
+        // Servers (SFTP, WebDAV) are Atheer's own: the external copy program and verify-after-copy
         // only see local and network-share paths.
         let remote = paths.iter().any(|p| off_disk(p));
         if let Some(program) = &self.external_copy
@@ -1241,7 +1241,7 @@ impl JobEnv {
             match program.hand_off(&*self.shell, op) {
                 Ok(()) => return (Ok(OpOutcome::Done), None, true, None, None),
                 Err(err) => log::warn!(
-                    "the external copy program ({}) did not start, copying in Arke: {err}",
+                    "the external copy program ({}) did not start, copying in Atheer: {err}",
                     program.program.display()
                 ),
             }
@@ -1504,7 +1504,7 @@ impl JobEnv {
     }
 }
 
-/// Writes virtual files to a folder of Arke's own, then moves them into `dest`: what a drop and
+/// Writes virtual files to a folder of Atheer's own, then moves them into `dest`: what a drop and
 /// a paste of virtual files (#206, #221) share. Background thread with COM.
 /// Pastes the virtual files on the clipboard (a Remote Desktop copy, an Outlook attachment), saved
 /// into `dest` like a drop (#221); `verb` becomes the copy's when there are some.
@@ -1516,7 +1516,7 @@ impl JobEnv {
 /// written in the same second are taken as the same one, which is what a backup tool does with the
 /// time and size it is given. A copy that wants them replaced is a copy made with "Keep both" or
 /// "Replace" in mind, which is the conflict dialog's job and not this one's.
-fn identical_sources(fs: &dyn arke_core::Fs, op: &FileOp) -> Vec<PathBuf> {
+fn identical_sources(fs: &dyn atheer_core::Fs, op: &FileOp) -> Vec<PathBuf> {
     let (sources, dest) = match op {
         FileOp::Copy { sources, dest } | FileOp::Move { sources, dest } => (sources, dest),
         _ => return Vec::new(),
@@ -1577,7 +1577,7 @@ fn without(op: &FileOp, same: &[PathBuf]) -> FileOp {
 /// before its children: made in this order, they make the tree. A folder that can't be read is
 /// reported and its part of the tree is left out, rather than the whole paste failing.
 fn structure_plan(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     sources: &[PathBuf],
     dest: &Path,
 ) -> (Vec<(PathBuf, PathBuf)>, Vec<ItemFailure>) {
@@ -1596,7 +1596,7 @@ fn structure_plan(
                 Err(err) => {
                     failed.push(ItemFailure::new(
                         from.clone(),
-                        arke_core::failure::FailReason::Other,
+                        atheer_core::failure::FailReason::Other,
                         err.to_string(),
                     ));
                     continue;
@@ -1654,7 +1654,7 @@ fn structure_only(
             }
             Ok(_) => failed.push(ItemFailure::new(
                 target,
-                arke_core::failure::FailReason::Other,
+                atheer_core::failure::FailReason::Other,
                 t!("error.structure_not_made").into_owned(),
             )),
             Err(ShellError::Items { failed: mut others }) => failed.append(&mut others),
@@ -1812,7 +1812,7 @@ fn move_virtual_drop(
 pub(crate) fn still_busy(path: PathBuf) -> ItemFailure {
     ItemFailure::new(
         path,
-        arke_core::failure::FailReason::StillBusy,
+        atheer_core::failure::FailReason::StillBusy,
         String::new(),
     )
 }
@@ -1826,7 +1826,7 @@ fn job_crashed() -> ShellError {
 /// that failed (a folder when something inside it failed). `None` when retrying can't help: the
 /// name or the drive is the problem, not a program or a moment.
 pub(crate) fn retry_of(op: &FileOp, error: &ShellError) -> Option<FileOp> {
-    use arke_core::failure::FailReason;
+    use atheer_core::failure::FailReason;
     let ShellError::Items { failed } = error else {
         return None;
     };
@@ -1849,19 +1849,19 @@ pub(crate) fn retry_of(op: &FileOp, error: &ShellError) -> Option<FileOp> {
         })
         .map(|f| f.path.clone())
         .collect();
-    let paths = arke_core::failure::retry_targets(paths, &again);
+    let paths = atheer_core::failure::retry_targets(paths, &again);
     (!paths.is_empty()).then_some(FileOp::Delete {
         paths,
         recycle: *recycle,
     })
 }
 
-/// Why a recycle kept `failure`'s item back for Arke to ask about deleting it permanently, if it
+/// Why a recycle kept `failure`'s item back for Atheer to ask about deleting it permanently, if it
 /// did: too big for the Recycle Bin, or no Recycle Bin takes it, where that is known only once it is
 /// tried (`Shell::has_recycle_bin` tells Windows drives without one apart before): no usable trash
 /// on its file system, or a sync client that lets nothing out of its folder, as a phone's (#2143).
 fn kept_from_bin(failure: &crate::shell::ItemFailure) -> Option<super::confirm::NoBinWhy> {
-    use arke_core::failure::FailReason;
+    use atheer_core::failure::FailReason;
     match failure.reason {
         FailReason::TooBigForBin => Some(super::confirm::NoBinWhy::TooBig),
         FailReason::NoRecycleBin => Some(super::confirm::NoBinWhy::NoBin),
@@ -1871,9 +1871,9 @@ fn kept_from_bin(failure: &crate::shell::ItemFailure) -> Option<super::confirm::
 
 /// Whether `failure` is one of the items `rerun` runs again, or inside one of them.
 fn reruns(rerun: &SettledOp, failure: &crate::shell::ItemFailure) -> bool {
-    failure.reason == arke_core::failure::FailReason::PropertiesLost
+    failure.reason == atheer_core::failure::FailReason::PropertiesLost
         && rerun.items.iter().any(|item| {
-            arke_core::path::is_within(&arke_core::path::unverbatim(&failure.path), &item.source)
+            atheer_core::path::is_within(&atheer_core::path::unverbatim(&failure.path), &item.source)
         })
 }
 
@@ -1886,13 +1886,13 @@ fn reruns(rerun: &SettledOp, failure: &crate::shell::ItemFailure) -> bool {
 /// source folders this leaves empty. `None` when no item failed that way or none can be placed
 /// (inside a copy beside itself, which the system named).
 ///
-/// [`FailReason::PropertiesLost`]: arke_core::failure::FailReason::PropertiesLost
+/// [`FailReason::PropertiesLost`]: atheer_core::failure::FailReason::PropertiesLost
 pub(crate) fn lossy_rerun(
     settled: &SettledOp,
     failed: &[crate::shell::ItemFailure],
 ) -> Option<SettledOp> {
-    use arke_core::failure::FailReason;
-    use arke_core::path::{is_within, key as path_key, unverbatim};
+    use atheer_core::failure::FailReason;
+    use atheer_core::path::{is_within, key as path_key, unverbatim};
     let (FileOp::Copy { dest, .. } | FileOp::Move { dest, .. }) = &settled.op else {
         return None;
     };
@@ -2002,14 +2002,14 @@ pub(crate) struct PropertiesAsk {
     dest: Option<PathBuf>,
 }
 
-/// How long after an operation of Arke's own changed the folder shown its watch has to report it
+/// How long after an operation of Atheer's own changed the folder shown its watch has to report it
 /// before the folder is listed again ([`Explorer::expect_change_notice`]).
 const CHANGE_NOTICE_WAIT: std::time::Duration = std::time::Duration::from_millis(500);
 
 impl Explorer {
-    /// An operation of Arke's own changed the folder shown: unless the list changes within
+    /// An operation of Atheer's own changed the folder shown: unless the list changes within
     /// [`CHANGE_NOTICE_WAIT`] (its watch told of the change), the folder is listed again. On one
-    /// PC the watch told of nothing, and what Arke had just made only showed after F5 (#1130).
+    /// PC the watch told of nothing, and what Atheer had just made only showed after F5 (#1130).
     /// Where the watch works the list has changed by then, and nothing more is done.
     fn expect_change_notice(&mut self, cx: &mut Context<Self>) {
         let Some(model) = self.model.as_ref() else {
@@ -2036,10 +2036,10 @@ impl Explorer {
 }
 
 /// Folders whose changes never reach the watcher: SFTP/WebDAV servers and WSL's 9P share. After
-/// an operation of Arke's own the list is read again (local disks and SMB deliver events, and so
+/// an operation of Atheer's own the list is read again (local disks and SMB deliver events, and so
 /// does the folder an archive file is in).
 fn sends_no_changes(path: &Path) -> bool {
-    arke_core::remote::is_remote(path) || arke_core::net::is_wsl(&holding_file(path))
+    atheer_core::remote::is_remote(path) || atheer_core::net::is_wsl(&holding_file(path))
 }
 
 /// Top-level paths an operation removed from where they were: deleted or moved away, minus those
@@ -2055,7 +2055,7 @@ pub(crate) fn removed_paths(op: &FileOp, result: &Result<OpOutcome, ShellError>)
             .filter(|p| {
                 !failed
                     .iter()
-                    .any(|f| arke_core::path::is_within(&f.path, p))
+                    .any(|f| atheer_core::path::is_within(&f.path, p))
             })
             .cloned()
             .collect(),
@@ -2132,7 +2132,7 @@ fn renamed_back(
 /// The one line the log gets for an operation that failed (WARN): what it was, the error codes
 /// and the kind of place of what failed (never a name), and what ran it (`ran`, from the
 /// operation's job). `drive_type` tells what a drive letter is (`GetDriveTypeW`'s numbers); it is
-/// asked once per letter. Arke's own question about the Recycle Bin and a cancelled operation
+/// asked once per letter. Atheer's own question about the Recycle Bin and a cancelled operation
 /// aren't failures: they don't come here.
 fn failure_log(
     verb: &str,
@@ -2141,8 +2141,8 @@ fn failure_log(
     ran: &[&str],
     drive_type: impl Fn(char) -> u32,
 ) -> String {
-    use arke_core::failure::FailReason;
-    use arke_platform::op_summary::{PathKind, failure_line, path_kind};
+    use atheer_core::failure::FailReason;
+    use atheer_platform::op_summary::{PathKind, failure_line, path_kind};
     let known = std::cell::RefCell::new(Vec::<(char, u32)>::new());
     let drive = |letter: char| {
         let cached = known
@@ -2177,7 +2177,7 @@ fn failure_log(
         )],
         ShellError::Io(e) => vec![(
             e.raw_os_error().map(i32::cast_unsigned),
-            arke_core::failure::from_io(e),
+            atheer_core::failure::from_io(e),
             place,
         )],
         _ => Vec::new(),
@@ -2227,7 +2227,7 @@ pub(crate) fn pair_copies(
     dest: &Path,
     created: &[PathBuf],
 ) -> Vec<(PathBuf, Option<PathBuf>)> {
-    let folder = arke_core::path::key;
+    let folder = atheer_core::path::key;
     let dest = folder(dest);
     let top: Vec<&PathBuf> = created
         .iter()
@@ -2259,10 +2259,10 @@ fn verify_copies(
     pairs: Vec<(PathBuf, Option<PathBuf>)>,
     progress: &OpProgress,
 ) -> Result<(), ShellError> {
-    use arke_core::verify::Problem;
+    use atheer_core::verify::Problem;
     use std::sync::atomic::Ordering;
     progress.verifying.store(true, Ordering::Relaxed);
-    progress.set_work(arke_platform::types::Work {
+    progress.set_work(atheer_platform::types::Work {
         done: 0,
         total: progress.bytes_total.load(Ordering::Relaxed),
         in_bytes: true,
@@ -2277,7 +2277,7 @@ fn verify_copies(
             failed.push(t!("verify.reason_missing", name = name).into_owned());
             continue;
         };
-        let found = arke_core::verify::compare(&source, &copy, &progress.cancel, &mut |n| {
+        let found = atheer_core::verify::compare(&source, &copy, &progress.cancel, &mut |n| {
             progress.add_work_done(n);
             // Between two blocks read: a paused job waits here.
             progress.wait_if_paused();
@@ -2308,12 +2308,12 @@ fn verify_copies(
 }
 
 /// The external copy program setting, read for one job: `None` when it is off or can't be used
-/// (said in the log; Arke then copies by itself).
+/// (said in the log; Atheer then copies by itself).
 fn external_copy(line: &str) -> Option<crate::external::Command> {
     match crate::external::Command::parse(line, crate::external::Use::Copy)? {
         Ok(program) => Some(program),
         Err(err) => {
-            log::warn!("the external copy program setting can't be used, copying in Arke: {err}");
+            log::warn!("the external copy program setting can't be used, copying in Atheer: {err}");
             None
         }
     }
@@ -2620,7 +2620,7 @@ impl Explorer {
         let (job, progress) = self.track_op("op.split", subject, true, cx);
         spawn_thread("split-file", move || {
             let bar = Arc::clone(&progress);
-            let result = arke_core::split_file::split_reporting(
+            let result = atheer_core::split_file::split_reporting(
                 &path,
                 part_size,
                 &progress.cancel,
@@ -2642,17 +2642,17 @@ impl Explorer {
                         .parts
                         .iter()
                         .map(|part| {
-                            Arc::from(arke_core::split_file::part_name(&manifest.name, part.index))
+                            Arc::from(atheer_core::split_file::part_name(&manifest.name, part.index))
                         })
                         .collect();
                     Ok(OpOutcome::Done)
                 }
                 // A cancelled cut is not a failure: nothing was left behind.
-                Err(arke_core::split_file::SplitError::Cancelled) => Ok(OpOutcome::Cancelled),
+                Err(atheer_core::split_file::SplitError::Cancelled) => Ok(OpOutcome::Cancelled),
                 Err(err) => Err(ShellError::Items {
                     failed: vec![ItemFailure::new(
                         path.clone(),
-                        arke_core::failure::FailReason::Other,
+                        atheer_core::failure::FailReason::Other,
                         err.to_string(),
                     )],
                 }),
@@ -2687,14 +2687,14 @@ impl Explorer {
             let failed = |why: String| ShellError::Items {
                 failed: vec![ItemFailure::new(
                     manifest.clone(),
-                    arke_core::failure::FailReason::Other,
+                    atheer_core::failure::FailReason::Other,
                     why,
                 )],
             };
             let read = std::fs::read_to_string(&manifest)
                 .map_err(|err| failed(err.to_string()))
                 .and_then(|text| {
-                    arke_core::split_file::read_manifest(&text)
+                    atheer_core::split_file::read_manifest(&text)
                         .map_err(|err| failed(err.to_string()))
                 });
             let result = match read {
@@ -2702,11 +2702,11 @@ impl Explorer {
                 Ok(parts) => {
                     // The name the file had, and a free one if it is there already: nothing is
                     // written over what the folder holds.
-                    let name = arke_core::path::unique_name(&parts.name, |candidate| {
+                    let name = atheer_core::path::unique_name(&parts.name, |candidate| {
                         folder.join(candidate).exists()
                     });
                     let target = folder.join(&name);
-                    match arke_core::split_file::join_reporting(
+                    match atheer_core::split_file::join_reporting(
                         &parts,
                         &folder,
                         &target,
@@ -2717,7 +2717,7 @@ impl Explorer {
                         },
                     ) {
                         Ok(()) => Ok(OpOutcome::Done),
-                        Err(arke_core::split_file::SplitError::Cancelled) => {
+                        Err(atheer_core::split_file::SplitError::Cancelled) => {
                             Ok(OpOutcome::Cancelled)
                         }
                         Err(err) => Err(failed(err.to_string())),
@@ -3061,7 +3061,7 @@ impl Explorer {
     }
 
     /// Virtual files dropped into `dest` (see `platform/src/windows/virtual_drop.rs`): written to a folder of
-    /// Arke's own on a background thread, then moved into `dest` like any drop, so conflicts
+    /// Atheer's own on a background thread, then moved into `dest` like any drop, so conflicts
     /// ask the same question. Listed in the progress center as a copy, and undone like one.
     pub(crate) fn drop_virtual_files(
         &mut self,
@@ -3141,7 +3141,7 @@ impl Explorer {
         };
         let gone: HashSet<&str> = names.iter().map(|n| &**n).collect();
         let goes = |name: &str| {
-            std::iter::successors(Some(name), |n| arke_core::tree::parent(n))
+            std::iter::successors(Some(name), |n| atheer_core::tree::parent(n))
                 .any(|n| gone.contains(n))
         };
         let cursor = self
@@ -3344,27 +3344,27 @@ impl Explorer {
         let leaf = entry
             .shown
             .as_deref()
-            .unwrap_or_else(|| arke_core::tree::leaf(&name));
+            .unwrap_or_else(|| atheer_core::tree::leaf(&name));
         // With extensions hidden, the box holds only the stem, as in File Explorer, so the
         // extension can't be edited by mistake; it is put back on commit. A shortcut's never
         // shows, so it never is in the box either (#889).
         let hide = (!self.display.show_extensions
-            || arke_core::filetype::never_shows_extension(&entry))
+            || atheer_core::filetype::never_shows_extension(&entry))
             && !entry.is_dir_like()
             && entry.shown.is_none();
         let (stem, hidden_ext) = if hide {
-            arke_core::path::split_hidden_extension(leaf)
+            atheer_core::path::split_hidden_extension(leaf)
         } else {
             (leaf, "")
         };
         let range = if fresh || entry.shown.is_some() || hide {
             0..stem.len()
         } else {
-            arke_core::path::rename_selection(leaf, entry.is_dir_like())
+            atheer_core::path::rename_selection(leaf, entry.is_dir_like())
         };
         let text = stem.to_string();
         let hidden_ext = hidden_ext.to_owned();
-        let max_len = arke_core::path::NAME_MAX.saturating_sub(hidden_ext.len());
+        let max_len = atheer_core::path::NAME_MAX.saturating_sub(hidden_ext.len());
         let wrap = self.rename_wrap();
         let input = cx.new(|cx| {
             let mut input = TextInput::new("", cx);
@@ -3585,7 +3585,7 @@ impl Explorer {
         // Spaces typed at the end of the visible part would end up inside the name (#998); a name
         // that had some and wasn't edited keeps them.
         if !typed.trim().is_empty() {
-            let old = arke_core::tree::leaf(&renaming.name);
+            let old = atheer_core::tree::leaf(&renaming.name);
             if !renaming.hidden_ext.is_empty()
                 && old.strip_suffix(&*renaming.hidden_ext) != Some(typed.as_str())
             {
@@ -3607,7 +3607,7 @@ impl Explorer {
             cx.notify();
             return true;
         }
-        let old_leaf = arke_core::tree::leaf(&renaming.name);
+        let old_leaf = atheer_core::tree::leaf(&renaming.name);
         if new_name.is_empty() || new_name == old_leaf {
             focus_list(window, cx);
             cx.notify();
@@ -3633,7 +3633,7 @@ impl Explorer {
         }
         // The renamed row keeps its place in the tree.
         let new_name_arc =
-            arke_core::tree::join(arke_core::tree::parent(&renaming.name), &new_name);
+            atheer_core::tree::join(atheer_core::tree::parent(&renaming.name), &new_name);
         // Point the selection at the new name first so it gets selected when the watcher reports
         // it. Not when the rename ended because another item was clicked: the selection stays on
         // that one, as in File Explorer (#874).
@@ -3696,7 +3696,7 @@ impl Explorer {
             return;
         };
         match rename.open.filter(|_| done) {
-            Some(true) => self.navigate(rename.to, arke_core::NavKind::New, cx),
+            Some(true) => self.navigate(rename.to, atheer_core::NavKind::New, cx),
             Some(false) => self.open_file(rename.to, cx),
             None => {}
         }
@@ -3717,7 +3717,7 @@ impl Explorer {
             return;
         };
         let batch: HashSet<&Arc<str>> = renaming.batch.iter().collect();
-        let entries: std::collections::HashMap<&Arc<str>, &arke_core::Entry> = view
+        let entries: std::collections::HashMap<&Arc<str>, &atheer_core::Entry> = view
             .iter()
             .filter(|e| batch.contains(&e.name))
             .map(|e| (&e.name, e))
@@ -3752,7 +3752,7 @@ impl Explorer {
             };
             let nested = view
                 .iter()
-                .filter(|e| arke_core::tree::parent(&e.name).is_some());
+                .filter(|e| atheer_core::tree::parent(&e.name).is_some());
             batch.names_among(model.entries.iter().chain(nested).map(|e| &*e.name))
         };
         let items = batch.renames(&names);
@@ -3803,17 +3803,17 @@ impl Explorer {
             .collect();
         let name = match kind {
             NewItem::Folder => {
-                arke_core::path::unique_name(&t!("ops.new_folder_name"), |n| existing.contains(n))
+                atheer_core::path::unique_name(&t!("ops.new_folder_name"), |n| existing.contains(n))
             }
             NewItem::TextFile | NewItem::File => {
-                arke_core::path::unique_file_name(&t!("ops.new_text_file_name"), "txt", |n| {
+                atheer_core::path::unique_file_name(&t!("ops.new_text_file_name"), "txt", |n| {
                     existing.contains(n)
                 })
             }
         };
         let parent = listing.path.clone();
         // Nested tree rows are named by their path relative to the folder shown.
-        let name_arc = arke_core::tree::join(row.map(|r| &**r), &name);
+        let name_arc = atheer_core::tree::join(row.map(|r| &**r), &name);
         let follow = OpFollowUp {
             dest: Some(shown),
             select: vec![Arc::clone(&name_arc)],
@@ -3832,7 +3832,7 @@ impl Explorer {
     /// first, like Explorer's new items. Waits for the folder's listing so the name is free.
     pub(super) fn new_item_in(&mut self, kind: NewItem, dir: &Path, cx: &mut Context<Self>) {
         // A server's shares are only listed (see `changes_share_list`).
-        if arke_core::net::bare_server(dir).is_some() || self.refused_in_archive(dir, cx) {
+        if atheer_core::net::bare_server(dir).is_some() || self.refused_in_archive(dir, cx) {
             return;
         }
         let Some(shown) = self.current_path().map(Path::to_path_buf) else {
@@ -3858,12 +3858,12 @@ impl Explorer {
             return;
         } else if self.keeps_folder() {
             // A pinned tab keeps its folder: the item is made in a tab on `dir` instead.
-            let dir = arke_core::site::canonical(dir.to_path_buf());
+            let dir = atheer_core::site::canonical(dir.to_path_buf());
             cx.emit(super::ExplorerEvent::LockedNewItem { dir, kind });
             return;
         } else {
-            let dir = arke_core::site::canonical(dir.to_path_buf());
-            self.navigate(dir.clone(), arke_core::NavKind::New, cx);
+            let dir = atheer_core::site::canonical(dir.to_path_buf());
+            self.navigate(dir.clone(), atheer_core::NavKind::New, cx);
             self.awaited.create = Some(PendingCreate {
                 kind,
                 dir,
@@ -3945,7 +3945,7 @@ impl Explorer {
             .map(|e| e.name.to_lowercase())
             .collect();
         let name =
-            arke_core::path::unique_name(&t!("ops.new_folder_name"), |n| existing.contains(n));
+            atheer_core::path::unique_name(&t!("ops.new_folder_name"), |n| existing.contains(n));
         let parent = model.path.clone();
         let name_arc: Arc<str> = Arc::from(name.as_str());
         let follow = OpFollowUp {
@@ -4044,7 +4044,7 @@ impl Explorer {
             .iter()
             .map(|e| e.name.to_lowercase())
             .collect();
-        let name = arke_core::path::unique_file_name(stem, ext.trim_start_matches('.'), |n| {
+        let name = atheer_core::path::unique_file_name(stem, ext.trim_start_matches('.'), |n| {
             existing.contains(n)
         });
         let parent = listing.path.clone();
@@ -4292,7 +4292,7 @@ impl Explorer {
 
     // ───────────────────────── Execution and results ─────────────────────────
 
-    /// Starts tracking an operation's progress (drawn by Arke instead of the Windows progress
+    /// Starts tracking an operation's progress (drawn by Atheer instead of the Windows progress
     /// dialog).
     /// The background thread writes counts into the returned handle. `listed` adds it to the
     /// progress
@@ -4530,7 +4530,7 @@ impl Explorer {
     /// again, without those properties, into the same places. Recorded for Ctrl+Z like any
     /// operation.
     pub(super) fn run_without_properties(&mut self, ask: PropertiesAsk, cx: &mut Context<Self>) {
-        use arke_core::path::key as path_key;
+        use atheer_core::path::key as path_key;
         let PropertiesAsk { rerun, dest, .. } = ask;
         let env = self.job_env(false, cx);
         let tx = self.events_tx.clone();
@@ -4591,7 +4591,7 @@ impl Explorer {
             [one] => t!("ops.lossy_skipped_one", name = one.as_str()),
             many => t!(
                 "ops.lossy_skipped_many",
-                count = arke_core::format::format_count(many.len()),
+                count = atheer_core::format::format_count(many.len()),
                 names = super::confirm::some_names(many)
             ),
         };
@@ -4882,7 +4882,7 @@ impl Explorer {
         let failed_op = follow.op.as_deref().filter(|_| !follow.elevated);
         match result {
             // Too big for the Recycle Bin, or no Recycle Bin takes them: kept, and
-            // Arke asks about deleting them permanently (instead of the error toast); other
+            // Atheer asks about deleting them permanently (instead of the error toast); other
             // failures still show theirs.
             Err(ShellError::Items { failed })
                 if recycled && failed.iter().any(|f| kept_from_bin(f).is_some()) =>
@@ -4922,7 +4922,7 @@ impl Explorer {
                     self.show_op_failure(verb, &rest, failed_op, follow.job, cx);
                 }
             }
-            // Properties the destination can't keep: kept back, and Arke asks about going on
+            // Properties the destination can't keep: kept back, and Atheer asks about going on
             // without them, as File Explorer does (instead of the error toast); other failures
             // still show theirs.
             Err(ShellError::Items { failed })
@@ -4957,7 +4957,7 @@ impl Explorer {
                 let again = rename_again
                     .filter(|_| here && !follow.elevated && name_can_be_retyped(&error));
                 match (again, follow.instead, failed_op, follow.dest) {
-                    // Or Arke asks what to do about a name something else has.
+                    // Or Atheer asks what to do about a name something else has.
                     (
                         Some(again),
                         Some(instead),
@@ -5085,15 +5085,15 @@ fn made_item(undo: Option<&Undo>, asked: &Path) -> PathBuf {
 /// Whether a path the clipboard lists for a paste isn't there: just a name (a virtual machine's
 /// tools list only that), or a path to nothing (#678). A place on a server, a phone or in an
 /// archive is a whole path too, though Windows doesn't call it absolute. Background thread.
-fn absent(fs: &dyn arke_core::Fs, path: &Path) -> bool {
-    !(path.is_absolute() || arke_core::site::off_disk(path))
+fn absent(fs: &dyn atheer_core::Fs, path: &Path) -> bool {
+    !(path.is_absolute() || atheer_core::site::off_disk(path))
         || fs
             .stat(path)
             .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
 }
 
 /// [`paste_not_there`] into a zip, which the clipboard's data object can't be pasted into: the
-/// files come to a folder of Arke's own, and go on from there.
+/// files come to a folder of Atheer's own, and go on from there.
 fn paste_not_there_into_zip(
     paths: &[PathBuf],
     dest: &Path,
@@ -5171,7 +5171,7 @@ fn run_pasted(
 /// Outside it (on the host, of files copied inside), the clipboard's data object goes to the copy
 /// engine ([`JobEnv::run_clipboard_object`]), which makes VMware's tools bring them over. Inside
 /// it, the engine fails before copying anything: there the tools bring them over only for the
-/// shell's own copy ([`crate::platform::sys::bring_over_files`]), and Arke then copies them from
+/// shell's own copy ([`crate::platform::sys::bring_over_files`]), and Atheer then copies them from
 /// where they came like any paste. The listed names are what to select afterwards. Background
 /// thread.
 fn paste_not_there(
@@ -5234,7 +5234,7 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn a_failed_operation_leaves_one_line_without_names() {
-        use arke_core::failure::FailReason;
+        use atheer_core::failure::FailReason;
         let failure = |path: &str, code: u32| {
             ItemFailure::new(PathBuf::from(path), FailReason::AccessDenied, String::new())
                 .with_code(code)
@@ -5274,7 +5274,7 @@ mod tests {
     /// #678: a bare name, or a path to nothing, is a file not there; a file that is there isn't.
     #[test]
     fn a_listed_file_not_there_is_absent() {
-        let fs = arke_core::fs::RealFs;
+        let fs = atheer_core::fs::RealFs;
         let dir = tempfile::tempdir().unwrap();
         let here = dir.path().join("here.txt");
         std::fs::write(&here, "x").unwrap();
@@ -5282,9 +5282,9 @@ mod tests {
         assert!(absent(&fs, &dir.path().join("gone.txt")));
         assert!(absent(&fs, Path::new("folder-test")), "just a name");
         assert!(absent(&fs, Path::new("file-test.bin")));
-        // A phone's or a server's file copied in Arke: there, though not an absolute path.
-        let fake = arke_core::fake::FakeFs::new();
-        let photo = arke_core::Entry::new("a.jpg", arke_core::EntryKind::File, 1, None, 0);
+        // A phone's or a server's file copied in Atheer: there, though not an absolute path.
+        let fake = atheer_core::fake::FakeFs::new();
+        let photo = atheer_core::Entry::new("a.jpg", atheer_core::EntryKind::File, 1, None, 0);
         fake.insert_dir("mtp://phone/Internal", vec![photo]);
         assert!(!absent(&*fake, Path::new("mtp://phone/Internal/a.jpg")));
         assert!(absent(&*fake, Path::new("mtp://phone/Internal/gone.jpg")));
@@ -5352,7 +5352,7 @@ mod tests {
         );
     }
 
-    fn failure(path: &str, reason: arke_core::failure::FailReason) -> crate::shell::ItemFailure {
+    fn failure(path: &str, reason: atheer_core::failure::FailReason) -> crate::shell::ItemFailure {
         crate::shell::ItemFailure::new(PathBuf::from(path), reason, "Some reason".into())
     }
 
@@ -5360,7 +5360,7 @@ mod tests {
     /// when retrying can help; search results drop everything else that went.
     #[test]
     fn retry_and_removed_items_after_a_partial_delete() {
-        use arke_core::failure::FailReason;
+        use atheer_core::failure::FailReason;
         let t =
             |rel: &str| -> PathBuf { rel.split('/').fold(PathBuf::from("t"), |p, n| p.join(n)) };
         let at = |rel: &str| t(rel).to_string_lossy().into_owned();
@@ -5400,7 +5400,7 @@ mod tests {
     #[test]
     fn failure_reports_name_the_items_and_say_what_to_do() {
         use crate::shell::{Holder, items_failed};
-        use arke_core::failure::FailReason;
+        use atheer_core::failure::FailReason;
         let at = |name: &str| Path::new("t").join(name).to_string_lossy().into_owned();
         let mut held = failure(&at("report.docx"), FailReason::InUse);
         held.holders = vec![
@@ -5467,7 +5467,7 @@ mod tests {
     #[test]
     fn failures_inside_a_folder_read_as_a_summary() {
         use crate::shell::{failures_summary, items_failed_in};
-        use arke_core::failure::FailReason;
+        use atheer_core::failure::FailReason;
         let cache = Path::new("u").join(".cache");
         let hashed = |i: usize| {
             let file = cache
@@ -5503,7 +5503,7 @@ mod tests {
     #[test]
     fn failure_summary_names_and_reason() {
         use crate::shell::{failures_summary, is_internal_name};
-        use arke_core::failure::FailReason;
+        use atheer_core::failure::FailReason;
         for internal in [
             "$RABC123.txt",
             "$I9X8Y7Z.docx",
@@ -5600,7 +5600,7 @@ mod tests {
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn items_that_lost_properties_run_again_where_they_were_going() {
-        use arke_core::failure::FailReason;
+        use atheer_core::failure::FailReason;
         let moved = SettledOp {
             items: vec![
                 placed(r"C:\s\Docs", r"E:\", Landing::Free),

@@ -42,11 +42,11 @@ fn preview_pane_empties_when_the_selection_is_cleared(cx: &mut TestAppContext) {
     });
 }
 
-/// #1625: a window tool rolls the window up to its title bar, far below the smallest size Arke
+/// #1625: a window tool rolls the window up to its title bar, far below the smallest size Atheer
 /// asks for, and later back down, while the preview shows the file selected by its first `letter`.
 /// In Details and Icons, with the details under the preview and with them folded away: the
 /// preview's frame, no taller than a part of the window, got less than its least height, and that
-/// ended Arke. (A folder is laid out another way.)
+/// ended Atheer. (A folder is laid out another way.)
 fn roll_up_and_down(cx: &mut TestAppContext, letter: &str, ready: fn(&PreviewBody) -> bool) {
     use crate::explorer::ViewMode;
     let picture = br#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red"/></svg>"#;
@@ -257,7 +257,7 @@ fn space_opens_quick_look_with_text_preview(cx: &mut TestAppContext) {
             v.preview.read(cx).shown().map(|p| &p.body),
             Some(PreviewBody::Markdown(doc, _)) if matches!(
                 doc.blocks.first(),
-                Some(arke_core::markdown::Block::Heading { level: 1, text }) if text.text == "Title"
+                Some(atheer_core::markdown::Block::Heading { level: 1, text }) if text.text == "Title"
             )
         )
     });

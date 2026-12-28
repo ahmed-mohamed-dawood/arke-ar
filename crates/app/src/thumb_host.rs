@@ -7,7 +7,7 @@
 //! --thumb-host`, as are their details (frame size, length, bitrate) from the property system.
 //!
 //! Video decoders and media parsers crash and hang on damaged or unusual files, whoever made
-//! them, so they stay out of Arke's process twice over: Windows already runs thumbnail providers
+//! them, so they stay out of Atheer's process twice over: Windows already runs thumbnail providers
 //! in its own surrogate process, and the call that waits on it runs in this host.
 //!
 //! - A request past [`TIMEOUT`] means the host is stuck on that file: it is killed and the file
@@ -16,11 +16,11 @@
 //!   once more in a new host; failing again, the file counts as having none.
 //! - A host that can't start (blocked by policy or antivirus) isn't tried again for
 //!   [`SPAWN_COOLDOWN`], and the files asked for meanwhile aren't marked as having none.
-//! - Hosts belong to a job object that ends them when Arke ends, even one stuck in a decoder.
+//! - Hosts belong to a job object that ends them when Atheer ends, even one stuck in a decoder.
 //! - A host with nothing to do for [`IDLE`] exits; the next request starts another.
 //!
 //! Transport is one JSON message per line over stdin/stdout; the picture comes back compressed
-//! ([`arke_core::thumb_cache::encode`]) as hex. Only Arke's background loader thread talks to it.
+//! ([`atheer_core::thumb_cache::encode`]) as hex. Only Atheer's background loader thread talks to it.
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -29,8 +29,8 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use arke_core::media_info::MediaDetails;
-use arke_core::thumbs::Thumbnail;
+use atheer_core::media_info::MediaDetails;
+use atheer_core::thumbs::Thumbnail;
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 
@@ -114,7 +114,7 @@ pub(crate) enum HostError {
 
 // ───────────────────────── Host side ─────────────────────────
 
-/// Entry point of `atheer.exe --thumb-host`: answers requests until Arke closes its input or none
+/// Entry point of `atheer.exe --thumb-host`: answers requests until Atheer closes its input or none
 /// comes for [`IDLE`].
 pub(crate) fn run() {
     let (tx, rx) = flume::unbounded::<Request>();
@@ -142,13 +142,13 @@ pub(crate) fn run() {
                 let bytes = made
                     .picture
                     .as_ref()
-                    .and_then(arke_core::thumb_cache::encode);
-                let hex = bytes.map(|bytes| arke_core::format::hex(&bytes));
+                    .and_then(atheer_core::thumb_cache::encode);
+                let hex = bytes.map(|bytes| atheer_core::format::hex(&bytes));
                 (hex, None, made.why)
             }
             kind => match make(kind, &request.path, request.max_side) {
-                Ok(t) => match arke_core::thumb_cache::encode(&t) {
-                    Some(bytes) => (Some(arke_core::format::hex(&bytes)), None, None),
+                Ok(t) => match atheer_core::thumb_cache::encode(&t) {
+                    Some(bytes) => (Some(atheer_core::format::hex(&bytes)), None, None),
                     None => (None, None, Some("the picture could not be encoded".into())),
                 },
                 Err(why) => (None, None, Some(why)),
@@ -266,7 +266,7 @@ fn make(_kind: Kind, path: &Path, max_side: u32) -> Result<Thumbnail, String> {
     })
 }
 
-// ───────────────────────── Arke side ─────────────────────────
+// ───────────────────────── Atheer side ─────────────────────────
 
 struct Host {
     child: Child,
@@ -338,8 +338,8 @@ pub(crate) fn cloud_thumbnail(
 
 /// The picture of a reply.
 fn picture_of(hex: &str) -> Option<Thumbnail> {
-    let bytes = arke_core::format::from_hex(hex)?;
-    arke_core::thumb_cache::decode(&bytes)
+    let bytes = atheer_core::format::from_hex(hex)?;
+    atheer_core::thumb_cache::decode(&bytes)
 }
 
 /// First page of a PDF fitted within `max_side`, rendered in a host process: a malformed file
@@ -416,9 +416,9 @@ fn ask(
 }
 
 /// Cases ([`gave_up_note`]) that made a picture in this run.
-static MADE_PICTURES: arke_core::once::Seen = arke_core::once::Seen::new();
+static MADE_PICTURES: atheer_core::once::Seen = atheer_core::once::Seen::new();
 /// Cases that made pictures and then none, already logged in this run.
-static NO_LONGER_MADE: arke_core::once::Seen = arke_core::once::Seen::new();
+static NO_LONGER_MADE: atheer_core::once::Seen = atheer_core::once::Seen::new();
 
 /// Whether Windows is known to have no PDF component in this run: it is asked for no more PDFs.
 static PDF_MISSING: AtomicBool = AtomicBool::new(false);
@@ -438,7 +438,7 @@ fn forget_pdf_missing() {
 }
 
 /// Cases of [`gave_up_note`] already logged in this run.
-static GAVE_UP_LOGGED: arke_core::once::Seen = arke_core::once::Seen::new();
+static GAVE_UP_LOGGED: atheer_core::once::Seen = atheer_core::once::Seen::new();
 
 /// The case and the log line for a file Windows made no thumbnail of: which source was asked (the
 /// shell's thumbnail providers, or the PDF renderer), for which type, and why it gave up. The
@@ -553,7 +553,7 @@ fn exchange(
 fn host_command() -> std::io::Result<Command> {
     const STAND_IN: host_pipe::StandIn = host_pipe::StandIn {
         test: "thumb_host::tests::host_child",
-        env: "ARKE_THUMB_HOST_CHILD",
+        env: "ATHEER_THUMB_HOST_CHILD",
     };
     host_pipe::host_command(&[HOST_ARG], &STAND_IN)
 }
@@ -563,8 +563,8 @@ fn host_command() -> std::io::Result<Command> {
 static BLOCK_SPAWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 fn spawn() -> std::io::Result<Host> {
-    // ARKE_TEST_HOST_BLOCKED simulates a machine that blocks child processes.
-    if std::env::var_os("ARKE_TEST_HOST_BLOCKED").is_some() {
+    // ATHEER_TEST_HOST_BLOCKED simulates a machine that blocks child processes.
+    if std::env::var_os("ATHEER_TEST_HOST_BLOCKED").is_some() {
         return Err(std::io::Error::other("blocked (test)"));
     }
     #[cfg(test)]
@@ -573,7 +573,7 @@ fn spawn() -> std::io::Result<Host> {
     }
     let mut command = host_command()?;
     let mut child = crate::platform::sys::as_background_helper(&mut command).spawn()?;
-    crate::platform::sys::end_with_arke(&child);
+    crate::platform::sys::end_with_atheer(&child);
     let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         let _ = child.kill();
         return Err(std::io::Error::other("no pipes to the thumbnail host"));
@@ -599,7 +599,7 @@ pub(crate) mod tests {
         reason = "ends the harness's line so replies start on their own"
     )]
     fn host_child() {
-        if std::env::var_os("ARKE_THUMB_HOST_CHILD").is_some() {
+        if std::env::var_os("ATHEER_THUMB_HOST_CHILD").is_some() {
             // The harness has printed "test ... " without a line break: replies start on a line of
             // their own.
             println!();
@@ -608,7 +608,7 @@ pub(crate) mod tests {
         }
     }
 
-    /// The tests share one host (as Arke does); they run one after another.
+    /// The tests share one host (as Atheer does); they run one after another.
     static SERIAL: Mutex<()> = Mutex::new(());
 
     fn ask_for(name: &str) -> Result<Option<Thumbnail>, HostError> {
@@ -625,7 +625,7 @@ pub(crate) mod tests {
     /// reason; another type, or another source, is another line.
     #[test]
     fn a_gave_up_note_names_the_source_and_why() {
-        let seen = arke_core::once::Seen::new();
+        let seen = atheer_core::once::Seen::new();
         let note = |kind, name: &str, why| {
             gave_up_note(kind, &PathBuf::from(format!(r"C:\pics\{name}")), why)
         };
@@ -797,9 +797,9 @@ pub(crate) mod tests {
         );
     }
 
-    /// The host is in Arke's job, so it ends with Arke even when stuck in a decoder.
+    /// The host is in Atheer's job, so it ends with Atheer even when stuck in a decoder.
     #[test]
-    fn the_host_ends_with_arke() {
+    fn the_host_ends_with_atheer() {
         let _serial = SERIAL.lock();
         assert!(ask_for("trip.mp4").unwrap().is_some());
         // The host stays alive (these tests run one at a time), so its handle stays valid.

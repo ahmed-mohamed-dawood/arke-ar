@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use arke_core::EntryKind;
-use arke_core::remote::{RemoteUrl, Scheme};
+use atheer_core::EntryKind;
+use atheer_core::remote::{RemoteUrl, Scheme};
 use russh::keys::PrivateKey;
 
 use crate::testing::{PASSWORD, USER, serve_sftp as serve};
@@ -21,7 +21,7 @@ use crate::{HostKey, NoProgress, RemoteError, Remotes, RemotesConfig, TransferSi
 /// A folder of its own, and the guard that deletes it when dropped (also when a test panics).
 fn temp_dir(tag: &str) -> (PathBuf, tempfile::TempDir) {
     let guard = tempfile::Builder::new()
-        .prefix(&format!("arke-sftp-{tag}-"))
+        .prefix(&format!("atheer-sftp-{tag}-"))
         .tempdir()
         .unwrap();
     (guard.path().to_path_buf(), guard)
@@ -51,15 +51,15 @@ fn remotes(cache: &Path) -> Arc<Remotes> {
 }
 
 /// #1030: an RSA key file signs in to a real OpenSSH server, not only to the test server.
-/// `ARKE_TEST_SFTP` is the server (`sftp://user@host/`), `ARKE_TEST_KEY` a key file it takes.
+/// `ATHEER_TEST_SFTP` is the server (`sftp://user@host/`), `ATHEER_TEST_KEY` a key file it takes.
 #[test]
 #[ignore = "needs an OpenSSH server and a key it takes; run by hand"]
 fn an_rsa_key_signs_in_to_openssh() {
     let (cache, _cache) = temp_dir("rsa");
     let hub = remotes(&cache);
     let url =
-        RemoteUrl::from_path(Path::new(&std::env::var_os("ARKE_TEST_SFTP").unwrap())).unwrap();
-    hub.set_key_file(&url, std::env::var_os("ARKE_TEST_KEY").map(PathBuf::from));
+        RemoteUrl::from_path(Path::new(&std::env::var_os("ATHEER_TEST_SFTP").unwrap())).unwrap();
+    hub.set_key_file(&url, std::env::var_os("ATHEER_TEST_KEY").map(PathBuf::from));
     match hub.list(&url) {
         Err(RemoteError::HostKeyUnknown(key)) => hub.trust(&key).unwrap(),
         other => panic!("expected an unknown host key, got {other:?}"),
@@ -101,7 +101,7 @@ fn a_sha1_signature_is_taken_only_where_the_user_allowed_it() {
     assert!(matches!(refused, RemoteError::OldHostKey), "{refused:?}");
     assert_eq!(
         refused.fail_kind(),
-        arke_core::net::FailKind::NeedsLogin,
+        atheer_core::net::FailKind::NeedsLogin,
         "the dialog is where it is allowed"
     );
     hub.set_insecure_allowed(&url, true);
@@ -135,7 +135,7 @@ fn an_empty_password_says_when_no_agent_key_was_taken() {
         hub.sign_in(&url, None, false).unwrap_err(),
     ] {
         assert_ne!(err.to_string(), bare, "{err:?}");
-        assert_eq!(err.fail_kind(), arke_core::net::FailKind::NeedsLogin);
+        assert_eq!(err.fail_kind(), atheer_core::net::FailKind::NeedsLogin);
     }
 }
 
@@ -282,7 +282,7 @@ fn unreachable_servers_fail_fast() {
     let started = std::time::Instant::now();
     assert!(matches!(hub.list(&url), Err(RemoteError::Unreachable(_))));
     assert!(started.elapsed() < std::time::Duration::from_secs(5));
-    let bad = RemoteUrl::from_path(Path::new("sftp://u@arke-test.invalid/")).unwrap();
+    let bad = RemoteUrl::from_path(Path::new("sftp://u@atheer-test.invalid/")).unwrap();
     assert!(matches!(hub.list(&bad), Err(RemoteError::NoSuchHost(_))));
 }
 
@@ -488,7 +488,7 @@ fn no_upload_leftovers(dir: &Path) -> bool {
         let left = std::fs::read_dir(dir)
             .unwrap()
             .flatten()
-            .any(|item| item.file_name().to_string_lossy().contains(".arke-"));
+            .any(|item| item.file_name().to_string_lossy().contains(".atheer-"));
         if !left {
             return true;
         }
@@ -573,7 +573,7 @@ fn browses_and_changes_an_ftp_server_in_every_listing_layout() {
         )
         .unwrap();
         let commands = server.commands();
-        assert!(commands.iter().any(|c| c.starts_with("STOR /docs/.arke-")));
+        assert!(commands.iter().any(|c| c.starts_with("STOR /docs/.atheer-")));
         assert!(commands.iter().any(|c| c == "RNTO /docs/up.bin"));
         assert!(!commands.iter().any(|c| c == "STOR /docs/up.bin"));
         let mut data: &[u8] = b"second";
@@ -683,7 +683,7 @@ fn a_password_for_ftp_goes_out_only_where_it_was_allowed() {
     assert!(started.elapsed() < std::time::Duration::from_secs(1));
     assert_eq!(
         RemoteError::Insecure.fail_kind(),
-        arke_core::net::FailKind::NeedsLogin,
+        atheer_core::net::FailKind::NeedsLogin,
         "the sign-in dialog is where it is allowed"
     );
     hub.set_insecure_allowed(&nas, true);
@@ -791,9 +791,9 @@ fn hostile_names_in_an_ftp_listing_never_reach_a_command() {
     }
 }
 
-/// #1169 against a real FTP server (the one in a VM): `ARKE_TEST_FTP` is a folder of it that may be
-/// written to (`ftp://user@host[:port]/some/folder`), `ARKE_TEST_FTP_PASSWORD` the user's
-/// password. A folder `arke-test-<pid>` is made inside it, used and deleted again; if a step
+/// #1169 against a real FTP server (the one in a VM): `ATHEER_TEST_FTP` is a folder of it that may be
+/// written to (`ftp://user@host[:port]/some/folder`), `ATHEER_TEST_FTP_PASSWORD` the user's
+/// password. A folder `atheer-test-<pid>` is made inside it, used and deleted again; if a step
 /// fails, it is left there. The names with Chinese characters come last, and fail on a server that
 /// can't take them in UTF-8 or GBK.
 #[test]
@@ -802,15 +802,15 @@ fn works_against_a_real_ftp_server() {
     let (cache, _cache) = temp_dir("ftp-live");
     let hub = remotes(&cache);
     let base =
-        RemoteUrl::from_path(Path::new(&std::env::var_os("ARKE_TEST_FTP").unwrap())).unwrap();
+        RemoteUrl::from_path(Path::new(&std::env::var_os("ATHEER_TEST_FTP").unwrap())).unwrap();
     assert_eq!(base.scheme, Scheme::Ftp);
-    let password = std::env::var("ARKE_TEST_FTP_PASSWORD").ok();
+    let password = std::env::var("ATHEER_TEST_FTP_PASSWORD").ok();
     // A server that is not this computer is allowed first, as the dialog's button does.
     if matches!(hub.list(&base), Err(RemoteError::Insecure)) {
         hub.set_insecure_allowed(&base, true);
     }
     hub.sign_in(&base, password, false).unwrap();
-    let dir = base.join(&format!("arke-test-{}", std::process::id()));
+    let dir = base.join(&format!("atheer-test-{}", std::process::id()));
     hub.mkdir(&dir).unwrap();
     assert!(matches!(hub.mkdir(&dir), Err(RemoteError::Exists)));
     let upload = |name: &str, bytes: &[u8]| {
@@ -942,7 +942,7 @@ impl TransferSink for CancelAfter {
     }
 }
 
-/// Prints what Arke logs, with the time since the first line.
+/// Prints what Atheer logs, with the time since the first line.
 #[cfg(windows)]
 struct Printed(std::time::Instant);
 
@@ -959,14 +959,14 @@ impl log::Log for Printed {
 }
 
 /// A big folder of a real phone is listed, again and again, and the phone still takes a change
-/// after it: `ARKE_TEST_PHONE` is that folder, as for [`a_real_phone_takes_every_change`]. One
+/// after it: `ATHEER_TEST_PHONE` is that folder, as for [`a_real_phone_takes_every_change`]. One
 /// folder of its own is made there and deleted.
 #[cfg(windows)]
 #[test]
 #[ignore = "needs a phone plugged in; run by hand"]
 #[expect(clippy::print_stdout, reason = "the result")]
 fn a_real_phone_lists_a_big_folder_and_goes_on() {
-    let given = std::env::var("ARKE_TEST_PHONE").unwrap();
+    let given = std::env::var("ATHEER_TEST_PHONE").unwrap();
     let (name, folder) = given.split_once('/').unwrap();
     let (cache, _cache) = temp_dir("phone-list");
     log::set_logger(Box::leak(Box::new(Printed(std::time::Instant::now())))).unwrap();
@@ -988,7 +988,7 @@ fn a_real_phone_lists_a_big_folder_and_goes_on() {
         said.unwrap();
     };
     let count = |url: &RemoteUrl| hub.list(url).map(|entries| entries.len().to_string());
-    let mine = home.join(&format!("arke-live-{}", std::process::id()));
+    let mine = home.join(&format!("atheer-live-{}", std::process::id()));
     timed("list", &|| count(&home));
     timed("list again", &|| count(&home));
     timed("make a folder", &|| {
@@ -1002,7 +1002,7 @@ fn a_real_phone_lists_a_big_folder_and_goes_on() {
 }
 
 /// A real phone taken away while a big file is written to it, as a pulled cable does: Windows
-/// restarts its USB device (`ARKE_TEST_PHONE_ID`, as `pnputil` names it; needs an administrator).
+/// restarts its USB device (`ATHEER_TEST_PHONE_ID`, as `pnputil` names it; needs an administrator).
 /// What is left of the file is removed, or the error names it; once the phone is back, nothing of
 /// it is there. The folder of its own is deleted at the end.
 #[cfg(windows)]
@@ -1010,8 +1010,8 @@ fn a_real_phone_lists_a_big_folder_and_goes_on() {
 #[ignore = "needs a phone plugged in and an administrator; run by hand"]
 #[expect(clippy::print_stdout, reason = "the result")]
 fn a_real_phone_pulled_halfway_keeps_no_part() {
-    let given = std::env::var("ARKE_TEST_PHONE").unwrap();
-    let usb = std::env::var("ARKE_TEST_PHONE_ID").unwrap();
+    let given = std::env::var("ATHEER_TEST_PHONE").unwrap();
+    let usb = std::env::var("ATHEER_TEST_PHONE_ID").unwrap();
     let (name, folder) = given.split_once('/').unwrap();
     let (cache, _cache) = temp_dir("phone-pull");
     log::set_logger(Box::leak(Box::new(Printed(std::time::Instant::now())))).unwrap();
@@ -1030,7 +1030,7 @@ fn a_real_phone_pulled_halfway_keeps_no_part() {
         .find(|d| d.name == name)
         .unwrap();
     let home = RemoteUrl::from_path(Path::new(&format!("mtp://{}/{folder}", device.key))).unwrap();
-    let mine = home.join(&format!("arke-live-{}", std::process::id()));
+    let mine = home.join(&format!("atheer-live-{}", std::process::id()));
     hub.mkdir(&mine).unwrap();
     let big = vec![5u8; 600 * 1024 * 1024];
     let file = mine.join("big.bin");
@@ -1070,7 +1070,7 @@ fn a_real_phone_pulled_halfway_keeps_no_part() {
     );
 }
 
-/// #737: everything Arke does on a phone, on a real one. `ARKE_TEST_PHONE` is the folder on it to
+/// #737: everything Atheer does on a phone, on a real one. `ATHEER_TEST_PHONE` is the folder on it to
 /// work in, by the names the phone shows (`Pixel 7/Internal shared storage/Download`). It makes
 /// one folder of its own there, changes nothing else, and deletes the folder at the end, also
 /// when a step failed. Each step is printed, and all that went wrong is told at the end.
@@ -1080,7 +1080,7 @@ fn a_real_phone_pulled_halfway_keeps_no_part() {
 #[expect(clippy::print_stdout, reason = "the result")]
 #[expect(clippy::too_many_lines, reason = "one step after the other")]
 fn a_real_phone_takes_every_change() {
-    let given = std::env::var("ARKE_TEST_PHONE").unwrap();
+    let given = std::env::var("ATHEER_TEST_PHONE").unwrap();
     let (name, folder) = given.split_once('/').unwrap();
     let (cache, _cache) = temp_dir("phone");
     log::set_logger(Box::leak(Box::new(Printed(std::time::Instant::now())))).unwrap();
@@ -1102,12 +1102,12 @@ fn a_real_phone_takes_every_change() {
     println!("access: {:?}", hub.ask_phone_access(&home));
     for entry in hub.list(&home).unwrap() {
         // Left by a run that was cut off.
-        if entry.name.starts_with("arke-live-") || entry.name.starts_with("arke-step-") {
+        if entry.name.starts_with("atheer-live-") || entry.name.starts_with("atheer-step-") {
             let gone = hub.delete(&home.join(&entry.name), &NoProgress);
             println!("an earlier run's {}: {gone:?}", entry.name);
         }
     }
-    let mine = home.join(&format!("arke-live-{}", std::process::id()));
+    let mine = home.join(&format!("atheer-live-{}", std::process::id()));
     hub.mkdir(&mine).unwrap();
 
     let wrong = std::cell::RefCell::new(Vec::new());

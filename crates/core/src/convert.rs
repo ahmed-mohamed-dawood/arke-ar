@@ -20,7 +20,7 @@
 //!   letters: a PDF with the right pages and wrong words is worse than no PDF.
 //! - A JPEG picture goes into a PDF as it is, its own compression kept (no second round of lossy
 //!   encoding); every other picture is deflated, losslessly.
-//! - A text file's encoding is detected the way the preview detects it ([`arke_formats::text`]),
+//! - A text file's encoding is detected the way the preview detects it ([`atheer_formats::text`]),
 //!   and the system's code page decodes the rest.
 
 use std::path::{Path, PathBuf};
@@ -184,7 +184,7 @@ pub enum Error {
 }
 
 /// Converts `bytes`, a file of `kind`, into `target`. `legacy` decodes the system code page, as
-/// the preview's reader does ([`arke_formats::text::decode_text`]).
+/// the preview's reader does ([`atheer_formats::text::decode_text`]).
 pub fn convert(
     bytes: &[u8],
     kind: Kind,
@@ -200,7 +200,7 @@ pub fn convert(
         (Kind::Image, _) => image_to_image(bytes, target, options.max_side),
         (Kind::Pdf, Target::Txt) => text_of_pdf(bytes),
         (Kind::Text, Target::Pdf) => {
-            let text = arke_formats::text::decode_text(bytes, legacy)
+            let text = atheer_formats::text::decode_text(bytes, legacy)
                 .map(|(text, _)| text)
                 .ok_or(Error::Io)?;
             pdf_from_text(&text, options.page)

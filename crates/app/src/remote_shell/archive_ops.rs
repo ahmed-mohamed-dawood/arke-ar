@@ -6,7 +6,7 @@
 //! moving out of one, and changing a zip (#515, #1490).
 //!
 //! - One operation writes each zip once, whatever it does to how many items
-//!   ([`arke_core::archive_service::Archives::change`]). Where every item lands was settled
+//!   ([`atheer_core::archive_service::Archives::change`]). Where every item lands was settled
 //!   before, as for any copy; what is taken by now is refused and reported.
 //! - What goes into a zip from a server or another archive is brought to a staging folder first.
 //! - A move deletes the originals last: from the disk (into the Recycle Bin) once the new zip is
@@ -20,14 +20,14 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::archive::{
+use atheer_core::archive::{
     ArchiveError, ArchiveStamp, ArchiveTree, ChangeSummary, Clash, NodeId, ZipChange,
 };
-use arke_core::archive_path::{ArchivePath, in_archive};
-use arke_core::archive_service::{Job, TakeError, fixed_by_name};
-use arke_core::failure::FailReason;
-use arke_remote::NoProgress;
-use arke_remote::hub::local_name;
+use atheer_core::archive_path::{ArchivePath, in_archive};
+use atheer_core::archive_service::{Job, TakeError, fixed_by_name};
+use atheer_core::failure::FailReason;
+use atheer_remote::NoProgress;
+use atheer_remote::hub::local_name;
 
 use super::unpack::{Meter, place_of};
 use super::{
@@ -71,7 +71,7 @@ fn leave_summary(
         _ => &[],
     };
     let ran = progress.log.paths();
-    let facts = arke_platform::op_summary::Facts {
+    let facts = atheer_platform::op_summary::Facts {
         items,
         entries: progress.done.load(Ordering::Relaxed),
         bytes: progress.bytes.load(Ordering::Relaxed),
@@ -83,7 +83,7 @@ fn leave_summary(
     // Nothing here is held open by a program: no lookup of who holds a file.
     progress
         .log
-        .set_line(arke_platform::op_summary::summary(&facts, |_| Vec::new()));
+        .set_line(atheer_platform::op_summary::summary(&facts, |_| Vec::new()));
 }
 
 /// Why `op` can't be done, as far as its paths tell: it would change an archive that isn't a zip,
@@ -306,7 +306,7 @@ impl State {
 
 /// Whether two paths are the same archive file's, however they are written.
 fn same_file(a: &Path, b: &Path) -> bool {
-    a == b || arke_core::path::key(a) == arke_core::path::key(b)
+    a == b || atheer_core::path::key(a) == atheer_core::path::key(b)
 }
 
 /// The moves that put `items` back where they were: one for each archive that gets some, and one
@@ -548,7 +548,7 @@ impl<'a> Work<'a> {
                 if in_archive(&item.source) {
                     packed.push(item.source.clone());
                 } else if crate::explorer::in_drop_folder(&item.source) {
-                    // Arke's own copy of what another program or the clipboard gave it.
+                    // Atheer's own copy of what another program or the clipboard gave it.
                     remove_tree(&item.source);
                     self.created.push(now.clone());
                     continue;
@@ -877,7 +877,7 @@ fn part(op: &SettledOp, items: Vec<Placed>, moves: bool) -> SettledOp {
 }
 
 /// Why `path` isn't in the zip it was to go into: it couldn't be read. `None` for a link, which no
-/// copy of Arke's own takes along.
+/// copy of Atheer's own takes along.
 fn unread(path: &Path) -> Option<ItemFailure> {
     let error = match std::fs::symlink_metadata(path) {
         Ok(found) if found.is_symlink() => return None,
@@ -888,7 +888,7 @@ fn unread(path: &Path) -> Option<ItemFailure> {
     // Read by now, it was in use then.
     let reason = error
         .as_ref()
-        .map_or(FailReason::InUse, arke_core::failure::from_io);
+        .map_or(FailReason::InUse, atheer_core::failure::from_io);
     let detail = error.map_or_default(|error| error.to_string());
     Some(ItemFailure::new(path.to_path_buf(), reason, detail))
 }
@@ -1034,7 +1034,7 @@ impl Plan {
 /// programs zip files: without one nothing on a disk is replaced ([`Seen::is`]), but here a size
 /// that is still the same has to do. The zip itself is the one this was worked out on.
 fn undated(seen: &Seen, target: &Path, now: Found) -> bool {
-    seen.is_undated(&now) && arke_core::path::key(&seen.path) == arke_core::path::key(target)
+    seen.is_undated(&now) && atheer_core::path::key(&seen.path) == atheer_core::path::key(target)
 }
 
 /// The names in the folder `folder` of a zip, lowercased, with those `given` away in it.
@@ -1077,7 +1077,7 @@ fn moves_inside(tree: &ArchiveTree, mut moves: Vec<(String, String, Clash)>) -> 
             .collect();
     }
     let aside = |from: &str, n: usize| {
-        let mut name = format!("{from}.arke-{n}");
+        let mut name = format!("{from}.atheer-{n}");
         while tree.find(&name).is_some() {
             name.push('_');
         }

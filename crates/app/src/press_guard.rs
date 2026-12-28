@@ -13,10 +13,10 @@
 //! the next move with no button down started a drag of the item, and the next click anywhere
 //! dropped it there: files were moved by plain clicks.
 //!
-//! So each Arke window keeps the buttons it saw pressed. An event that shows one of them is up
+//! So each Atheer window keeps the buttons it saw pressed. An event that shows one of them is up
 //! (a move reporting no such button, or a second press of it) is held back; a release is
 //! dispatched for it first, outside the window so no element takes it as a click or a drop, and
-//! then the event itself. [`is_cancel`] tells Arke's own window-wide listeners that release apart
+//! then the event itself. [`is_cancel`] tells Atheer's own window-wide listeners that release apart
 //! from a real one. The Windows platform layer sends the same release when the window loses the
 //! mouse capture to another program in the middle of a press.
 
@@ -28,7 +28,7 @@ use gpui::{
     MouseUpEvent, NavigationDirection, PlatformInput, Point, Styled, Window, canvas, point, px,
 };
 
-pub(crate) use arke_ui::press::is_double_click;
+pub(crate) use atheer_ui::press::is_double_click;
 
 /// A command's handler that leaves out the repeats of a held key: for one that opens something,
 /// which a key held down (or stuck, or repeated by a remote desktop) would open again and again

@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! What the app keeps in step from its start: settings that reach outside Arke's windows
+//! What the app keeps in step from its start: settings that reach outside Atheer's windows
 //! (startup and Start menu shortcuts, taskbar pins, the jump list, File Explorer's takeover,
 //! Win+E, the update route, the language), drives coming and going, folders renamed outside
-//! Arke, and file type names.
+//! Atheer, and file type names.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -21,7 +21,7 @@ use crate::{
     system_look, theme, type_facts, update, update_route, workspace,
 };
 
-/// Drives removed, locked or dismounted from outside Arke: watchers on them were already closed
+/// Drives removed, locked or dismounted from outside Atheer: watchers on them were already closed
 /// on the notification thread (`platform/src/windows/devnotify.rs`); here every window moves its tabs off the drive.
 /// A drive plugged in or pulled out also has every sidebar read its drives again. One that comes or
 /// goes without a notice is found by `drive_check.rs`.
@@ -84,7 +84,7 @@ pub(crate) fn follow_motion(store: &gpui::Entity<settings::SettingsStore>, cx: &
 /// The theme file the settings name, from the start and on every change: the interface reads its
 /// palette while it draws, so a swap reaches the next frame without a restart. The file is read on
 /// a thread of its own (this one may not touch the filesystem), and one that has gone or no longer
-/// reads leaves Arke's own palette in place rather than half of a theme.
+/// reads leaves Atheer's own palette in place rather than half of a theme.
 pub(crate) fn follow_theme(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
     read_theme(store.read(cx).settings.theme_file.clone(), cx);
     cx.observe(store, |store, cx| {
@@ -104,7 +104,7 @@ fn read_theme(path: Option<PathBuf>, cx: &mut App) {
     crate::platform::spawn_thread("theme-file", move || {
         let read = std::fs::read_to_string(&path)
             .map_err(|err| err.to_string())
-            .and_then(|text| arke_core::theme_file::read(&text).map_err(|err| format!("{err:?}")));
+            .and_then(|text| atheer_core::theme_file::read(&text).map_err(|err| format!("{err:?}")));
         let _ = tx.send(read);
     });
     cx.spawn(async move |cx| match rx.recv_async().await {
@@ -249,7 +249,7 @@ pub(crate) fn follow_start_menu_setting(
     services: &Services,
     cx: &mut App,
 ) {
-    // The installer made its own shortcut and removes it with Arke; the setting is hidden then.
+    // The installer made its own shortcut and removes it with Atheer; the setting is hidden then.
     if update::installed_by_setup() {
         return;
     }
@@ -285,7 +285,7 @@ pub(crate) fn follow_start_menu_setting(
         .detach();
 }
 
-/// Pins made before Arke had its taskbar ID (#589): once per ID, Arke's pinned shortcuts get it
+/// Pins made before Atheer had its taskbar ID (#589): once per ID, Atheer's pinned shortcuts get it
 /// (`platform/src/windows/app_id.rs`), so they keep sharing the taskbar button of its windows.
 /// The ID they got is remembered in the settings (per machine); another ID (a portable copy moved
 /// elsewhere) does it again. A run that couldn't start (COM) tries again at the next start; a
@@ -318,7 +318,7 @@ pub(crate) fn follow_pin_identity(
                 Ok(_) => {
                     let _ = tx.send(id);
                 }
-                Err(err) => log::warn!("taskbar pins not given Arke's ID: {err}"),
+                Err(err) => log::warn!("taskbar pins not given Atheer's ID: {err}"),
             }
         });
     };
@@ -339,7 +339,7 @@ pub(crate) fn follow_pin_identity(
     .detach();
 }
 
-/// "Open folders in Arke": while the setting is on (and Arke stays in the background), watch for new
+/// "Open folders in Atheer": while the setting is on (and Atheer stays in the background), watch for new
 /// File Explorer windows and show their folders here instead (`platform/src/windows/takeover.rs`). Turning the
 /// setting off stops the watcher at once.
 pub(crate) fn follow_takeover_setting(
@@ -363,7 +363,7 @@ pub(crate) fn follow_takeover_setting(
             return;
         }
         // Not in portable mode: it is the folder registration's half (#345).
-        let wanted = store.settings.folders_open_in_arke() && !paths::is_portable();
+        let wanted = store.settings.folders_open_in_atheer() && !paths::is_portable();
         platform::tray::set_takeover(wanted);
         let mut watcher = watcher.borrow_mut();
         if wanted && watcher.is_none() {
@@ -379,8 +379,8 @@ pub(crate) fn follow_takeover_setting(
         .detach();
 }
 
-/// "Win+E opens Arke too" on PCs where Windows sends Win+E straight to File Explorer instead of
-/// asking the registration (`platform/src/windows/e_hook.rs`, #34): while the setting is on and Arke stays in the
+/// "Win+E opens Atheer too" on PCs where Windows sends Win+E straight to File Explorer instead of
+/// asking the registration (`platform/src/windows/e_hook.rs`, #34): while the setting is on and Atheer stays in the
 /// background, a keyboard hook takes Win+E there. Everywhere else the registration does the job and
 /// no hook runs. Windows can switch that path on or off when Explorer restarts, so it is read again
 /// when the registry says it changed or Explorer restarted (`DirectLaunchWatch`), not on a timer, and
@@ -392,9 +392,9 @@ pub(crate) fn follow_win_e_hook(
 ) {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
-    // `ARKE_WIN_E_HOOK` acts as if Windows sent Win+E straight to File Explorer, so the hook can be
-    // checked end to end on a PC without that (live checks also set `ARKE_NO_FOLDER_HANDLER`).
-    let forced = std::env::var_os("ARKE_WIN_E_HOOK").is_some();
+    // `ATHEER_WIN_E_HOOK` acts as if Windows sent Win+E straight to File Explorer, so the hook can be
+    // checked end to end on a PC without that (live checks also set `ATHEER_NO_FOLDER_HANDLER`).
+    let forced = std::env::var_os("ATHEER_WIN_E_HOOK").is_some();
     if !forced && !platform::takeover::registration_allowed() {
         return;
     }
@@ -405,7 +405,7 @@ pub(crate) fn follow_win_e_hook(
             // Logged here rather than in the hook, which must answer Windows at once. Only this
             // key is ever logged.
             note_open_by("Win+E hook", "took Win+E");
-            // Like starting Arke: where Settings › "New windows open to" says, last tabs
+            // Like starting Atheer: where Settings › "New windows open to" says, last tabs
             // included (#73); in single window mode, a tab there.
             cx.update(|cx| open_fresh(cx, &services, Instant::now()));
         }
@@ -426,9 +426,9 @@ pub(crate) fn follow_win_e_hook(
             if !store.loaded {
                 return;
             }
-            let on = store.settings.win_e_opens_arke_now();
+            let on = store.settings.win_e_opens_atheer_now();
             // The platform logs a File Explorer at Home or This PC with no hook running only
-            // while Win+E is to open Arke.
+            // while Win+E is to open Atheer.
             platform::takeover::set_key_wanted(on);
             let mut watch = watch.borrow_mut();
             if on && watch.is_none() {
@@ -503,7 +503,7 @@ impl gpui::Global for JumpList {}
 
 /// Keep the taskbar jump list in sync with pinned and recent folders: when the pins change, and
 /// the recent folders when the session is saved ([`crate::session_state::save_soon`]), which is
-/// before the taskbar button can be right-clicked (Arke is no longer in front then), not at every
+/// before the taskbar button can be right-clicked (Atheer is no longer in front then), not at every
 /// folder opened. One background thread handles only the latest request, so changes don't queue.
 pub(crate) fn follow_jump_list(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
     // The jump list lives in the user's profile; portable mode writes nothing there (#345).
@@ -603,18 +603,18 @@ pub(crate) fn follow_language_setting(store: &gpui::Entity<settings::SettingsSto
     apply_language(&store.read(cx).settings.language.locale(), cx);
 }
 
-/// Starts looking up Windows' names for file types (all of them, when Arke speaks Windows' language); windows
+/// Starts looking up Windows' names for file types (all of them, when Atheer speaks Windows' language); windows
 /// repaint (and re-sort by type) when names arrive.
 pub(crate) fn start_type_names(cx: &mut App) {
     let (tx, rx) = flume::bounded::<()>(1);
     let [icons, thumbnails, drops] = [tx.clone(), tx.clone(), tx.clone()];
-    arke_core::format::set_windows_language(platform::sys::system_display_locale());
-    arke_core::format::start_type_names(platform::sys::registered_type_name, move || {
+    atheer_core::format::set_windows_language(platform::sys::system_display_locale());
+    atheer_core::format::start_type_names(platform::sys::registered_type_name, move || {
         let _ = tx.try_send(());
     });
     let own_icon = |ext: &str| {
         platform::sys::registered_default_icon(ext)
-            .is_some_and(|icon| arke_core::filetype::default_icon_is_the_file(&icon))
+            .is_some_and(|icon| atheer_core::filetype::default_icon_is_the_file(&icon))
     };
     type_facts::OWN_ICON.start(own_icon, move || {
         let _ = icons.try_send(());
@@ -643,20 +643,20 @@ fn apply_language(locale: &str, cx: &mut App) {
     if changed {
         theme::touch();
     }
-    let direction = if arke_ui::direction::locale_is_rtl(locale) {
-        arke_ui::direction::LayoutDirection::Rtl
+    let direction = if atheer_ui::direction::locale_is_rtl(locale) {
+        atheer_ui::direction::LayoutDirection::Rtl
     } else {
-        arke_ui::direction::LayoutDirection::Ltr
+        atheer_ui::direction::LayoutDirection::Ltr
     };
-    if arke_ui::direction::layout_direction() != direction {
-        arke_ui::direction::set_layout_direction(direction);
+    if atheer_ui::direction::layout_direction() != direction {
+        atheer_ui::direction::set_layout_direction(direction);
         // The layout is mirrored: every cached size or position of a row is stale.
         theme::touch();
         changed = true;
     }
     if *rust_i18n::locale() != *locale {
         rust_i18n::set_locale(locale);
-        arke_core::format::language_changed();
+        atheer_core::format::language_changed();
         changed = true;
     }
     if changed {

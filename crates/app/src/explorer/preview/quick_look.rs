@@ -8,10 +8,10 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use arke_core::Entry;
-use arke_core::filetype::{FileKind, file_kind, known_kind};
-use arke_core::format::{format_size, type_label};
-use arke_core::text::TextEncoding;
+use atheer_core::Entry;
+use atheer_core::filetype::{FileKind, file_kind, known_kind};
+use atheer_core::format::{format_size, type_label};
+use atheer_core::text::TextEncoding;
 use gpui::{
     AnyElement, Bounds, ClickEvent, Context, DispatchPhase, MouseButton, MouseDownEvent,
     MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollEvent, SharedString, Window, anchored,
@@ -305,8 +305,8 @@ impl PreviewPane {
                 .hover(|s| s.bg(theme::wash_strong()).text_color(theme::text()))
                 .child(label)
         };
-        let left = turn.and_then(|turn| turn.then(arke_core::picture_turn::Turn::Left));
-        let right = turn.and_then(|turn| turn.then(arke_core::picture_turn::Turn::Right));
+        let left = turn.and_then(|turn| turn.then(atheer_core::picture_turn::Turn::Left));
+        let right = turn.and_then(|turn| turn.then(atheer_core::picture_turn::Turn::Right));
         let mut row = div()
             .flex()
             .flex_none()
@@ -357,7 +357,7 @@ impl PreviewPane {
 
     /// A text preview's own controls (#23), beside the arrows in Quick Look and in the pane's
     /// title: whether its lines wrap, and the encoding it is read as, which a click moves on to
-    /// the next of the four Arke knows. No other kind of file has them.
+    /// the next of the four Atheer knows. No other kind of file has them.
     pub(super) fn text_controls(
         &self,
         preview: &Preview,
@@ -397,10 +397,10 @@ impl PreviewPane {
         .into_owned();
         let encoding_tip = t!("preview.encoding_tip", encoding = chosen.label()).into_owned();
         let next = match chosen {
-            arke_core::text::TextEncoding::Utf8 => arke_core::text::TextEncoding::Utf16Le,
-            arke_core::text::TextEncoding::Utf16Le => arke_core::text::TextEncoding::Utf16Be,
-            arke_core::text::TextEncoding::Utf16Be => arke_core::text::TextEncoding::Legacy,
-            arke_core::text::TextEncoding::Legacy => arke_core::text::TextEncoding::Utf8,
+            atheer_core::text::TextEncoding::Utf8 => atheer_core::text::TextEncoding::Utf16Le,
+            atheer_core::text::TextEncoding::Utf16Le => atheer_core::text::TextEncoding::Utf16Be,
+            atheer_core::text::TextEncoding::Utf16Be => atheer_core::text::TextEncoding::Legacy,
+            atheer_core::text::TextEncoding::Legacy => atheer_core::text::TextEncoding::Utf8,
         };
         Some(
             div()
@@ -505,8 +505,8 @@ impl PreviewPane {
         Self::page_pill(
             t!(
                 "preview.page_of",
-                page = arke_core::format::format_count(page as usize + 1),
-                pages = arke_core::format::format_count(pages as usize)
+                page = atheer_core::format::format_count(page as usize + 1),
+                pages = atheer_core::format::format_count(pages as usize)
             )
             .into_owned(),
             (page > 0, page + 1 < pages),
@@ -621,7 +621,7 @@ impl PreviewPane {
     ) -> impl IntoElement {
         // The title bar is a horizontal bar: its tooltips go below what they explain.
         use crate::workspace::TooltipBelowExt as _;
-        let name = SharedString::from(arke_core::tree::leaf(&preview.entry.name).to_owned());
+        let name = SharedString::from(atheer_core::tree::leaf(&preview.entry.name).to_owned());
         let is_dir = preview.entry.is_dir_like();
         div()
             .h(theme::h_bar())
@@ -739,7 +739,7 @@ impl PreviewPane {
                     if let Some(ms) = media.duration_ms
                         && !self.video_keys_shown(preview)
                     {
-                        parts.push(arke_core::media_info::format_duration(ms));
+                        parts.push(atheer_core::media_info::format_duration(ms));
                     }
                 }
                 match body {
@@ -863,8 +863,8 @@ impl PreviewPane {
                                 t!(
                                     "preview.position",
                                     index =
-                                        arke_core::format::format_count(index.map_or(0, |i| i + 1)),
-                                    total = arke_core::format::format_count(total)
+                                        atheer_core::format::format_count(index.map_or(0, |i| i + 1)),
+                                    total = atheer_core::format::format_count(total)
                                 )
                                 .into_owned(),
                             ),
@@ -1508,8 +1508,8 @@ pub(super) fn look_backdrop(preview: &Preview) -> gpui::Rgba {
 /// Kinds Quick Look shows on the darker stage (images, PDF pages, slides).
 pub(super) fn on_stage(entry: &Entry) -> bool {
     matches!(file_kind(entry), FileKind::Image | FileKind::Pdf)
-        || arke_core::office::office_kind(&entry.name)
-            == Some(arke_core::office::OfficeKind::Presentation)
+        || atheer_core::office::office_kind(&entry.name)
+            == Some(atheer_core::office::OfficeKind::Presentation)
 }
 
 /// Media that waits behind a picture-shaped placeholder: what lands on the stage as a picture

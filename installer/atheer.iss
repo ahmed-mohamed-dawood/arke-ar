@@ -1,6 +1,6 @@
 ﻿; Atheer's installer (Inno Setup 6.7.4 or later; 6.6 brought dark mode).
 ;
-;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\atheer-0.4.0.exe /O..\dist installer\arke.iss
+;   iscc /DAppVersion=0.4.0 /DArch=x64 /DSourceExe=..\dist\atheer-0.4.0.exe /O..\dist installer\atheer.iss
 ;
 ; `cargo xtask build` runs this when Inno Setup is installed. It installs for the current user by
 ; default (%LOCALAPPDATA%\Programs\Atheer, no administrator approval); the first dialog also offers
@@ -137,8 +137,8 @@ Type: files; Name: "{app}\atheer.exe.kept*"
 ; these, Atheer shares the taskbar button of its windows (#589).
 ; An update makes none (`Updating`): one the user deleted stays deleted, one they moved stays where
 ; it is, and one that is there isn't touched (it points at the same atheer.exe).
-Name: "{autoprograms}\Atheer"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Atheer"; Check: IsFirstInstall
-Name: "{autodesktop}\Atheer"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Atheer"; Tasks: desktopicon; Check: IsFirstInstall
+Name: "{autoprograms}\Atheer"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Arke"; Check: IsFirstInstall
+Name: "{autodesktop}\Atheer"; Filename: "{app}\atheer.exe"; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon; Check: IsFirstInstall
 
 [Registry]
 ; All users only (#451): "Open folders in Atheer" points folders at Atheer's COM class from HKCU, but a

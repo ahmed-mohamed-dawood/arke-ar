@@ -18,7 +18,7 @@ fn p(path: &str) -> PathBuf {
 
 /// The app with no window yet, its settings read; each request opens a window of its own.
 fn app(cx: &mut TestAppContext, fs: &Arc<FakeFs>, f: impl FnOnce(&mut Settings)) -> Services {
-    arke_core::fs::mark_ui_thread();
+    atheer_core::fs::mark_ui_thread();
     rust_i18n::set_locale("en");
     cx.executor().allow_parking();
     cx.update(|cx| {
@@ -32,7 +32,7 @@ fn app(cx: &mut TestAppContext, fs: &Arc<FakeFs>, f: impl FnOnce(&mut Settings))
         });
     });
     Services {
-        fs: Arc::clone(fs) as Arc<dyn arke_core::fs::Fs>,
+        fs: Arc::clone(fs) as Arc<dyn atheer_core::fs::Fs>,
         shell: Arc::new(FakeShell::default()),
         remotes: crate::remote_shell::test_remotes(),
     }
@@ -252,7 +252,7 @@ fn the_item_asked_for_is_selected(cx: &mut TestAppContext) {
     listed_ahead(cx, &services, "/a");
     let (reply, _) = flume::bounded(1);
     let request = crate::platform::takeover::OpenRequest {
-        target: arke_core::takeover::Target::Folder(p("/a")),
+        target: atheer_core::takeover::Target::Folder(p("/a")),
         select: vec!["file_000200.txt".to_owned()],
         explorer_thread: 0,
         early: false,

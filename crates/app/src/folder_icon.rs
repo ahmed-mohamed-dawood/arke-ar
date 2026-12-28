@@ -9,7 +9,7 @@
 use std::path::Path;
 use std::rc::Rc;
 
-use arke_core::filetype::FileKind;
+use atheer_core::filetype::FileKind;
 use gpui::{
     AnyElement, App, Bounds, Element, ElementId, Entity, EntityId, GlobalElementId,
     InspectorElementId, IntoElement, LayoutId, Pixels, Style, Window, div, prelude::*,
@@ -64,7 +64,7 @@ impl FolderIcon {
         let px = icon_source_px(f32::from(size), window.scale_factor());
         let (own, known) = self.media.update(cx, |media, cx| {
             // A server, a phone or an archive has no desktop.ini to read.
-            if arke_core::site::off_disk(path) {
+            if atheer_core::site::off_disk(path) {
                 return (None, None);
             }
             let item = Favorite {

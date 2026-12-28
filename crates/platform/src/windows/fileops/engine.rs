@@ -3,13 +3,13 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Running an operation through `IFileOperation`, the copy engine: queuing its items, the flags
-//! that keep the engine from asking about names Arke has settled, what is done here instead of
+//! that keep the engine from asking about names Atheer has settled, what is done here instead of
 //! by the engine (paths past `MAX_PATH`), and turning what the progress sink recorded into
 //! failures and an undo.
 
 use std::path::{Path, PathBuf};
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::{ERROR_CANCELLED, HWND};
 use windows::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL};
 use windows::Win32::System::Com::{
@@ -70,7 +70,7 @@ pub(super) enum EngineUndo {
     /// Recorded item by item by the progress sink (`None`: nothing to undo).
     Recorded(Option<Undo>),
     /// The engine didn't take the progress sink, so what it did is unknown: the operation can't
-    /// be undone, not even the part Arke did itself.
+    /// be undone, not even the part Atheer did itself.
     Unrecorded,
 }
 
@@ -141,7 +141,7 @@ pub(super) fn perform_recorded(
         _ => Vec::new(),
     };
     let top = match op {
-        // A permanent delete run as administrator goes through the engine too (Arke's own walk
+        // A permanent delete run as administrator goes through the engine too (Atheer's own walk
         // can't), which also reports what is inside each item.
         FileOp::Delete { paths, .. } if recycled.is_some() || elevate => {
             Some(TopItems::new(paths, &shorts))
@@ -150,7 +150,7 @@ pub(super) fn perform_recorded(
     };
     // A copy or move always: the engine asks about nothing (`run`), so every target is checked.
     // Run as administrator, an operation whose names the engine doesn't settle by renaming.
-    // A rename too, before the engine would ask: Arke says itself what it can do instead (#2150).
+    // A rename too, before the engine would ask: Atheer says itself what it can do instead (#2150).
     let guard = match op {
         FileOp::Rename { .. } => Some(Guard::new(Vec::new())),
         _ => settled.and_then(|settled| match &settled.op {
@@ -210,12 +210,12 @@ pub(super) fn perform_recorded(
         }
     }
     explain(&mut failed);
-    // With Arke's own progress there is no error UI (FOF_NOERRORUI); report failures at the end.
+    // With Atheer's own progress there is no error UI (FOF_NOERRORUI); report failures at the end.
     // An item refused because its name was taken stops the engine, which may then report the
     // whole operation as failed: what was refused is what to report.
     let refused = failed
         .iter()
-        .any(|f| f.reason == arke_core::failure::FailReason::NameTaken);
+        .any(|f| f.reason == atheer_core::failure::FailReason::NameTaken);
     let result = match result {
         Ok(_) if !failed.is_empty() => Err(PlatformError::Items { failed }),
         Err(_) if refused => Err(PlatformError::Items { failed }),
@@ -235,8 +235,8 @@ pub(super) fn perform_recorded(
 /// once the copy engine takes the data object itself. Nothing else does it: reading the list,
 /// asking for the data, saying the paste happened or copying the listed paths (fast copy, or the
 /// engine given the paths). Handed the data object, the engine gets them, and runs as any copy
-/// here does: Arke's progress, no window of its own. A name already taken gets a new one, as
-/// Arke can't settle names it only learns as they land.
+/// here does: Atheer's progress, no window of its own. A name already taken gets a new one, as
+/// Atheer can't settle names it only learns as they land.
 pub(super) fn perform_data_object(
     data: &windows::Win32::System::Com::IDataObject,
     dest: &Path,
@@ -299,13 +299,13 @@ pub(super) fn perform_data_object(
     (result, EngineUndo::Recorded(undo_from(done)))
 }
 
-/// A recycled item's key for [`long_names_back`]: its folder in long form ([`arke_core::path::key`])
+/// A recycled item's key for [`long_names_back`]: its folder in long form ([`atheer_core::path::key`])
 /// plus its own name, lowercased. The folder still exists after the item is gone, so it can be
 /// expanded, and any mix of short and long folder names (a temp folder like `RUNNER~1`) compares
 /// equal.
 pub(super) fn recycled_key(folder: &Path, name: &std::ffi::OsStr) -> (String, String) {
     (
-        arke_core::path::key(&long_form(folder)),
+        atheer_core::path::key(&long_form(folder)),
         name.to_string_lossy().to_lowercase(),
     )
 }
@@ -313,14 +313,14 @@ pub(super) fn recycled_key(folder: &Path, name: &std::ffi::OsStr) -> (String, St
 /// `path` with every 8.3 component expanded, or as given when that fails.
 pub(crate) fn long_form(path: &Path) -> PathBuf {
     use windows::Win32::Storage::FileSystem::GetLongPathNameW;
-    let wide = windows::core::HSTRING::from(arke_core::path::verbatim(path).as_os_str());
+    let wide = windows::core::HSTRING::from(atheer_core::path::verbatim(path).as_os_str());
     let mut buf = vec![0u16; 32_768];
     // SAFETY: `wide` is NUL-terminated and buf is writable for its whole length.
     let len = unsafe { GetLongPathNameW(&wide, Some(&mut buf)) } as usize;
     if len == 0 || len >= buf.len() {
         return path.to_path_buf();
     }
-    arke_core::path::unverbatim(&PathBuf::from(String::from_utf16_lossy(&buf[..len])))
+    atheer_core::path::unverbatim(&PathBuf::from(String::from_utf16_lossy(&buf[..len])))
 }
 
 /// Short (8.3) names of items whose paths are past `MAX_PATH`, which the copy engine reports
@@ -328,7 +328,7 @@ pub(crate) fn long_form(path: &Path) -> PathBuf {
 /// names. Costs nothing more than a length count for a path that fits.
 fn short_forms<'a>(paths: impl Iterator<Item = &'a Path>) -> Vec<((String, String), PathBuf)> {
     paths
-        .filter(|p| arke_core::path::over_max_path(p))
+        .filter(|p| atheer_core::path::over_max_path(p))
         .filter_map(|path| {
             let folder = path.parent()?;
             let short = long_path::short_form(path)?;
@@ -345,7 +345,7 @@ fn long_names_back(shorts: &[((String, String), PathBuf)], done: &mut [Done]) {
     }
     for item in done {
         if let Done::Relocated { from, .. } = item {
-            let from_plain = arke_core::path::unverbatim(from);
+            let from_plain = atheer_core::path::unverbatim(from);
             let (Some(folder), Some(name)) = (from_plain.parent(), from_plain.file_name()) else {
                 continue;
             };
@@ -370,7 +370,7 @@ fn direct_part<'a>(
     done: &mut Vec<Done>,
     failed: &mut Vec<ItemFailure>,
 ) -> Option<std::borrow::Cow<'a, FileOp>> {
-    use arke_core::path::over_max_path;
+    use atheer_core::path::over_max_path;
     use std::borrow::Cow;
     let long = |path: &Path, name: &str| {
         over_max_path(path) || path.parent().is_some_and(|p| over_max_path(&p.join(name)))
@@ -407,7 +407,7 @@ fn direct_part<'a>(
                 }
                 Err(error) => failed.push(ItemFailure::new(
                     path,
-                    arke_core::failure::from_io(&error),
+                    atheer_core::failure::from_io(&error),
                     error.to_string(),
                 )),
             }
@@ -447,7 +447,7 @@ fn direct_rename(
         Err(error) => failed.push(
             ItemFailure::new(
                 path.to_path_buf(),
-                arke_core::failure::from_hresult(error.code().0),
+                atheer_core::failure::from_hresult(error.code().0),
                 message(&error),
             )
             .with_code(error.code().0.cast_unsigned()),
@@ -469,10 +469,10 @@ fn bad_names_inside(paths: &[PathBuf], done: &[Done], failed: &mut Vec<ItemFailu
         if recycled || failed.iter().any(|f| f.path == *path) {
             continue;
         }
-        if holds_bad_name(&arke_core::path::verbatim(path)) {
+        if holds_bad_name(&atheer_core::path::verbatim(path)) {
             failed.push(ItemFailure::new(
                 path.clone(),
-                arke_core::failure::FailReason::BadNameInside,
+                atheer_core::failure::FailReason::BadNameInside,
                 String::new(),
             ));
         }
@@ -495,7 +495,7 @@ fn holds_bad_name(root: &Path) -> bool {
             if entry
                 .file_name()
                 .to_str()
-                .is_some_and(arke_core::path::shell_unsafe_name)
+                .is_some_and(atheer_core::path::shell_unsafe_name)
             {
                 return true;
             }
@@ -521,18 +521,18 @@ fn is_folder(item: &IShellItem) -> bool {
 /// Why a path to delete couldn't even be handed to the copy engine; `None` when it is already
 /// gone (deleted meanwhile, which counts as done).
 fn unqueued(path: &Path, error: &windows::core::Error) -> Option<ItemFailure> {
-    use arke_core::failure::FailReason;
-    if std::fs::symlink_metadata(arke_core::path::verbatim(path))
+    use atheer_core::failure::FailReason;
+    if std::fs::symlink_metadata(atheer_core::path::verbatim(path))
         .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
     {
         return None;
     }
-    let reason = arke_core::failure::from_hresult(error.code().0);
+    let reason = atheer_core::failure::from_hresult(error.code().0);
     // It exists, so "not found" or "bad device" means the shell can't parse its name.
     let bad_name = path
         .file_name()
         .and_then(|n| n.to_str())
-        .is_some_and(arke_core::path::shell_unsafe_name)
+        .is_some_and(atheer_core::path::shell_unsafe_name)
         || reason == FailReason::Gone
         || error.code() == windows::Win32::Foundation::ERROR_BAD_DEVICE.to_hresult()
         || error.code() == windows::Win32::Foundation::ERROR_INVALID_NAME.to_hresult();
@@ -615,7 +615,7 @@ pub(super) fn run(
                     folder = Some((placed.folder.as_path(), into.clone()));
                     into
                 };
-                // "Keep both": the free name Arke picked. An item past `MAX_PATH` may be handed
+                // "Keep both": the free name Atheer picked. An item past `MAX_PATH` may be handed
                 // over by its 8.3 name (`shell_item`): it keeps its own (#645).
                 let new_name = placed
                     .new_name()
@@ -643,12 +643,12 @@ pub(super) fn run(
         }
         FileOp::Delete { paths, recycle } => {
             if *recycle {
-                // Arke hands over only what fits its drive's bin (`Limits::take`). Where it can't
+                // Atheer hands over only what fits its drive's bin (`Limits::take`). Where it can't
                 // tell, Windows asks before deleting anything for good, as in File Explorer
                 // (`WINDOWS_ASKS`), instead of doing it without a word (#586, #1132).
                 flags |= FOF_ALLOWUNDO | FOFX_RECYCLEONDELETE | FOF_WANTNUKEWARNING;
             } else {
-                // Arke has already confirmed the permanent delete.
+                // Atheer has already confirmed the permanent delete.
                 flags |= FOF_NOCONFIRMATION;
             }
             let mut queued = 0usize;
@@ -750,7 +750,7 @@ thread_local! {
 }
 
 /// The copy engine's elevated server for one operation run as administrator (#586). The engine
-/// in Arke's own process can't elevate with no window of its own (`FOF_NO_UI`): it fails with
+/// in Atheer's own process can't elevate with no window of its own (`FOF_NO_UI`): it fails with
 /// "access denied" and never asks. So the engine itself runs elevated, in a COM surrogate
 /// started through the elevation moniker, which is when the system asks the user (UAC). Each
 /// [`run`] on this thread with `elevate` gets its engine from it until this drops. Create it
@@ -788,7 +788,7 @@ unsafe fn elevated_class(owner: Option<WindowRef>) -> windows::core::Result<ICla
     options.Base.Base.cbStruct = size_of::<BIND_OPTS3>() as u32;
     options.Base.dwClassContext = CLSCTX_LOCAL_SERVER.0;
     if let Some(owner) = owner {
-        // Owns the prompt, so it comes up in front of Arke.
+        // Owns the prompt, so it comes up in front of Atheer.
         options.hwnd = HWND(owner.raw() as *mut _);
     }
     // SAFETY: COM is initialized (the caller); options is a BIND_OPTS3 whose cbStruct says so,
@@ -828,20 +828,20 @@ fn own_name_if_shortened(path: &Path) -> Option<&std::ffi::OsStr> {
     (long_path::shell_form(path).file_name() != Some(name)).then_some(name)
 }
 
-/// What a copy or move adds to the engine's flags, so that its conflict dialog never comes up. Arke
+/// What a copy or move adds to the engine's flags, so that its conflict dialog never comes up. Atheer
 /// has settled every name, and the sink refuses any target taken by anything else
 /// ([`guard`](super::guard)) before the engine gets to it; a folder of the same name never reaches
-/// the engine either (Arke hands over its items instead). Files the user chose to replace run on
+/// the engine either (Atheer hands over its items instead). Files the user chose to replace run on
 /// their own ([`engine_settled`](super::perform::engine_settled)) and are written over without
 /// asking (`FOF_NOCONFIRMATION`). Everything else gets a new name should its name be taken after
 /// all, in the moment between the sink's look and the write (`FOF_RENAMEONCOLLISION`), which is
 /// also how the engine names a copy beside itself, as File Explorer does ("a - Copy.txt"). Other
-/// confirmations stay as Windows asks them; with Arke's progress there is no window to ask in
+/// confirmations stay as Windows asks them; with Atheer's progress there is no window to ask in
 /// (`FOF_NOERRORUI`), so an item whose properties the destination can't keep fails
-/// ([`FailReason::PropertiesLost`]) and Arke asks. Run again once the user agrees
+/// ([`FailReason::PropertiesLost`]) and Atheer asks. Run again once the user agrees
 /// ([`SettledOp::drop_properties`]), it goes without them (`FOF_NOCONFIRMATION`).
 ///
-/// [`FailReason::PropertiesLost`]: arke_core::failure::FailReason::PropertiesLost
+/// [`FailReason::PropertiesLost`]: atheer_core::failure::FailReason::PropertiesLost
 fn settled_flags(settled: &SettledOp) -> FILEOPERATION_FLAGS {
     let flags = if settled.renames_on_collision() {
         FOF_RENAMEONCOLLISION | FOF_NOCONFIRMMKDIR
@@ -921,7 +921,7 @@ impl Drop for EngineWatch {
     }
 }
 
-/// With Arke's progress, lets a cancel stop the engine in the middle of an item ([`CancelWindow`]).
+/// With Atheer's progress, lets a cancel stop the engine in the middle of an item ([`CancelWindow`]).
 ///
 /// # Safety
 /// `fo` must be valid on this thread and `sink` wrap a [`Recorder`] of this process.
@@ -960,7 +960,7 @@ pub(super) unsafe fn finish(
     } else {
         flags
     };
-    // With Arke's own progress: no progress window (FOF_SILENT) and no error UI
+    // With Atheer's own progress: no progress window (FOF_SILENT) and no error UI
     // (FOF_NOERRORUI; failures are skipped and reported at the end). Confirmations remain, but
     // the engine asks some of them in its progress window: a name conflict it put off to the end
     // of a long copy (COPYENGINE_S_PENDING) is asked there, hidden, and the operation waits for
@@ -981,7 +981,7 @@ pub(super) unsafe fn finish(
     // SAFETY: guaranteed by the caller, see `# Safety`.
     unsafe { fo.SetOperationFlags(flags) }?;
     if let (Some(hwnd), false) = (owner, silent) {
-        // Parent dialogs to the Arke window; failure doesn't affect the operation.
+        // Parent dialogs to the Atheer window; failure doesn't affect the operation.
         // SAFETY: guaranteed by the caller; the window handle is only a parent for dialogs.
         let _ = unsafe { fo.SetOwnerWindow(HWND(hwnd.raw() as *mut _)) };
     }

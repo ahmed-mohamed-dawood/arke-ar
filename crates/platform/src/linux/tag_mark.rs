@@ -14,7 +14,7 @@ use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::Path;
 
-use arke_core::tags::{FileId, Mark, mark_names, merged, read_mark_names};
+use atheer_core::tags::{FileId, Mark, mark_names, merged, read_mark_names};
 
 use crate::tag_mark::Whereabouts;
 
@@ -56,7 +56,7 @@ pub fn read(path: &Path) -> Vec<Mark> {
 }
 
 /// Keeps the `now` tags with the item at `path`, beside those there that aren't `ours`. An error
-/// where nothing can be kept with it, which is no failure of the tagging: Arke's list has them.
+/// where nothing can be kept with it, which is no failure of the tagging: Atheer's list has them.
 pub fn write(path: &Path, now: &[Mark], ours: &dyn Fn(&str) -> bool) -> io::Result<()> {
     let path = c_path(path)?;
     let says = read_attribute(&path)?;

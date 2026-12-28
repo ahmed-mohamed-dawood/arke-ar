@@ -6,14 +6,14 @@
 //! certificate store and proxy settings apply (Windows: WinHTTP, `platform/src/windows/http.rs`).
 //! Call from a background thread.
 
-pub(crate) use arke_platform::http::HttpError;
+pub(crate) use atheer_platform::http::HttpError;
 
-/// What Arke's requests call themselves (the User-Agent): `Arke/<version>`.
+/// What Atheer's requests call themselves (the User-Agent): `Atheer/<version>`.
 pub(super) fn user_agent() -> String {
-    format!("Arke/{}", crate::build_info::VERSION)
+    format!("Atheer/{}", crate::build_info::VERSION)
 }
 
-// Where Arke isn't ported: every request fails.
+// Where Atheer isn't ported: every request fails.
 #[cfg(not(windows))]
 pub(crate) use super::port::http::{get_resumed_via, get_text, get_text_via, post_json};
 
@@ -47,7 +47,7 @@ pub(crate) fn post_json_stream(
     super::windows::http::post_json_stream(&user_agent(), url, headers, body, timeout_ms, on_chunk)
 }
 
-/// Where Arke isn't ported: every request fails.
+/// Where Atheer isn't ported: every request fails.
 #[cfg(not(windows))]
 pub(crate) fn post_json_stream(
     _url: &str,
@@ -71,7 +71,7 @@ pub(crate) fn get_text_with_status(
     super::windows::http::get_text_with_status(&user_agent(), url, headers)
 }
 
-/// Where Arke isn't ported: every request fails.
+/// Where Atheer isn't ported: every request fails.
 #[cfg(not(windows))]
 pub(crate) fn get_text_with_status(
     _url: &str,

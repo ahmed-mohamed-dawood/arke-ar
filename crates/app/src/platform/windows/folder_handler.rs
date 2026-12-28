@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Keeps the folder handler registration (`arke_core::folder_handler`) in step with the "Open
-//! folders in Arke" setting, and implements `arke --restore-explorer`.
+//! Keeps the folder handler registration (`atheer_core::folder_handler`) in step with the "Open
+//! folders in Atheer" setting, and implements `atheer --restore-explorer`.
 //!
 //! The registry and the backup file are reached through traits, so tests drive the whole flow with
 //! in-memory fakes and never touch the real registry.
@@ -11,31 +11,31 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use arke_core::folder_handler::{self, BackupStore, FileBackup, Registry, VerbMode};
+use atheer_core::folder_handler::{self, BackupStore, FileBackup, Registry, VerbMode};
 use gpui::{App, Entity};
 
 use super::machine_class;
 use crate::settings::SettingsStore;
 
-/// Whether the shell reaches Arke's folder-open COM class (`folder_com::works`).
+/// Whether the shell reaches Atheer's folder-open COM class (`folder_com::works`).
 pub(crate) type ComCheck = Arc<dyn Fn() -> bool + Send + Sync>;
 
-/// Registers and unregisters Arke as the folder handler.
+/// Registers and unregisters Atheer as the folder handler.
 pub(crate) struct Handler {
     registry: Arc<dyn Registry>,
     backup: Arc<dyn BackupStore>,
     /// The exe the registered commands start.
     exe: PathBuf,
-    /// Decides whether the folder verbs call Arke over COM (#340); without it (an Arke that is not
+    /// Decides whether the folder verbs call Atheer over COM (#340); without it (an Atheer that is not
     /// resident, which doesn't answer COM) the verbs keep the way they are registered.
     com_check: Option<ComCheck>,
     /// Where the machine-wide class's jobs go when the setting changes (#451, #629); only the
-    /// resident Arke has them.
+    /// resident Atheer has them.
     machine_jobs: Option<flume::Sender<machine_class::Job>>,
 }
 
 impl Handler {
-    /// The real thing: this exe, the current user's registry, `%APPDATA%\Arke`'s backup file.
+    /// The real thing: this exe, the current user's registry, `%APPDATA%\Atheer`'s backup file.
     /// `None` when the exe or the settings folder is unknown, or when a test environment asks to
     /// keep the shell alone.
     pub(crate) fn real() -> Option<Self> {
@@ -79,7 +79,7 @@ impl Handler {
         self
     }
 
-    /// Registers the handler. Without a check the verbs keep reaching Arke the way they do now.
+    /// Registers the handler. Without a check the verbs keep reaching Atheer the way they do now.
     /// With one, only the COM class (and its backup entry) goes in first, since the check needs
     /// it; the folder verbs are written once, after the check, straight in the mode it found. So
     /// when COM works they never hold an empty `DelegateExecute` on the way, not even while
@@ -109,8 +109,8 @@ impl Handler {
             log::info!(
                 "folder handler: folder verbs {}",
                 match mode {
-                    VerbMode::Com => "call Arke over COM",
-                    VerbMode::Command => "run the command (COM does not reach Arke)",
+                    VerbMode::Com => "call Atheer over COM",
+                    VerbMode::Command => "run the command (COM does not reach Atheer)",
                 }
             );
         }
@@ -128,8 +128,8 @@ impl Handler {
     /// once COM failed to start an exe that was gone (a copy run from Downloads and deleted), it
     /// keeps answering "Class not registered" even after the value names an exe that is there,
     /// until the key is created anew, and no read tells that apart. One read for the log, a
-    /// delete and a write, on this thread. Arke's class object is registered by then, so a
-    /// request in between still reaches this Arke. Another copy of Arke that registered last
+    /// delete and a write, on this thread. Atheer's class object is registered by then, so a
+    /// request in between still reaches this Atheer. Another copy of Atheer that registered last
     /// gives way to the copy that runs, as `sync` always did: the setting is the same for every
     /// copy of this account (a portable copy never gets here).
     pub(crate) fn repair_com_server(&self) {
@@ -150,7 +150,7 @@ impl Handler {
     }
 
     /// Makes the registry match `wanted`: on registers (or repairs) the handler, Win+E included
-    /// only with `win_e`; off restores the previous values when Arke registered anything.
+    /// only with `win_e`; off restores the previous values when Atheer registered anything.
     pub(crate) fn sync(&self, wanted: bool, win_e: bool) {
         if wanted {
             match self.register(win_e) {
@@ -177,14 +177,14 @@ impl Handler {
         }
     }
 
-    /// Arke quits for good ([`give_back_on_quit`]): when folders open in this exe, File Explorer
+    /// Atheer quits for good ([`give_back_on_quit`]): when folders open in this exe, File Explorer
     /// opens them again, by the same restore as turning the setting off; the setting stays on, so
     /// the next start registers again. Another copy's registration stays.
     fn give_back(&self) {
         if !folder_handler::handled_by(&*self.registry, &self.exe) {
             return;
         }
-        log::info!("folder handler: Arke quits, File Explorer opens folders until it starts again");
+        log::info!("folder handler: Atheer quits, File Explorer opens folders until it starts again");
         self.restore();
     }
 
@@ -209,9 +209,9 @@ impl Handler {
     }
 }
 
-/// How the folder verbs reach Arke when COM is not known to: the check failed (DCOM was seen to
+/// How the folder verbs reach Atheer when COM is not known to: the check failed (DCOM was seen to
 /// refuse the per-user class on some per-machine installs under Program Files; see
-/// `folder_com.rs`), or this Arke is not resident and cannot check while the verbs aren't using
+/// `folder_com.rs`), or this Atheer is not resident and cannot check while the verbs aren't using
 /// COM yet. For now they run the command, which takes an empty
 /// `DelegateExecute`: the shape some antivirus programs flag (#540). This is the one place to
 /// change once per-machine installs have been tried on a real machine.
@@ -219,7 +219,7 @@ const fn verbs_without_com() -> VerbMode {
     VerbMode::Command
 }
 
-/// `%APPDATA%\Arke`.
+/// `%APPDATA%\Atheer`.
 fn settings_dir() -> Option<PathBuf> {
     crate::settings::default_path()?
         .parent()
@@ -233,24 +233,24 @@ pub(crate) fn shell_allowed() -> bool {
     !crate::paths::is_portable() && allowed_here(|name| std::env::var_os(name).is_some())
 }
 
-/// Live checks (`ARKE_TAKEOVER_TEST_ROOT`) and `ARKE_NO_FOLDER_HANDLER` never touch the shell
+/// Live checks (`ATHEER_TAKEOVER_TEST_ROOT`) and `ATHEER_NO_FOLDER_HANDLER` never touch the shell
 /// registration; `is_set` answers whether an environment variable exists.
 fn allowed_here(is_set: impl Fn(&str) -> bool) -> bool {
-    !is_set("ARKE_TAKEOVER_TEST_ROOT") && !is_set("ARKE_NO_FOLDER_HANDLER")
+    !is_set("ATHEER_TAKEOVER_TEST_ROOT") && !is_set("ATHEER_NO_FOLDER_HANDLER")
 }
 
 /// What the folder handler's thread is asked to do.
 pub(crate) enum Wish {
-    /// The setting changed (or loaded): open folders in Arke, and Win+E too.
+    /// The setting changed (or loaded): open folders in Atheer, and Win+E too.
     Setting(bool, bool),
-    /// The exe is at this path now: it was renamed or moved while Arke runs (`exe_follow.rs`).
+    /// The exe is at this path now: it was renamed or moved while Atheer runs (`exe_follow.rs`).
     Moved(PathBuf),
-    /// Arke is quitting for good: folders go back to File Explorer, the setting stays as it is
+    /// Atheer is quitting for good: folders go back to File Explorer, the setting stays as it is
     /// ([`give_back_on_quit`]). Answered once done; nothing is registered after it in this run.
     GiveBack(flume::Sender<()>),
 }
 
-/// Where the folder handler's thread takes its wishes ([`Wish`]); kept by the resident Arke.
+/// Where the folder handler's thread takes its wishes ([`Wish`]); kept by the resident Atheer.
 #[derive(Clone)]
 pub(crate) struct Wishes(flume::Sender<Wish>);
 
@@ -273,7 +273,7 @@ impl gpui::Global for Wishes {}
 
 /// Follows the setting for the rest of the run. The registry work happens on its own thread; only
 /// the latest setting counts. At startup with the setting on, the registration is verified and
-/// repaired (an exe that moved, a COM class that starts no Arke), with it off a leftover
+/// repaired (an exe that moved, a COM class that starts no Atheer), with it off a leftover
 /// registration is undone. Returns where the rest of the wishes go.
 pub(crate) fn follow_setting(
     store: &Entity<SettingsStore>,
@@ -289,11 +289,11 @@ pub(crate) fn follow_setting(
         if !store.loaded {
             return;
         }
-        // Not registered while Arke doesn't stay in the background to answer, whatever the user
+        // Not registered while Atheer doesn't stay in the background to answer, whatever the user
         // chose; the choice is kept and registers again when it is back on (#2233).
         let wanted = (
-            store.settings.folders_open_in_arke(),
-            store.settings.win_e_opens_arke,
+            store.settings.folders_open_in_atheer(),
+            store.settings.win_e_opens_atheer,
         );
         if applied.replace(wanted) != Some(wanted) {
             let _ = tx.send(Wish::Setting(wanted.0, wanted.1));
@@ -305,7 +305,7 @@ pub(crate) fn follow_setting(
     wishes
 }
 
-/// The folder handler's thread: does each wish in turn until Arke gives folders back or quits.
+/// The folder handler's thread: does each wish in turn until Atheer gives folders back or quits.
 /// Of the wishes waiting together, a move comes first (so the registration names the new path),
 /// then the latest setting, then the give-back.
 fn run(mut handler: Handler, rx: &flume::Receiver<Wish>) {
@@ -359,13 +359,13 @@ fn run(mut handler: Handler, rx: &flume::Receiver<Wish>) {
     }
 }
 
-/// Keeps the registration in step with the setting ([`follow_setting`]) in every Arke that runs,
-/// resident or not (a standalone Arke started through the folder verb keeps it repaired too). Only
-/// the resident Arke answers COM, so only it decides whether the verbs use it.
+/// Keeps the registration in step with the setting ([`follow_setting`]) in every Atheer that runs,
+/// resident or not (a standalone Atheer started through the folder verb keeps it repaired too). Only
+/// the resident Atheer answers COM, so only it decides whether the verbs use it.
 pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool, cx: &mut App) {
     if crate::paths::is_portable() {
         log::info!("portable: no folder handler registration");
-        // What another run of Arke registered may name an exe that is gone, or this one from
+        // What another run of Atheer registered may name an exe that is gone, or this one from
         // before it became portable: nothing else would ever undo it, and a portable copy can't
         // even turn the setting off. Off the UI thread: a few registry reads, and the restore
         // when there is something.
@@ -392,7 +392,7 @@ pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool,
         follow_setting(store, handler, cx);
         return;
     }
-    // Only the resident Arke asks for approval to register the class machine-wide: one prompt
+    // Only the resident Atheer asks for approval to register the class machine-wide: one prompt
     // for one change, whichever window it was made in.
     let machine = Arc::new(machine_class::SystemMachine::this_exe());
     let jobs = machine_class::start(machine, cx);
@@ -401,11 +401,11 @@ pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool,
         .with_com_check(Arc::new(super::folder_com::works))
         .with_machine_jobs(jobs);
     let wishes = follow_setting(store, handler, cx);
-    // The resident Arke runs on for days: when its exe is renamed or moved meanwhile, the
+    // The resident Atheer runs on for days: when its exe is renamed or moved meanwhile, the
     // registration follows it, and a copy that wasn't installed gives folders back when it quits.
     let follows = wishes.clone();
     super::exe_follow::follow(
-        Arc::new(arke_core::fs::RealFs),
+        Arc::new(atheer_core::fs::RealFs),
         Arc::new(super::exe_follow::OwnImage),
         exe,
         move |moved| follows.moved(moved.to_path_buf()),
@@ -413,7 +413,7 @@ pub(crate) fn follow_registration(store: &Entity<SettingsStore>, resident: bool,
     cx.set_global(wishes);
 }
 
-/// Whether a copy of Arke gives folders back to File Explorer when it quits ([`give_back_on_quit`]):
+/// Whether a copy of Atheer gives folders back to File Explorer when it quits ([`give_back_on_quit`]):
 /// one that wasn't installed (an exe run from where it was downloaded or copied to), which may be
 /// moved or deleted while it isn't running, and then no folder would open. Not when an update
 /// restarts it, as it comes straight back. An installed copy (the installer's, winget's, Scoop's)
@@ -425,11 +425,11 @@ pub(crate) fn gives_back_on_quit(
     !installed && reason != Some(crate::update_quiet::QuitReason::Update)
 }
 
-/// Arke is quitting (`lib.rs`, before an update goes in): a copy that wasn't installed hands folders
+/// Atheer is quitting (`lib.rs`, before an update goes in): a copy that wasn't installed hands folders
 /// back to File Explorer ([`gives_back_on_quit`]), by the same restore as turning the setting off,
-/// which stays on, so the next start registers again. Only the resident Arke (others never
+/// which stays on, so the next start registers again. Only the resident Atheer (others never
 /// registered [`Wishes`]); after the registry work that was asked for before, on its thread, and
-/// waited for, as the process ends right after. A crash skips it: folders stay Arke's.
+/// waited for, as the process ends right after. A crash skips it: folders stay Atheer's.
 pub(crate) fn give_back_on_quit(reason: Option<crate::update_quiet::QuitReason>, cx: &App) {
     let installed =
         crate::update::installed_by_setup() || crate::update::package_manager().is_some();
@@ -455,7 +455,7 @@ pub(crate) fn describe() -> Vec<String> {
         &super::registry::MachineRegistry,
         &|path| std::path::Path::new(&super::expand_env(path)).exists(),
     ));
-    // Where this is on, Win+E skips the registration and Arke takes it with a hook (#34); what
+    // Where this is on, Win+E skips the registration and Atheer takes it with a hook (#34); what
     // the check read, for a PC where Win+E skips it without the sign (#1384).
     lines.push(format!(
         "- Windows sends Win+E straight to File Explorer: {} ({})",
@@ -465,12 +465,12 @@ pub(crate) fn describe() -> Vec<String> {
     lines
 }
 
-/// `arke --restore-explorer`: undoes the registration and turns the setting off so it is not
+/// `atheer --restore-explorer`: undoes the registration and turns the setting off so it is not
 /// registered again at the next start. Returns whether everything worked.
 ///
-/// The one time a portable copy changes the registry (#345): it may be the only Arke left when
+/// The one time a portable copy changes the registry (#345): it may be the only Atheer left when
 /// the one that opened folders was deleted, and then no folder opens. What it undoes is the other
-/// copy's, so it goes by that one's backup and settings in `%APPDATA%\Arke`, not its own.
+/// copy's, so it goes by that one's backup and settings in `%APPDATA%\Atheer`, not its own.
 pub(crate) fn restore_cli() -> bool {
     if !allowed_here(|name| std::env::var_os(name).is_some()) {
         return false;
@@ -486,10 +486,10 @@ pub(crate) fn restore_cli() -> bool {
 }
 
 /// A portable copy at `exe` starts ([`follow_registration`]): when the per-user registration names
-/// an Arke exe that is gone, or this one (`folder_handler::leftover`), File Explorer opens folders
+/// an Atheer exe that is gone, or this one (`folder_handler::leftover`), File Explorer opens folders
 /// again, the way `--restore-explorer` does it: by the backup and settings of the copy that
-/// registered (`dir`, `%APPDATA%\Arke`, where a copy that isn't portable keeps them), which turns
-/// that setting off, and with only Arke's own values removed, never another program's. Nothing is
+/// registered (`dir`, `%APPDATA%\Atheer`, where a copy that isn't portable keeps them), which turns
+/// that setting off, and with only Atheer's own values removed, never another program's. Nothing is
 /// registered. Returns whether it restored.
 fn clean_leftover(
     registry: Arc<dyn Registry>,
@@ -528,12 +528,12 @@ pub(crate) enum RestoreError {
 
 /// Makes File Explorer open folders again (the uninstaller's step). Blocking; call from a
 /// background thread or the uninstaller's own process. Nothing to undo when the environment keeps
-/// the shell alone or Arke never registered.
+/// the shell alone or Atheer never registered.
 pub(crate) fn restore_folder_handler() -> Result<(), RestoreError> {
     let Some(handler) = Handler::real() else {
         return Ok(());
     };
-    // What Arke registered machine-wide for this exe goes too (#451, #629): one approval prompt
+    // What Atheer registered machine-wide for this exe goes too (#451, #629): one approval prompt
     // when there is something; declined, it stays, harmless on its own.
     machine_class::remove_for_uninstall(&handler.exe);
     if handler.restore() {
@@ -546,7 +546,7 @@ pub(crate) fn restore_folder_handler() -> Result<(), RestoreError> {
 /// The program `exe` is gone and an update couldn't put any version back (#2169): when folders are
 /// this exe's, File Explorer opens them again, or each one would fail with "Class not
 /// registered". Only the per-user registration, the way turning the setting off undoes it; the
-/// setting stays on, so the Arke installed again registers itself again. Another copy's
+/// setting stays on, so the Atheer installed again registers itself again. Another copy's
 /// registration stays.
 pub(crate) fn give_back_for_missing(exe: &Path) {
     let Some(handler) = Handler::real() else {
@@ -562,7 +562,7 @@ pub(crate) fn give_back_for_missing(exe: &Path) {
     handler.restore();
 }
 
-/// Whether folders or Win+E are registered to this exe (and not to another copy of Arke).
+/// Whether folders or Win+E are registered to this exe (and not to another copy of Atheer).
 pub(crate) fn handled_by_this_exe() -> bool {
     Handler::real().is_some_and(|h| folder_handler::handled_by(&*h.registry, &h.exe))
 }
@@ -570,7 +570,7 @@ pub(crate) fn handled_by_this_exe() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::folder_handler::{MemoryBackup, MemoryRegistry, RegValue};
+    use atheer_core::folder_handler::{MemoryBackup, MemoryRegistry, RegValue};
     use gpui::TestAppContext;
     use std::time::{Duration, Instant};
 
@@ -592,11 +592,11 @@ mod tests {
     #[test]
     fn the_environment_can_keep_the_shell_alone() {
         assert!(allowed_here(|_| false));
-        assert!(!allowed_here(|n| n == "ARKE_TAKEOVER_TEST_ROOT"));
-        assert!(!allowed_here(|n| n == "ARKE_NO_FOLDER_HANDLER"));
+        assert!(!allowed_here(|n| n == "ATHEER_TAKEOVER_TEST_ROOT"));
+        assert!(!allowed_here(|n| n == "ATHEER_NO_FOLDER_HANDLER"));
     }
 
-    /// `--restore-explorer` from another copy of Arke (a portable one) undoes what a deleted copy
+    /// `--restore-explorer` from another copy of Atheer (a portable one) undoes what a deleted copy
     /// registered, by that copy's backup, and turns its setting off so it doesn't come back.
     #[test]
     fn another_copy_restores_by_the_backup_and_settings_it_finds() {
@@ -605,7 +605,7 @@ mod tests {
         let before = reg.snapshot();
         let tmp = tempfile::tempdir().unwrap();
         let settings = tmp.path().join("settings.json");
-        std::fs::write(&settings, r#"{"open_folders_in_arke":true}"#).unwrap();
+        std::fs::write(&settings, r#"{"open_folders_in_atheer":true}"#).unwrap();
         let backup = FileBackup(tmp.path().join(folder_handler::BACKUP_FILE));
         let gone = Path::new(r"C:\Gone\atheer.exe");
         folder_handler::apply_mode(&*reg, &backup, gone, true, VerbMode::Command).unwrap();
@@ -620,10 +620,10 @@ mod tests {
         assert!(backup.load().unwrap().is_none());
         let saved = std::fs::read_to_string(&settings).unwrap();
         assert!(
-            !saved.contains(r#""open_folders_in_arke": true"#),
+            !saved.contains(r#""open_folders_in_atheer": true"#),
             "{saved}"
         );
-        assert!(!saved.contains(r#""open_folders_in_arke":true"#), "{saved}");
+        assert!(!saved.contains(r#""open_folders_in_atheer":true"#), "{saved}");
     }
 
     /// A portable copy starting where another run registered an exe that is gone (run from the
@@ -633,7 +633,7 @@ mod tests {
     #[test]
     fn a_portable_copy_undoes_a_registration_left_for_an_exe_that_is_gone() {
         let gone = Path::new(r"C:\Users\me\Desktop\atheer.exe");
-        let portable = PathBuf::from(r"D:\Arke\atheer.exe");
+        let portable = PathBuf::from(r"D:\Atheer\atheer.exe");
         let exists = |path: &Path| path != gone;
         let reg = Arc::new(MemoryRegistry::default());
         reg.put(DIR_CMD, "DelegateExecute", STOCK_DELEGATE);
@@ -641,7 +641,7 @@ mod tests {
         let before = reg.snapshot();
         let tmp = tempfile::tempdir().unwrap();
         let settings = tmp.path().join("settings.json");
-        std::fs::write(&settings, r#"{"open_folders_in_arke":true}"#).unwrap();
+        std::fs::write(&settings, r#"{"open_folders_in_atheer":true}"#).unwrap();
         let backup = FileBackup(tmp.path().join(folder_handler::BACKUP_FILE));
         folder_handler::apply(&*reg, &backup, gone).unwrap();
 
@@ -655,7 +655,7 @@ mod tests {
         assert!(backup.load().unwrap().is_none());
         let saved = std::fs::read_to_string(&settings).unwrap();
         assert!(
-            !saved.contains(r#""open_folders_in_arke": true"#),
+            !saved.contains(r#""open_folders_in_atheer": true"#),
             "{saved}"
         );
 
@@ -670,7 +670,7 @@ mod tests {
         assert_eq!(reg.writes(), writes);
 
         // An installed copy that is still there keeps folders.
-        let installed = Path::new(r"C:\Program Files\Arke\atheer.exe");
+        let installed = Path::new(r"C:\Program Files\Atheer\atheer.exe");
         folder_handler::apply(&*reg, &backup, installed).unwrap();
         let registered = reg.snapshot();
         assert!(!clean_leftover(
@@ -688,7 +688,7 @@ mod tests {
         let backup = Arc::new(MemoryBackup::default());
         reg.put(DIR_CMD, "", r#""D:\Other\fm.exe" "%1""#);
         let before = reg.snapshot();
-        let exe = PathBuf::from(r"C:\Apps\Arke\atheer.exe");
+        let exe = PathBuf::from(r"C:\Apps\Atheer\atheer.exe");
         let store = cx.update(|cx| {
             let store = SettingsStore::global(cx);
             store.update(cx, SettingsStore::mark_loaded);
@@ -711,18 +711,18 @@ mod tests {
 
         cx.update(|cx| {
             store.update(cx, |s, cx| {
-                s.update(|st| st.open_folders_in_arke = true, cx);
+                s.update(|st| st.open_folders_in_atheer = true, cx);
             });
         });
         wait_for(cx, "registered", || {
             reg.text(DIR_CMD, "")
-                .is_some_and(|t| t.contains(r"C:\Apps\Arke\atheer.exe"))
+                .is_some_and(|t| t.contains(r"C:\Apps\Atheer\atheer.exe"))
         });
         assert!(backup.load().unwrap().is_some(), "backup saved first");
 
         cx.update(|cx| {
             store.update(cx, |s, cx| {
-                s.update(|st| st.open_folders_in_arke = false, cx);
+                s.update(|st| st.open_folders_in_atheer = false, cx);
             });
         });
         wait_for(cx, "restored", || backup.load().unwrap().is_none());
@@ -749,7 +749,7 @@ mod tests {
                 Handler::new(
                     Arc::clone(&reg) as Arc<dyn Registry>,
                     Arc::clone(&backup) as Arc<dyn BackupStore>,
-                    PathBuf::from(r"C:\Apps\Arke\atheer.exe"),
+                    PathBuf::from(r"C:\Apps\Atheer\atheer.exe"),
                 ),
                 cx,
             );
@@ -759,8 +759,8 @@ mod tests {
             cx.update(|cx| store.update(cx, |s, cx| s.update(f, cx)));
         };
         change(cx, |st| {
-            st.open_folders_in_arke = true;
-            st.win_e_opens_arke = true;
+            st.open_folders_in_atheer = true;
+            st.win_e_opens_atheer = true;
         });
         wait_for(cx, "registered", || backup.load().unwrap().is_some());
 
@@ -773,7 +773,7 @@ mod tests {
         );
         let kept = cx.update(|cx| store.read(cx).settings.clone());
         assert!(
-            kept.open_folders_in_arke && kept.win_e_opens_arke,
+            kept.open_folders_in_atheer && kept.win_e_opens_atheer,
             "the choice is kept"
         );
 
@@ -781,10 +781,10 @@ mod tests {
         wait_for(cx, "registered again", || backup.load().unwrap().is_some());
     }
 
-    /// The resident Arke's check decides whether the folder verbs call it over COM, both ways;
+    /// The resident Atheer's check decides whether the folder verbs call it over COM, both ways;
     /// without a check the verbs stay as they are (#340).
     #[test]
-    fn the_com_check_decides_how_the_folder_verbs_reach_arke() {
+    fn the_com_check_decides_how_the_folder_verbs_reach_atheer() {
         use std::sync::atomic::{AtomicBool, Ordering};
         let reg = Arc::new(MemoryRegistry::default());
         let backup = Arc::new(MemoryBackup::default());
@@ -794,7 +794,7 @@ mod tests {
             let h = Handler::new(
                 Arc::clone(&reg) as Arc<dyn Registry>,
                 Arc::clone(&backup) as Arc<dyn BackupStore>,
-                PathBuf::from(r"C:\Apps\Arke\atheer.exe"),
+                PathBuf::from(r"C:\Apps\Atheer\atheer.exe"),
             );
             if check {
                 let answer = Arc::clone(&answer);
@@ -805,9 +805,9 @@ mod tests {
         };
         let delegate = || reg.text(DIR_CMD, "DelegateExecute");
         handler(true).sync(true, false);
-        assert_eq!(delegate().as_deref(), Some(folder_handler::ARKE_CLSID));
+        assert_eq!(delegate().as_deref(), Some(folder_handler::ATHEER_CLSID));
         handler(false).sync(true, false);
-        assert_eq!(delegate().as_deref(), Some(folder_handler::ARKE_CLSID));
+        assert_eq!(delegate().as_deref(), Some(folder_handler::ATHEER_CLSID));
         reaches.store(false, Ordering::SeqCst);
         handler(true).sync(true, false);
         assert_eq!(delegate().as_deref(), Some(""));
@@ -857,12 +857,12 @@ mod tests {
             .any(|verb| value(state, verb, "delegateexecute") == Some(""))
     }
 
-    /// A folder verb has a command without Arke's class id as its `DelegateExecute`.
+    /// A folder verb has a command without Atheer's class id as its `DelegateExecute`.
     fn command_without_arkes_delegate(state: &[(String, String, String)]) -> bool {
         VERBS.iter().any(|verb| {
             value(state, verb, "").is_some()
                 && value(state, verb, "delegateexecute")
-                    .is_none_or(|id| !id.eq_ignore_ascii_case(folder_handler::ARKE_CLSID))
+                    .is_none_or(|id| !id.eq_ignore_ascii_case(folder_handler::ATHEER_CLSID))
         })
     }
 
@@ -874,12 +874,12 @@ mod tests {
         })
     }
 
-    /// A folder verb names Arke's class while the class is not registered.
+    /// A folder verb names Atheer's class while the class is not registered.
     fn delegate_to_a_missing_class(state: &[(String, String, String)]) -> bool {
         value(state, COM_SERVER, "").is_none()
             && VERBS.iter().any(|verb| {
                 value(state, verb, "delegateexecute")
-                    .is_some_and(|id| id.eq_ignore_ascii_case(folder_handler::ARKE_CLSID))
+                    .is_some_and(|id| id.eq_ignore_ascii_case(folder_handler::ATHEER_CLSID))
             })
     }
 
@@ -916,9 +916,9 @@ mod tests {
         }
     }
 
-    /// When the check passes, the folder verbs go straight to Arke's class id: turning the setting
+    /// When the check passes, the folder verbs go straight to Atheer's class id: turning the setting
     /// on, repairing a moved exe and repairing a half-missing registration never leave an empty
-    /// `DelegateExecute` on them, nor a command without Arke's class id next to it; the check runs
+    /// `DelegateExecute` on them, nor a command without Atheer's class id next to it; the check runs
     /// with the class registered and the verbs untouched, and turning off still restores exactly
     /// (#540).
     #[test]
@@ -949,7 +949,7 @@ mod tests {
         let fresh = Handler::new(
             Arc::clone(&rec) as Arc<dyn Registry>,
             Arc::clone(&backup) as Arc<dyn BackupStore>,
-            PathBuf::from(r"C:\Apps\Arke\atheer.exe"),
+            PathBuf::from(r"C:\Apps\Atheer\atheer.exe"),
         )
         .with_com_check({
             let seen = Arc::clone(&rec);
@@ -972,7 +972,7 @@ mod tests {
         for key in [DIR_CMD, EXPLORE_CMD] {
             assert_eq!(
                 rec.reg.text(key, "DelegateExecute").as_deref(),
-                Some(folder_handler::ARKE_CLSID)
+                Some(folder_handler::ATHEER_CLSID)
             );
         }
         assert!(
@@ -996,7 +996,7 @@ mod tests {
         handler(r"E:\New\atheer.exe").sync(true, false);
         assert_eq!(
             rec.reg.text(DIR_CMD, "DelegateExecute").as_deref(),
-            Some(folder_handler::ARKE_CLSID)
+            Some(folder_handler::ATHEER_CLSID)
         );
 
         assert!(!rec.states.lock().is_empty(), "writes were recorded");
@@ -1004,7 +1004,7 @@ mod tests {
         assert_eq!(
             rec.count(command_without_arkes_delegate),
             0,
-            "a command never sits there without Arke's class id: {:?}",
+            "a command never sits there without Atheer's class id: {:?}",
             rec.states.lock()
         );
 
@@ -1034,7 +1034,7 @@ mod tests {
         for order in ["0.10.2", "this build", "reversed"] {
             let rec = Arc::new(Recording::default());
             let backup = Arc::new(MemoryBackup::default());
-            let exe = PathBuf::from(r"C:\Apps\Arke\atheer.exe");
+            let exe = PathBuf::from(r"C:\Apps\Atheer\atheer.exe");
             rec.reg.put(DIR_CMD, "DelegateExecute", STOCK_DELEGATE);
             let before = rec.reg.snapshot();
             if order == "0.10.2" {
@@ -1050,7 +1050,7 @@ mod tests {
             handler.sync(true, true);
             assert_eq!(
                 rec.reg.text(EXPLORE_CMD, "DelegateExecute").as_deref(),
-                Some(folder_handler::ARKE_CLSID),
+                Some(folder_handler::ATHEER_CLSID),
                 "{order}"
             );
             if order == "reversed" {
@@ -1085,7 +1085,7 @@ mod tests {
         cx.update(|cx| {
             let store = SettingsStore::global(cx);
             store.update(cx, |s, cx| {
-                s.update(|st| st.open_folders_in_arke = true, cx);
+                s.update(|st| st.open_folders_in_atheer = true, cx);
                 s.mark_loaded(cx);
             });
             follow_setting(
@@ -1116,7 +1116,7 @@ mod tests {
         let store = cx.update(|cx| {
             let store = SettingsStore::global(cx);
             store.update(cx, |s, cx| {
-                s.update(|st| st.open_folders_in_arke = true, cx);
+                s.update(|st| st.open_folders_in_atheer = true, cx);
                 s.mark_loaded(cx);
             });
             follow_setting(
@@ -1124,7 +1124,7 @@ mod tests {
                 Handler::new(
                     Arc::clone(&reg) as Arc<dyn Registry>,
                     Arc::clone(&backup) as Arc<dyn BackupStore>,
-                    PathBuf::from(r"C:\Apps\Arke\atheer.exe"),
+                    PathBuf::from(r"C:\Apps\Atheer\atheer.exe"),
                 )
                 .with_machine_jobs(jobs),
                 cx,
@@ -1150,10 +1150,10 @@ mod tests {
             reg.text(DIR_CMD, "").is_some(),
             "the per-user registration comes first"
         );
-        set(cx, |st| st.win_e_opens_arke = true);
-        set(cx, |st| st.open_folders_in_arke = false);
+        set(cx, |st| st.win_e_opens_atheer = true);
+        set(cx, |st| st.open_folders_in_atheer = false);
         assert_eq!(next(cx), Job::Unregister, "Win+E alone asks nothing");
-        set(cx, |st| st.open_folders_in_arke = true);
+        set(cx, |st| st.open_folders_in_atheer = true);
         assert_eq!(next(cx), Job::Register);
         std::thread::sleep(Duration::from_millis(50));
         cx.run_until_parked();
@@ -1161,20 +1161,20 @@ mod tests {
     }
 
     /// At startup the COM class is written anew for this exe whatever it held: this exe (COM may
-    /// still remember an exe that was gone), an exe that is gone, a value Arke doesn't write, or
+    /// still remember an exe that was gone), an exe that is gone, a value Atheer doesn't write, or
     /// another copy that is still there (#750, #793).
     #[test]
     fn the_com_class_is_written_anew_at_startup() {
         let reg = Arc::new(MemoryRegistry::default());
         let backup = Arc::new(MemoryBackup::default());
-        let exe = PathBuf::from(r"C:\Apps\Arke\atheer.exe");
+        let exe = PathBuf::from(r"C:\Apps\Atheer\atheer.exe");
         folder_handler::apply(&*reg, &*backup, &exe).unwrap();
         let handler = Handler::new(
             Arc::clone(&reg) as Arc<dyn Registry>,
             Arc::clone(&backup) as Arc<dyn BackupStore>,
             exe,
         );
-        let ours = r#""C:\Apps\Arke\atheer.exe""#;
+        let ours = r#""C:\Apps\Atheer\atheer.exe""#;
         let writes = reg.writes();
         handler.repair_com_server();
         assert_eq!(reg.writes(), writes + 1, "this exe: written anew");
@@ -1186,7 +1186,7 @@ mod tests {
         handler.repair_com_server();
         assert_eq!(reg.text(COM_SERVER, "").as_deref(), Some(ours), "gone exe");
 
-        reg.put(COM_SERVER, "", r"C:\Apps\Arke\atheer.exe");
+        reg.put(COM_SERVER, "", r"C:\Apps\Atheer\atheer.exe");
         handler.repair_com_server();
         assert_eq!(reg.text(COM_SERVER, "").as_deref(), Some(ours), "unquoted");
 
@@ -1212,7 +1212,7 @@ mod tests {
         cx.update(|cx| {
             let store = SettingsStore::global(cx);
             store.update(cx, |s, cx| {
-                s.update(|st| st.open_folders_in_arke = true, cx);
+                s.update(|st| st.open_folders_in_atheer = true, cx);
                 s.mark_loaded(cx);
             });
             let wishes = follow_setting(
@@ -1228,11 +1228,11 @@ mod tests {
         })
     }
 
-    /// The exe renamed or moved while Arke runs (`exe_follow.rs`): the folder verbs and the COM
+    /// The exe renamed or moved while Atheer runs (`exe_follow.rs`): the folder verbs and the COM
     /// class name the new path at once, written anew as at a start, and turning the setting off
     /// afterwards still leaves exactly what was there before.
     #[gpui::test]
-    fn a_moved_exe_is_registered_again_while_arke_runs(cx: &mut TestAppContext) {
+    fn a_moved_exe_is_registered_again_while_atheer_runs(cx: &mut TestAppContext) {
         let reg = Arc::new(MemoryRegistry::default());
         let backup = Arc::new(MemoryBackup::default());
         reg.put(DIR_CMD, "DelegateExecute", STOCK_DELEGATE);
@@ -1243,8 +1243,8 @@ mod tests {
                 .is_some_and(|t| t.contains(r"C:\Users\me\Desktop\atheer.exe"))
         });
 
-        wishes.moved(PathBuf::from(r"C:\Users\me\Tools\arke-portable.exe"));
-        let moved = r"C:\Users\me\Tools\arke-portable.exe";
+        wishes.moved(PathBuf::from(r"C:\Users\me\Tools\atheer-portable.exe"));
+        let moved = r"C:\Users\me\Tools\atheer-portable.exe";
         wait_for(cx, "registered at the new path", || {
             [DIR_CMD, EXPLORE_CMD]
                 .iter()
@@ -1254,7 +1254,7 @@ mod tests {
 
         cx.update(|cx| {
             store.update(cx, |s, cx| {
-                s.update(|st| st.open_folders_in_arke = false, cx);
+                s.update(|st| st.open_folders_in_atheer = false, cx);
             });
         });
         wait_for(cx, "restored", || backup.load().unwrap().is_none());
@@ -1283,7 +1283,7 @@ mod tests {
         assert_eq!(reg.snapshot(), before, "File Explorer opens folders again");
         assert!(backup.load().unwrap().is_none());
         assert!(
-            cx.update(|cx| store.read(cx).settings.open_folders_in_arke),
+            cx.update(|cx| store.read(cx).settings.open_folders_in_atheer),
             "the setting stays on"
         );
 
@@ -1302,7 +1302,7 @@ mod tests {
         folder_handler::apply(
             &*reg,
             &*backup,
-            Path::new(r"C:\Program Files\Arke\atheer.exe"),
+            Path::new(r"C:\Program Files\Atheer\atheer.exe"),
         )
         .unwrap();
         let registered = reg.snapshot();

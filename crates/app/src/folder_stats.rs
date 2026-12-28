@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! "Folder structure": what is below the folder a pane shows, counted on request
-//! ([`arke_core::folder_stats`]): how many folders, how deep they go, how the files' sizes are
+//! ([`atheer_core::folder_stats`]): how many folders, how deep they go, how the files' sizes are
 //! spread and which extensions they have.
 //!
 //! Nothing is scanned until the dialog opens, and the walk runs on a background thread so a big
@@ -17,9 +17,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use arke_core::folder_stats::{self, FolderStats};
-use arke_core::format::{format_count, format_size};
-use arke_core::fs::Fs;
+use atheer_core::folder_stats::{self, FolderStats};
+use atheer_core::format::{format_count, format_size};
+use atheer_core::fs::Fs;
 use gpui::{
     AnyElement, App, ClickEvent, Context, EventEmitter, FocusHandle, Focusable, KeyBinding, Window,
     actions, div, prelude::*,
@@ -94,7 +94,7 @@ impl FolderStatsDialog {
         let root = self.root.clone();
         let cancel = Arc::clone(&self.cancel);
         let (tx, rx) = flume::bounded(1);
-        arke_platform::spawn_thread("folder-stats", move || {
+        atheer_platform::spawn_thread("folder-stats", move || {
             let _ = tx.send(folder_stats::scan(fs.as_ref(), &root, &cancel));
         });
         cx.spawn(async move |this, cx| {

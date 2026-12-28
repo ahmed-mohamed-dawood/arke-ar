@@ -35,7 +35,7 @@
 
 use std::path::Path;
 
-use arke_core::{ListOptions, NavKind, SortColumn, SortSpec};
+use atheer_core::{ListOptions, NavKind, SortColumn, SortSpec};
 use gpui::{App, Context, Entity};
 
 use super::groups::Grouping;
@@ -184,7 +184,7 @@ const fn spec_of(view: FolderView, default: SortSpec) -> SortSpec {
 }
 
 /// The options a new pane lists the folder it opens on with, worked out before there is one
-/// ([`arke_core::ListAhead`]): `resolved` is what is remembered for the folder
+/// ([`atheer_core::ListAhead`]): `resolved` is what is remembered for the folder
 /// ([`FolderViewStore::resolve`]). Wrong here, the folder would be listed a second time, so it
 /// goes by the same rules as [`Explorer::take_resolved`] and `Explorer::list_sort`.
 pub(super) fn opening_options(
@@ -394,7 +394,7 @@ impl Explorer {
         if !self.folder_view.enabled
             || self.search.mode
             || self.view_mode != ViewMode::Details
-            || !arke_core::filetype::mostly_media(&model.entries)
+            || !atheer_core::filetype::mostly_media(&model.entries)
         {
             return;
         }

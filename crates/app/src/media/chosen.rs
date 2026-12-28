@@ -7,8 +7,8 @@
 
 use std::path::Path;
 
-use arke_core::filetype::{MAX_THUMBNAIL_SOURCE, is_svg_extension};
-use arke_core::thumbs::{Thumbnail, picture_thumbnail};
+use atheer_core::filetype::{MAX_THUMBNAIL_SOURCE, is_svg_extension};
+use atheer_core::thumbs::{Thumbnail, picture_thumbnail};
 use gpui::SvgRenderer;
 
 use super::render_svg_thumbnail;
@@ -19,10 +19,10 @@ pub(crate) const PATTERNS: &str =
     "*.ico;*.png;*.svg;*.jpg;*.jpeg;*.jfif;*.webp;*.gif;*.bmp;*.exe;*.dll";
 
 /// The icon `path` gives, `px` on its longest side: a picture brought down to it, the frame an
-/// icon file has for that size. `None` when it holds none Arke can draw. Reads the disk:
+/// icon file has for that size. `None` when it holds none Atheer can draw. Reads the disk:
 /// background thread.
 pub(crate) fn look(
-    fs: &dyn arke_core::Fs,
+    fs: &dyn atheer_core::Fs,
     shell: &dyn Shell,
     svg: &SvgRenderer,
     path: &Path,

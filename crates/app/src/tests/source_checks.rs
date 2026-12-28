@@ -6,7 +6,7 @@
 
 use super::*;
 
-/// Design system check: outside `theme.rs` (arke-ui), no literal colors or ad hoc radii, shadows,
+/// Design system check: outside `theme.rs` (atheer-ui), no literal colors or ad hoc radii, shadows,
 /// font sizes or Tailwind-style spacing shortcuts, in the app or the widgets. Everything goes
 /// through `theme` tokens. Test code (`tests.rs`, `tests/`) is exempt.
 #[test]
@@ -160,7 +160,7 @@ fn ui_text_comes_from_locales() {
                 counted_key_next = code.trim_end().ends_with("tn!(");
             }
         }
-        // arke-ui and arke-platform have no strings of their own: the app hands them the few
+        // atheer-ui and atheer-platform have no strings of their own: the app hands them the few
         // they show, and words the platform's errors itself.
         if dir.join("locales").is_dir() {
             read_locale_keys(&dir.join("locales"), &mut defined);
@@ -171,7 +171,7 @@ fn ui_text_comes_from_locales() {
         "UI text hard-coded in source:\n{}",
         hardcoded.join("\n")
     );
-    let languages: BTreeSet<String> = arke_lang::codes().map(str::to_owned).collect();
+    let languages: BTreeSet<String> = atheer_lang::codes().map(str::to_owned).collect();
     let missing: Vec<String> = used
         .iter()
         .filter(|k| {
@@ -197,11 +197,11 @@ fn ui_text_comes_from_locales() {
 }
 
 /// Layer checks over every crate's source (`crates/*/src`, `tools/*/src`):
-/// 1. The app reaches the operating system through `arke-platform` or its own `platform/` glue:
+/// 1. The app reaches the operating system through `atheer-platform` or its own `platform/` glue:
 ///    elsewhere it names neither the `windows` crate nor `platform::windows`, so a port to another
 ///    system has one place to look. Modules that only exist on Windows are listed as exceptions.
 /// 2. Modules are `foo.rs` beside `foo/`: no `#[path]` (`mod_module_files` rules out `mod.rs`).
-/// 3. NUL-terminated UTF-16 for the Windows API comes from `arke_core::wide`, not another copy.
+/// 3. NUL-terminated UTF-16 for the Windows API comes from `atheer_core::wide`, not another copy.
 /// 4. Nothing starts PowerShell but "Open in Terminal": it is slow to start, and some antivirus
 ///    blocks it, which failed tests that used it to hold a file open.
 #[test]
@@ -238,7 +238,7 @@ fn code_stays_in_its_layer() {
                 problems.push(format!("{name}:{} {why}: {}", no + 1, line.trim()));
             };
             if shared_app && names_windows_crate(code) {
-                problem("the windows crate outside platform/: call arke-platform");
+                problem("the windows crate outside platform/: call atheer-platform");
             }
             if shared_app && code.contains("platform::windows::") {
                 problem("platform::windows outside platform/: add a neutral facade");
@@ -263,7 +263,7 @@ fn code_stays_in_its_layer() {
             if name != "core/wide.rs"
                 && (copy || (code.contains("fn wide(") && code.contains("Vec<u16>")))
             {
-                problem("a copy of wide(): use arke_core::wide");
+                problem("a copy of wide(): use atheer_core::wide");
             }
             utf16_before = utf16;
         }
@@ -525,7 +525,7 @@ fn assert_passes_everything_on(
     assert!(stale.is_empty(), "listed, but they call through: {stale:?}");
 }
 
-/// Arke only ever asks the system through `RemoteShell`, which sends what isn't on a server on to
+/// Atheer only ever asks the system through `RemoteShell`, which sends what isn't on a server on to
 /// the system's own `Shell`. A function it leaves out answers with the trait's default there,
 /// silently: no thumbnail was ever asked of OneDrive in 0.13.0 (#1626), while the system's own
 /// answered in every test of it. So it has every one, also those the default would do for.
@@ -572,7 +572,7 @@ fn the_routing_fs_passes_everything_on() {
     );
 }
 
-/// Controls come from `arke_ui::components` (`docs/design.md`): a function in the app named like
+/// Controls come from `atheer_ui::components` (`docs/design.md`): a function in the app named like
 /// a control (`...button`, `...toggle`, `...switch`, `...checkbox`, `...card`, `...chip`,
 /// `...menu_row`, `...dialog_button`, `...keycap`, `...segment`) that returns an element draws
 /// one of the components, or is listed in `STAYS_LOCAL` with the reason it stays local. A new
@@ -626,7 +626,7 @@ fn controls_come_from_the_components() {
             let body = lines[opens + 1..closes].join("\n");
             if !COMPONENTS.iter().any(|c| body.contains(c)) {
                 problems.push(format!(
-                    "app/{name}:{} {function}: draw it with arke_ui::components, or list it in \
+                    "app/{name}:{} {function}: draw it with atheer_ui::components, or list it in \
                      STAYS_LOCAL with the reason it stays local",
                     no + 1
                 ));
@@ -662,7 +662,7 @@ fn control_fn_name<'a>(code: &'a str, words: &[&str]) -> Option<&'a str> {
     (declares && words.iter().any(|w| name.contains(w))).then_some(name)
 }
 
-/// Arke's code isn't written for one third party: no source, tests included, names a particular
+/// Atheer's code isn't written for one third party: no source, tests included, names a particular
 /// sync client or office suite, let alone checks for one by name (a sync provider's name, a
 /// ProgID). What a fix does for one program it does for every program that behaves the same way
 /// (#319). The names are spelled in pieces so that this file doesn't name them either.
@@ -1164,7 +1164,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "global_search.rs FROM_CONFIG",
-        "whether this is NixOS, read once; doesn't change while Arke runs",
+        "whether this is NixOS, read once; doesn't change while Atheer runs",
     ),
     (
         "global_search.rs LOCAL_SERVICE",
@@ -1277,7 +1277,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "platform/linux/shell.rs GIO",
-        "whether `gio` is on `$PATH`, looked up once; never changes while Arke runs",
+        "whether `gio` is on `$PATH`, looked up once; never changes while Atheer runs",
     ),
     (
         "platform/linux/shell.rs NEXT_SESSION",
@@ -1309,7 +1309,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "platform/linux/takeover.rs LAST_CALL",
-        "idle timer of an Arke that only passes calls on; never drawn",
+        "idle timer of an Atheer that only passes calls on; never drawn",
     ),
     (
         "platform/linux/takeover.rs OWN_NAME",
@@ -1327,7 +1327,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ("platform/windows.rs LOGGED", "log-once guard; never drawn"),
     (
         "platform/windows.rs UNELEVATED",
-        "whether Arke runs elevated, read once",
+        "whether Atheer runs elevated, read once",
     ),
     (
         "platform/windows.rs UI_THREAD",
@@ -1359,7 +1359,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "platform/windows/remote_clip.rs ON_CLIPBOARD",
-        "Arke's data object on the clipboard; never drawn",
+        "Atheer's data object on the clipboard; never drawn",
     ),
     (
         "platform/windows/remote_clip.rs PLACED",
@@ -1519,7 +1519,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
     ),
     (
         "host_pipe.rs SINK",
-        "a helper process: where its log lines go to Arke; never drawn",
+        "a helper process: where its log lines go to Atheer; never drawn",
     ),
     (
         "shell_host.rs NEXT_GENERATION",
@@ -1631,14 +1631,14 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "thumb_host.rs STATE",
         "thumbnail helper process handle; never drawn",
     ),
-    ("update.rs FOUND", "how Arke was installed, read once"),
+    ("update.rs FOUND", "how Atheer was installed, read once"),
     (
         "update.rs LAST_LOOK",
         "when the program file was last checked for a replacement; never drawn",
     ),
     (
         "update.rs MISSING",
-        "whether a package install has Arke's repository, read once",
+        "whether a package install has Atheer's repository, read once",
     ),
     (
         "update.rs JUST_UPDATED",
@@ -2277,7 +2277,7 @@ fn non_test_lines(source: &str) -> Vec<(usize, &str, bool)> {
 fn mutable_statics(source: &str) -> Vec<(usize, String)> {
     const INTERIOR: &[&str] = &[
         "Atomic", "Mutex", "RwLock", "OnceLock", "LazyLock", "OnceCell", "Cell<", "Condvar",
-        // Arke's own, with a lock inside.
+        // Atheer's own, with a lock inside.
         "TypeFact",
     ];
     let lines: Vec<&str> = source.lines().collect();
@@ -2521,7 +2521,7 @@ const TEST_HOOKS: &[(&str, &str)] = &[
     ),
     // Stands in for a server that keeps no extended attributes (#2228).
     ("platform/windows/fast_copy.rs refuse_eas_for_test", SETS_UP),
-    // Stands in for security software that refuses Arke's own copy of a file.
+    // Stands in for security software that refuses Atheer's own copy of a file.
     ("platform/windows/fast_copy.rs refuse_for_test", SETS_UP),
     // Stands in for a drive that refuses copy flags (Remote Desktop's redirected drives, #1804),
     // which a test can't have.
@@ -2625,7 +2625,7 @@ const ASKS_FOR_A_SERVER: &[(&str, usize, &str)] = &[
         "app/explorer/dnd.rs",
         1,
         "virtual files for another program come from a server; a drag with anything else off the \
-         disk stays in Arke",
+         disk stays in Atheer",
     ),
     (
         "app/explorer/ops.rs",
@@ -2710,7 +2710,7 @@ fn asks_for_a_server(code: &str) -> bool {
 
 /// Code that finds a path isn't on a server and takes it for one on the disk is how a new kind of
 /// place ends up in Windows' shell, in a terminal or in the search index: it happened one bug
-/// report at a time when phones came. So code asks `arke_core::site` instead: `off_disk`, whose
+/// report at a time when phones came. So code asks `atheer_core::site` instead: `off_disk`, whose
 /// "no" does mean the disk, or `site_of`, whose match leaves no kind of place out. Where a server
 /// really is the question is listed in [`ASKS_FOR_A_SERVER`]. The crate that talks to the servers
 /// (`remote`) only gets theirs, from `routing.rs`.
@@ -2742,7 +2742,7 @@ fn only_what_is_about_servers_asks_for_one() {
         if found.len() != listed {
             problems.push(format!(
                 "{name}: asks {} times whether a path is on a server, listed {listed}. If the \
-                 other answer is taken for \"on the disk\", ask arke_core::site (off_disk, \
+                 other answer is taken for \"on the disk\", ask atheer_core::site (off_disk, \
                  site_of): a place in an archive is neither. If it really is about servers, list \
                  it in ASKS_FOR_A_SERVER with the reason\n{}",
                 found.len(),
@@ -2793,7 +2793,7 @@ const HANDED_ON_UNASKED: &[(&str, &str)] = &[
         "by the type in its name: the system sees no path",
     ),
     (
-        "opens_with_arke",
+        "opens_with_atheer",
         "by the type in its name: the system sees no path",
     ),
     ("remove_recent_file", "an entry of the system's own list"),
@@ -2925,12 +2925,12 @@ fn window_refreshes_are_listed() {
     assert!(problems.is_empty(), "\n{}", problems.join("\n"));
 }
 
-/// Locale texts that name a key a command has by default although it isn't Arke's key, each with
+/// Locale texts that name a key a command has by default although it isn't Atheer's key, each with
 /// why.
 const KEY_IN_TEXT_ALLOWED: &[(&str, &str)] = &[
     (
         "report.paste_hint",
-        "Ctrl+V in a web form of another program, not Paste in Arke",
+        "Ctrl+V in a web form of another program, not Paste in Atheer",
     ),
     (
         "menuorder.keys",

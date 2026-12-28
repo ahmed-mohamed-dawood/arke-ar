@@ -39,7 +39,7 @@ use gpui::{
 };
 use rust_i18n::t;
 
-use arke_core::format::format_size;
+use atheer_core::format::format_size;
 
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
@@ -226,7 +226,7 @@ enum Move {
 /// from there they go to the row's first card. A spot not drawn yet goes by the order.
 fn step_to(spots: &[Shape], at: usize, step: Step) -> Option<usize> {
     // The cards run from the right in a right-to-left layout: Left goes to the next one there.
-    let step = if arke_ui::direction::is_rtl() {
+    let step = if atheer_ui::direction::is_rtl() {
         match step {
             Step::Left => Step::Right,
             Step::Right => Step::Left,
@@ -280,7 +280,7 @@ fn step_to(spots: &[Shape], at: usize, step: Step) -> Option<usize> {
     let from = if spot.folded.is_some() {
         // A folded part stands for its cards and is as wide as the page, so its row starts at
         // this edge: the right one when the layout runs right to left.
-        if arke_ui::direction::is_rtl() {
+        if atheer_ui::direction::is_rtl() {
             here.right()
         } else {
             here.left()
@@ -817,7 +817,7 @@ impl HomePage {
     }
 
     /// Reloads the recent files when Windows' list changed since this page read it, or when that
-    /// isn't known (no watch, `recent_watch.rs`): Arke came in front again.
+    /// isn't known (no watch, `recent_watch.rs`): Atheer came in front again.
     pub(crate) fn reload_if_changed(&mut self, cx: &mut Context<Self>) {
         let now = crate::recent_watch::files_seen(cx);
         if now.is_none() || now != self.recent_seen {
@@ -969,7 +969,7 @@ impl HomePage {
         }
     }
 
-    /// Opens a recent file in its program, or as a folder when it is an archive Arke goes into.
+    /// Opens a recent file in its program, or as a folder when it is an archive Atheer goes into.
     fn open_file(&self, path: PathBuf, cx: &mut Context<Self>) {
         crate::search_history::SearchHistory::record(&path, false, cx);
         let shell = Arc::clone(&self.shell);
@@ -1913,7 +1913,7 @@ impl HomePage {
         let Some(ix) = arranged(&self.places, settings)
             .into_iter()
             .filter(|p| drive_card_space(p, network_hidden).is_some())
-            .position(|p| arke_core::path::same(&p.path, root))
+            .position(|p| atheer_core::path::same(&p.path, root))
         else {
             return;
         };
@@ -2210,7 +2210,7 @@ impl Render for HomePage {
             })
             .collect();
         for share in self.shares.iter().filter(|_| !network_hidden) {
-            if !net.iter().any(|(_, p, _)| arke_core::path::same(p, share)) {
+            if !net.iter().any(|(_, p, _)| atheer_core::path::same(p, share)) {
                 let label = crate::place_names::shown_name(&self.names, share)
                     .unwrap_or_else(|| share.display().to_string());
                 net.push((label, share.clone(), None));

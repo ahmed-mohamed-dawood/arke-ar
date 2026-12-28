@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Telling File Explorer windows and the desktop about changes Arke makes itself (#831).
+//! Telling File Explorer windows and the desktop about changes Atheer makes itself (#831).
 //!
 //! What goes through the copy engine (`IFileOperation`) is reported to the shell by the engine.
-//! What Arke does itself (fast move, fast copy, fast recycle, permanent delete, renames and new
+//! What Atheer does itself (fast move, fast copy, fast recycle, permanent delete, renames and new
 //! items past `MAX_PATH`, folders a move emptied and removes, folders made back for an undo or a
 //! restore) is reported here with `SHChangeNotify`, once it is done, on the thread that did it: a
 //! file operation thread, never the UI thread. `SHCNF_FLUSHNOWAIT` hands each notice over without
@@ -18,8 +18,8 @@
 //! item leaving its folder and arriving in the other one: a view that doesn't take a rename across
 //! folders by path (the desktop kept a moved file's icon, #831) still drops the item.
 //!
-//! The notices go to the shell, not to the file system: Arke's folder watchers
-//! (`ReadDirectoryChangesW`) see only the change itself, as before. Arke hears two kinds back:
+//! The notices go to the shell, not to the file system: Atheer's folder watchers
+//! (`ReadDirectoryChangesW`) see only the change itself, as before. Atheer hears two kinds back:
 //! `SHCNE_RENAMEFOLDER` everywhere (`devnotify.rs`, a tab following its folder), which a folder
 //! moved here sent before too, as the copy engine sends it; and, while a pane shows a cloud folder,
 //! the item notices about that one folder (`folder_visit.rs`), where a burst of them makes one
@@ -28,13 +28,13 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-use arke_core::path::{key, unverbatim, verbatim};
+use atheer_core::path::{key, unverbatim, verbatim};
 use windows::Win32::UI::Shell::SHCNE_ID;
 
 /// Most items reported one by one; past this each folder that changed is reported once.
 pub const EACH_MAX: usize = 64;
 
-/// A change Arke made to one item without the copy engine.
+/// A change Atheer made to one item without the copy engine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Change {
     /// A new file or folder.
@@ -272,11 +272,11 @@ fn send(notice: &Notice) {
     use windows::Win32::UI::Shell::{SHCNF_FLUSHNOWAIT, SHCNF_PATHW, SHChangeNotify};
     #[cfg(test)]
     SENT.with_borrow_mut(|sent| sent.push(notice.clone()));
-    let first = arke_core::wide(shell_form(&notice.path).as_os_str());
+    let first = atheer_core::wide(shell_form(&notice.path).as_os_str());
     let second = notice
         .new
         .as_deref()
-        .map(|new| arke_core::wide(shell_form(new).as_os_str()));
+        .map(|new| atheer_core::wide(shell_form(new).as_os_str()));
     // SAFETY: NUL-terminated paths that outlive the call; FLUSHNOWAIT returns without waiting
     // for the windows told.
     unsafe {
@@ -506,7 +506,7 @@ mod tests {
     /// Folders made back are reported by the topmost one made, once.
     #[test]
     fn missing_folders_are_made_and_the_topmost_is_reported() {
-        let root = crate::windows::long_tempdir("arke-notify-");
+        let root = crate::windows::long_tempdir("atheer-notify-");
         let deep = root.path().join("a").join("b").join("c");
         make_folders(&deep).unwrap();
         assert!(deep.is_dir());

@@ -2,23 +2,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! `arke-video-host`: Arke's video host on Linux, a program of its own next to `arke`.
+//! `atheer-video-host`: Atheer's video host on Linux, a program of its own next to `atheer`.
 //!
-//! - With no arguments, it plays the videos Arke's Quick Look asks for with GStreamer (#37),
-//!   speaking `arke_video`'s protocol on its input and output (`player.rs`). Arke starts it and
+//! - With no arguments, it plays the videos Atheer's Quick Look asks for with GStreamer (#37),
+//!   speaking `atheer_video`'s protocol on its input and output (`player.rs`). Atheer starts it and
 //!   ends it (`crates/app/src/video_host.rs`).
 //! - `--details <file>` prints a video's details (frame size, length, bitrate) as `ffprobe`'s JSON
-//!   would give them, for Arke's preview where `ffprobe` isn't installed (`details.rs`).
+//!   would give them, for Atheer's preview where `ffprobe` isn't installed (`details.rs`).
 //! - `--thumbnail <file> <out.png> <size>` writes a frame of a video as a PNG, as a desktop
-//!   thumbnailer would, for Arke's thumbnails where the desktop has no video thumbnailer
+//!   thumbnailer would, for Atheer's thumbnails where the desktop has no video thumbnailer
 //!   (`thumbnail.rs`).
 //!
-//! It links GStreamer and Arke doesn't, so Arke starts on systems without GStreamer: there this
-//! program doesn't (the loader can't find GStreamer's libraries), and Arke goes without.
+//! It links GStreamer and Atheer doesn't, so Atheer starts on systems without GStreamer: there this
+//! program doesn't (the loader can't find GStreamer's libraries), and Atheer goes without.
 //! Elsewhere it is a stub that does nothing.
 //!
-//! It logs on its standard error output: warnings, and with `ARKE_VIDEO_HOST_LOG=debug` (which
-//! Arke sets when its own log takes debug lines, and then logs what the host says) what it
+//! It logs on its standard error output: warnings, and with `ATHEER_VIDEO_HOST_LOG=debug` (which
+//! Atheer sets when its own log takes debug lines, and then logs what the host says) what it
 //! plays with, such as the video decoder.
 
 #![cfg_attr(
@@ -51,7 +51,7 @@ const IDLE: std::time::Duration = std::time::Duration::from_secs(60);
 #[cfg(target_os = "linux")]
 fn linux() -> ExitCode {
     if log::set_logger(&Stderr).is_ok() {
-        let debug = std::env::var_os("ARKE_VIDEO_HOST_LOG").is_some_and(|v| v == "debug");
+        let debug = std::env::var_os("ATHEER_VIDEO_HOST_LOG").is_some_and(|v| v == "debug");
         log::set_max_level(if debug {
             log::LevelFilter::Debug
         } else {
@@ -63,7 +63,7 @@ fn linux() -> ExitCode {
     let rest: Vec<_> = args.collect();
     match first.as_ref().and_then(|a| a.to_str()) {
         None => {
-            arke_video::host::serve::<player::GstPlayer>(IDLE, arke_video::host::stdout());
+            atheer_video::host::serve::<player::GstPlayer>(IDLE, atheer_video::host::stdout());
             ExitCode::SUCCESS
         }
         Some("--details") if rest.len() == 1 => details::run(std::path::Path::new(&rest[0])),
@@ -76,20 +76,20 @@ fn linux() -> ExitCode {
             )
         }
         _ => {
-            say("usage: arke-video-host [--details <file> | --thumbnail <file> <out.png> <size>]");
+            say("usage: atheer-video-host [--details <file> | --thumbnail <file> <out.png> <size>]");
             ExitCode::from(2)
         }
     }
 }
 
-/// Says something on the standard error output (the command-line uses; Arke discards it).
+/// Says something on the standard error output (the command-line uses; Atheer discards it).
 #[cfg(target_os = "linux")]
 fn say(text: &str) {
     use std::io::Write as _;
     let _ = writeln!(std::io::stderr(), "{text}");
 }
 
-/// The log: a line per record on the standard error output, which Arke reads (it adds the time).
+/// The log: a line per record on the standard error output, which Atheer reads (it adds the time).
 #[cfg(target_os = "linux")]
 struct Stderr;
 

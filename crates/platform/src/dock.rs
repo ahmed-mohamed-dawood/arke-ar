@@ -6,7 +6,7 @@
 //! The dock: a bar of application icons that floats above the Windows taskbar.
 //!
 //! Ported from [rustyfiles](https://github.com/gelenmedya/rustyfiles) (MIT, see
-//! `THIRD_PARTY_NOTICES.md`), which has one of these in Rust and GPUI as Arke does. Only the
+//! `THIRD_PARTY_NOTICES.md`), which has one of these in Rust and GPUI as Atheer does. Only the
 //! first part of it is here: the dock floats over the taskbar and leaves the taskbar alone.
 //! It does not hide it, does not reserve screen space through the shell's toolbar band, and
 //! keeps no guard process, so whatever the dock does the taskbar keeps working.

@@ -223,7 +223,7 @@ fn badge(id: &'static str, word: impl IntoElement) -> AnyElement {
 }
 
 /// The theme file the user imported: its name, the way to import another, and the way back to
-/// Arke's own palette. What became of the last import (its warnings, or why the file was refused)
+/// Atheer's own palette. What became of the last import (its warnings, or why the file was refused)
 /// is the row's second line.
 pub(super) fn theme_file(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let (s, page) = (p.s, p.panel);
@@ -293,8 +293,8 @@ pub(super) fn theme_file(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
 }
 
 /// Why a theme file was refused, in the row's own words: the reader's reason, said to the user.
-pub(super) fn theme_error(err: &arke_core::theme_file::ReadError) -> String {
-    use arke_core::theme_file::ReadError as E;
+pub(super) fn theme_error(err: &atheer_core::theme_file::ReadError) -> String {
+    use atheer_core::theme_file::ReadError as E;
     match err {
         E::Malformed(why) => t!("settings.theme_bad_json", why = why.as_str()).into_owned(),
         E::NotATheme(what) => t!("settings.theme_not_a_theme", what = what.as_str()).into_owned(),
@@ -309,7 +309,7 @@ pub(super) fn theme_error(err: &arke_core::theme_file::ReadError) -> String {
     }
 }
 
-/// The dark themes: near-black, the gray of Arke 0.4, and pure black.
+/// The dark themes: near-black, the gray of Atheer 0.4, and pure black.
 pub(super) fn dark_style_options() -> [(DarkShade, Cow<'static, str>); 3] {
     [
         (DarkShade::Black, t!("settings.theme_dark")),
@@ -341,13 +341,13 @@ pub(super) fn dark_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
 
 pub(super) fn file_icons_options() -> [(FileIcons, Cow<'static, str>); 3] {
     [
-        (FileIcons::Arke, t!("settings.file_icons_atheer")),
+        (FileIcons::Atheer, t!("settings.file_icons_atheer")),
         (FileIcons::System, t!("settings.file_icons_system")),
         (FileIcons::Pack, t!("settings.file_icons_pack")),
     ]
 }
 
-/// The icon packs installed: a folder under Arke's own, each with a manifest. Read when the row is
+/// The icon packs installed: a folder under Atheer's own, each with a manifest. Read when the row is
 /// drawn, and only then — a handful of folders, and only while the pack is the choice.
 pub(super) fn icon_pack_options() -> Vec<(String, Cow<'static, str>)> {
     let Some(dir) = crate::platform::icon_packs_dir() else {
@@ -361,7 +361,7 @@ pub(super) fn icon_pack_options() -> Vec<(String, Cow<'static, str>)> {
         .filter(|entry| entry.path().is_dir())
         .filter_map(|entry| {
             let id = entry.file_name().to_string_lossy().into_owned();
-            let name = arke_platform::icon_pack::read_manifest(&entry.path())
+            let name = atheer_platform::icon_pack::read_manifest(&entry.path())
                 .ok()
                 .and_then(|manifest| manifest.name_ar.or(manifest.name))
                 .unwrap_or_else(|| id.clone());
@@ -1067,7 +1067,7 @@ fn slider_w() -> gpui::Pixels {
     crate::theme::scaled_px(240.)
 }
 
-/// Accent color for the hex input; defaults to Arke orange.
+/// Accent color for the hex input; defaults to Atheer orange.
 /// The colour the mark is drawn in: automatic (the dark mark on a dark interface, blue on a
 /// light), or one of the twelve it comes in. Each choice is the mark itself in that colour.
 pub(super) fn icon_color(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
@@ -1131,7 +1131,7 @@ pub(super) fn icon_color(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEl
 }
 
 pub(super) fn accent_color(accent: Accent) -> u32 {
-    chosen_accent(accent).unwrap_or(theme::ARKE_ACCENT)
+    chosen_accent(accent).unwrap_or(theme::ATHEER_ACCENT)
 }
 
 /// The theme in words, for "Reset to default".
@@ -1146,7 +1146,7 @@ pub(super) fn theme_label(mode: ThemeMode) -> Cow<'static, str> {
 /// Name of the current accent: the swatch name, or the hex value for a custom color.
 pub(super) fn accent_label(accent: Accent) -> String {
     match accent {
-        Accent::Arke => t!("accent.arke").into_owned(),
+        Accent::Atheer => t!("accent.atheer").into_owned(),
         Accent::Windows => t!("settings.accent_windows").into_owned(),
         Accent::Color(color) => color_label(color),
     }
@@ -1172,7 +1172,7 @@ pub(super) fn tint_label(tint: Tint) -> String {
     }
 }
 
-/// The accent's swatches (Arke orange, each preset, Windows' own) as one radio group, "Custom"
+/// The accent's swatches (Atheer orange, each preset, Windows' own) as one radio group, "Custom"
 /// beside them; the hue strip and code under them while "Custom" is open.
 fn accent_body(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let (page, window) = (p.panel, p.window);
@@ -1180,8 +1180,8 @@ fn accent_body(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let focus = &page.radios[1];
     let held = held(focus, window);
     let mut options: Vec<(String, Accent, gpui::Background)> = vec![(
-        t!("accent.arke").into_owned(),
-        Accent::Arke,
+        t!("accent.atheer").into_owned(),
+        Accent::Atheer,
         theme::accent_default().into(),
     )];
     options.extend(theme::ACCENT_PRESETS.iter().map(|&(name, color)| {
@@ -1902,10 +1902,10 @@ impl SettingsPanel {
         let source = path.clone();
         crate::explorer::spawn_thread("backdrop-thumb", move || {
             let thumb = fs
-                .read(&source, arke_core::filetype::MAX_THUMBNAIL_SOURCE)
+                .read(&source, atheer_core::filetype::MAX_THUMBNAIL_SOURCE)
                 .ok()
                 .and_then(|bytes| {
-                    arke_core::thumbs::decode_thumbnail(&bytes, BACKDROP_THUMB_PX).ok()
+                    atheer_core::thumbs::decode_thumbnail(&bytes, BACKDROP_THUMB_PX).ok()
                 });
             let _ = tx.send(thumb);
         });

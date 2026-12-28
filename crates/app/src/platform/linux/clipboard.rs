@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! The system clipboard on Linux, through GPUI's (X11 or Wayland), in the formats of
-//! `arke_platform::linux::clipboard`.
+//! `atheer_platform::linux::clipboard`.
 //!
 //! GPUI's clipboard belongs to the UI thread: it is reached through `App`, and on Wayland only a
 //! program with the focus may take it, with the serial of an input event only the UI thread
@@ -23,7 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::ThreadId;
 use std::time::Duration;
 
-use arke_platform::linux::clipboard as formats;
+use atheer_platform::linux::clipboard as formats;
 use gpui::App;
 use parking_lot::Mutex;
 

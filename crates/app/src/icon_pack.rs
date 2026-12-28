@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The icon pack in use: a folder of SVGs (`arke_platform::icon_pack`) that draws the folders, the
+//! The icon pack in use: a folder of SVGs (`atheer_platform::icon_pack`) that draws the folders, the
 //! file types, the known folders and the drives in place of the system's own. A theme names the
 //! pack it is drawn with (`icon_pack`), so a theme is one thing to pick: its colours, its dock and
 //! the icons in it.
@@ -14,8 +14,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use arke_core::thumbs::Thumbnail;
-use arke_platform::icon_pack::{self as engine, Want};
+use atheer_core::thumbs::Thumbnail;
+use atheer_platform::icon_pack::{self as engine, Want};
 use parking_lot::Mutex;
 
 use crate::shell::{KnownFolder, SystemIcon};
@@ -42,7 +42,7 @@ fn loaded() -> Option<Arc<Loaded>> {
     PACK.lock().clone()
 }
 
-/// Where a pack of `id` lives: a folder of its own under Arke's icon packs folder.
+/// Where a pack of `id` lives: a folder of its own under Atheer's icon packs folder.
 pub(crate) fn dir_of(id: &str) -> Option<PathBuf> {
     crate::platform::icon_packs_dir().map(|dir| dir.join(id))
 }
@@ -87,7 +87,7 @@ pub(crate) fn set(id: Option<String>, cx: &mut gpui::App) {
     .detach();
 }
 
-/// The pictures read so far are Arke's to forget: every one is drawn again from what is in use.
+/// The pictures read so far are Atheer's to forget: every one is drawn again from what is in use.
 fn forget(cx: &mut gpui::App) {
     crate::media::MediaStore::reread_icons(cx);
     cx.refresh_windows();

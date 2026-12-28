@@ -19,7 +19,7 @@ slow-timeout = { period = "10s", terminate-after = 3 }
 heavy = { max-threads = 2 }
 
 [[profile.default.overrides]]
-filter = 'package(arke-core) & test(overflowing_watch_asks_for_a_rescan_and_keeps_watching)'
+filter = 'package(atheer-core) & test(overflowing_watch_asks_for_a_rescan_and_keeps_watching)'
 test-group = 'heavy'
 slow-timeout = { period = "30s", terminate-after = 4 }
 
@@ -49,7 +49,7 @@ slow-timeout = { period = "30s", terminate-after = 4 }
 # Searches over two million items, one more than the cap a search used to stop at, to show every
 # item is kept: a few hundred megabytes and some seconds in a debug build.
 [[profile.default.overrides]]
-filter = 'package(arke-core) & test(every_item_is_kept_and_let_go_when_the_search_ends)'
+filter = 'package(atheer-core) & test(every_item_is_kept_and_let_go_when_the_search_ends)'
 test-group = 'heavy'
 slow-timeout = { period = "60s", terminate-after = 3 }
 

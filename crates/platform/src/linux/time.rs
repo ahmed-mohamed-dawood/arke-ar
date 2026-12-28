@@ -57,7 +57,7 @@ mod tests {
         for secs in [0, 1_700_000_000, 1_719_792_000] {
             let local = local_time(secs).unwrap();
             let shifted = secs + i64::from(local.utc_offset);
-            let (y, m, d) = arke_core::time::civil_from_days(shifted.div_euclid(86_400));
+            let (y, m, d) = atheer_core::time::civil_from_days(shifted.div_euclid(86_400));
             let of_day = shifted.rem_euclid(86_400);
             assert_eq!(
                 (

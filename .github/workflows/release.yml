@@ -78,7 +78,7 @@ jobs:
         id: version
         shell: bash
         run: bash .github/release-tag.sh
-      # The installers (installer/arke.iss) need Inno Setup 6.7.4 or later (#406).
+      # The installers (installer/atheer.iss) need Inno Setup 6.7.4 or later (#406).
       - name: install Inno Setup
         uses: ./.github/actions/install-inno-setup # zizmor: ignore[self-repository] actionlint does not accept $/ yet; the checkout above is this commit
       - name: build
@@ -87,7 +87,7 @@ jobs:
           CHANNEL: ${{ steps.version.outputs.channel }}
           NUMBER: ${{ steps.version.outputs.number }}
           ARCH: ${{ matrix.arch }}
-          ARKE_REQUIRE_SETUP: "1"
+          ATHEER_REQUIRE_SETUP: "1"
         run: |
           args=("$CHANNEL" --arch "$ARCH")
           if [ -n "$NUMBER" ]; then args+=(--number "$NUMBER"); fi
@@ -141,8 +141,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     container: almalinux:9
     env:
-      ARKE_UNPORTED: "1"
-      ARKE_REQUIRE_PACKAGES: "1"
+      ATHEER_UNPORTED: "1"
+      ATHEER_REQUIRE_PACKAGES: "1"
     steps:
       # Before the checkout, so it is a git checkout: xtask reads the commit and the tags.
       - name: git
@@ -286,7 +286,7 @@ jobs:
           LINUX: ${{ needs.build-linux.result }}
         run: |
           # When build-linux ran, both Linux architectures' files must be in dist/.
-          if [ "$LINUX" = success ]; then export ARKE_REQUIRE_LINUX=1; fi
+          if [ "$LINUX" = success ]; then export ATHEER_REQUIRE_LINUX=1; fi
           args=("$CHANNEL")
           if [ -n "$NUMBER" ]; then args+=(--number "$NUMBER"); fi
           xtask-bin/xtask.exe publish "${args[@]}" --prebuilt

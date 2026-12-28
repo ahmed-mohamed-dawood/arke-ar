@@ -12,9 +12,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-use arke_core::remote::RemoteUrl;
-use arke_remote::mtp::{Access, AccessBook, storage_of};
-use arke_remote::{RemoteError, Remotes};
+use atheer_core::remote::RemoteUrl;
+use atheer_remote::mtp::{Access, AccessBook, storage_of};
+use atheer_remote::{RemoteError, Remotes};
 
 use super::remote;
 use crate::shell::{FileOp, ShellError};

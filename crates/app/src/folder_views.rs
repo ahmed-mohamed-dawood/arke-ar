@@ -19,7 +19,7 @@
 //! from then on the folder is on its own. Folders remembered before the box existed have it
 //! unchecked. A folder checked later reaches the folders inside it the next time they open.
 //!
-//! Stored in its own file, `%APPDATA%\Arke\folder_views.json`, next to `settings.json` rather than
+//! Stored in its own file, `%APPDATA%\Atheer\folder_views.json`, next to `settings.json` rather than
 //! inside it:
 //! - it can hold up to [`MAX_FOLDERS`] entries; inside `settings.json` they would bury the settings a
 //!   person might want to read or edit by hand;
@@ -37,7 +37,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use arke_core::sort::{MAX_SORT_KEYS, SortColumn, SortKey};
+use atheer_core::sort::{MAX_SORT_KEYS, SortColumn, SortKey};
 use gpui::{App, AppContext, Context, Entity, Global};
 use serde::{Deserialize, Serialize};
 
@@ -88,7 +88,7 @@ thread_local! {
 
 /// The key a folder is remembered under. Windows paths are case-insensitive and the same folder
 /// can be typed with a trailing separator, forward slashes, `.` / `..` or the `\\?\` prefix, so all
-/// of those have to land on one entry: [`arke_core::path::key`] with `.` and `..` resolved. The
+/// of those have to land on one entry: [`atheer_core::path::key`] with `.` and `..` resolved. The
 /// key comes first so `normalize` sees a plain path (no `\\?\`, whose components are read
 /// differently), and again after, for the separator `normalize` leaves at the end of a root.
 /// String work only; the file system is never asked.
@@ -97,8 +97,8 @@ thread_local! {
 pub(crate) fn folder_key(path: &Path) -> String {
     #[cfg(test)]
     KEY_CALLS.with(|calls| calls.set(calls.get() + 1));
-    let key = arke_core::path::key(path);
-    arke_core::path::key(&arke_core::path::normalize(Path::new(&key)))
+    let key = atheer_core::path::key(path);
+    atheer_core::path::key(&atheer_core::path::normalize(Path::new(&key)))
 }
 
 /// One folder as stored in the file. The path is kept as the user last saw it (not the lowercase
@@ -114,19 +114,19 @@ struct StoredFolder {
     sort_by: SortBy,
     #[serde(default)]
     descending: bool,
-    /// Secondary and tertiary sort keys; left out when there are none. Older Arke ignores it.
+    /// Secondary and tertiary sort keys; left out when there are none. Older Atheer ignores it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     then_by: Vec<StoredKey>,
     /// "Also apply to subfolders" is checked here; left out when it isn't, as in files from
-    /// before it. Older Arke ignores it.
+    /// before it. Older Atheer ignores it.
     #[serde(
         default,
         deserialize_with = "lenient",
         skip_serializing_if = "std::ops::Not::not"
     )]
     subfolders: bool,
-    /// Grouping picked here; left out when none was. One that can't be read (a newer Arke's) is
-    /// dropped, not the folder. Older Arke ignores these three.
+    /// Grouping picked here; left out when none was. One that can't be read (a newer Atheer's) is
+    /// dropped, not the folder. Older Atheer ignores these three.
     #[serde(
         default,
         deserialize_with = "lenient",
@@ -213,7 +213,7 @@ impl StoredColumns {
     }
 }
 
-/// A value that can't be read (a newer Arke's, or a hand edit) falls back to the default rather
+/// A value that can't be read (a newer Atheer's, or a hand edit) falls back to the default rather
 /// than dropping the folder.
 fn lenient<'de, D, T>(d: D) -> Result<T, D::Error>
 where
@@ -488,7 +488,7 @@ pub(crate) fn peek_file(path: &Path) -> FolderViews {
         .map_or_default(|file| FolderViewStore::parse(file).value)
 }
 
-/// `%APPDATA%\Arke\folder_views.json`, next to the settings (string work only).
+/// `%APPDATA%\Atheer\folder_views.json`, next to the settings (string work only).
 pub(crate) fn default_path() -> Option<PathBuf> {
     crate::paths::roaming_file("folder_views.json")
 }
@@ -952,7 +952,7 @@ mod tests {
     }
 
     /// The check is saved, left out where it isn't set, and unchecked in files from before it: no
-    /// folder remembered by an older Arke reaches the ones inside it.
+    /// folder remembered by an older Atheer reaches the ones inside it.
     #[test]
     #[cfg_attr(not(windows), ignore = "written with Windows paths")]
     fn the_check_for_subfolders_round_trips_and_old_files_have_none() {

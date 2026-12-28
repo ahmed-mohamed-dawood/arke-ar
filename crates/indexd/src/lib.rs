@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Arke's optional background service `arke-indexd`, plus the parts Arke itself uses (protocol,
+//! Atheer's optional background service `atheer-indexd`, plus the parts Atheer itself uses (protocol,
 //! client).
 //!
 //! The service also lives here, entered through [`cli::run`]: release builds run it as
-//! `arke --indexd <command>`, and development can use the standalone `arke-indexd`.
+//! `atheer --indexd <command>`, and development can use the standalone `atheer-indexd`.
 //!
 //! - Windows: reads the NTFS USN journal and MFT; a demand-started system service, reached over
 //!   a named pipe.

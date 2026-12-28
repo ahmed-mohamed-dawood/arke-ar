@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The stall log: a line in Arke's log whenever the UI thread is busy for more than half a second
+//! The stall log: a line in Atheer's log whenever the UI thread is busy for more than half a second
 //! at once, saying with what (a window message, a key press, a foreground task by where it was
-//! spawned) and for how long. Arke promises a UI that never freezes; a report's log then shows
+//! spawned) and for how long. Atheer promises a UI that never freezes; a report's log then shows
 //! where it did.
 //!
 //! The UI thread marks what it is doing as it goes, in GPUI's message loop (on Windows,

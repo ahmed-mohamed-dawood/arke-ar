@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! GPUI tests: the marks of what Git says of an item (#271, `explorer/version_marks.rs`). How a
-//! working copy is read is tested in `arke-core` (`vcs/tests.rs`), with real repositories.
+//! working copy is read is tested in `atheer-core` (`vcs/tests.rs`), with real repositories.
 
 use std::collections::BTreeMap;
 

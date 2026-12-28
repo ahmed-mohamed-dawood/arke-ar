@@ -3,7 +3,7 @@
 // Additional terms under section 7 of the license: see NOTICE.
 
 //! Video playback for Quick Look (#37), run only in the video host process (`atheer.exe
-//! --video-host`, the app's `video_host.rs`), never in Arke's: the decoders it loads may be anyone's
+//! --video-host`, the app's `video_host.rs`), never in Atheer's: the decoders it loads may be anyone's
 //! (Store codec extensions, codec packs) and may crash or hang.
 //!
 //! Media Foundation's media engine (`IMFMediaEngine`) plays the file in frame-server mode, as
@@ -12,9 +12,9 @@
 //! volume and the end of the stream. The host asks it for each new frame
 //! ([`Player::tick`], `OnVideoStreamTick`) and copies it (`TransferVideoFrame`, which also scales
 //! and converts it to BGRA) into one of a ring of [`RING`] textures of its own. Those are made on
-//! the adapter Arke renders with, shared through NT handles duplicated into Arke's process, and
-//! guarded by a keyed mutex (key 0 on both sides) so Arke never draws half a frame; Arke draws
-//! them with GPUI's `SharedTexture` surface. Like Firefox, Arke never sees the decoder's own
+//! the adapter Atheer renders with, shared through NT handles duplicated into Atheer's process, and
+//! guarded by a keyed mutex (key 0 on both sides) so Atheer never draws half a frame; Atheer draws
+//! them with GPUI's `SharedTexture` surface. Like Firefox, Atheer never sees the decoder's own
 //! surfaces.
 
 use std::path::Path;
@@ -54,23 +54,23 @@ use windows::Win32::System::Com::{
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcess, PROCESS_DUP_HANDLE};
 use windows::core::{BSTR, Interface, PCWSTR};
 
-/// Textures in the ring: one Arke draws, one being written, one spare, so the host never waits
-/// for Arke's frame and Arke never waits for a frame being written.
+/// Textures in the ring: one Atheer draws, one being written, one spare, so the host never waits
+/// for Atheer's frame and Atheer never waits for a frame being written.
 pub const RING: usize = 3;
 /// Longest the metadata may take to load before the file counts as unplayable.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(10);
-/// Longest the host waits for Arke to finish drawing a texture before it skips a frame.
+/// Longest the host waits for Atheer to finish drawing a texture before it skips a frame.
 const WRITE_WAIT_MS: u32 = 100;
 
 /// What [`Player::open`] needs to know.
 pub struct OpenRequest<'a> {
     /// The video file.
     pub path: &'a Path,
-    /// The adapter Arke renders with (`LUID::HighPart` in the upper 32 bits); the textures must be
-    /// made on it for Arke to open them.
+    /// The adapter Atheer renders with (`LUID::HighPart` in the upper 32 bits); the textures must be
+    /// made on it for Atheer to open them.
     pub adapter_luid: u64,
-    /// Arke's process, which the textures' handles are duplicated into.
-    pub arke_pid: u32,
+    /// Atheer's process, which the textures' handles are duplicated into.
+    pub atheer_pid: u32,
     /// Frames are scaled down to fit this (device pixels, the screen's size), never up.
     pub max_width: u32,
     /// See `max_width`.
@@ -89,10 +89,10 @@ pub struct Opened {
     pub duration: Option<f64>,
     /// Whether it has a sound track.
     pub has_audio: bool,
-    /// The ring's textures, as NT handles valid in Arke's process ([`RING`] of them).
+    /// The ring's textures, as NT handles valid in Atheer's process ([`RING`] of them).
     pub handles: Vec<u64>,
     /// The LUID of the adapter the device was made on, as read back from the device (the same
-    /// encoding as the request's), so a log line shows whether it is Arke's.
+    /// encoding as the request's), so a log line shows whether it is Atheer's.
     pub adapter_luid: u64,
 }
 
@@ -106,7 +106,7 @@ pub enum PlayerEvent {
     /// Playback reached the end.
     Ended,
     /// The picture changed size mid-stream: the ring was made again at the new size, with new
-    /// handles in Arke's process (the old ones are Arke's to close).
+    /// handles in Atheer's process (the old ones are Atheer's to close).
     Resized {
         /// The new textures' size.
         width: u32,
@@ -123,8 +123,8 @@ pub enum PlayerEvent {
 /// Why a video can't be played here.
 #[derive(Debug, thiserror::Error)]
 pub enum VideoError {
-    /// No device on Arke's adapter, or the textures can't be shared with Arke.
-    #[error("can't share frames with Arke's adapter: {0}")]
+    /// No device on Atheer's adapter, or the textures can't be shared with Atheer.
+    #[error("can't share frames with Atheer's adapter: {0}")]
     Adapter(String),
     /// The file can't be read or decoded (no codec, damaged), or took too long to open.
     #[error("can't play the file: {0}")]
@@ -218,7 +218,7 @@ pub struct Player {
     /// The picture's size as the engine decodes it, to notice a change mid-stream.
     native: (u32, u32),
     /// Where new textures go when the picture changes size, and how large they may be.
-    arke_pid: u32,
+    atheer_pid: u32,
     max: (u32, u32),
     /// Events found while ticking (a size change), handed out with the engine's own.
     pending: Vec<PlayerEvent>,
@@ -288,7 +288,7 @@ impl Player {
             unsafe { factory.CreateInstance(0, &attributes) }.map_err(media("media engine"))?;
         // SAFETY: plain property setter on the engine.
         unsafe { engine.SetAutoPlay(false) }.map_err(media("media engine"))?;
-        // Sound on at full volume until Arke says otherwise, whatever the engine's defaults.
+        // Sound on at full volume until Atheer says otherwise, whatever the engine's defaults.
         // SAFETY: plain property setter on the engine.
         unsafe { engine.SetMuted(false) }.map_err(media("media engine"))?;
         // SAFETY: as above.
@@ -305,7 +305,7 @@ impl Player {
             width: 0,
             height: 0,
             native: (0, 0),
-            arke_pid: request.arke_pid,
+            atheer_pid: request.atheer_pid,
             max: (request.max_width, request.max_height),
             pending: Vec::new(),
             copy_failure_logged: false,
@@ -332,7 +332,7 @@ impl Player {
         // SAFETY: as above.
         let has_audio = unsafe { player.engine.HasAudio() }.as_bool();
         // An audio file has no picture: the engine reports no size (or fails to). It plays all the
-        // same, with no textures; the sizes in the answer are 0 to tell Arke so.
+        // same, with no textures; the sizes in the answer are 0 to tell Atheer so.
         player.native = player.native_size().unwrap_or((0, 0));
         let (width, height, handles) = if has_audio && player.native == (0, 0) {
             (0, 0, Vec::new())
@@ -419,12 +419,12 @@ impl Player {
             .ok_or_else(|| VideoError::Media("no picture".into()))
     }
 
-    /// The ring of shared textures at the current size, their handles duplicated into Arke's
+    /// The ring of shared textures at the current size, their handles duplicated into Atheer's
     /// process; replaces the ring there was.
     fn make_ring(&mut self) -> Result<Vec<u64>, VideoError> {
         self.ring.clear();
         self.next = 0;
-        let arke_pid = self.arke_pid;
+        let atheer_pid = self.atheer_pid;
         let desc = D3D11_TEXTURE2D_DESC {
             Width: self.width,
             Height: self.height,
@@ -436,16 +436,16 @@ impl Player {
                 Quality: 0,
             },
             Usage: D3D11_USAGE_DEFAULT,
-            // The media engine renders into it; Arke samples it.
+            // The media engine renders into it; Atheer samples it.
             BindFlags: (D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_SHADER_RESOURCE.0) as u32,
             CPUAccessFlags: 0,
             MiscFlags: (D3D11_RESOURCE_MISC_SHARED_NTHANDLE.0
                 | D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX.0) as u32,
         };
-        // SAFETY: opens Arke's process (the same user's) only to duplicate handles into it.
-        let arke = unsafe { OpenProcess(PROCESS_DUP_HANDLE, false, arke_pid) }
-            .map_err(adapter("Arke's process"))?;
-        let arke = OwnedHandle(arke);
+        // SAFETY: opens Atheer's process (the same user's) only to duplicate handles into it.
+        let atheer = unsafe { OpenProcess(PROCESS_DUP_HANDLE, false, atheer_pid) }
+            .map_err(adapter("Atheer's process"))?;
+        let atheer = OwnedHandle(atheer);
         let mut handles = Vec::with_capacity(RING);
         let made = (0..RING).try_for_each(|_| {
             let mut texture: Option<ID3D11Texture2D> = None;
@@ -477,25 +477,25 @@ impl Player {
                 DuplicateHandle(
                     this,
                     local.0,
-                    arke.0,
+                    atheer.0,
                     &raw mut remote,
                     0,
                     false,
                     DUPLICATE_SAME_ACCESS,
                 )
             }
-            .map_err(adapter("handing the texture to Arke"))?;
+            .map_err(adapter("handing the texture to Atheer"))?;
             handles.push(remote.0 as usize as u64);
             self.ring.push(Slot { texture, mutex });
             Ok(())
         });
         if let Err(err) = made {
-            // The handles already in Arke's process would leak there: close them from here.
+            // The handles already in Atheer's process would leak there: close them from here.
             for &handle in &handles {
-                // SAFETY: closes a handle this function duplicated into Arke's process.
+                // SAFETY: closes a handle this function duplicated into Atheer's process.
                 let closed = unsafe {
                     DuplicateHandle(
-                        arke.0,
+                        atheer.0,
                         HANDLE(handle as usize as *mut core::ffi::c_void),
                         HANDLE::default(),
                         std::ptr::null_mut(),
@@ -505,7 +505,7 @@ impl Player {
                     )
                 };
                 if let Err(e) = closed {
-                    log::debug!("closing a shared texture handle in Arke: {e}");
+                    log::debug!("closing a shared texture handle in Atheer: {e}");
                 }
             }
             return Err(err);
@@ -694,7 +694,7 @@ fn acquire(mutex: &IDXGIKeyedMutex, wait_ms: u32) -> bool {
     // SAFETY: the mutex is valid. Called through the vtable to see the exact code.
     let hr =
         unsafe { (Interface::vtable(mutex).AcquireSync)(Interface::as_raw(mutex), 0, wait_ms) };
-    // WAIT_ABANDONED: Arke ended while holding it; the texture is ours all the same.
+    // WAIT_ABANDONED: Atheer ended while holding it; the texture is ours all the same.
     hr.0 == 0 || hr.0 == WAIT_ABANDONED
 }
 
@@ -711,13 +711,13 @@ fn adapter(what: &'static str) -> impl FnOnce(windows::core::Error) -> VideoErro
     move |e| VideoError::Adapter(format!("{what}: {e}"))
 }
 
-/// Arke's side: closes a texture handle [`Player::open`] duplicated into this process, once the
+/// Atheer's side: closes a texture handle [`Player::open`] duplicated into this process, once the
 /// video is closed. The renderer keeps the textures it opened until its next frame without them.
 pub fn close_shared_handle(handle: u64) {
     if handle == 0 {
         return;
     }
-    // SAFETY: the handle was duplicated into this process for Arke to close, and is closed once.
+    // SAFETY: the handle was duplicated into this process for Atheer to close, and is closed once.
     if let Err(err) = unsafe { CloseHandle(HANDLE(handle as usize as *mut core::ffi::c_void)) } {
         log::debug!("closing a shared texture handle: {err}");
     }
@@ -748,7 +748,7 @@ impl Drop for OwnedHandle {
 /// the device is on, read back from it.
 fn device_on(luid: u64) -> Result<(ID3D11Device, u64), VideoError> {
     if luid == 0 {
-        return Err(VideoError::Adapter("Arke's adapter isn't known".into()));
+        return Err(VideoError::Adapter("Atheer's adapter isn't known".into()));
     }
     // SAFETY: plain factory creation.
     let factory: IDXGIFactory4 = unsafe { CreateDXGIFactory1() }.map_err(adapter("DXGI"))?;
@@ -758,7 +758,7 @@ fn device_on(luid: u64) -> Result<(ID3D11Device, u64), VideoError> {
     };
     // SAFETY: plain lookup on the factory.
     let gpu: IDXGIAdapter =
-        unsafe { factory.EnumAdapterByLuid(luid) }.map_err(adapter("Arke's adapter"))?;
+        unsafe { factory.EnumAdapterByLuid(luid) }.map_err(adapter("Atheer's adapter"))?;
     let mut device: Option<ID3D11Device> = None;
     let mut context: Option<ID3D11DeviceContext> = None;
     // SAFETY: the adapter is valid; the out pointers are valid locals.

@@ -156,7 +156,7 @@ fn a_first_run_starts_on_the_welcome_page_and_enter_gets_started(cx: &mut TestAp
         vec![t!("home.title").into_owned()],
         "the same tab is Home now"
     );
-    // No preset is picked: Arke's settings stay as they are.
+    // No preset is picked: Atheer's settings stay as they are.
     assert_eq!(chosen(cx), done(before), "nothing but the page being done");
     assert!(
         cx.debug_bounds("welcome-tip").is_some(),
@@ -166,7 +166,7 @@ fn a_first_run_starts_on_the_welcome_page_and_enter_gets_started(cx: &mut TestAp
     assert!(cx.debug_bounds("welcome-tip").is_none());
 }
 
-/// A first run opened on a folder (`arke <folder>`, another program's request) keeps that
+/// A first run opened on a folder (`atheer <folder>`, another program's request) keeps that
 /// folder: the welcome page opens in a tab of its own beside it, and Get started closes that tab
 /// instead of turning the folder's into Home.
 #[gpui::test]
@@ -192,7 +192,7 @@ fn a_first_run_on_a_folder_keeps_the_folder(cx: &mut TestAppContext) {
     assert_eq!(tab_names(cx), folder_tab, "the folder is still there");
 }
 
-/// Start right away, from any step, is Get started: nothing outside Arke is ticked unless the
+/// Start right away, from any step, is Get started: nothing outside Atheer is ticked unless the
 /// user ticks it, so folders stay with File Explorer, with no Start menu shortcut and no start at
 /// sign-in.
 #[gpui::test]
@@ -215,7 +215,7 @@ fn starting_right_away_leaves_windows_alone(cx: &mut TestAppContext) {
     assert!(!shown(cx));
     let s = settings(cx);
     assert!(s.onboarding_done);
-    assert!(!s.open_folders_in_arke && !s.win_e_opens_arke);
+    assert!(!s.open_folders_in_atheer && !s.win_e_opens_atheer);
     assert!(!s.start_menu && !s.autostart);
 }
 
@@ -274,8 +274,8 @@ fn tab_goes_through_the_step(cx: &mut TestAppContext) {
         }
         stops.push(at.expect("something has the keyboard").1);
     }
-    let arke = t!("welcome.source_arke").into_owned();
-    assert_eq!(stops.iter().filter(|s| **s == arke).count(), 1, "{stops:?}");
+    let atheer = t!("welcome.source_atheer").into_owned();
+    assert_eq!(stops.iter().filter(|s| **s == atheer).count(), 1, "{stops:?}");
     for name in [t!("welcome.skip"), t!("welcome.sum_look")] {
         assert!(stops.contains(&name.into_owned()), "{stops:?}");
     }
@@ -285,7 +285,7 @@ fn tab_goes_through_the_step(cx: &mut TestAppContext) {
     );
 
     // To the choices, and down them.
-    while focused(cx).is_none_or(|(_, name)| name != arke) {
+    while focused(cx).is_none_or(|(_, name)| name != atheer) {
         cx.simulate_keystrokes("shift-tab");
     }
     cx.simulate_keystrokes("down");
@@ -394,13 +394,13 @@ fn each_preset_applies_exactly_its_settings_on_get_started(cx: &mut TestAppConte
     }
 }
 
-/// The first choice is Arke's own way while everything the presets set is as it comes, and the
+/// The first choice is Atheer's own way while everything the presets set is as it comes, and the
 /// user's settings once something of it was changed.
 #[gpui::test]
 fn the_first_choice_names_what_it_keeps(cx: &mut TestAppContext) {
     let (_ws, cx) = start(cx);
     for (full_dates, name) in [
-        (false, t!("welcome.source_arke")),
+        (false, t!("welcome.source_atheer")),
         (true, t!("welcome.source_now")),
     ] {
         change(cx, |s| s.full_dates = full_dates);
@@ -467,18 +467,18 @@ fn folder_handling_waits_for_get_started(cx: &mut TestAppContext) {
     click(cx, "welcome-start-menu");
     click(cx, "welcome-next");
     assert_eq!(chosen(cx), before, "nothing until Get started");
-    assert!(!before.open_folders_in_arke && !before.win_e_opens_arke);
+    assert!(!before.open_folders_in_atheer && !before.win_e_opens_atheer);
 
     click(cx, "welcome-next");
     assert!(!shown(cx));
     let s = settings(cx);
-    assert!(s.open_folders_in_arke && s.keep_running);
-    assert_eq!(s.win_e_opens_arke, cfg!(windows));
+    assert!(s.open_folders_in_atheer && s.keep_running);
+    assert_eq!(s.win_e_opens_atheer, cfg!(windows));
     assert!(s.autostart && s.start_menu && s.start_menu_offered);
 }
 
-/// Keep File Explorer: nothing is registered, and keeping Arke in the background can be turned
-/// off; it can't while Arke opens folders.
+/// Keep File Explorer: nothing is registered, and keeping Atheer in the background can be turned
+/// off; it can't while Atheer opens folders.
 #[gpui::test]
 fn keep_running_can_only_go_off_without_taking_over(cx: &mut TestAppContext) {
     let (_ws, cx) = start(cx);
@@ -490,7 +490,7 @@ fn keep_running_can_only_go_off_without_taking_over(cx: &mut TestAppContext) {
     click(cx, "welcome-keep-running");
     click(cx, "welcome-skip");
     let s = settings(cx);
-    assert!(!s.open_folders_in_arke && !s.win_e_opens_arke && !s.keep_running);
+    assert!(!s.open_folders_in_atheer && !s.win_e_opens_atheer && !s.keep_running);
     assert!(!s.start_menu && s.start_menu_offered);
 }
 

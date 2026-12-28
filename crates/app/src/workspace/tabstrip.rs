@@ -212,7 +212,7 @@ fn step_to(
     max: Pixels,
     forward: bool,
 ) -> Pixels {
-    if arke_ui::direction::is_rtl() {
+    if atheer_ui::direction::is_rtl() {
         // Right to left the tabs run from the right: mirrored, later ones are to the right
         // again, and the same step works.
         let view = (-view.1, -view.0);
@@ -251,7 +251,7 @@ fn tab_at(scroll: &ScrollHandle, mouse: Point<Pixels>) -> Option<usize> {
         return None;
     }
     // Right to left the content is offset the other way (see the scroll offset in gpui's Div).
-    let offset = if arke_ui::direction::is_rtl() {
+    let offset = if atheer_ui::direction::is_rtl() {
         -scroll.offset().x
     } else {
         scroll.offset().x
@@ -369,7 +369,7 @@ impl Workspace {
                 svg()
                     .path(Icon::ChevronRight.path())
                     .size(theme::icon_sm())
-                    .when(forward == arke_ui::direction::is_rtl(), |s| {
+                    .when(forward == atheer_ui::direction::is_rtl(), |s| {
                         s.with_transformation(gpui::Transformation::rotate(gpui::radians(
                             std::f32::consts::PI,
                         )))
@@ -656,7 +656,7 @@ mod tests {
     /// Right to left the tabs run from the right, and the same press brings the next one in.
     #[test]
     fn the_scroll_buttons_step_the_same_way_right_to_left() {
-        use arke_ui::direction::{LayoutDirection, set_layout_direction};
+        use atheer_ui::direction::{LayoutDirection, set_layout_direction};
         set_layout_direction(LayoutDirection::Rtl);
         let items: Vec<(Pixels, Pixels)> = tabs(10, 100.)
             .into_iter()

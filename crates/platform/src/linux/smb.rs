@@ -5,7 +5,7 @@
 //! Shared folders (SMB) on Linux, through gvfs: `gio mount smb://server/share` signs in, as a
 //! desktop's "Connect to Server" does and without root, and `gvfsd-fuse` then shows the share as a
 //! folder of its own, `<gvfs>/smb-share:server=<server>,share=<share>` (with `,user=` and
-//! `,domain=` when signed in as someone). Arke lists those folders under Network and opens
+//! `,domain=` when signed in as someone). Atheer lists those folders under Network and opens
 //! `\\server\share` in them (#1791, #2214).
 //!
 //! Needs `gio` and gvfs's SMB backend (`gvfs-backends` on Debian and Ubuntu, `gvfs-smb`

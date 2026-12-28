@@ -288,7 +288,7 @@ pub(crate) fn external_items<'a>(paths: &[PathBuf], cx: &'a App) -> Option<&'a [
 /// A drag from another program is over a place that may add its folders to the favorites: finds
 /// out which of its `paths` are folders, in the background, once per drag (the answer is kept
 /// until the drag ends, [`clear`]). A drag too long to check stays unknown, and adds nothing.
-pub(crate) fn check_folders(paths: Vec<PathBuf>, fs: Arc<dyn arke_core::Fs>, cx: &mut App) {
+pub(crate) fn check_folders(paths: Vec<PathBuf>, fs: Arc<dyn atheer_core::Fs>, cx: &mut App) {
     if paths.len() > CHECK_CAP {
         return;
     }
@@ -330,7 +330,7 @@ pub(crate) fn check_folders(paths: Vec<PathBuf>, fs: Arc<dyn arke_core::Fs>, cx:
 
 /// `paths`, each with whether it is a folder (a drive root counts). Reads metadata: off the UI
 /// thread.
-fn with_kinds(fs: &dyn arke_core::Fs, paths: Vec<PathBuf>) -> Vec<(PathBuf, bool)> {
+fn with_kinds(fs: &dyn atheer_core::Fs, paths: Vec<PathBuf>) -> Vec<(PathBuf, bool)> {
     paths
         .into_iter()
         .map(|p| {

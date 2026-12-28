@@ -9,9 +9,9 @@
 //! activation asks that site for the folder view (`SID_SFolderView`, `IFolderView2`) and builds the
 //! query from the view's folder (`IPersistIDList`), sort columns, grouping and visible columns
 //! (`IColumnManager`). Photos' previous and next arrows walk that query. A plain `ShellExecuteEx`
-//! has no site and so no query: opened from Arke, Photos showed one picture and nothing else.
+//! has no site and so no query: opened from Atheer, Photos showed one picture and nothing else.
 //!
-//! [`site`] builds a stand-in view of the file's folder in Arke's sort order, handed to
+//! [`site`] builds a stand-in view of the file's folder in Atheer's sort order, handed to
 //! `ShellExecuteEx` with `SEE_MASK_FLAG_HINST_IS_SITE`. What the activation reads is real; the
 //! rest answers like a view whose only item, selected and focused, is the opened file.
 //!
@@ -25,7 +25,7 @@
 use std::ffi::c_void;
 use std::path::Path;
 
-use arke_core::{SortColumn, SortKey, wide};
+use atheer_core::{SortColumn, SortKey, wide};
 use windows::Win32::Foundation::{
     E_FAIL, E_INVALIDARG, E_NOINTERFACE, E_NOTIMPL, E_POINTER, HINSTANCE, POINT, PROPERTYKEY,
     S_FALSE,
@@ -76,7 +76,7 @@ fn same_key(a: &PROPERTYKEY, b: &PROPERTYKEY) -> bool {
 }
 
 /// A sort's `keys` (`SortSpec::keys`) as the view's sort columns: in order, each property once,
-/// ending with the name (Arke breaks ties by name).
+/// ending with the name (Atheer breaks ties by name).
 pub(crate) fn sort_columns(keys: impl IntoIterator<Item = SortKey>) -> Vec<SORTCOLUMN> {
     let mut out: Vec<SORTCOLUMN> = Vec::new();
     let keys = keys
@@ -104,7 +104,7 @@ struct Pidl(*mut ITEMIDLIST);
 
 impl Pidl {
     fn parse(path: &Path) -> windows::core::Result<Self> {
-        let name = arke_core::wide(path.as_os_str());
+        let name = atheer_core::wide(path.as_os_str());
         let mut raw = std::ptr::null_mut();
         // SAFETY: name is NUL-terminated; raw receives a list owned by the returned Pidl.
         unsafe { SHParseDisplayName(PCWSTR(name.as_ptr()), None, &raw mut raw, 0, None) }?;
@@ -275,7 +275,7 @@ mod com {
             // SAFETY: ppv is a valid out pointer supplied by the caller.
             unsafe { *ppv = std::ptr::null_mut() };
             // Logged: whether the program opened asked for the view, and for what, is what a
-            // report of its previous and next not following Arke's order needs (#2172).
+            // report of its previous and next not following Atheer's order needs (#2172).
             // SAFETY: checked non-null above.
             let asked = unsafe { *service };
             // SAFETY: as above.
@@ -712,7 +712,7 @@ mod com {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use arke_core::SortSpec;
+    use atheer_core::SortSpec;
     use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
     use windows::Win32::UI::Shell::{GPFIDL_DEFAULT, SHGetPathFromIDListEx};
 
@@ -806,7 +806,7 @@ mod tests {
         }
     }
 
-    /// The site answers what the activation reads: the view of the file's folder with Arke's sort.
+    /// The site answers what the activation reads: the view of the file's folder with Atheer's sort.
     #[test]
     fn site_reports_the_folder_and_sort_of_the_view() {
         // SAFETY: COM for this test thread; paired below.

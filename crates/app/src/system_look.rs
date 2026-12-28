@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The system's own icons for files, folders and drives, in place of Arke's (#500, Settings ›
+//! The system's own icons for files, folders and drives, in place of Atheer's (#500, Settings ›
 //! Appearance › File icons).
 //!
 //! Every view draws these icons through a few functions (`explorer::kind_icon`, `typed_icon`,
@@ -14,8 +14,8 @@
 //!   asks for two. Kinds that look the same (every type nothing opens has the blank page) share
 //!   one picture, no bigger than it is drawn.
 //! - Until a picture is there its place stays empty (or shows another size of it), rather than
-//!   Arke's icon that is about to change; a drive, which may take long to answer, shows Arke's.
-//!   Where the system has none, Arke's stays.
+//!   Atheer's icon that is about to change; a drive, which may take long to answer, shows Atheer's.
+//!   Where the system has none, Atheer's stays.
 //! - Icons are read again when the system says they changed, the old ones shown until then.
 
 use std::collections::HashMap;
@@ -42,7 +42,7 @@ pub(crate) fn is_on() -> bool {
     ON.load(Ordering::Relaxed)
 }
 
-/// Draws the system's icons from now on (`on`), or Arke's.
+/// Draws the system's icons from now on (`on`), or Atheer's.
 pub(crate) fn set(on: bool, cx: &mut App) {
     if ON.swap(on, Ordering::Relaxed) == on {
         return;
@@ -330,37 +330,37 @@ fn another_size(of: &SystemIcon, side: u32, cx: &App) -> Option<Picture> {
 }
 
 /// The icon of what `of` says, `side` wide: the system's when those are on and it has one, else
-/// Arke's, which `arke` draws.
+/// Atheer's, which `atheer` draws.
 pub(crate) fn icon(
     of: impl FnOnce() -> SystemIcon,
     side: Pixels,
-    arke: impl FnOnce() -> AnyElement + 'static,
+    atheer: impl FnOnce() -> AnyElement + 'static,
 ) -> AnyElement {
     if !is_on() {
-        return arke();
+        return atheer();
     }
-    sample(of(), side, arke)
+    sample(of(), side, atheer)
 }
 
 /// [`icon`] whether or not the system's icons are on: to show what they look like.
 pub(crate) fn sample(
     of: SystemIcon,
     side: Pixels,
-    arke: impl FnOnce() -> AnyElement + 'static,
+    atheer: impl FnOnce() -> AnyElement + 'static,
 ) -> AnyElement {
-    IconOf { of, side, arke }.into_any_element()
+    IconOf { of, side, atheer }.into_any_element()
 }
 
 #[derive(IntoElement)]
 struct IconOf<F: FnOnce() -> AnyElement + 'static> {
     of: SystemIcon,
     side: Pixels,
-    arke: F,
+    atheer: F,
 }
 
 impl<F: FnOnce() -> AnyElement + 'static> RenderOnce for IconOf<F> {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let Self { of, side, arke } = self;
+        let Self { of, side, atheer } = self;
         let px = icon_source_px(f32::from(side), window.scale_factor());
         match shown(&of, px, cx) {
             Shown::Picture(picture) => img(picture)
@@ -372,7 +372,7 @@ impl<F: FnOnce() -> AnyElement + 'static> RenderOnce for IconOf<F> {
             Shown::Waiting if !matches!(of, SystemIcon::Drive(_)) => {
                 div().size(side).flex_none().into_any_element()
             }
-            Shown::Waiting | Shown::Missing => arke(),
+            Shown::Waiting | Shown::Missing => atheer(),
         }
     }
 }

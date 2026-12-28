@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The icons, from arke-ui, plus those of places, which draw a plain folder as the file list does
+//! The icons, from atheer-ui, plus those of places, which draw a plain folder as the file list does
 //! (`explorer::kind_icon`) and a drive as what it is ([`crate::drive_looks`]).
 
 use std::path::Path;
 
-use arke_core::archive_path::ArchivePath;
-use arke_core::filetype::{FileKind, kind_for_extension};
-use arke_core::remote::{RemoteUrl, Scheme};
-pub(crate) use arke_ui::assets::{Assets, Icon, RING_TRACK, ring_arc};
+use atheer_core::archive_path::ArchivePath;
+use atheer_core::filetype::{FileKind, kind_for_extension};
+use atheer_core::remote::{RemoteUrl, Scheme};
+pub(crate) use atheer_ui::assets::{Assets, Icon, RING_TRACK, ring_arc};
 use gpui::{
     AnyElement, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels, Styled, div, svg,
 };
@@ -74,7 +74,7 @@ fn shown_as(path: &Path, icon: Icon) -> Icon {
 /// list (a zip's own, a 7z's...), drawn by [`archive_visual`]; `None` for any other folder. A look
 /// at the path's first bytes for those.
 pub(crate) fn archive_type(path: &Path) -> Option<String> {
-    if !arke_core::archive_path::in_archive(path) {
+    if !atheer_core::archive_path::in_archive(path) {
         return None;
     }
     let place = ArchivePath::from_path(path).filter(ArchivePath::is_root)?;
@@ -97,7 +97,7 @@ pub(crate) fn archive_visual(ext: &str, size: Pixels) -> AnyElement {
 /// icon it was given in Windows, and with a lock while BitLocker has it locked or a cross while it
 /// isn't connected; a server by what it speaks. With the system's icons
 /// ([`crate::system_look`]) a drive has the system's, which shows all of that itself; only one
-/// that isn't connected keeps Arke's, as the system isn't asked about it.
+/// that isn't connected keeps Atheer's, as the system isn't asked about it.
 pub(crate) fn place_visual(
     path: &Path,
     icon: Icon,
@@ -127,13 +127,13 @@ fn is_drive(path: &Path, icon: Icon) -> bool {
         Icon::Drive => true,
         // A mapped drive.
         Icon::NetDrive => {
-            cfg!(windows) && RemoteUrl::from_path(path).is_none() && !arke_core::path::is_unc(path)
+            cfg!(windows) && RemoteUrl::from_path(path).is_none() && !atheer_core::path::is_unc(path)
         }
         _ => false,
     }
 }
 
-/// [`place_visual`] as Arke draws it.
+/// [`place_visual`] as Atheer draws it.
 fn own_place_visual(path: &Path, icon: Icon, size: Pixels, color: Hsla) -> AnyElement {
     if !matches!(icon, Icon::Drive | Icon::NetDrive) {
         return tinted(icon, size, color);
@@ -167,7 +167,7 @@ const fn known_folder_of(icon: Icon) -> Option<KnownFolder> {
 
 /// What the folder `path` shows as, for [`tinted`]: an archive opened as one keeps its own icon.
 pub(crate) fn folder_glyph(path: &Path) -> Icon {
-    if arke_core::archive_path::is_archive_root(path) {
+    if atheer_core::archive_path::is_archive_root(path) {
         Icon::Zip
     } else {
         Icon::Folder
@@ -175,7 +175,7 @@ pub(crate) fn folder_glyph(path: &Path) -> Icon {
 }
 
 /// A place icon in its own colors, like the known folders in File Explorer and Files
-/// ([`arke_ui::place_art`]). A plain folder is the amber folder, an archive opened as one
+/// ([`atheer_ui::place_art`]). A plain folder is the amber folder, an archive opened as one
 /// ([`folder_glyph`]) the file list's archive; any other icon is a plain line in `color`. For the
 /// sidebar, Home and Ctrl+T; menus and settings keep one-color line icons. For a place whose path
 /// is known, [`place_visual`].

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! Markdown preview layout: lays out the block tree from `arke_core::markdown` (parsed off the UI
+//! Markdown preview layout: lays out the block tree from `atheer_core::markdown` (parsed off the UI
 //! thread) the way GitHub shows a README: styled inline text, headings with rules, nested and task
 //! lists, quotes, tables and highlighted code. Links open with Ctrl+click. The text of each block
 //! can be selected and copied (`preview/select.rs`).
@@ -10,7 +10,7 @@
 use std::cell::Cell;
 use std::sync::Arc;
 
-use arke_core::markdown::{Align, Block, Doc, Inline, Item, Style};
+use atheer_core::markdown::{Align, Block, Doc, Inline, Item, Style};
 use gpui::{
     AnyElement, App, FontStyle, FontWeight, InteractiveText, ObjectFit, SharedString,
     StrikethroughStyle, StyledText, TextRun, UnderlineStyle, div, img, prelude::*, px, svg,
@@ -198,7 +198,7 @@ impl Layout<'_> {
         &self,
         lang: &str,
         text: &str,
-        marks: &[(std::ops::Range<usize>, arke_core::highlight::Token)],
+        marks: &[(std::ops::Range<usize>, atheer_core::highlight::Token)],
     ) -> AnyElement {
         let highlights = marks
             .iter()
@@ -441,7 +441,7 @@ fn text_run(len: usize, style: Style, weight: FontWeight, tone: Tone) -> TextRun
     }
 }
 
-/// `[x]` / `[ ]` drawn like Arke's check boxes (`components::Checkbox`'s box: 16 px, the strong
+/// `[x]` / `[ ]` drawn like Atheer's check boxes (`components::Checkbox`'s box: 16 px, the strong
 /// line's edge).
 fn task_box(done: bool) -> AnyElement {
     div()

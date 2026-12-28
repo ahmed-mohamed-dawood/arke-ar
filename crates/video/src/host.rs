@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
-//! The host's side: plays what Arke asks, one video at a time, with a [`Player`] (Media
-//! Foundation's on Windows, GStreamer's in `arke-video-host` on Linux, a fake one in tests), and
-//! reports what happens. It reads commands from its input until Arke closes it, or until it has
+//! The host's side: plays what Atheer asks, one video at a time, with a [`Player`] (Media
+//! Foundation's on Windows, GStreamer's in `atheer-video-host` on Linux, a fake one in tests), and
+//! reports what happens. It reads commands from its input until Atheer closes it, or until it has
 //! had nothing open for the idle time it is given.
 
 use std::io::{BufRead, Write};
@@ -28,10 +28,10 @@ pub const HEARTBEAT: Duration = Duration::from_millis(500);
 pub struct OpenRequest<'a> {
     /// The video file.
     pub path: &'a Path,
-    /// The LUID of the adapter Arke renders with (Windows; 0 elsewhere).
+    /// The LUID of the adapter Atheer renders with (Windows; 0 elsewhere).
     pub adapter_luid: u64,
-    /// Arke's process.
-    pub arke_pid: u32,
+    /// Atheer's process.
+    pub atheer_pid: u32,
     /// The largest frame worth making, in device pixels.
     pub max_width: u32,
     /// See `max_width`.
@@ -116,8 +116,8 @@ pub trait Player: Sized {
     fn tick(&mut self) -> Option<(usize, f64)>;
 }
 
-/// Plays what Arke asks on the host's input with `P`, telling it with `send`, until Arke closes
-/// the input or nothing has been open for `idle`. `send` returns false once Arke can't be told
+/// Plays what Atheer asks on the host's input with `P`, telling it with `send`, until Atheer closes
+/// the input or nothing has been open for `idle`. `send` returns false once Atheer can't be told
 /// anything any more.
 pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
     let (tx, rx) = flume::unbounded::<Command>();
@@ -132,7 +132,7 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
                     return;
                 }
             }
-            // Arke closed the input: it is gone, or done with this host. A player stuck in its
+            // Atheer closed the input: it is gone, or done with this host. A player stuck in its
             // decoder wouldn't notice; the process ends all the same.
             #[cfg(unix)]
             {
@@ -168,7 +168,7 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
                     break;
                 }
             }
-            // Idle long enough with nothing open, or Arke is gone.
+            // Idle long enough with nothing open, or Atheer is gone.
             Err(flume::RecvTimeoutError::Timeout) => {
                 if open.is_none() {
                     break;
@@ -226,7 +226,7 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
             reported = Instant::now();
         }
         if !ok {
-            // Arke is gone.
+            // Atheer is gone.
             break;
         }
     }
@@ -238,7 +238,7 @@ fn frame_gap(max_fps: u32) -> Option<Duration> {
     (max_fps > 0).then(|| Duration::from_secs(1) / max_fps)
 }
 
-/// Carries out one command; false when Arke can't be told anything any more.
+/// Carries out one command; false when Atheer can't be told anything any more.
 fn carry_out<P: Player>(
     command: Command,
     open: &mut Option<(u64, P)>,
@@ -259,7 +259,7 @@ fn carry_out<P: Player>(
             let request = OpenRequest {
                 path: &path,
                 adapter_luid: adapter,
-                arke_pid: pid,
+                atheer_pid: pid,
                 max_width,
                 max_height,
             };

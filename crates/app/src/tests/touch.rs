@@ -181,13 +181,13 @@ fn a_held_drag_is_handed_to_windows_when_it_leaves_the_window(cx: &mut TestAppCo
         [vec![PathBuf::from(r"C:\t\a.txt")]]
     );
     cx.update(|_, cx| {
-        assert!(!cx.has_active_drag(), "Arke's own drag ended");
+        assert!(!cx.has_active_drag(), "Atheer's own drag ended");
         assert!(
             !cx.has_global::<crate::touch_hold::TouchPress>(),
             "and the next drag is not a finger's"
         );
     });
-    assert!(shell.ops().is_empty(), "nothing moved inside Arke");
+    assert!(shell.ops().is_empty(), "nothing moved inside Atheer");
 }
 
 #[gpui::test]

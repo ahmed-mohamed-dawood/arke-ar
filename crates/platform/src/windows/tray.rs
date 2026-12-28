@@ -4,13 +4,13 @@
 
 //! Notification area icon (resident mode only).
 //!
-//! With its last window closed Arke keeps running in the background; without an icon there's no
+//! With its last window closed Atheer keeps running in the background; without an icon there's no
 //! sign of it and no way to bring it back or quit.
-//! - Left click opens a new window. Right click shows a small menu (new window, quit Arke).
+//! - Left click opens a new window. Right click shows a small menu (new window, quit Atheer).
 //! - The icon is the exe's own resource (id 1); no separate file.
 //! - Re-added automatically when Explorer restarts (taskbar recreated).
 //! - Windows notifications come from it ([`notify`]): unlike the toast API they need no Start menu
-//!   shortcut or registry entry, so every copy of Arke has them. With the icon turned off one is
+//!   shortcut or registry entry, so every copy of Atheer has them. With the icon turned off one is
 //!   there for as long as the notification.
 //!
 //! A hidden message-only window on the UI thread receives notifications; actions are queued for the
@@ -20,7 +20,7 @@
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 
-use arke_core::wide;
+use atheer_core::wide;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::{
@@ -51,9 +51,9 @@ const MENU_UPDATE: usize = 4;
 pub struct Labels {
     /// Opens a new window.
     pub open: String,
-    /// Switches "Open folders in Arke" on or off.
+    /// Switches "Open folders in Atheer" on or off.
     pub takeover: String,
-    /// Quits Arke.
+    /// Quits Atheer.
     pub quit: String,
     /// Shows the update that was found; `None` when there is none.
     pub update: Option<String>,
@@ -72,7 +72,7 @@ static UNNAMED: AtomicBool = AtomicBool::new(false);
 /// Takes such an icon away when Windows never said that its notification is gone.
 const NOTICE_TIMER: usize = 1;
 const NOTICE_AT_MOST_MS: u32 = 60_000;
-/// Whether "Open folders in Arke" is on, for the menu's check mark.
+/// Whether "Open folders in Atheer" is on, for the menu's check mark.
 static TAKEOVER: AtomicBool = AtomicBool::new(false);
 /// Version of an update that was found and isn't installed, for the menu.
 static UPDATE: parking_lot::Mutex<Option<String>> = parking_lot::Mutex::new(None);
@@ -123,7 +123,7 @@ pub fn set_visible(visible: bool) -> bool {
     make_window().is_some_and(add_icon)
 }
 
-/// Shows a Windows notification, which brings Arke's window back when clicked
+/// Shows a Windows notification, which brings Atheer's window back when clicked
 /// ([`TrayCommand::Open`]); Windows' own settings say whether it shows and makes a sound. Nothing
 /// without the icon's commands ([`install`]). Call on the UI thread, which doesn't wait for the
 /// taskbar.
@@ -206,7 +206,7 @@ fn make_window() -> Option<HWND> {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
             w!("ArkeTray"),
-            w!("Arke"),
+            w!("Atheer"),
             WINDOW_STYLE(0),
             0,
             0,
@@ -227,7 +227,7 @@ fn make_window() -> Option<HWND> {
     Some(hwnd)
 }
 
-/// Tells the menu whether "Open folders in Arke" is on (shown as a check mark).
+/// Tells the menu whether "Open folders in Atheer" is on (shown as a check mark).
 pub fn set_takeover(on: bool) {
     TAKEOVER.store(on, Ordering::Relaxed);
 }
@@ -246,7 +246,7 @@ pub fn remove() {
     }
     let hwnd = HWND(raw as *mut _);
     let data = icon_data(hwnd);
-    // Ignored: the icon is going away (setting turned off, or Arke quitting); if the shell still
+    // Ignored: the icon is going away (setting turned off, or Atheer quitting); if the shell still
     // has it, it goes once the window does.
     // SAFETY: data describes the icon we added, on a window we created.
     let _ = unsafe { Shell_NotifyIconW(NIM_DELETE, &raw const data) };
@@ -275,7 +275,7 @@ fn add_icon(hwnd: HWND) -> bool {
     let size = unsafe { GetSystemMetrics(SM_CXSMICON) };
     // SAFETY: the module handle of this exe; nothing is passed.
     let module = unsafe { GetModuleHandleW(None) }.ok();
-    // Resource id 1 is the icon arke.rc compiles into the exe; MAKEINTRESOURCE passes the id as
+    // Resource id 1 is the icon atheer.rc compiles into the exe; MAKEINTRESOURCE passes the id as
     // a pointer. LoadImageW without LR_SHARED makes a new icon each time (every re-add after an
     // Explorer restart too), so it is owned here; the shell keeps its own copy on NIM_ADD, so
     // it is destroyed once that call returns.
@@ -308,7 +308,7 @@ fn add_icon(hwnd: HWND) -> bool {
             })
             .unwrap_or_default(),
     };
-    for (slot, unit) in data.szTip.iter_mut().zip("Arke".encode_utf16()) {
+    for (slot, unit) in data.szTip.iter_mut().zip("Atheer".encode_utf16()) {
         *slot = unit;
     }
     // SAFETY: data's fields are valid for the call.
