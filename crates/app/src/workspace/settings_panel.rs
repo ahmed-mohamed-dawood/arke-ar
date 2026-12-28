@@ -991,6 +991,11 @@ impl SettingsPanel {
             input
         });
         subscriptions.push(cx.subscribe_in(&accent_input, window, Self::on_accent_input));
+        // The update check answers on another thread and keeps its answer in a global: the page
+        // shows it the moment it changes, rather than when something else happens to repaint.
+        subscriptions.push(
+            cx.observe_global::<crate::update::UpdateState>(|_, cx| cx.notify()),
+        );
         let image_input = cx.new(|cx| {
             let mut input =
                 TextInput::new(t!("settings.background_path").to_string(), cx).key_stop();

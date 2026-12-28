@@ -110,7 +110,7 @@ struct Facts {
 }
 
 /// Whether the update shown in `state` needs administrator approval (#2165).
-fn needs_admin(state: &UpdateState, cx: &App) -> bool {
+pub(super) fn needs_admin(state: &UpdateState, cx: &App) -> bool {
     match state {
         UpdateState::Ready(_, file) | UpdateState::Canceled(_, file, _) => {
             update::needs_admin(file, cx)

@@ -107,6 +107,8 @@ mod disk_turns;
 mod dock;
 #[cfg(any(windows, feature = "dock-typecheck"))]
 mod dock_menu;
+#[cfg(any(windows, feature = "dock-typecheck"))]
+mod dock_preview;
 mod dock_search;
 mod dock_taskbar;
 mod dock_theme_picker;

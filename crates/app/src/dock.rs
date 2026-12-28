@@ -74,25 +74,12 @@ const HOVER_DELAY: Duration = Duration::from_millis(400);
 const ISLAND_SPACE: f32 = 12.0;
 /// How far above the glass the preview's bottom edge stands, design px.
 const PREVIEW_GAP: f32 = 8.0;
-/// How long the preview takes to come in, and how far it rises while it does, design px.
-const PREVIEW_IN: Duration = Duration::from_millis(120);
-const PREVIEW_RISE: f32 = 8.0;
 /// The mark under an open app's icon: how wide it is, how tall, and how far under the icon it
 /// stands, design px. The dock says which apps are running the way the taskbar does, with a line
 /// under the icon instead of a whole second row of labels.
 const RUNNING_WIDTH: f32 = 12.0;
 const RUNNING_HEIGHT: f32 = 3.0;
 const RUNNING_GAP: f32 = 5.0;
-/// How far the pointer's growth carries along the row, in cells: the icon under the pointer is
-/// the largest, the ones beside it take a share of it by their distance, and the ones past this
-/// keep their own size. A dock is read by that curve, not by one icon standing alone.
-const MAGNIFY_REACH: f32 = 1.2;
-/// The most a neighbour grows, as a share of the pointer's own growth: a hint of movement beside
-/// the icon, never a second icon growing.
-const NEIGHBOUR_GROWTH: f32 = 0.25;
-/// The growth one step of the app's own spring is worth, as a share of an icon: `Swell` grows a
-/// thing by a quarter, and the dock's curve is asked for as a share of that.
-const SWELL_GROWTH: f32 = 0.25;
 /// How long an app takes to grow into the row after it arrives: the app's own base transition
 /// (`motion`'s 180 ms, which a crate outside `arke-ui` cannot name), so a new icon comes in with
 /// the same beat as every other surface.
@@ -597,13 +584,6 @@ impl Dock {
         self.look.height
     }
 
-    /// Whether the pointer grows the icons at all: the setting is a share of the app's spring, and
-    /// zero is a dock that does not move, so nothing is asked of the spring and the loop keeps its
-    /// usual tick.
-    fn grows(&self) -> bool {
-        self.look.magnify > 0.0
-    }
-
     /// The key an app's icon is kept under, by its place in the row: `None` past the row.
     fn key_at(&self, ix: usize) -> Option<String> {
         self.items
@@ -875,30 +855,11 @@ impl Dock {
                 arke_ui::direction::is_rtl(),
             )
         });
-        let margin = layout::px(layout::EDGE_MARGIN, screen.scale);
-        let window = match popup {
-            Some(p) => layout::union(
-                place.window,
-                layout::Rect::from_xywh(
-                    p.left - margin,
-                    p.top - margin,
-                    p.width() + 2 * margin,
-                    p.height() + 2 * margin,
-                ),
-            ),
-            // No preview is up, so the window is the bar and the few pixels around it — not the
-            // room `layout::placement` keeps above it for a preview and for the icons' growth. On
-            // Windows 10 the accent blur fills the window and ignores its region, so that room was
-            // 208 px of acrylic standing over the desktop above the bar (the log's own numbers:
-            // window 1440×262 against a glass of 1440×50).
-            None => layout::Rect {
-                top: place
-                    .window
-                    .top
-                    .max(place.glass.top - layout::px(layout::EDGE_MARGIN, screen.scale)),
-                ..place.window
-            },
-        };
+        // The window is the bar and its own margin, whatever is showing: on Windows 10 the blur
+        // fills the window and ignores its region, so a window taller than the bar was a band of
+        // acrylic standing over the desktop with nothing in it. The preview draws in a window of
+        // its own (`crate::dock_preview`), so this one is the bar's height at all times.
+        let window = place.window;
         // Where it went and what it was measured from: the one line that says whether a dock in
         // the wrong place is the screen's rectangle or the scale (`system::screen`).
         // One line that answers "why is it there": the rectangles it was measured from, the width
@@ -933,6 +894,20 @@ impl Dock {
             self.icon_side(),
             self.look.order
         );
+        // The preview draws in a window of its own, so it is put up and taken down here, where the
+        // box it goes in is worked out. Nothing about this touches the bar's window.
+        match (self.showing.as_ref(), popup) {
+            (Some(showing), Some(at)) => crate::dock_preview::show(
+                cx,
+                at,
+                screen.scale,
+                showing.row,
+                showing.shot.clone(),
+                showing.icon.clone(),
+                showing.caption.clone(),
+            ),
+            _ => crate::dock_preview::close(cx),
+        }
         // Nothing moved: the window is where it belongs and the region is the one it has. Placing
         // it again would be a `SetWindowPos` and a region call per tick, which is work nobody asked
         // for and, on a machine that redraws the frame, a dock that flickers.
@@ -1037,11 +1012,9 @@ impl Dock {
         // The row is allowed to stand out of the bar, and a region cut to the glass would clip the
         // icon under the pointer and the ones beside it. Only while the pointer is on the dock: at
         // rest nothing stands out, and a region wider than the bar takes clicks the desktop owns.
-        let room = if self.hovering && self.grows() {
-            self.icon_side() * SWELL_GROWTH * self.look.magnify
-        } else {
-            0.0
-        };
+        // Nothing stands out of the glass any more: the icon under the pointer gets a halo drawn
+        // inside its own cell, so the region is the bar's and the desktop keeps its own clicks.
+        let room = 0.0;
         let mut parts: Vec<hit::Part> = Vec::new();
         for bar in &self.bars {
             let bar_in_window = [
@@ -1382,7 +1355,7 @@ impl Dock {
     /// that rate every move of the pointer would be a step.
     fn pointer_moved(&mut self, at: gpui::Point<gpui::Pixels>, cx: &mut Context<Self>) {
         let one_row = self.look.split == crate::settings::DockSplit::One || self.look.full_width;
-        if !self.grows() || !one_row {
+        if !one_row {
             return;
         }
         let glass = self.place.glass;
@@ -1523,6 +1496,9 @@ impl Dock {
             Some((was, at)) if was == item => at,
             _ => {
                 self.hover_since = Some((item, std::time::Instant::now()));
+                // The halo is drawn from this: a frame now, so it is on the icon the pointer is
+                // on and off the one it left, rather than a fifth of a second later.
+                cx.notify();
                 std::time::Instant::now()
             }
         };
@@ -1871,8 +1847,9 @@ impl Dock {
         // The bar's own spring is the way in and the way out; while the pointer is on the dock the
         // row follows the pointer, so a pointer that moved is a frame to draw and a still one is
         // nothing at all.
-        let grows = self.grows();
-        let (_, bar) = self.swell.scale(&self.bar_key, self.hovering && grows);
+        // Nothing grows under the pointer, so the bar does not swell either: the halo is drawn in
+        // the cell it belongs to and the loop only redraws for the pointer and for arrivals.
+        let bar = false;
         let moving = bar || self.pointer != self.painted_pointer;
         if moving || settled || !self.arrived.is_empty() {
             self.relayout(cx);
@@ -2390,37 +2367,9 @@ impl Render for Dock {
         // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
         // ones standing out of it, and the glass itself is never cut.
         let side = self.icon_side();
-        // The row the pointer is measured against: its cells' centres from its start edge, which
-        // app stands in which cell, and how far the growth reaches. Empty while the pointer is
-        // away, and then every icon is drawn at its own size.
-        let reach = MAGNIFY_REACH * (side + layout::ICON_GAP);
-        let (pointer, centres, places) = match self.pointer.filter(|_| self.grows()) {
-            Some(pointer) => {
-                let sizes = if self.look.full_width {
-                    vec![side; self.items.len()]
-                } else {
-                    self.sizes()
-                };
-                let places: Vec<Option<usize>> = if self.look.full_width {
-                    (0..self.items.len()).map(Some).collect()
-                } else {
-                    self.row_items()
-                };
-                (
-                    Some(pointer),
-                    layout::centers(&sizes, layout::DOCK_PADDING, layout::ICON_GAP),
-                    places,
-                )
-            }
-            None => (None, Vec::new(), Vec::new()),
-        };
-        // The share of the growth the row has now: nothing while the pointer is away, the whole
-        // of it once it has been on the dock for a moment, eased on the app's own spring.
-        let entry = if self.hovering && self.grows() {
-            ((self.swell.scale(&self.bar_key, true).0 - 1.0) / SWELL_GROWTH).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
+        // The pointer's icon gets a halo and nothing else: no icon grows, no neighbour follows it,
+        // and the row is measured exactly as it is drawn. That is the taskbar's own way of showing
+        // which icon is under the mouse, and it is what was asked for.
         for ix in 0..self.items.len() {
             let key = self.key_at(ix);
             let picture = key.as_ref().and_then(|key| self.icons.get(key).cloned());
@@ -2432,28 +2381,16 @@ impl Render for Dock {
             // continuous there. A spring per icon (which is what was here) could not do that: it
             // answered an event, so one icon popped and its neighbours never moved.
             let entered = self.entrance(ix);
-            let weight = match pointer {
-                Some(pointer) => places
-                    .iter()
-                    .position(|slot| *slot == Some(ix))
-                    .and_then(|at| centres.get(at).copied())
-                    .map_or(0.0, |centre| {
-                        let away = (centre - pointer).abs();
-                        // The icon under the pointer grows all the way; a neighbour grows a little
-                        // and nothing else moves. The falloff alone gave the immediate neighbour
-                        // 0.65 of the growth — at 150% that is nearly twice its size — and with a
-                        // reach of 2.5 cells the whole row grew and re-centred together.
-                        if away <= side / 2.0 {
-                            1.0
-                        } else {
-                            layout::falloff(away, reach).min(NEIGHBOUR_GROWTH)
-                        }
-                    }),
-                None => 0.0,
-            };
-            let grown = 1.0 + entry * self.look.magnify * weight;
             let cell_side = side * entered;
-            let icon = cell_side * grown;
+            let icon = cell_side;
+            // The icon under the pointer, and only that one: a rounded box the size of its cell, a
+            // signal-coloured hairline and an eight per cent wash of the same colour, the icon's
+            // own radius. Nothing grows and nothing moves — the box is drawn inside the cell the
+            // icon already stands in, so the row is the same row it was.
+            let halo = self
+                .hover_since
+                .as_ref()
+                .is_some_and(|(item, _)| *item == ix);
             // `.id` first: `on_click` is a stateful element's (an element without an id has no
             // state to keep a listener in), and the id is the item's place in the row.
             let mut cell = div()
@@ -2470,6 +2407,26 @@ impl Render for Dock {
                 .items_end()
                 .justify_center()
                 .opacity(entered)
+                .children(halo.then(|| {
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .rounded(px(12.0))
+                        .bg(theme::signal())
+                        .opacity(0.08)
+                }))
+                .children(halo.then(|| {
+                    div()
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .size_full()
+                        .rounded(px(12.0))
+                        .border_1()
+                        .border_color(theme::signal())
+                }))
                 .on_click(
                     cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
                         this.clicked(ix, cx)
@@ -2743,9 +2700,6 @@ impl Render for Dock {
         if let Some(decoration) = self.decoration_layer() {
             layers.push(decoration);
         }
-        if let Some(preview) = self.preview_layer() {
-            layers.push(preview);
-        }
         self.painted_pointer = self.pointer;
         div()
             .size_full()
@@ -2776,75 +2730,6 @@ impl Dock {
         None
     }
 
-    /// The preview's own layer: the window's picture over the line under it, coming in with a
-    /// fade and a short rise (`PREVIEW_IN`). `None` when nothing is showing.
-    fn preview_layer(&self) -> Option<AnyElement> {
-        let showing = self.showing.as_ref()?;
-        let popup = self.popup?;
-        let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
-        let x = (popup.left - self.place.window.left) as f32 / scale;
-        let y = (popup.top - self.place.window.top) as f32 / scale;
-        let w = popup.width() as f32 / scale;
-        let h = popup.height() as f32 / scale;
-        let row = showing.row;
-        let picture = showing.shot.clone().or_else(|| showing.icon.clone());
-        let caption = showing.caption.clone();
-        let picture: AnyElement = match picture {
-            Some(picture) if showing.shot.is_some() => img(picture)
-                .max_w(px(w))
-                .max_h(px(h - 22.0))
-                .into_any_element(),
-            // a window that would not draw for us, or has not drawn yet: the program's own icon,
-            // by design
-            Some(icon) => img(icon).size(px(44.0)).into_any_element(),
-            None => div()
-                .size(px(44.0))
-                .rounded(px(10.0))
-                .bg(theme::tray())
-                .into_any_element(),
-        };
-        let card = div()
-            .size_full()
-            .rounded(px(10.0))
-            .bg(theme::overlay())
-            .border_1()
-            .border_color(theme::line())
-            .overflow_hidden()
-            .flex()
-            .flex_col()
-            .child(
-                div()
-                    .flex_1()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .child(picture),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .px(px(8.0))
-                    .py(px(3.0))
-                    .text_size(theme::fs_11())
-                    .text_color(theme::text())
-                    .child(caption),
-            );
-        Some(
-            div()
-                .absolute()
-                .left(px(x))
-                .top(px(y))
-                .w(px(w))
-                .h(px(h))
-                .with_animation(
-                    ("dock-preview", row),
-                    gpui::Animation::new(PREVIEW_IN).with_easing(crate::motion::ease_out),
-                    move |d, t| d.opacity(t).top(px(y + (1.0 - t) * PREVIEW_RISE)),
-                )
-                .child(card)
-                .into_any_element(),
-        )
-    }
 }
 
 /// The picture that follows the pointer while an icon is dragged along the row: the app itself,

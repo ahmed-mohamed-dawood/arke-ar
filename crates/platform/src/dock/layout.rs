@@ -10,10 +10,10 @@
 //! The numbers are rustyfiles' own, so that the port stays comparable with it: the glass is
 //! [`MIDDLE_HEIGHT`] design pixels tall, [`MARGIN_BOTTOM`] above the work area's bottom edge (and
 //! so above the taskbar), and centred on the work area. The WINDOW is larger than the glass on
-//! every side: [`EDGE_MARGIN`] all around, [`WINDOW_HEADROOM`] above (an icon grown under the
-//! pointer stands over the glass's top edge) and [`MIDDLE_RESERVE`] more on the left and the
-//! right (the glass widens while the icons grow). What is outside the glass is transparent and
-//! lets the pointer through, see [`super::hit`].
+//! its sides: [`EDGE_MARGIN`] all around and [`MIDDLE_RESERVE`] more on the left and the right.
+//! Nothing is kept above the glass: no icon grows out of the bar, and the preview has a window of
+//! its own, so the blur behind the bar covers the bar and nothing above it. What is outside the
+//! glass is transparent and lets the pointer through, see [`super::hit`].
 
 /// A rectangle in device pixels, in screen coordinates. `right` and `bottom` are exclusive, as
 /// Windows' own `RECT` has them.
@@ -135,15 +135,6 @@ pub const SEPARATOR_WIDTH: f32 = 1.0;
 /// the system shows nothing of a window outside its region, so room for a shadow would be paid
 /// for and never seen.
 pub const EDGE_MARGIN: f32 = 4.0;
-/// The room above the glass, design px: an icon grown 1.55 times and standing 12 px above the
-/// glass's bottom edge reaches 21.2 px over its top edge, and a bounce takes it 10 px higher.
-/// The room above the glass, design px: an icon grown 1.55 times and standing 12 px above the
-/// glass's bottom edge reaches 21.2 px over its top edge, and a bounce takes it 10 px higher —
-/// and a preview stands over the glass too (`preview::PREVIEW_HEIGHT` plus its gap), so the window
-/// holds one whether or not one is up. It used to be made tall only while a preview was showing,
-/// and growing the window under the pointer moved the row out from under it: the icon under the
-/// mouse went, and came back when the pointer left.
-pub const WINDOW_HEADROOM: f32 = 208.0;
 /// What the window keeps beyond the side margin on each side, design px, for the glass widening
 /// while the icons grow under the pointer.
 pub const MIDDLE_RESERVE: f32 = 40.0;
@@ -407,16 +398,17 @@ impl Placement {
     }
 }
 
-/// The window for this glass: [`EDGE_MARGIN`] on every side, [`WINDOW_HEADROOM`] above it and
-/// [`MIDDLE_RESERVE`] more on the left and the right, all cut to `monitor` (a margin that would
-/// reach into the next monitor, or off the screen, holds nothing that could be seen). The glass
-/// stays exactly where [`island`] put it, so only the window grows. Pure.
+/// The window for this glass: [`EDGE_MARGIN`] on every side and [`MIDDLE_RESERVE`] more on the left
+/// and the right, all cut to `monitor` (a margin that would reach into the next monitor, or off the
+/// screen, holds nothing that could be seen). The glass stays exactly where [`island`] put it, so
+/// only the window grows. Nothing is kept above it: no icon grows out of the bar any more, and the
+/// preview that used to need the room has a window of its own, so the window is the bar's height
+/// and the blur behind it covers the bar and nothing above it. Pure.
 pub fn placement(glass: Rect, monitor: Rect, scale: f32) -> Placement {
     let edge = px(EDGE_MARGIN, scale);
-    let head = px(WINDOW_HEADROOM, scale);
     let reserve = px(MIDDLE_RESERVE, scale);
     Placement {
-        window: inflate_within(glass, edge + reserve, edge + reserve, head, edge, monitor),
+        window: inflate_within(glass, edge + reserve, edge + reserve, edge, edge, monitor),
         glass,
     }
 }
@@ -739,14 +731,14 @@ mod tests {
     }
 
     #[test]
-    fn the_window_holds_the_glass_and_the_room_an_icon_grows_into() {
+    fn the_window_holds_the_glass_and_its_own_margin() {
         let glass = island(WORK, 1.0, 720.0);
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.0);
         assert_eq!(place.glass, glass);
-        assert_eq!(place.margins(), [44, 34, 44, 4]);
+        assert_eq!(place.margins(), [44, 4, 44, 4]);
         assert!(place.window.covers(&glass));
         // the glass's own coordinates inside the window
-        assert_eq!(place.glass_in_window(), [44.0, 34.0, 720.0, 72.0]);
+        assert_eq!(place.glass_in_window(), [44.0, 4.0, 720.0, 72.0]);
     }
 
     #[test]
