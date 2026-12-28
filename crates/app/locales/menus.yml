@@ -5,6 +5,59 @@ _version: 2
 # language to crates/lang and writes the texts to translate.
 # %{name} is substituted; %USERPROFILE% (no braces) is left as is.
 
+# ─── The dock's Start and power buttons
+dock.start:
+  en: Start
+  ar: "ابدأ"
+dock.power:
+  en: Power
+  ar: "الطاقة"
+dock.shutdown:
+  en: Shut down
+  ar: "إغلاق"
+dock.restart:
+  en: Restart
+  ar: "إعادة تشغيل"
+dock.sleep:
+  en: Sleep
+  ar: "سكون"
+dock.slot_apps:
+  en: Apps
+  ar: "الأيقونات"
+dock.slot_search:
+  en: Search
+  ar: "البحث"
+dock.slot_calendar:
+  en: Calendar
+  ar: "التقويم"
+dock.slot_network:
+  en: Network
+  ar: "الشبكة"
+dock.slot_volume:
+  en: Volume
+  ar: "الصوت"
+dock.slot_language:
+  en: Language
+  ar: "اللغة"
+dock.slot_battery:
+  en: Battery
+  ar: "البطارية"
+dock.slot_cpu:
+  en: Processor
+  ar: "المعالج"
+dock.slot_shelf:
+  en: Shelf
+  ar: "الرف"
+dock.slot_recycle:
+  en: Recycle Bin
+  ar: "سلة المحذوفات"
+dock.slot_desktop:
+  en: Show desktop
+  ar: "سطح المكتب"
+dock.confirm:
+  en: Click again
+  ar: "اضغط تاني"
+
 # ─── Window menu (right-click the title bar)
 window.minimize:
   en: Minimize

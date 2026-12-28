@@ -213,6 +213,15 @@ pub fn adopt(hwnd: isize) -> bool {
         return false;
     }
     let ex = ex_style(h);
+    // Said once, in the log, so a question about what this window can be asked for is answered by
+    // the machine rather than by what the API documents. A window with
+    // `WS_EX_NOREDIRECTIONBITMAP` is the case the acrylic is meant for (its pixels are
+    // DirectComposition's), so these two bits are what says which window we are actually on.
+    log::info!(
+        "dock: window styles ex={ex:#010x} no-redirection-bitmap={} layered={}",
+        ex & 0x0020_0000 != 0,
+        ex & 0x0008_0000 != 0
+    );
     let want = island_ex_style(ex);
     if want != ex {
         // Windows only takes a changed TOOLWINDOW / APPWINDOW into account for the taskbar when
@@ -250,6 +259,13 @@ pub fn adopt(hwnd: isize) -> bool {
     );
     dwm_u32(h, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE);
     dwm_u32(h, DWMWA_NCRENDERING_POLICY, DWMNCRP_DISABLED.0 as u32);
+    // After the attributes above, not before: the non-client policy is one of the things a
+    // backdrop is drawn under, and the bar's blur is asked for once, here, for good.
+    let backdrop = super::backdrop::apply(hwnd);
+    log::info!(
+        "dock: backdrop {backdrop:?} (build {}, ex={ex:#010x})",
+        crate::windows::windows_version().map_or(0, |(_, _, build)| build),
+    );
     answer_mouse_activation(h);
     raise(hwnd);
     true

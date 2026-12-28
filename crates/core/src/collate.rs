@@ -64,6 +64,35 @@ fn without_article(text: &str) -> Option<&str> {
     (letter && !matches!(next, 'ا' | 'ل')).then_some(rest)
 }
 
+/// A name's place in an alphabetical list: the bytes to sort by, as the user's Windows orders
+/// them, with the definite article and the hamza forms folded the way a person reads them
+/// ([`sort_form`]). The Start menu's programs are one such list.
+pub fn alphabet_key(name: &str) -> Arc<[u8]> {
+    key(name)
+}
+
+/// Where a group stands among the others: the ones that are not letters first, then Arabic, then
+/// Latin — the order the rail is read in, and the order the list is sorted by.
+pub fn group_rank(letter: char) -> u8 {
+    match letter {
+        '#' => 0,
+        '\u{0600}'..='\u{06FF}' => 1,
+        _ => 2,
+    }
+}
+
+/// The letter an alphabetical list stands `name` under: its first letter once folded, the hamza
+/// forms of alef under «أ», a Latin letter upper-cased, and «#» for anything that is not a letter.
+pub fn group_letter(name: &str) -> char {
+    match sort_form(name).chars().next() {
+        // The folded alef is every one of آ أ إ ا: one group, written the way it is read.
+        Some('\u{0627}') => 'أ',
+        Some(letter) if letter.is_ascii_alphabetic() => letter.to_ascii_uppercase(),
+        Some(letter) if letter.is_alphabetic() => letter,
+        _ => '#',
+    }
+}
+
 /// The sort key for `name` in language `locale` (`zh-CN`), for tests that need one language's
 /// order whatever the machine's is.
 #[cfg(all(test, windows))]
@@ -181,6 +210,48 @@ mod tests {
     use super::*;
     use crate::entry::EntryKind;
     use crate::sort::{SortColumn, SortSpec};
+
+    /// The programs of a Start menu, as a person reads them: the article folded away, the hamza
+    /// forms under one letter, and the groups the rail shows coming out of the order itself.
+    #[test]
+    fn alphabet_order_and_groups() {
+        let mut names = vec![
+            "الملفات",
+            "الحاسبة",
+            "الطرفية",
+            "الصور",
+            "الملاحظات",
+            "البريد",
+            "الإعدادات",
+            "المتصفح",
+        ];
+        names.sort_by_key(|name| alphabet_key(name));
+        assert_eq!(
+            names,
+            vec![
+                "الإعدادات",
+                "البريد",
+                "الحاسبة",
+                "الطرفية",
+                "الصور",
+                "المتصفح",
+                "الملفات",
+                "الملاحظات",
+            ]
+        );
+        let mut groups: Vec<char> = Vec::new();
+        for name in &names {
+            let letter = group_letter(name);
+            if groups.last() != Some(&letter) {
+                groups.push(letter);
+            }
+        }
+        assert_eq!(groups, vec!['أ', 'ب', 'ح', 'ط', 'ص', 'م']);
+        // Anything that is not a letter is one group, and it stands first.
+        assert_eq!(group_letter("7-Zip"), '#');
+        assert_eq!(group_letter(""), '#');
+        assert!(group_rank('#') < group_rank('أ'));
+    }
 
     fn file(name: &str) -> Entry {
         Entry::new(name, EntryKind::File, 0, None, 0)
