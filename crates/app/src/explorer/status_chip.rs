@@ -211,6 +211,8 @@ impl Explorer {
                             .child(info),
                     )
                 })
+                // Hams explains the line from its first chip.
+                .child(crate::hams::badge("status.line"))
                 .children(selection.map(|selection| {
                     // In a narrow pane it is cut short, not the tags' corner pushed out.
                     div()

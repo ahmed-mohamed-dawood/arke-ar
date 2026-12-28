@@ -63,6 +63,8 @@ const PORTRAIT_W: f32 = 264.;
 /// cards under it, and the notices across the foot. One column in a narrow window: the words in a
 /// card of their own with the picture in a card under them, and the three cards stacked.
 pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    // Hams tells the story the first time this page is opened, and only once.
+    crate::hams::open_story_once(cx);
     let narrow = p.window.viewport_size().width < one_column_below();
     div()
         .flex()
@@ -73,7 +75,30 @@ pub(super) fn header(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElemen
         // page keeps that much empty paper above it and nothing is cut at the scroll's top.
         .pt(at(BLEED + 4.))
         .font_family(crate::BUNDLED_UI_FONT)
-        .child(hero(p, cx, narrow))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(at(8.))
+                .child(hero(p, cx, narrow))
+                // Hams explains this page from beside its first card, and tells its story again
+                // when the button beside him asks.
+                .child(crate::hams::badge("about.page"))
+                .child(
+                    div()
+                        .id("hams-tell-again")
+                        .px(at(10.))
+                        .py(at(4.))
+                        .rounded(theme::r_8())
+                        .bg(theme::wash_strong())
+                        .text_size(theme::fs_12())
+                        .cursor_pointer()
+                        .child(t!("guide.story.again").into_owned())
+                        .on_click(cx.listener(|_, _: &gpui::ClickEvent, _, cx| {
+                            crate::hams::tell(cx);
+                        })),
+                ),
+        )
         .child(
             div()
                 .debug_selector(|| "about-cards".to_owned())

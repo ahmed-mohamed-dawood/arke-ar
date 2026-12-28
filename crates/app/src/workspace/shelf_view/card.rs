@@ -359,11 +359,17 @@ impl Sidebar {
     /// up to half the column, and gives way down to two of them; its list scrolls.
     pub(in crate::workspace) fn render_shelf_panel(&self, cx: &mut Context<Self>) -> AnyElement {
         let card = self.shelf_card(Room::Column, cx);
-        match self.cue_progress(&self.shelf_cue) {
-            Some(t) => crate::motion::fade_in(card, crate::motion::ease_out(t)),
-            None => card,
-        }
-        .into_any_element()
+        let card = match self.cue_progress(&self.shelf_cue) {
+            Some(t) => crate::motion::fade_in(card, crate::motion::ease_out(t)).into_any_element(),
+            None => card.into_any_element(),
+        };
+        // Hams explains the shelf from the side of its card.
+        div()
+            .flex()
+            .items_center()
+            .child(card)
+            .child(crate::hams::badge("shelf.panel"))
+            .into_any_element()
     }
 
     pub(super) fn shelf_card(&self, room: Room, cx: &mut Context<Self>) -> Stateful<gpui::Div> {

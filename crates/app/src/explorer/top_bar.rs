@@ -537,7 +537,11 @@ impl Explorer {
             .key_context("Explorer")
             .map(|d| Self::root_actions(d, cx))
             .flex_none()
+            .flex()
+            .items_center()
+            .gap(theme::s_4())
             .child(self.render_filter_box(state, width, false, window, cx))
+            .child(crate::hams::badge("toolbar.search"))
             .into_any_element()
     }
 
@@ -680,6 +684,8 @@ impl Explorer {
             .pl(theme::s_8())
             .pr(theme::s_12())
             .child(up)
+            // Hams explains the navigation group and the path box from the row they stand in.
+            .child(crate::hams::badge("toolbar.nav"))
             .child(
                 div()
                     .relative()
@@ -696,6 +702,7 @@ impl Explorer {
                     .children(path_box.as_ref().map(|slot| measure(&slot.path)))
                     .child(path),
             )
+            .child(crate::hams::badge("toolbar.path"))
             .child(info)
             // The shelf's own action, in the bar of the pane that lists it: the shelf is one
             // shelf wherever it is shown, and "clear all" belongs to it, not to the sidebar.
