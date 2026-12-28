@@ -67,6 +67,14 @@ fn card_r() -> gpui::Pixels {
 
 /// The hero: the mark, the name, the tagline, the three pills, the two buttons, and the author's
 /// portrait on the card's left edge with the name written over its lower half.
+/// Whether the page is too narrow for the two halves to stand side by side. The settings page is
+/// the window minus its sidebar and its own margins, and at 1024 the halves have about 780 px
+/// between them: the portrait's half alone is 430, so the text beside it is clipped mid-sentence.
+/// Below this the hero stacks, the cards stack, and nothing is cut.
+fn narrow(window: &gpui::Window) -> bool {
+    f32::from(window.bounds().size.width) < 1100.0
+}
+
 pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let channel = build_info::built_channel().unwrap_or(Channel::Stable);
     let rtl = atheer_ui::direction::is_rtl();
@@ -227,24 +235,31 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
         )
         .child(author);
 
+    // A narrow window gets one column: the picture, then the name, then the buttons, each the
+    // full width of the card and nothing cut. The wide card keeps its two halves.
+    let narrow = narrow(p.window);
     let mut card = div()
         .debug_selector(|| "about-hero".to_owned())
         .relative()
         .w_full()
-        .h(hero_h())
         .rounded(card_r())
         .bg(theme::card())
         .border_1()
         .border_color(theme::line())
-        .flex()
-        .flex_row()
-        .items_center();
-    // The Atheer half comes first in the reading order and the photo second; a right-to-left layout
-    // mirrors that, which is exactly the mirror the page is asked for.
-    card = if rtl {
-        card.child(photo).child(identity)
+        .flex();
+    card = if narrow {
+        card.flex_col().items_center().gap(theme::s_8()).py(theme::s_16())
+            .child(identity)
+            .child(photo)
     } else {
-        card.child(identity).child(photo)
+        card = card.h(hero_h()).flex_row().items_center();
+        // The Atheer half comes first in the reading order and the photo second; a right-to-left
+        // layout mirrors that, which is exactly the mirror the page is asked for.
+        if rtl {
+            card.child(photo).child(identity)
+        } else {
+            card.child(identity).child(photo)
+        }
     };
     card.into_any_element()
 }
@@ -268,13 +283,20 @@ fn glow(size: gpui::Pixels, strength: f32) -> AnyElement {
 /// The three cards, side by side: what changed, the updates and diagnostics, the source and
 /// credits. Each one keeps the card's height, so the row lines up whatever the content.
 pub(super) fn cards(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    div()
+    let narrow = narrow(p.window);
+    let mut cards = div()
         .debug_selector(|| "about-cards".to_owned())
         .w_full()
         .pt(theme::s_12())
-        .h(card_h())
         .flex()
-        .gap(theme::scaled_px(20.))
+        .gap(theme::scaled_px(20.));
+    // One column under a narrow hero: three cards side by side in 780 px is three clipped cards.
+    cards = if narrow {
+        cards.flex_col()
+    } else {
+        cards.h(card_h())
+    };
+    cards
         .child(changes_card())
         .child(updates_card(p, cx))
         .child(source_card())

@@ -1450,8 +1450,8 @@ settings.about_source_attribution:
   en: "Source & Attribution"
   ar: "المصدر والحقوق"
 settings.about_built_on:
-  en: "Built on %{holder}'s %{project} project"
-  ar: "مبني على مشروع %{project} من %{holder}"
+  en: "Built on Koimsurai's original project"
+  ar: "مبني على مشروع Koimsurai الأصلي"
 settings.about_dock_via:
   en: "Dock via %{project} (%{license})"
   ar: "الشريط عبر %{project} (%{license})"
