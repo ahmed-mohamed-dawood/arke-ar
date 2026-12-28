@@ -1,0 +1,765 @@
++                    Button::new(
++                        "licenses-open-github",
++                        t!("settings.about_github").to_string(),
++                    )
++                    .variant(ButtonVariant::Standard)
++                    .size(ButtonSize::Regular)
++                    .w_full()
++                    .h(at(30.))
++                    .px(at(10.))
++                    .text_size(theme::fs_12())
++                    .icon(Icon::Github)
++                    .on_click(|_, _, cx| {
++                        super::super::update_page::open_url(crate::build_info::SOURCE_URL, cx);
++                    }),
++                ),
++            )
++            .into_any_element(),
+     ])
+ }
+ 
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index b941284..2b85459 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -28,7 +28,8 @@ use crate::a11y::A11yExt as _;
+ use crate::assets::Icon;
+ use crate::keynav::KeyStop as _;
+ use crate::settings::{
+-    Accent, DarkShade, Density, FileIcons, Material, Settings, SettingsStore, ThemeMode, Tint,
++    Accent, DarkShade, Density, DockTheme, FileIcons, Material, Settings, SettingsStore, ThemeMode,
++    Tint,
+ };
+ use crate::text_input::{InputEvent, TextInput};
+ use crate::theme;
+@@ -64,6 +65,162 @@ pub(super) fn theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement
+     )
+ }
+ 
++/// One look the theme list offers: what it means for the window (its mode and its material,
++/// either of which a look may leave alone) and what it means for the dock.
++struct Look {
++    /// The three buttons' ids: the window, the dock, and both.
++    ids: [&'static str; 3],
++    name: Cow<'static, str>,
++    theme: Option<ThemeMode>,
++    material: Option<Material>,
++    dock: DockTheme,
++}
++
++/// The looks on offer, in the order they are listed: the two the app has always had, the one that
++/// follows Windows, and the two the dock can be given on its own.
++fn looks() -> [Look; 5] {
++    [
++        Look {
++            ids: ["theme-window-dark", "theme-dock-dark", "theme-both-dark"],
++            name: t!("settings.themes_dark"),
++            theme: Some(ThemeMode::Dark),
++            material: Some(Material::Mica),
++            dock: DockTheme::Dark,
++        },
++        Look {
++            ids: ["theme-window-light", "theme-dock-light", "theme-both-light"],
++            name: t!("settings.themes_light"),
++            theme: Some(ThemeMode::Light),
++            material: Some(Material::Mica),
++            dock: DockTheme::Light,
++        },
++        Look {
++            ids: ["theme-window-system", "theme-dock-system", "theme-both-system"],
++            name: t!("settings.themes_system"),
++            theme: Some(ThemeMode::System),
++            material: Some(Material::Mica),
++            dock: DockTheme::Follow,
++        },
++        Look {
++            ids: ["theme-window-clear", "theme-dock-clear", "theme-both-clear"],
++            name: t!("settings.themes_clear"),
++            theme: None,
++            material: Some(Material::Acrylic),
++            dock: DockTheme::Clear,
++        },
++        Look {
++            ids: ["theme-window-none", "theme-dock-none", "theme-both-none"],
++            name: t!("settings.themes_none"),
++            theme: None,
++            material: Some(Material::Solid),
++            dock: DockTheme::None,
++        },
++    ]
++}
++
++/// The themes: one list of looks, each offered to the window, to the dock, or to both. The two
++/// surfaces keep their own choice — `theme` and `theme_file` for the window, `dock_theme` for the
++/// dock — so a dock setting never repaints the window and a window setting never repaints the
++/// dock. These buttons are the only way one look is given to the other surface.
++pub(super) fn themes(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    let s = p.s;
++    let mut list = div().flex().flex_col().gap(theme::s_8());
++    for look in looks() {
++        let (theme, material, dock) = (look.theme, look.material, look.dock);
++        let on_window = theme.is_none_or(|mode| s.theme == mode)
++            && material.is_none_or(|kind| s.material == kind);
++        let on_dock = s.dock_theme == dock;
++        let mut tags = div().flex().items_center().gap(theme::s_8());
++        if on_window {
++            tags = tags.child(badge("theme-tag-window", t!("settings.theme_apply_window")));
++        }
++        if on_dock {
++            tags = tags.child(badge("theme-tag-dock", t!("settings.theme_apply_dock")));
++        }
++        let [window_id, dock_id, both_id] = look.ids;
++        list = list.child(
++            div()
++                .flex()
++                .items_center()
++                .justify_between()
++                .gap(theme::s_12())
++                .child(
++                    div()
++                        .flex()
++                        .items_center()
++                        .gap(theme::s_8())
++                        .child(
++                            div()
++                                .text_size(theme::fs_13())
++                                .text_color(theme::text())
++                                .child(look.name),
++                        )
++                        .child(tags),
++                )
++                .child(
++                    div()
++                        .flex()
++                        .items_center()
++                        .gap(theme::s_8())
++                        .child(text_button(
++                            window_id,
++                            t!("settings.theme_apply_window"),
++                            move |_, _, cx| {
++                                set(cx, |st| {
++                                    if let Some(mode) = theme {
++                                        st.theme = mode;
++                                    }
++                                    if let Some(kind) = material {
++                                        st.material = kind;
++                                    }
++                                });
++                            },
++                        ))
++                        .child(text_button(
++                            dock_id,
++                            t!("settings.theme_apply_dock"),
++                            move |_, _, cx| set(cx, |st| st.dock_theme = dock),
++                        ))
++                        .child(text_button(
++                            both_id,
++                            t!("settings.theme_apply_both"),
++                            move |_, _, cx| {
++                                set(cx, |st| {
++                                    if let Some(mode) = theme {
++                                        st.theme = mode;
++                                    }
++                                    if let Some(kind) = material {
++                                        st.material = kind;
++                                    }
++                                    st.dock_theme = dock;
++                                });
++                            },
++                        )),
++                ),
++        );
++    }
++    card(
++        Icon::Theme,
++        t!("settings.themes"),
++        Some(t!("settings.themes_desc")),
++        list.into_any_element(),
++    )
++}
++
++/// A small word beside a look's name: which surface is wearing it now.
++fn badge(id: &'static str, word: impl IntoElement) -> AnyElement {
++    div()
++        .id(id)
++        .px(theme::s_6())
++        .py(px(1.))
++        .rounded(px(5.))
++        .bg(theme::at_opacity(theme::text(), 10))
++        .text_size(theme::fs_11())
++        .text_color(theme::text_muted())
++        .child(word)
++        .into_any_element()
++}
++
+ /// The theme file the user imported: its name, the way to import another, and the way back to
+ /// Arke's own palette. What became of the last import (its warnings, or why the file was refused)
+ /// is the row's second line.
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index cf23ea4..a957f79 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -62,6 +62,13 @@ pub(super) struct PageDef {
+     pub(super) icon: Icon,
+ }
+ 
++/// Whether a category is drawn as a row of the list. Sources and licenses is not: the About
++/// page's foot is its one door, so the list ends on About and the page is still one press from the
++/// page that carries the licence.
++pub(super) fn listed(id: PageId) -> bool {
++    id != PageId::Licenses
++}
++
+ /// The categories, in the order the list shows them; a line goes before the last one, which is
+ /// about Arke rather than a setting.
+ pub(super) const PAGES: [PageDef; 14] = [
+@@ -697,6 +704,15 @@ pub(super) static ROWS: &[Row] = &[
+         )),
+         None => t!("settings.theme_none"),
+     })),
++    // The themes: one list of looks, each offered to the window, to the dock, or to both. The two
++    // surfaces keep their own, and these buttons are the only way one is given to the other.
++    Row::new(
++        (P::Appearance, G::Colors, 17),
++        "themes",
++        "settings.themes",
++        appearance::themes,
++    )
++    .words(&["themes", "dock theme", "glass", "transparent", "apply to dock"]),
+     // Which dark theme Dark and System use; a setting of its own, reset on its own.
+     Row::new(
+         (P::Appearance, G::Colors, 20),
+@@ -823,9 +839,14 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["animation", "motion", "effects", "reduce motion"])
+     .holds(on_off!(motion_on)),
+-    Row::new((P::Appearance, G::Motion, 30), "prank", "settings.prank", appearance::prank)
+-        .words(&["prank", "show", "demo", "hacker", "fun"])
+-        .holds(on_off!(prank)),
++    Row::new(
++        (P::Appearance, G::Motion, 30),
++        "prank",
++        "settings.prank",
++        appearance::prank,
++    )
++    .words(&["prank", "show", "demo", "hacker", "fun"])
++    .holds(on_off!(prank)),
+     Row::new(
+         (P::Appearance, G::Motion, 40),
+         "prank-hams",
+@@ -1370,15 +1391,6 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "place", "centre", "left", "right"])
+     .when(|p| cfg!(windows) && p.s.dock_on),
+-    Row::new(
+-        (P::Dock, G::Dock, 10),
+-        "dock-glass",
+-        "settings.dock_glass",
+-        startup::dock_glass,
+-    )
+-    .words(&["dock", "glass", "theme", "transparent"])
+-    // The glass is the window's too, so it is reachable with the dock off.
+-    .when(|_p| cfg!(windows)),
+     Row::new(
+         (P::Dock, G::Dock, 12),
+         "dock-split",
+@@ -1394,7 +1406,7 @@ pub(super) static ROWS: &[Row] = &[
+         startup::dock_opacity,
+     )
+     .words(&["dock", "opacity", "transparent"])
+-    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
++    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_theme != crate::settings::DockTheme::None),
+     Row::new(
+         (P::Dock, G::Dock, 14),
+         "dock-radius",
+@@ -1419,6 +1431,22 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "full", "width", "screen", "bar"])
+     .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 4),
++        "dock-row",
++        "settings.dock_row",
++        startup::dock_row,
++    )
++    .words(&["dock", "row", "order", "slots", "hide", "show", "move"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 16),
++        "dock-start",
++        "settings.dock_start",
++        startup::dock_start,
++    )
++    .words(&["dock", "start", "windows", "power", "shutdown"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
+     Row::new(
+         (P::Dock, G::Dock, 20),
+         "dock-clock",
+@@ -2093,7 +2121,8 @@ mod tests {
+         for (ix, page) in PAGES.iter().enumerate() {
+             assert_eq!(page.id.ix(), ix);
+         }
+-        assert_eq!(PAGES[PAGES.len() - 1].id, PageId::About);
++        let last_listed = PAGES.iter().filter(|p| listed(p.id)).next_back();
++        assert_eq!(last_listed.map(|p| p.id), Some(PageId::About));
+     }
+ 
+     /// Each row is on the page of its group, the table runs page by page and group by group in
+diff --git a/crates/app/src/workspace/settings_panel/rows.rs b/crates/app/src/workspace/settings_panel/rows.rs
+index ef6dffa..a635ba5 100644
+--- a/crates/app/src/workspace/settings_panel/rows.rs
++++ b/crates/app/src/workspace/settings_panel/rows.rs
+@@ -636,8 +636,12 @@ fn row_words(title: &str, desc: Option<&str>) -> Option<AnyElement> {
+     Some(
+         div()
+             .id(id)
+-            .absolute()
+-            .inset_0()
++            // A node for the screen reader and nothing for the eye. It used to cover the whole row
++            // (`inset_0`), and a node that covers a row is a box laid over it: the first time the
++            // theme gave it a fill or a border it drew a small rounded rectangle over the page.
++            // Zero size, so the tree is built, nothing is laid out and nothing is painted.
++            .w(px(0.0))
++            .h(px(0.0))
+             .a11y_text_only(move || spoken)
+             .into_any_element(),
+     )
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 58e2e25..92b2b40 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -11,7 +11,7 @@
+ use std::borrow::Cow;
+ use std::path::Path;
+ 
+-use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*};
++use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*, px};
+ use rust_i18n::t;
+ 
+ use super::rows::{
+@@ -19,9 +19,9 @@ use super::rows::{
+ };
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::a11y::A11yExt as _;
+-use crate::keynav::KeyStop as _;
+ use crate::assets::Icon;
+-use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
++use crate::keynav::KeyStop as _;
++use crate::settings::{DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+ /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
+@@ -252,6 +252,111 @@ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
++/// The ids of the two buttons that move a line of the row, by the line's place: the list is at
++/// most as long as the slots the dock has, so a table of them is enough and every id is fixed.
++const MOVE_IDS: [(&str, &str); 16] = [
++    ("dock-up-0", "dock-down-0"),
++    ("dock-up-1", "dock-down-1"),
++    ("dock-up-2", "dock-down-2"),
++    ("dock-up-3", "dock-down-3"),
++    ("dock-up-4", "dock-down-4"),
++    ("dock-up-5", "dock-down-5"),
++    ("dock-up-6", "dock-down-6"),
++    ("dock-up-7", "dock-down-7"),
++    ("dock-up-8", "dock-down-8"),
++    ("dock-up-9", "dock-down-9"),
++    ("dock-up-10", "dock-down-10"),
++    ("dock-up-11", "dock-down-11"),
++    ("dock-up-12", "dock-down-12"),
++    ("dock-up-13", "dock-down-13"),
++    ("dock-up-14", "dock-down-14"),
++    ("dock-up-15", "dock-down-15"),
++];
++
++/// The dock's row, line by line: every slot the row can hold, whether it is shown, and the two
++/// buttons that move it. The row is a list of entries in the settings (`DockEntry`), so a slot
++/// added to the dock is here at once — hidden or shown, moved up or down — with nothing of its own
++/// to add.
++pub(super) fn dock_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let row = p.s.dock_row();
++    let mut lines: Vec<AnyElement> = Vec::with_capacity(row.len());
++    for (ix, entry) in row.iter().enumerate() {
++        let slot = entry.slot;
++        let shown = entry.shown;
++        let (up, down) = MOVE_IDS[ix.min(MOVE_IDS.len() - 1)];
++        let name = t!(slot.label()).to_string();
++        lines.push(
++            div()
++                .flex()
++                .flex_row()
++                .items_center()
++                .gap(px(8.0))
++                .child(div().flex_1().min_w_0().child(name))
++                .child(switch(slot.theme_id(), shown, move |st: &mut Settings| {
++                    let mut row = st.dock_row();
++                    if let Some(entry) = row.iter_mut().find(|entry| entry.slot == slot) {
++                        entry.shown = !entry.shown;
++                    }
++                    st.dock_entries = row;
++                }))
++                .child(text_button(
++                    up,
++                    "\u{2191}",
++                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
++                        move_dock_entry(cx, ix, -1);
++                    }),
++                ))
++                .child(text_button(
++                    down,
++                    "\u{2193}",
++                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
++                        move_dock_entry(cx, ix, 1);
++                    }),
++                ))
++                .into_any_element(),
++        );
++    }
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_row"),
++        Some(t!("settings.dock_row_desc")),
++        div()
++            .flex()
++            .flex_col()
++            .gap(px(6.0))
++            .children(lines)
++            .into_any_element(),
++    )
++}
++
++/// Moves a line of the dock's row up (`delta` -1) or down (`+1`): the row is written back as a
++/// list, so the order is the user's from then on.
++fn move_dock_entry(cx: &mut Context<SettingsPanel>, ix: usize, delta: i32) {
++    set(cx, &move |st: &mut Settings| {
++        let mut row = st.dock_row();
++        if row.is_empty() {
++            return;
++        }
++        let to = (ix as i32 + delta).clamp(0, row.len() as i32 - 1) as usize;
++        if to != ix {
++            row.swap(ix, to);
++        }
++        st.dock_entries = row;
++    });
++}
++
++/// The Start button at the start of the row and the power button at its end.
++pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_start"),
++        Some(t!("settings.dock_start_desc")),
++        switch("dock-start", p.s.dock_start, |st: &mut Settings| {
++            st.dock_start = !st.dock_start;
++        }),
++    )
++}
++
+ /// What the dock's bar is made of.
+ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+@@ -274,27 +379,25 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
+-pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
++/// one that is running and says what the other would need, rather than offering a choice that
++/// would do nothing when picked.
++pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::WindowStart,
+-        t!("settings.dock_glass"),
+-        Some(t!("settings.dock_glass_desc")),
+-        choice_with(
+-            "dock-glass",
+-            &[
+-                (DockGlass::Theme, t!("settings.dock_glass_theme")),
+-                (DockGlass::Clear, t!("settings.dock_glass_clear")),
+-                (DockGlass::Dark, t!("settings.dock_glass_dark")),
+-                (DockGlass::Light, t!("settings.dock_glass_light")),
+-                (DockGlass::None, t!("settings.dock_glass_none")),
+-            ],
+-            p.s.dock_glass,
+-            |glass: DockGlass, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_glass = glass)
+-            },
+-            None,
+-            p.ui,
+-        ),
++        t!("settings.dock_kind"),
++        Some(t!("settings.dock_kind_desc")),
++        div()
++            .flex()
++            .items_center()
++            .gap(crate::theme::s_8())
++            .child(
++                div()
++                    .text_size(crate::theme::fs_12())
++                    .text_color(crate::theme::text())
++                    .child(t!("settings.dock_kind_atheer")),
++            )
++            .into_any_element(),
+     )
+ }
+ 
+@@ -312,7 +415,9 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+             format!("{}%", p.s.dock_opacity),
+             p.panel.slider_drag("dock-opacity"),
+             std::rc::Rc::new(|opacity: u16, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
++                set(cx, &move |st: &mut Settings| {
++                    st.dock_opacity = opacity as u8
++                })
+             }),
+         ),
+     )
+diff --git a/crates/core/src/collate.rs b/crates/core/src/collate.rs
+index da6c240..e453dba 100644
+--- a/crates/core/src/collate.rs
++++ b/crates/core/src/collate.rs
+@@ -64,6 +64,35 @@ fn without_article(text: &str) -> Option<&str> {
+     (letter && !matches!(next, 'ا' | 'ل')).then_some(rest)
+ }
+ 
++/// A name's place in an alphabetical list: the bytes to sort by, as the user's Windows orders
++/// them, with the definite article and the hamza forms folded the way a person reads them
++/// ([`sort_form`]). The Start menu's programs are one such list.
++pub fn alphabet_key(name: &str) -> Arc<[u8]> {
++    key(name)
++}
++
++/// Where a group stands among the others: the ones that are not letters first, then Arabic, then
++/// Latin — the order the rail is read in, and the order the list is sorted by.
++pub fn group_rank(letter: char) -> u8 {
++    match letter {
++        '#' => 0,
++        '\u{0600}'..='\u{06FF}' => 1,
++        _ => 2,
++    }
++}
++
++/// The letter an alphabetical list stands `name` under: its first letter once folded, the hamza
++/// forms of alef under «أ», a Latin letter upper-cased, and «#» for anything that is not a letter.
++pub fn group_letter(name: &str) -> char {
++    match sort_form(name).chars().next() {
++        // The folded alef is every one of آ أ إ ا: one group, written the way it is read.
++        Some('\u{0627}') => 'أ',
++        Some(letter) if letter.is_ascii_alphabetic() => letter.to_ascii_uppercase(),
++        Some(letter) if letter.is_alphabetic() => letter,
++        _ => '#',
++    }
++}
++
+ /// The sort key for `name` in language `locale` (`zh-CN`), for tests that need one language's
+ /// order whatever the machine's is.
+ #[cfg(all(test, windows))]
+@@ -182,6 +211,48 @@ mod tests {
+     use crate::entry::EntryKind;
+     use crate::sort::{SortColumn, SortSpec};
+ 
++    /// The programs of a Start menu, as a person reads them: the article folded away, the hamza
++    /// forms under one letter, and the groups the rail shows coming out of the order itself.
++    #[test]
++    fn alphabet_order_and_groups() {
++        let mut names = vec![
++            "الملفات",
++            "الحاسبة",
++            "الطرفية",
++            "الصور",
++            "الملاحظات",
++            "البريد",
++            "الإعدادات",
++            "المتصفح",
++        ];
++        names.sort_by_key(|name| alphabet_key(name));
++        assert_eq!(
++            names,
++            vec![
++                "الإعدادات",
++                "البريد",
++                "الحاسبة",
++                "الطرفية",
++                "الصور",
++                "المتصفح",
++                "الملفات",
++                "الملاحظات",
++            ]
++        );
++        let mut groups: Vec<char> = Vec::new();
++        for name in &names {
++            let letter = group_letter(name);
++            if groups.last() != Some(&letter) {
++                groups.push(letter);
++            }
++        }
++        assert_eq!(groups, vec!['أ', 'ب', 'ح', 'ط', 'ص', 'م']);
++        // Anything that is not a letter is one group, and it stands first.
++        assert_eq!(group_letter("7-Zip"), '#');
++        assert_eq!(group_letter(""), '#');
++        assert!(group_rank('#') < group_rank('أ'));
++    }
++
+     fn file(name: &str) -> Entry {
+         Entry::new(name, EntryKind::File, 0, None, 0)
+     }
+diff --git a/crates/platform/src/dock/layout.rs b/crates/platform/src/dock/layout.rs
+index a03f9fa..83ae110 100644
+--- a/crates/platform/src/dock/layout.rs
++++ b/crates/platform/src/dock/layout.rs
+@@ -153,6 +153,19 @@ pub fn px(logical: f32, scale: f32) -> i32 {
+     (logical * scale).round() as i32
+ }
+ 
++/// The lowest line a dock may reach, in device px: the taskbar's own top while it shows, and the
++/// screen's edge when it does not. `work` is the shell's work area, which leaves out both the
++/// taskbar and the strip the dock keeps for itself, so the strip is given back to reach the
++/// taskbar's line. A taskbar that is hidden or gone reserves nothing, and a work area still ending
++/// where it was is the line it left behind: the dock stands on the screen's edge instead of on a
++/// line nothing is standing on. Pure.
++pub fn floor(work: Rect, strip: i32, monitor: Rect, taskbar_away: bool) -> i32 {
++    if taskbar_away {
++        return monitor.bottom;
++    }
++    (work.bottom + strip.max(0)).min(monitor.bottom)
++}
++
+ /// The width of the glass for these item sizes (design px, in order) and this many thin
+ /// separators: the padding on both sides, the items, and a gap between every two neighbouring
+ /// items (separators are items too). Pure.
+@@ -203,6 +216,21 @@ pub fn magnified(centers: &[f32], pointer: f32, rest: f32, max: f32, reach: f32)
+         .collect()
+ }
+ 
++/// How much of the pointer's growth an icon `cells` from it takes: the whole of it under the
++/// pointer, a cosine falloff beside it, and nothing at `reach` or past it. This is what makes a
++/// dock read as a curve — the icon under the pointer grows, the ones beside it grow less, and the
++/// row changes nothing at the boundary between two cells because the curve is continuous. Pure.
++pub fn falloff(cells: f32, reach: f32) -> f32 {
++    if reach <= 0.0 {
++        return 0.0;
++    }
++    let distance = cells.abs();
++    if distance >= reach {
++        return 0.0;
++    }
++    0.5 * (1.0 + (core::f32::consts::PI * distance / reach).cos())
++}
++
+ /// Where the glass stands across the work area.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub enum Across {
+@@ -403,6 +431,35 @@ mod tests {
+     /// A 1920 x 1040 work area: a 1080-tall screen with Windows' 40 px taskbar at the bottom.
+     const WORK: Rect = Rect::from_xywh(0, 0, 1920, 1040);
+ 
++    #[test]
++    fn a_dock_stands_on_the_taskbars_line_and_on_the_screens_edge_when_it_goes() {
++        // A 1080-tall screen with Windows' 40 px taskbar at the bottom, and the dock's own 84 px
++        // strip taken out of the work area as well: it ends at 956.
++        let monitor = Rect::from_xywh(0, 0, 1920, 1080);
++        let work = Rect::from_xywh(0, 0, 1920, 956);
++        assert_eq!(floor(work, 84, monitor, false), 1040, "the taskbar's own top");
++        // The taskbar goes, and the work area still ends where it was: the dock stands on the
++        // screen's edge instead of on the line the taskbar left behind.
++        assert_eq!(floor(work, 84, monitor, true), 1080, "the screen's edge");
++        // A work area that already reaches the screen's edge is the same line either way.
++        let full = Rect::from_xywh(0, 0, 1920, 996);
++        assert_eq!(floor(full, 84, monitor, false), 1080, "the strip given back");
++        assert_eq!(floor(full, 84, monitor, true), 1080, "and with the taskbar gone");
++    }
++
++    #[test]
++    fn the_growth_beside_the_pointer_falls_away_with_the_distance() {
++        assert_eq!(falloff(0.0, 2.5), 1.0, "the icon under the pointer");
++        assert_eq!(falloff(2.5, 2.5), 0.0, "at the reach: its own size");
++        assert_eq!(falloff(3.0, 2.5), 0.0, "and nothing past it");
++        // Half way is half the growth, and the same on both sides of the pointer.
++        assert!((falloff(1.25, 2.5) - 0.5).abs() < 0.001, "half way is half");
++        assert_eq!(falloff(-1.25, 2.5), falloff(1.25, 2.5), "either side");
++        // The third icon away is barely grown: the row is a curve, not two steps.
++        let near = falloff(2.0, 2.5);
++        assert!(near > 0.0 && near < 0.2, "barely grown: {near}");
++    }
++
+     #[test]
+     fn the_icon_under_the_pointer_is_the_largest() {
+         // Three icons of 28, ten apart, twelve of padding: centres at 26, 64, 102.
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index 5be0305..73d859f 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -452,6 +452,7 @@ mod tests {
+             target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
+             shortcut: None,
+             aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++            icon: None,
+         }];
+         let windows = [Running {
+             window: 41,
+diff --git a/crates/platform/src/dock/preview.rs b/crates/platform/src/dock/preview.rs
+index cfc5b1f..b44ff3f 100644
+--- a/crates/platform/src/dock/preview.rs
++++ b/crates/platform/src/dock/preview.rs
+@@ -68,12 +68,35 @@ pub fn is_blank(thumbnail: &Thumbnail) -> bool {
+ /// Which item of the row the pointer is over: the index into `sizes` (design pixels, in the order
+ /// the row is drawn), or `None` when it is outside the glass. The pointer counts only on the glass
+ /// itself, so the dock's window margins keep letting it through. Pure.
+-pub fn hovered(glass: Rect, sizes: &[f32], scale: f32, x: i32, y: i32) -> Option<usize> {
++pub fn hovered(
++    glass: Rect,
++    sizes: &[f32],
++    scale: f32,
++    x: i32,
++    y: i32,
++    from_right: bool,
++) -> Option<usize> {
+     if !glass.contains(x, y) {
+         return None;
+     }
+     let gap = layout::px(layout::ICON_GAP, scale);
+-    let mut left = glass.left + layout::px(layout::DOCK_PADDING, scale);
++    let padding = layout::px(layout::DOCK_PADDING, scale);
++    // The row is laid out from its start edge, and the start edge of an Arabic layout is the
++    // right one: measured from the left, every cell answered for its mirror image, and the cells
++    // are not all the same width (a clock and buttons stand beside the icons), so the answer was
++    // the wrong one near either end.
++    if from_right {
++        let mut right = glass.right - padding;
++        for (ix, size) in sizes.iter().enumerate() {
++            let wide = layout::px(*size, scale);
++            if x < right && x >= right - wide {
++                return Some(ix);
++            }
++            right -= wide + gap;
++        }
++        return None;
++    }
++    let mut left = glass.left + padding;
+     for (ix, size) in sizes.iter().enumerate() {
+         let wide = layout::px(*size, scale);
+         if x >= left && x < left + wide {
+@@ -95,18 +118,34 @@ pub fn popup_at(
+     size: (u32, u32),
+     gap: f32,
+     monitor: Rect,
++    from_right: bool,
+ ) -> Rect {
+     let (wide, tall) = (size.0 as i32, size.1 as i32);
+     let step = layout::px(layout::ICON_GAP, scale);
+-    let mut left = glass.left + layout::px(layout::DOCK_PADDING, scale);
++    let padding = layout::px(layout::DOCK_PADDING, scale);
+     let mut centre = glass.left + glass.width() / 2;
+-    for (ix, item) in sizes.iter().enumerate() {
+-        let item_wide = layout::px(*item, scale);
+-        if ix == row {
+-            centre = left + item_wide / 2;
+-            break;
++    // The same edge the row is drawn from (`hovered`): a popup measured from the left stood over
++    // the mirror image of the icon it was asked for in an Arabic layout.
++    if from_right {
++        let mut right = glass.right - padding;
++        for (ix, item) in sizes.iter().enumerate() {
