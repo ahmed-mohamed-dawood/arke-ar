@@ -1,0 +1,3594 @@
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index 5be0305..73d859f 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -452,6 +452,7 @@ mod tests {
+             target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
+             shortcut: None,
+             aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
++            icon: None,
+         }];
+         let windows = [Running {
+             window: 41,
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 82f4316..baa72fd 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -31,9 +31,9 @@ use arke_platform::dock::preview;
+ use arke_platform::dock::stay;
+ use arke_platform::dock::system;
+ use gpui::{
+-    AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, Point, Render,
+-    RenderImage, Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div,
+-    img, prelude::*, px, size,
++    AnimationExt as _, AnyElement, App, Bounds, ClickEvent, Context, IntoElement, MouseButton,
++    MouseDownEvent, Point, Render, RenderImage, Window, WindowBackgroundAppearance, WindowBounds,
++    WindowKind, WindowOptions, div, img, prelude::*, px, size,
+ };
+ 
+ use crate::theme;
+@@ -208,6 +208,48 @@ pub(crate) fn set_open(open: bool, cx: &mut App) {
+     let _ = handle.update(cx, |_, window, _| window.remove_window());
+ }
+ 
++/// How often the dock checks that it is still there.
++const DOG_EVERY: Duration = Duration::from_secs(2);
++
++/// Keeps the dock alive, and never leaves a machine with no bar at all.
++///
++/// Every [`DOG_EVERY`] it asks whether a dock the settings ask for is open, and opens it again
++/// when it is not: a window that was closed by something else, a start that came before the
++/// settings had loaded, a shell that took the window away. A dock that cannot be opened at all
++/// gives the Windows taskbar back ([`crate::dock_taskbar::put_back`]) — the worst case is then the
++/// bar the machine started with, which is what the user can still work in, not a screen with
++/// neither.
++///
++/// What it cannot see is a dock whose window is open but whose thread has stopped answering: that
++/// one is Windows' own "not responding", and the answer to it is a second process watching this
++/// one, which is not this.
++pub(crate) fn watch_dog(cx: &mut App) {
++    cx.spawn(async move |cx| {
++        loop {
++            cx.background_executor().timer(DOG_EVERY).await;
++            let wanted = cx.update(|cx| {
++                crate::settings::SettingsStore::global(cx)
++                    .read(cx)
++                    .settings
++                    .dock_on
++            });
++            if !wanted {
++                continue;
++            }
++            if cx.update(|cx| is_open(cx)) {
++                continue;
++            }
++            log::warn!("dock: it is not open and the settings ask for it; opening it again");
++            cx.update(|cx| set_open(true, cx));
++            if !cx.update(|cx| is_open(cx)) {
++                log::error!("dock: it could not be opened again; the Windows taskbar goes back");
++                cx.update(|cx| crate::dock_taskbar::put_back());
++            }
++        }
++    })
++    .detach();
++}
++
+ /// Whether the dock's window is open now, so the taskbar knows if there is a dock to make room
+ /// for. UI thread.
+ #[must_use]
+@@ -249,7 +291,8 @@ impl Dock {
+         // The window pictures: asked for on this thread, drawn on another, read on the loop. A
+         // window that never answers costs the dock a preview, not its thread.
+         let (ask, asks) = std::sync::mpsc::channel::<(isize, u32, u32)>();
+-        let (answers, back) = std::sync::mpsc::channel::<(isize, Option<arke_core::thumbs::Thumbnail>)>();
++        let (answers, back) =
++            std::sync::mpsc::channel::<(isize, Option<arke_core::thumbs::Thumbnail>)>();
+         std::thread::Builder::new()
+             .name("dock-shot".to_owned())
+             .spawn(move || {
+@@ -365,7 +408,9 @@ impl Dock {
+     /// over the glass's top edge, and the glass is where the window's region ends: the icon would
+     /// be cut along it.
+     fn drawn_height(&self) -> f32 {
+-        let (grow, _) = self.swell.scale(&self.bar_key, self.hovering && self.grows());
++        let (grow, _) = self
++            .swell
++            .scale(&self.bar_key, self.hovering && self.grows());
+         // The swell follows the growth the user asked for: a dock set not to grow does not swell
+         // either, and one set to grow more gets the room for it.
+         self.look.height * (1.0 + (grow - 1.0) * BAR_SWELL * self.look.magnify)
+@@ -440,6 +485,24 @@ impl Dock {
+         cx.notify();
+     }
+ 
++    /// A middle click on an app: another copy of it. The taskbar opens one for a program that
++    /// takes one, and so does this; a program that keeps a single copy brings its window forward
++    /// instead, which is what the program itself does with a second start.
++    fn middle(&mut self, ix: usize, _cx: &mut Context<Self>) {
++        let Some(item) = self.items.get(ix) else {
++            return;
++        };
++        let Some(target) = item.target.clone() else {
++            return;
++        };
++        let shortcut = item.shortcut.clone();
++        // Off the UI thread, for `clicked`'s reason: the shell pumps this thread's messages while
++        // it works.
++        crate::explorer::spawn_thread("dock-launch", move || {
++            let _ = system::launch(&target, shortcut.as_deref());
++        });
++    }
++
+     /// Puts the window and its region where the row says: the glass is as wide as the items in it
+     /// (or the width the user chose), so a program opened or closed moves and resizes both, and
+     /// the height, the gap under it and the side it stands on are the settings' (`dock_look`).
+@@ -453,8 +516,12 @@ impl Dock {
+         // ends with the glass, so everything past its edges was not drawn at all, and the row read
+         // as four or five icons in a capsule with the rest cut off.
+         let needed = layout::middle_width(&sizes, 0);
++        // The width the user set is the width, not the narrowest the glass goes: a value under the
++        // row used to be raised to the row's own width and the slider then did nothing at all until
++        // it passed it. What does not fit shrinks the icons (`icon_side`), and past the smallest an
++        // icon is drawn the row is what the glass cuts.
+         let width = if self.look.width > 0.0 {
+-            self.look.width.max(needed)
++            self.look.width
+         } else {
+             needed
+         };
+@@ -474,17 +541,14 @@ impl Dock {
+         let floor = (screen.work.bottom + self.strip).min(screen.monitor.bottom);
+         // The work area to stand on: the shell's own, ending at that line. Without the strip given
+         // back, every layout would find the work area shorter than the last one and climb.
+-        let work = layout::Rect::new(
+-            screen.work.left,
+-            screen.work.top,
+-            screen.work.right,
+-            floor,
+-        );
++        let work = layout::Rect::new(screen.work.left, screen.work.top, screen.work.right, floor);
+         // The height the room can hold: one the settings ask for that would reach past that line
+         // is cut to fit, so a small screen gets a shorter dock rather than one under the taskbar.
+         // The setting itself is left alone.
+         let room = (floor - screen.work.top) as f32 / screen.scale.max(0.01);
+-        let height = self.drawn_height().min((room - self.look.gap).max(MIN_HEIGHT));
++        let height = self
++            .drawn_height()
++            .min((room - self.look.gap).max(MIN_HEIGHT));
+         // The strip is kept for the dock so other windows end above it. The shell is asked only
+         // when the strip is a different one from the strip it is already keeping.
+         if !self.fullscreen && self.strip != thickness {
+@@ -624,9 +688,7 @@ impl Dock {
+             place.glass,
+             place.window,
+             self.items.len(),
+-            self.look
+-                .order
+-                .contains(&crate::settings::DockSlot::Clock),
++            self.look.order.contains(&crate::settings::DockSlot::Clock),
+             self.clock,
+             self.icon_side(),
+             self.look.order
+@@ -673,7 +735,10 @@ impl Dock {
+             px(self.drawn.window.width() as f32 / scale),
+             px(self.drawn.window.height() as f32 / scale),
+         );
+-        if f32::from(want.width) < 1.0 || f32::from(want.height) < 1.0 || window.bounds().size == want {
++        if f32::from(want.width) < 1.0
++            || f32::from(want.height) < 1.0
++            || window.bounds().size == want
++        {
+             return;
+         }
+         window.defer(cx, move |window, _| window.resize(want));
+@@ -947,7 +1012,10 @@ impl Dock {
+             // Settings, Calendar) is hosted by `ApplicationFrameHost.exe`, whose file carries no
+             // icon of the app's: its AppUserModelID names the package, and the package has a logo.
+             let Some(window) = item.windows.first().copied() else {
+-                log::info!("dock: no icon for {:?}: no program file and no window", item.name);
++                log::info!(
++                    "dock: no icon for {:?}: no program file and no window",
++                    item.name
++                );
+                 continue;
+             };
+             let key = Self::icon_key(item, Some(window));
+@@ -999,15 +1067,15 @@ impl Dock {
+     }
+ 
+     /// The name an app's icon is kept under: the program's path when it has one, else its first
+-/// window. A packaged app has no program of its own to name — the host it runs under is not it.
+-fn icon_key(item: &Item, window: Option<isize>) -> String {
+-    item.target.as_deref().map_or_else(
+-        || format!("window:{}", window.unwrap_or_default()),
+-        |target| target.display().to_string(),
+-    )
+-}
++    /// window. A packaged app has no program of its own to name — the host it runs under is not it.
++    fn icon_key(item: &Item, window: Option<isize>) -> String {
++        item.target.as_deref().map_or_else(
++            || format!("window:{}", window.unwrap_or_default()),
++            |target| target.display().to_string(),
++        )
++    }
+ 
+-/// What the shell said about the bars: the strip is asked for again, or the dock steps out of
++    /// What the shell said about the bars: the strip is asked for again, or the dock steps out of
+     /// a full-screen application's way and comes back when it goes.
+     fn shell_note(&mut self, note: system::Note, cx: &mut Context<Self>) {
+         match note {
+@@ -1271,9 +1339,10 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
+         for ix in 0..self.items.len() {
+             let over = self.hover_since.is_some_and(|(held, _)| held == ix);
+             if let Some(key) = self.key_at(ix) {
+-                let (_, one) = self
+-                    .swell
+-                    .scale(&gpui::SharedString::from(key), over && self.hovering && grows);
++                let (_, one) = self.swell.scale(
++                    &gpui::SharedString::from(key),
++                    over && self.hovering && grows,
++                );
+                 moving |= one;
+             }
+         }
+@@ -1335,27 +1404,27 @@ fn icon_key(item: &Item, window: Option<isize>) -> String {
+             loop {
+                 let over = this
+                     .update(cx, |dock, cx| {
+-                    dock.avoid(cx);
+-                    // The settings are the row's shape: a look that no longer matches the one the
+-                    // bars were built from is measured again here, whatever the observer saw or
+-                    // missed. A switch flipped while this window was idle — «fill the screen» off
+-                    // and on again — left the bars at the old width and the dock a small strip at
+-                    // the screen's corner until something else happened to re-fit it.
+-                    if dock_look(cx) != dock.look {
+-                        dock.relayout(cx);
+-                    }
+-                    // A placement the loop was handed but has not applied yet is applied here as
+-                    // well as in the deferred turn: a `defer` from a settings change does not
+-                    // always reach the loop (a slider moved in another window, the dock's own
+-                    // window idle), and a glass the window never took is a dock that does not
+-                    // move, does not grow and does not close the gap under it.
+-                    dock.apply_place(cx);
+-                    dock.hover(cx);
+-                    dock.tick_clock(cx);
+-                    dock.tick_palette(cx);
+-                    // What the row's motion needs next, and how long the loop may sleep until
+-                    // then: a frame while something is growing, the usual tick when it is at rest.
+-                    dock.step(cx)
++                        dock.avoid(cx);
++                        // The settings are the row's shape: a look that no longer matches the one the
++                        // bars were built from is measured again here, whatever the observer saw or
++                        // missed. A switch flipped while this window was idle — «fill the screen» off
++                        // and on again — left the bars at the old width and the dock a small strip at
++                        // the screen's corner until something else happened to re-fit it.
++                        if dock_look(cx) != dock.look {
++                            dock.relayout(cx);
++                        }
++                        // A placement the loop was handed but has not applied yet is applied here as
++                        // well as in the deferred turn: a `defer` from a settings change does not
++                        // always reach the loop (a slider moved in another window, the dock's own
++                        // window idle), and a glass the window never took is a dock that does not
++                        // move, does not grow and does not close the gap under it.
++                        dock.apply_place(cx);
++                        dock.hover(cx);
++                        dock.tick_clock(cx);
++                        dock.tick_palette(cx);
++                        // What the row's motion needs next, and how long the loop may sleep until
++                        // then: a frame while something is growing, the usual tick when it is at rest.
++                        dock.step(cx)
+                     })
+                     .unwrap_or(WATCH_OVER);
+                 cx.background_executor().timer(over).await;
+@@ -1661,20 +1730,16 @@ fn clock_now() -> (String, String) {
+ /// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
+ fn glass_fill(look: &Look) -> gpui::Rgba {
+     use crate::settings::DockGlass;
+-    match look.glass {
+-        // The bar is the app's paper, the one the file list and the pages stand on, so the
+-        // theme's colour and the background tint reach it as they reach everything else. It used
+-        // to be `theme::overlay()` — the colour of menus and tooltips, which carries none of the
+-        // tint — and the bar read as a lighter strip of its own. The percent still thins it.
+-        DockGlass::Theme => theme::at_opacity(theme::paper(), look.opacity),
+-        // The same three glasses the explorer's window is made of, from the same numbers: one
+-        // setting, both surfaces, so the bar is never a different material from the window.
+-        DockGlass::Clear => theme::glass_fill(theme::Glass::Clear, look.opacity),
+-        DockGlass::Dark => theme::glass_fill(theme::Glass::Dark, look.opacity),
+-        DockGlass::Light => theme::glass_fill(theme::Glass::White, look.opacity),
+-        // Nothing: the same glass at no opacity, so no colour of its own is made up here.
+-        DockGlass::None => theme::dock_glass(true, 0),
+-    }
++    // The bar's own glass, from its own setting: the app window's glass is the appearance tab's
++    // and is not read here, so a dock setting cannot repaint the window (`look.rs`).
++    let kind = match look.glass {
++        DockGlass::Theme => 0,
++        DockGlass::Clear => 1,
++        DockGlass::Dark => 2,
++        DockGlass::Light => 3,
++        DockGlass::None => 4,
++    };
++    theme::dock_bar(kind, look.opacity)
+ }
+ 
+ /// The app's background picture, drawn inside the bar: the same picture, at the same opacity and
+@@ -1683,6 +1748,13 @@ fn glass_fill(look: &Look) -> gpui::Rgba {
+ /// glass of its own (the picture belongs to the theme's paper, not to a glass the user chose) or
+ /// when there is no picture.
+ fn backdrop_layer(look: &Look) -> Option<AnyElement> {
++    // Only the paper bar takes the app's picture: over a glass of the user's the picture is a
++    // slab of its own and the desktop behind the bar is never seen, which is the thing the glass
++    // setting was asked for.
++    if look.glass != crate::settings::DockGlass::Theme {
++        return None;
++    }
++
+     // Behind a glass of the user's the picture would sit on top of the glass rather than under
+     // it (the window draws it under everything, the bar's copy is a child of the fill), so a
+     // glass carries none of it: what shows through the bar is what shows through the window.
+@@ -1697,7 +1769,11 @@ fn backdrop_layer(look: &Look) -> Option<AnyElement> {
+             .left_0()
+             .size_full()
+             .opacity(opacity)
+-            .child(gpui::img(path).size_full().object_fit(gpui::ObjectFit::Cover))
++            .child(
++                gpui::img(path)
++                    .size_full()
++                    .object_fit(gpui::ObjectFit::Cover),
++            )
+             .into_any_element(),
+     )
+ }
+@@ -1714,6 +1790,18 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
+ 
+ impl Render for Dock {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        // The blur behind the bar is the window's: an acrylic backdrop for a glass of the user's,
++        // plain transparency for the paper bar and for no glass. A machine that refuses the
++        // backdrop keeps plain transparency, which is still the desktop seen through the bar — no
++        // colour is painted in its place.
++        window.set_background_appearance(match self.look.glass {
++            crate::settings::DockGlass::Clear
++            | crate::settings::DockGlass::Dark
++            | crate::settings::DockGlass::Light => {
++                gpui::WindowBackgroundAppearance::AcrylicBackdrop
++            }
++            _ => gpui::WindowBackgroundAppearance::Transparent,
++        });
+         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
+         // made in. See `fit_view`.
+         self.fit_view(window, cx);
+@@ -1724,15 +1812,14 @@ impl Render for Dock {
+         let side = self.icon_side();
+         for ix in 0..self.items.len() {
+             let key = self.key_at(ix);
+-            let picture = key
+-                .as_ref()
+-                .and_then(|key| self.icons.get(key).cloned());
++            let picture = key.as_ref().and_then(|key| self.icons.get(key).cloned());
+             // What this app is drawn at now: its whole side, or less while it arrives in the row
+             // (`entrance`), and larger while the pointer is on it (`Swell`, the spring the
+             // sidebar's icons grow with).
+             let entered = self.entrance(ix);
+-            let over =
+-                self.hovering && self.grows() && self.hover_since.is_some_and(|(held, _)| held == ix);
++            let over = self.hovering
++                && self.grows()
++                && self.hover_since.is_some_and(|(held, _)| held == ix);
+             let grown = key.as_ref().map_or(1.0, |key| {
+                 let spring = self
+                     .swell
+@@ -1759,6 +1846,13 @@ impl Render for Dock {
+                     cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
+                         this.clicked(ix, cx)
+                     }),
++                )
++                // A middle click opens another copy of the program, as the taskbar's does.
++                .on_mouse_down(
++                    MouseButton::Middle,
++                    cx.listener(move |this: &mut Dock, _: &MouseDownEvent, _window, cx| {
++                        this.middle(ix, cx);
++                    }),
+                 );
+             cell = match picture {
+                 Some(picture) => cell.child(img(picture).size(px(icon))),
+@@ -1928,6 +2022,10 @@ impl Render for Dock {
+                     .into_any_element(),
+             );
+         }
++        // The decoration layer: over every bar, under the preview. Nothing is drawn in it yet.
++        if let Some(decoration) = self.decoration_layer() {
++            layers.push(decoration);
++        }
+         if let Some(preview) = self.preview_layer() {
+             layers.push(preview);
+         }
+@@ -1936,6 +2034,17 @@ impl Render for Dock {
+ }
+ 
+ impl Dock {
++    /// The dock's decoration layer: where a seasonal decoration is drawn — a Christmas tree in
++    /// December, lanterns in Ramadan, the Eid decoration — over the glass and under the preview.
++    ///
++    /// Nothing is drawn here today. The layer is the place for it: it is laid over every bar of a
++    /// split dock, it moves and swells with the dock, and it is inside the window's region, so a
++    /// decoration drawn here is clipped and hit-tested like the rest of the dock and needs no
++    /// window, no region and no second view of its own.
++    fn decoration_layer(&self) -> Option<AnyElement> {
++        None
++    }
++
+     /// The preview's own layer: the window's picture over the line under it, coming in with a
+     /// fade and a short rise (`PREVIEW_IN`). `None` when nothing is showing.
+     fn preview_layer(&self) -> Option<AnyElement> {
+@@ -2007,7 +2116,6 @@ impl Dock {
+     }
+ }
+ 
+-
+ /// The services a window is opened with, for the dock's own buttons: the dock is a window of its
+ /// own and holds none of them. Set once at start, on the UI thread (`lib.rs`).
+ thread_local! {
+diff --git a/crates/app/src/workspace/look.rs b/crates/app/src/workspace/look.rs
+index 28c8c87..0a737c1 100644
+--- a/crates/app/src/workspace/look.rs
++++ b/crates/app/src/workspace/look.rs
+@@ -107,15 +107,12 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
+         crate::settings::BackdropScope::Files => theme::BackdropScope::Files,
+         crate::settings::BackdropScope::Pages => theme::BackdropScope::Pages,
+     });
+-    // The window's glass: one setting, the explorer's window and the dock's bar, so the two are
+-    // never two different materials. The app's own paper until one is chosen.
+-    theme::set_glass(match look.dock_glass {
+-        crate::settings::DockGlass::Clear => theme::Glass::Clear,
+-        crate::settings::DockGlass::Light => theme::Glass::White,
+-        crate::settings::DockGlass::Dark => theme::Glass::Dark,
+-        // The app's paper, and the dock's own bar made of it: no glass either way.
+-        crate::settings::DockGlass::Theme | crate::settings::DockGlass::None => theme::Glass::Paper,
+-    });
++    // The window's glass is the appearance tab's, not the dock's. It used to follow the dock's
++    // choice — "one setting, both surfaces" — and the result was that touching a dock setting
++    // repainted this whole window: white, then purple, then black, the material changing under
++    // the user. A dock setting is the dock's; the window keeps the paper the appearance tab asks
++    // for.
++    theme::set_glass(theme::Glass::Paper);
+     // Material follows the setting; machines without Mica always get solid (Acrylic included).
+     //
+     // And only under a glass of the user's. Mica is not a colour of the app's: it is the desktop's
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index c369b69..8a0c211 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -2018,6 +2018,29 @@ pub fn at_opacity(colour: Rgba, percent: u8) -> Rgba {
+     alpha(colour, colour.a * f32::from(percent.min(100)) / 100.0)
+ }
+ 
++/// The dock's own bar, at `percent` of its own opacity. `kind` is the dock's glass as its settings
++/// number it: `0` the app's paper, `1` clear, `2` dark, `3` light, `4` none.
++///
++/// Made here rather than from the window's glass, because the two are not one surface any more:
++/// the bar used to be painted the app's paper whole, which is a slab of the theme's colour and not
++/// a glass at all — nothing of the desktop behind it showed, and the only thing the opacity slider
++/// changed was how much of that slab there was. These are the bar's own numbers, thin enough that
++/// what is behind the window is seen through it.
++pub fn dock_bar(kind: u8, percent: u8) -> Rgba {
++    let share = f32::from(percent.min(100)) / 100.;
++    let (colour, alpha) = match kind {
++        // The app's paper, thinned: the bar keeps the theme's colour and lets the desktop show.
++        0 => (paper(), 0.62),
++        // Little colour of its own, over a blurred desktop.
++        1 => (hex(0xf2f2f4), 0.30),
++        2 => (hex(0x1c1c1e), 0.55),
++        3 => (hex(0xf2f2f4), 0.55),
++        // Nothing: no fill at all, the icons alone over whatever is behind them.
++        _ => return alpha(hex(0x000000), 0.0),
++    };
++    alpha(colour, alpha * share)
++}
++
+ /// A glass's fill at `percent` of its opacity: the window's paper and the dock's bar are painted
+ /// with this same one, so a theme reaches both at once and they read as one surface. The white and
+ /// the dark are [`dock_glass`]'s own, not a second set of numbers that could drift from them. Pure.
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index baa72fd..f23012f 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -74,10 +74,11 @@ const PREVIEW_GAP: f32 = 8.0;
+ /// How long the preview takes to come in, and how far it rises while it does, design px.
+ const PREVIEW_IN: Duration = Duration::from_millis(120);
+ const PREVIEW_RISE: f32 = 8.0;
+-/// How much of the icons' growth the glass takes while the pointer is on the dock: the bar swells
+-/// with the icon, so an icon grown under the pointer still stands inside the glass, and the glass
+-/// is where the window's region ends (an icon past it would be cut off).
+-const BAR_SWELL: f32 = 0.45;
++/// The room the glass makes for an icon grown under the pointer, design px: the glass is where the
++/// window's region ends, so an icon past its edge would be cut. An icon is drawn at 44 design px
++/// and grows by a quarter (55), and the glass keeps 24 of padding, so this holds the grown one
++/// whole. Made once when the pointer arrives, not per frame.
++const HOVER_ROOM: f32 = 12.0;
+ /// How long an app takes to grow into the row after it arrives: the app's own base transition
+ /// (`motion`'s 180 ms, which a crate outside `arke-ui` cannot name), so a new icon comes in with
+ /// the same beat as every other surface.
+@@ -408,12 +409,16 @@ impl Dock {
+     /// over the glass's top edge, and the glass is where the window's region ends: the icon would
+     /// be cut along it.
+     fn drawn_height(&self) -> f32 {
+-        let (grow, _) = self
+-            .swell
+-            .scale(&self.bar_key, self.hovering && self.grows());
+-        // The swell follows the growth the user asked for: a dock set not to grow does not swell
+-        // either, and one set to grow more gets the room for it.
+-        self.look.height * (1.0 + (grow - 1.0) * BAR_SWELL * self.look.magnify)
++        // One step, held for as long as the pointer is on the dock — not a spring. The bar used to
++        // swell with the same spring the icons grow with, and every frame of that swell was a new
++        // window and a new region: the dock was resized sixty times a second under the pointer,
++        // which is what made the motion read as rough, and the bar rising was the only thing that
++        // visibly moved. The room is made once, and the icon grows inside it.
++        if self.hovering && self.grows() {
++            self.look.height + HOVER_ROOM * self.look.magnify
++        } else {
++            self.look.height
++        }
+     }
+ 
+     /// Whether the pointer grows the icons at all: the setting is a share of the app's spring, and
+@@ -1136,14 +1141,27 @@ impl Dock {
+         // Whether the pointer is on the dock at all, not only on an icon: the bar swells for a
+         // pointer anywhere on it, and settles back when it leaves.
+         self.hovering = area.contains(x, y);
+-        let over = preview::hovered(area, &sizes, self.scale, x, y).and_then(|row| {
+-            if self.look.full_width {
+-                // The middle holds the apps alone, in their own order.
+-                (row < self.items.len()).then_some(row)
+-            } else {
+-                self.row_items().get(row).copied().flatten()
+-            }
+-        });
++        let over = preview::hovered(area, &sizes, self.scale, x, y)
++            .map(|row| {
++                // The row is laid out from its start edge, which is the right one in an Arabic
++                // layout, while the pointer is measured from the window's left: the icon under
++                // the pointer was the mirror image of the one that was asked for, so the icon
++                // that grew was the far end of the row and the pointer had to be dragged back
++                // towards the middle before the middle one answered.
++                if arke_ui::direction::is_rtl() {
++                    sizes.len().saturating_sub(1).saturating_sub(row)
++                } else {
++                    row
++                }
++            })
++            .and_then(|row| {
++                if self.look.full_width {
++                    // The middle holds the apps alone, in their own order.
++                    (row < self.items.len()).then_some(row)
++                } else {
++                    self.row_items().get(row).copied().flatten()
++                }
++            });
+         let Some(item) = over else {
+             if self.hover_since.take().is_some() || self.showing.take().is_some() {
+                 // the preview goes, and the window with it: it shrinks back to the glass
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index f23012f..43ead45 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -1808,18 +1808,11 @@ fn picture_of(thumbnail: arke_core::thumbs::Thumbnail) -> Option<Arc<RenderImage
+ 
+ impl Render for Dock {
+     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+-        // The blur behind the bar is the window's: an acrylic backdrop for a glass of the user's,
+-        // plain transparency for the paper bar and for no glass. A machine that refuses the
+-        // backdrop keeps plain transparency, which is still the desktop seen through the bar — no
+-        // colour is painted in its place.
+-        window.set_background_appearance(match self.look.glass {
+-            crate::settings::DockGlass::Clear
+-            | crate::settings::DockGlass::Dark
+-            | crate::settings::DockGlass::Light => {
+-                gpui::WindowBackgroundAppearance::AcrylicBackdrop
+-            }
+-            _ => gpui::WindowBackgroundAppearance::Transparent,
+-        });
++        // The window stays transparent and is never toggled: Windows recreates the native window
++        // when a window's transparency changes, and a dock that asks for it again on every frame
++        // of a slider is a window being destroyed and made while the user drags — the app went
++        // white, then purple, then black under the pointer. The bar's own fill carries the glass
++        // (one fill per pixel, `glass_fill`), and nothing here asks the system for a material.
+         // The row is drawn in the window's own pixels: the window the shell gave, not the one it was
+         // made in. See `fit_view`.
+         self.fit_view(window, cx);
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 43ead45..c276bb2 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -258,6 +258,25 @@ pub(crate) fn is_open(cx: &mut App) -> bool {
+     cx.default_global::<Open>().0.is_some()
+ }
+ 
++/// Where the dock's bar is on the screen, in the dock window's own pixels: a window that belongs
++/// to the dock — its search — stands over it. `None` while the dock has no window.
++pub(crate) fn bar_bounds(cx: &mut App) -> Option<Bounds<gpui::Pixels>> {
++    let handle = cx.default_global::<Open>().0?;
++    handle
++        .update(cx, |dock, window, _| {
++            let scale = window.scale_factor();
++            let glass = dock.place.glass;
++            Bounds::new(
++                Point::new(px(glass.left as f32 / scale), px(glass.top as f32 / scale)),
++                size(
++                    px((glass.right - glass.left) as f32 / scale),
++                    px((glass.bottom - glass.top) as f32 / scale),
++                ),
++            )
++        })
++        .ok()
++}
++
+ /// Opens the dock's window, or says why it could not. UI thread, once, after the app is up.
+ fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
+     let options = WindowOptions {
+@@ -1715,27 +1734,6 @@ fn search_glyph() -> AnyElement {
+         .into_any_element()
+ }
+ 
+-/// Opens Arke's own search box for the whole computer: the window comes to the front, its search
+-/// is set to "this PC" and focused, and the dock stays where it is. The same call the global
+-/// hotkey makes, so the button and the key do one thing.
+-fn open_search(cx: &mut App) {
+-    // Resident mode leaves the dock up with every Arke window closed: the services set at start
+-    // (`set_services`) are what opens the first one, so the search has a box to fill.
+-    if crate::app_windows::last_window(cx).is_none()
+-        && let Some(services) = SERVICES.with(|slot| slot.borrow().clone())
+-    {
+-        let now = std::time::Instant::now();
+-        crate::app_windows::open_in_front(cx, &services, None, None, now, now);
+-    }
+-    if let Some(host) = crate::app_windows::last_window(cx) {
+-        let _ = host.update(cx, |workspace, window, cx| {
+-            crate::app_windows::bring_to_front(window, None);
+-            workspace.focus_computer_search(window, cx);
+-        });
+-    }
+-    cx.activate(true);
+-}
+-
+ /// The clock's two lines, in the machine's own time.
+ fn clock_now() -> (String, String) {
+     arke_core::time::clock_text(
+@@ -1929,8 +1927,8 @@ impl Render for Dock {
+                     crate::settings::DockSlot::Apps => row.extend(app_cells.drain(..)),
+                     other => {
+                         // The search button is the row's one cell that answers a click: the dock
+-                        // never takes the keyboard, so it hands the search to Arke's own window
+-                        // (`open_search`), exactly as the global hotkey does.
++                        // never takes the keyboard, so it hands the search to a list of its own
++                        // (`dock_search`), which rises over the bar and closes with Escape.
+                         let cell = if *other == crate::settings::DockSlot::Search {
+                             // `.id` first: `on_click` is a stateful element's.
+                             Some(
+@@ -1944,7 +1942,9 @@ impl Render for Dock {
+                                     .justify_center()
+                                     .child(search_glyph())
+                                     .on_click(cx.listener(
+-                                        |_: &mut Dock, _: &ClickEvent, _window, cx| open_search(cx),
++                                        |_: &mut Dock, _: &ClickEvent, _window, cx| {
++                                            crate::dock_search::open(cx)
++                                        },
+                                     ))
+                                     .into_any_element(),
+                             )
+@@ -2126,16 +2126,3 @@ impl Dock {
+         )
+     }
+ }
+-
+-/// The services a window is opened with, for the dock's own buttons: the dock is a window of its
+-/// own and holds none of them. Set once at start, on the UI thread (`lib.rs`).
+-thread_local! {
+-    static SERVICES: std::cell::RefCell<Option<crate::explorer::Services>> =
+-        const { std::cell::RefCell::new(None) };
+-}
+-
+-/// Keeps the services the dock opens a window with (`lib.rs`, once the app is up). A button of the
+-/// dock that has to bring an Arke window up — the search — has no window of its own to ask.
+-pub(crate) fn set_services(services: crate::explorer::Services) {
+-    SERVICES.with(|slot| *slot.borrow_mut() = Some(services));
+-}
+diff --git a/crates/app/src/dock_search.rs b/crates/app/src/dock_search.rs
+new file mode 100644
+index 0000000..7ce08dd
+--- /dev/null
++++ b/crates/app/src/dock_search.rs
+@@ -0,0 +1,277 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock's own search: the lens opens this list, which rises from the dock's bar and closes
++//! again with Escape. Arke's search window is not opened, no tab is made and nothing of the
++//! workspace is touched, so a click on the lens costs the user nothing they were doing.
++//!
++//! The list is typed into, so this window does take the keyboard — the dock's own window never
++//! does. Rows come from the same "this PC" index Arke's search box uses
++//! ([`GlobalSearch::search`]), so the two find the same items; when that index is off the lens
++//! falls back to Arke's search box, where it is turned on.
++
++use std::path::PathBuf;
++
++use arke_core::index::IndexHit;
++use arke_core::index_query::BestBy;
++use arke_ui::text_input::{InputEvent, TextInput};
++use arke_ui::theme;
++use gpui::{
++    App, AppContext, Bounds, Context, IntoElement, ParentElement, Point, Render, Styled, Task,
++    Window, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div, prelude::*,
++    px, size,
++};
++
++use crate::global_search::GlobalSearch;
++
++/// The rows the list shows at once.
++const ROWS: usize = 8;
++/// The list's width, the height of one row, and of the box the query is typed in.
++const WIDTH: f32 = 460.0;
++const ROW: f32 = 34.0;
++const FIELD: f32 = 40.0;
++/// Said at the bottom of an empty list while the "this PC" index is off, and the switch that
++/// turns it on beside it. The list never hands the user to another window to fix this.
++const OFF_NOTE: &str = "شغّل فهرس الجهاز عشان تلاقي أي حاجة";
++const OFF_SWITCH: &str = "شغّله";
++
++/// The room around the list's own edges, and between the bar and the list.
++const PAD: f32 = 8.0;
++const GAP: f32 = 10.0;
++
++/// The one list that is open, if any: a second click on the lens closes the first.
++#[derive(Default)]
++struct Open(Option<gpui::WindowHandle<DockSearch>>);
++
++impl gpui::Global for Open {}
++
++/// Whether the list is up. UI thread.
++#[must_use]
++pub(crate) fn is_open(cx: &mut App) -> bool {
++    cx.default_global::<Open>().0.is_some()
++}
++
++/// Closes the list, if it is open: a second click on the lens, or the dock going away.
++pub(crate) fn close(cx: &mut App) {
++    let Some(handle) = cx.default_global::<Open>().0.take() else {
++        return;
++    };
++    let _ = handle.update(cx, |_, window, _| window.remove_window());
++}
++
++/// Opens the list over the dock's bar, or closes it when it is already up. The list opens even
++/// with the "this PC" index off: an empty list says why it is empty and offers the switch, and no
++/// dead end here hands the user to Arke's own window.
++pub(crate) fn open(cx: &mut App) {
++    if is_open(cx) {
++        close(cx);
++        return;
++    }
++    let Some(bar) = crate::dock::bar_bounds(cx) else {
++        return;
++    };
++    let height = PAD * 2.0 + FIELD + 4.0 + ROWS as f32 * ROW + (ROWS as f32 - 1.0) * 2.0;
++    let bounds = Bounds::new(
++        Point::new(
++            bar.origin.x + bar.size.width / 2.0 - px(WIDTH / 2.0),
++            bar.origin.y - px(height + GAP),
++        ),
++        size(px(WIDTH), px(height)),
++    );
++    let options = WindowOptions {
++        window_bounds: Some(WindowBounds::Windowed(bounds)),
++        titlebar: None,
++        // Typed into: this one takes the keyboard, unlike the dock's own window.
++        focus: true,
++        kind: WindowKind::PopUp,
++        is_movable: false,
++        is_resizable: false,
++        is_minimizable: false,
++        window_background: WindowBackgroundAppearance::Transparent,
++        ..Default::default()
++    };
++    match cx.open_window(options, |window, cx| {
++        cx.new(|cx| DockSearch::new(window, cx))
++    }) {
++        Ok(handle) => cx.set_global(Open(Some(handle))),
++        Err(err) => log::error!("the dock's search could not be opened: {err:#}"),
++    }
++}
++
++pub(crate) struct DockSearch {
++    input: Entity<TextInput>,
++    /// The names that matched, as the index ranked them.
++    hits: Vec<IndexHit>,
++    /// The row Enter opens: the one under the pointer, or the first.
++    chosen: usize,
++    /// The query in flight; dropping it stops a query the next key made pointless.
++    asked: Option<Task<()>>,
++    /// The index is off: the list says so, and offers the switch, instead of looking broken.
++    off: bool,
++}
++
++impl DockSearch {
++    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
++        let input = cx.new(|cx| TextInput::new("Search this PC", cx));
++        let focus = input.read(cx).focus_handle(cx);
++        cx.subscribe_in(&input, window, |this, _, event, window, cx| match event {
++            InputEvent::Changed => this.ask(cx),
++            InputEvent::Confirm => this.open_chosen(cx),
++            InputEvent::Cancel => window.remove_window(),
++        })
++        .detach();
++        window.focus(&focus, cx);
++        Self {
++            input,
++            hits: Vec::new(),
++            chosen: 0,
++            asked: None,
++            off: GlobalSearch::global(cx).is_none(),
++        }
++    }
++
++    /// Asks the index for the box's text. The answer lands on this view when it is ready, and a
++    /// newer question replaces an older one.
++    fn ask(&mut self, cx: &mut Context<Self>) {
++        let query = self.input.read(cx).query_text();
++        self.chosen = 0;
++        if query.trim().is_empty() {
++            self.hits.clear();
++            self.asked = None;
++            cx.notify();
++            return;
++        }
++        let asked = GlobalSearch::global(cx)
++            .and_then(|engine| engine.read(cx).search(query, ROWS, true, BestBy::Match, cx));
++        self.asked = asked.map(|found| {
++            cx.spawn(async move |this, cx| {
++                let found = found.await;
++                this.update(cx, |this, cx| {
++                    this.hits = found.exact;
++                    if let Some(similar) = found.similar {
++                        this.hits.extend(similar);
++                    }
++                    this.hits.truncate(ROWS);
++                    this.chosen = 0;
++                    cx.notify();
++                })
++                .ok();
++            })
++        });
++        cx.notify();
++    }
++
++    /// Opens the chosen row with whatever runs it, and closes the list: the click's answer is the
++    /// item itself, not a window in the way of it.
++    fn open_chosen(&mut self, cx: &mut Context<Self>) {
++        let Some(hit) = self.hits.get(self.chosen) else {
++            return;
++        };
++        let target: PathBuf = hit.path.clone();
++        let _ = arke_platform::dock::system::launch(&target, None);
++        close(cx);
++    }
++
++    /// One row: the name, and under it the folder it lives in.
++    fn row(&self, index: usize, hit: &IndexHit, cx: &mut Context<Self>) -> impl IntoElement {
++        let name = hit.path.file_name().map_or_else(
++            || hit.path.display().to_string(),
++            |name| name.to_string_lossy().into_owned(),
++        );
++        let folder = hit
++            .path
++            .parent()
++            .map(|folder| folder.display().to_string())
++            .unwrap_or_default();
++        div()
++            .id(("dock-search-row", index))
++            .flex()
++            .flex_col()
++            .justify_center()
++            .h(px(ROW))
++            .px(px(12.0))
++            .rounded(px(8.0))
++            .when(index == self.chosen, |row| {
++                row.bg(theme::at_opacity(theme::text(), 8))
++            })
++            .hover(|row| row.bg(theme::at_opacity(theme::text(), 8)))
++            .on_hover(cx.listener(move |this, over: &bool, _, cx| {
++                if *over && this.chosen != index {
++                    this.chosen = index;
++                    cx.notify();
++                }
++            }))
++            .on_click(cx.listener(move |this, _, _, cx| {
++                this.chosen = index;
++                this.open_chosen(cx);
++            }))
++            .child(div().text_sm().text_color(theme::text()).child(name))
++            .child(
++                div()
++                    .text_xs()
++                    .text_color(theme::text_muted())
++                    .child(folder),
++            )
++    }
++}
++
++impl Render for DockSearch {
++    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let mut list = div().flex().flex_col().gap(px(2.0)).w_full();
++        for (index, hit) in self.hits.iter().enumerate() {
++            list = list.child(self.row(index, hit, cx));
++        }
++        if self.off {
++            list = list.child(
++                div()
++                    .flex()
++                    .items_center()
++                    .gap(px(8.0))
++                    .h(px(ROW))
++                    .px(px(12.0))
++                    .child(
++                        div()
++                            .text_xs()
++                            .text_color(theme::text_muted())
++                            .child(OFF_NOTE),
++                    )
++                    .child(
++                        div()
++                            .id("dock-search-enable")
++                            .text_xs()
++                            .px(px(8.0))
++                            .py(px(3.0))
++                            .rounded(px(6.0))
++                            .bg(theme::at_opacity(theme::text(), 10))
++                            .text_color(theme::text())
++                            .hover(|cell| cell.bg(theme::at_opacity(theme::text(), 16)))
++                            .on_click(cx.listener(|this, _, _, cx| {
++                                GlobalSearch::enable(cx);
++                                this.off = false;
++                                this.ask(cx);
++                            }))
++                            .child(OFF_SWITCH),
++                    ),
++            );
++        }
++        div()
++            .flex()
++            .flex_col()
++            .w_full()
++            .h_full()
++            .p(px(PAD))
++            .gap(px(4.0))
++            .rounded(px(12.0))
++            .bg(theme::paper())
++            .child(
++                div()
++                    .h(px(FIELD))
++                    .px(px(12.0))
++                    .flex()
++                    .items_center()
++                    .child(self.input.clone()),
++            )
++            .child(list)
++    }
++}
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 42ac3f8..323d05c 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -106,6 +106,7 @@ mod disk_turns;
+ #[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock;
+ #[cfg(any(windows, feature = "dock-typecheck"))]
++mod dock_search;
+ mod dock_taskbar;
+ mod drive_check;
+ mod drive_looks;
+@@ -870,9 +871,6 @@ fn app_main(mut args: Args) {
+         if show_dock {
+             // The taskbar goes out of the dock's way first, so the two are never both in it.
+             crate::dock_taskbar::put_aside(cx);
+-            // The services a window is opened with, for the dock's search button: the dock is a
+-            // window of its own and can be up with every Arke window closed.
+-            crate::dock::set_services(services.clone());
+             crate::dock::set_open(true, cx);
+             if !crate::dock::is_open(cx) {
+                 // No dock: the taskbar has nothing to make room for.
+diff --git a/crates/app/locales/menus.yml b/crates/app/locales/menus.yml
+index ece90e4..846acc2 100644
+--- a/crates/app/locales/menus.yml
++++ b/crates/app/locales/menus.yml
+@@ -5,6 +5,26 @@ _version: 2
+ # language to crates/lang and writes the texts to translate.
+ # %{name} is substituted; %USERPROFILE% (no braces) is left as is.
+ 
++# ─── The dock's Start and power buttons
++dock.start:
++  en: Start
++  ar: "ابدأ"
++dock.power:
++  en: Power
++  ar: "الطاقة"
++dock.shutdown:
++  en: Shut down
++  ar: "إغلاق"
++dock.restart:
++  en: Restart
++  ar: "إعادة تشغيل"
++dock.sleep:
++  en: Sleep
++  ar: "سكون"
++dock.confirm:
++  en: Click again
++  ar: "اضغط تاني"
++
+ # ─── Window menu (right-click the title bar)
+ window.minimize:
+   en: Minimize
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index e585bc0..bde4c08 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1082,6 +1082,12 @@ settings.dock_full:
+ settings.dock_full_desc:
+   en: "The bar runs from one edge of the screen to the other: the apps in the middle, the clock and the date at the right, the rest of the row at the left. Off, it is a capsule as wide as its row."
+   ar: "الشريط يمتد من حرف الشاشة لحرفها: الأيقونات في النص، والساعة والتاريخ على اليمين، وباقي الصف على الشمال. ولما يكون مقفول، يفضل كبسولة بعرض اللي جواها."
++settings.dock_start:
++  en: "Start and power buttons"
++  ar: "زرار ويندوز وزرار الطاقة"
++settings.dock_start_desc:
++  en: "A button at the start of the row that opens the Start menu, and one at its end with shut down, restart and sleep. Each command needs a second click on it to run."
++  ar: "زرار في أول الصف بيفتح قائمة ابدأ، وزرار في آخره فيه إغلاق وإعادة تشغيل وسكون. كل أمر محتاج كليك تاني عليه عشان ينفّذ."
+ settings.dock_clock:
+   en: "Clock"
+   ar: "الساعة"
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index c276bb2..756175d 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -83,6 +83,15 @@ const HOVER_ROOM: f32 = 12.0;
+ /// (`motion`'s 180 ms, which a crate outside `arke-ui` cannot name), so a new icon comes in with
+ /// the same beat as every other surface.
+ const ARRIVE: Duration = Duration::from_millis(180);
++/// How long a power command stays armed: a second click after this starts over rather than
++/// shutting the machine down.
++const ARMED_FOR: Duration = Duration::from_secs(5);
++/// The side of a Start or power cell, design px: an icon's own, so the buttons stand in the row
++/// as the icons do.
++const BUTTON_SIDE: f32 = layout::ICON_REST;
++/// How wide a power command cell is, design px: its word, and the same again for «click again».
++const COMMAND_WIDTH: f32 = 96.0;
++
+ /// How often a full-screen application is looked for again while the dock is out of its way: the
+ /// shell's word that one is gone does not always come, and a dock that waited for it stayed gone.
+ const FULLSCREEN_EVERY: Duration = Duration::from_secs(1);
+@@ -176,6 +185,11 @@ pub(crate) struct Dock {
+     checked: Option<std::time::Instant>,
+     /// When the dock was last put back above the other topmost windows.
+     raised: Option<std::time::Instant>,
++    /// Whether the power button is open: the row then carries its three commands instead of it.
++    power_open: bool,
++    /// The command whose second click is waited for, and since when: a shut-down is never one
++    /// click away.
++    armed: Option<(crate::settings::DockSlot, std::time::Instant)>,
+     /// The thread that draws a window's picture, and where its answers come back. `PrintWindow`
+     /// waits on the window it asks, and a window that does not answer held the dock's own thread:
+     /// the dock stopped drawing, and a window that stopped answering is one Windows greys out. The
+@@ -342,6 +356,7 @@ impl Dock {
+                 gap: layout::MARGIN_BOTTOM,
+                 radius: layout::DEFAULT_RADIUS,
+                 magnify: 1.0,
++                start: true,
+                 across: layout::Across::Middle,
+                 glass: crate::settings::DockGlass::Theme,
+                 opacity: 100,
+@@ -375,6 +390,8 @@ impl Dock {
+             arrived: HashMap::new(),
+             checked: None,
+             raised: None,
++            power_open: false,
++            armed: None,
+             shots: Some(ask),
+             shots_back: Some(back),
+         };
+@@ -589,7 +606,7 @@ impl Dock {
+             // side it stands on have nothing to say about it: where the slots stand inside is
+             // the row's business, and a theme's split is three bars of a row, not of a screen.
+             vec![Bar {
+-                slots: self.look.order.clone(),
++                slots: self.row_slots(),
+                 glass: layout::island_full(across, screen.scale, height, self.look.gap),
+             }]
+         } else {
+@@ -604,16 +621,51 @@ impl Dock {
+                         self.look.across,
+                     );
+                     vec![Bar {
+-                        slots: self.look.order.clone(),
++                        slots: self.row_slots(),
+                         glass,
+                     }]
+                 }
+                 crate::settings::DockSplit::Three => {
+-                    let groups = [
++                    let mut groups = [
+                         self.look.parts.start.clone(),
+                         self.look.parts.center.clone(),
+                         self.look.parts.end.clone(),
+                     ];
++                    // The Start and power buttons stand at the two ends of a split dock's row as
++                    // they do in a single bar, unless the theme put them in an island itself.
++                    if self.look.start {
++                        if !groups
++                            .iter()
++                            .any(|g| g.contains(&crate::settings::DockSlot::Start))
++                        {
++                            groups[0].insert(0, crate::settings::DockSlot::Start);
++                        }
++                        if !groups
++                            .iter()
++                            .any(|g| g.contains(&crate::settings::DockSlot::Power))
++                        {
++                            groups[2].push(crate::settings::DockSlot::Power);
++                        }
++                    }
++                    // The three commands of an open power button are part of the row, wherever
++                    // the theme put the button: they follow it into its island.
++                    if self.power_open {
++                        for group in &mut groups {
++                            if let Some(ix) = group
++                                .iter()
++                                .position(|s| *s == crate::settings::DockSlot::Power)
++                            {
++                                group.splice(
++                                    ix + 1..ix + 1,
++                                    [
++                                        crate::settings::DockSlot::Shutdown,
++                                        crate::settings::DockSlot::Restart,
++                                        crate::settings::DockSlot::Sleep,
++                                    ],
++                                );
++                            }
++                        }
++                    }
+                     let widths = groups
+                         .each_ref()
+                         .map(|slots| layout::middle_width(&self.sizes_of(slots), 0));
+@@ -874,8 +926,7 @@ impl Dock {
+             return by_height;
+         }
+         let (others, others_width) = self
+-            .look
+-            .order
++            .row_slots()
+             .iter()
+             .filter_map(|slot| item_width(*slot))
+             .fold((0usize, 0.0f32), |(count, width), slot_width| {
+@@ -893,7 +944,7 @@ impl Dock {
+     /// The design width of everything in the row, in the order it is drawn: an app's width for
+     /// each app where the apps stand, and an item's own where it does.
+     fn sizes(&self) -> Vec<f32> {
+-        self.sizes_of(&self.look.order)
++        self.sizes_of(&self.row_slots())
+     }
+ 
+     /// The design width of everything these slots hold, in the order they are drawn.
+@@ -1207,13 +1258,154 @@ impl Dock {
+         }
+     }
+ 
++    /// A cell of the row that is not an app: the clock, the Start button, the power button and
++    /// its commands. The clock has nothing to click; the others are [`Self::pressed`].
++    /// The slots the row is drawn with: the order the settings give, with the Start button at its
++    /// start and the power button at its end (`dock_start`), and the power button opened into its
++    /// three commands while it is open. A dock without a Start button leaves no way to the Start
++    /// menu, and one without a power button no way to shut the machine down from it.
++    fn row_slots(&self) -> Vec<crate::settings::DockSlot> {
++        use crate::settings::DockSlot;
++        let mut slots: Vec<DockSlot> = Vec::with_capacity(self.look.order.len() + 5);
++        if self.look.start && !self.look.order.contains(&DockSlot::Start) {
++            slots.push(DockSlot::Start);
++        }
++        for slot in &self.look.order {
++            if *slot == DockSlot::Power && self.power_open {
++                // The three commands stand where the button was, so the row grows from it.
++                slots.push(DockSlot::Shutdown);
++                slots.push(DockSlot::Restart);
++                slots.push(DockSlot::Sleep);
++                continue;
++            }
++            slots.push(*slot);
++        }
++        if self.look.start && !self.look.order.contains(&DockSlot::Power) {
++            slots.push(DockSlot::Power);
++        }
++        slots
++    }
++
++    /// A click on a row cell that is not an app: the Start menu, the power button and its
++    /// commands. A command is never one click away: the first click arms it and says so on the
++    /// cell, and only a second click on the same cell, within [`ARMED_FOR`], runs it.
++    fn pressed(&mut self, slot: crate::settings::DockSlot, cx: &mut Context<Self>) {
++        use crate::settings::DockSlot;
++        match slot {
++            DockSlot::Start => {
++                // Off the UI thread, as the row's own launches are: `ShellExecuteExW` pumps this
++                // thread's messages while it works, and that re-enters gpui mid-click.
++                crate::explorer::spawn_thread("dock-start", || {
++                    if !system::run(
++                        "explorer.exe",
++                        "shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}",
++                    ) {
++                        log::warn!("dock: the Start menu could not be opened");
++                    }
++                });
++            }
++            DockSlot::Power => {
++                self.power_open = !self.power_open;
++                self.armed = None;
++                self.relayout(cx);
++            }
++            DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => {
++                let armed = self
++                    .armed
++                    .filter(|(held, at)| *held == slot && at.elapsed() < ARMED_FOR);
++                if armed.is_none() {
++                    self.armed = Some((slot, std::time::Instant::now()));
++                    self.relayout(cx);
++                    return;
++                }
++                self.armed = None;
++                self.power_open = false;
++                self.relayout(cx);
++                let (program, args) = match slot {
++                    DockSlot::Shutdown => ("shutdown.exe", "/s /t 0"),
++                    DockSlot::Restart => ("shutdown.exe", "/r /t 0"),
++                    // `bHibernate = 0`: sleep, not hibernate. Forced, so a program that will not
++                    // close does not leave the machine awake.
++                    _ => ("rundll32.exe", "powrprof.dll,SetSuspendState 0,1,0"),
++                };
++                crate::explorer::spawn_thread("dock-power", move || {
++                    if !system::run(program, args) {
++                        log::warn!("dock: {program} {args} was refused");
++                    }
++                });
++            }
++            _ => {}
++        }
++    }
++
++    fn row_cell(
++        &mut self,
++        slot: crate::settings::DockSlot,
++        side: f32,
++        height: gpui::Pixels,
++        cx: &mut Context<Self>,
++    ) -> Option<AnyElement> {
++        use crate::settings::DockSlot;
++        if slot == DockSlot::Clock {
++            return item_cell(slot, &self.clock, side, height);
++        }
++        let width = item_width(slot)?;
++        let cell = div()
++            .id(("dock-slot", slot as usize))
++            .flex_none()
++            .w(px(width))
++            .h(px(side))
++            .flex()
++            .items_center()
++            .justify_center()
++            .on_click(
++                cx.listener(move |this: &mut Dock, _: &ClickEvent, _window, cx| {
++                    this.pressed(slot, cx)
++                }),
++            );
++        Some(match slot {
++            DockSlot::Start => cell.child(start_glyph()).into_any_element(),
++            DockSlot::Power => cell.child(power_glyph()).into_any_element(),
++            DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => {
++                // A command that has been clicked once says so on its own cell, and only a second
++                // click on it runs it: the machine is never shut down by one click that missed.
++                let armed = self
++                    .armed
++                    .is_some_and(|(held, at)| held == slot && at.elapsed() < ARMED_FOR);
++                let label = match slot {
++                    DockSlot::Shutdown => t!("dock.shutdown"),
++                    DockSlot::Restart => t!("dock.restart"),
++                    _ => t!("dock.sleep"),
++                };
++                let label = if armed {
++                    t!("dock.confirm").to_string()
++                } else {
++                    label.to_string()
++                };
++                let mut word = div()
++                    .px(px(8.0))
++                    .py(px(4.0))
++                    .rounded(px(8.0))
++                    .text_size(theme::fs_11())
++                    .text_color(theme::text())
++                    .child(label);
++                if armed {
++                    word = word.bg(theme::tray());
++                }
++                cell.child(word).into_any_element()
++            }
++            _ => return None,
++        })
++    }
++
+     /// Which item of the row each position holds, in the order the row is drawn: `None` for a
+     /// slot that is not an app (the clock), which has no preview of its own.
+     fn row_items(&self) -> Vec<Option<usize>> {
+         use crate::settings::DockSlot;
+-        let mut map = Vec::with_capacity(self.items.len() + self.look.order.len());
++        let slots = self.row_slots();
++        let mut map = Vec::with_capacity(self.items.len() + slots.len());
+         let mut item = 0;
+-        for slot in &self.look.order {
++        for slot in &slots {
+             match slot {
+                 DockSlot::Apps => {
+                     for _ in &self.items {
+@@ -1352,6 +1544,11 @@ impl Dock {
+             }
+             return WATCH_OVER;
+         }
++        // A power command that was clicked once and not again goes back to its own word.
++        if self.armed.is_some_and(|(_, at)| at.elapsed() >= ARMED_FOR) {
++            self.armed = None;
++            self.relayout(cx);
++        }
+         // The dock is topmost, and so is the taskbar: a window that came after it stood over the
+         // dock until something moved it. Put back in front, without a move or an activation.
+         let now = std::time::Instant::now();
+@@ -1583,6 +1780,8 @@ struct Look {
+     /// How much an icon grows under the pointer, as a share of the app's spring: 1 is the growth
+     /// the rest of Arke uses, 0 none.
+     magnify: f32,
++    /// Whether the row carries the Start button at its start and the power button at its end.
++    start: bool,
+     across: layout::Across,
+     glass: crate::settings::DockGlass,
+     opacity: u8,
+@@ -1595,6 +1794,7 @@ struct Look {
+ 
+ /// One bar of the dock: the slots it holds and the glass it draws them on. A dock is one bar, or
+ /// three when its theme splits it (`DockSplit::Three`).
++#[derive(Clone)]
+ struct Bar {
+     slots: Vec<crate::settings::DockSlot>,
+     glass: layout::Rect,
+@@ -1610,6 +1810,7 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+         gap: f32::from(settings.dock_gap),
+         radius: f32::from(settings.dock_radius),
+         magnify: f32::from(settings.dock_magnify) / 100.0,
++        start: settings.dock_start,
+         across: match settings.dock_place {
+             DockPlace::Center => layout::Across::Middle,
+             DockPlace::Start => layout::Across::Start,
+@@ -1659,6 +1860,8 @@ fn item_width(slot: crate::settings::DockSlot) -> Option<f32> {
+     match slot {
+         DockSlot::Clock => Some(layout::CLOCK_WIDTH),
+         DockSlot::Search => Some(layout::SEARCH_WIDTH),
++        DockSlot::Start | DockSlot::Power => Some(BUTTON_SIDE),
++        DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => Some(COMMAND_WIDTH),
+         _ => None,
+     }
+ }
+@@ -1734,6 +1937,46 @@ fn search_glyph() -> AnyElement {
+         .into_any_element()
+ }
+ 
++/// The Start button's picture: four squares, drawn here rather than typed: the app draws its own
++/// icons, and a font's idea of one is a glyph that changes with the font.
++fn start_glyph() -> AnyElement {
++    let square = || div().size(px(6.0)).rounded(px(1.5)).bg(theme::text());
++    div()
++        .flex()
++        .flex_col()
++        .gap(px(2.0))
++        .child(div().flex().gap(px(2.0)).child(square()).child(square()))
++        .child(div().flex().gap(px(2.0)).child(square()).child(square()))
++        .into_any_element()
++}
++
++/// The power button's picture: a ring with the line of a power symbol standing over it.
++fn power_glyph() -> AnyElement {
++    div()
++        .size(px(16.0))
++        .relative()
++        .child(
++            div()
++                .absolute()
++                .left(px(7.0))
++                .top(px(0.0))
++                .w(px(2.0))
++                .h(px(9.0))
++                .bg(theme::text()),
++        )
++        .child(
++            div()
++                .absolute()
++                .left(px(1.0))
++                .top(px(4.0))
++                .size(px(14.0))
++                .rounded(px(7.0))
++                .border_2()
++                .border_color(theme::text()),
++        )
++        .into_any_element()
++}
++
+ /// The clock's two lines, in the machine's own time.
+ fn clock_now() -> (String, String) {
+     arke_core::time::clock_text(
+@@ -1895,7 +2138,10 @@ impl Render for Dock {
+         }
+         // One glass per bar: the row the theme put in it, in its own order, on its own island.
+         let mut layers: Vec<AnyElement> = Vec::with_capacity(self.bars.len() + 1);
+-        for bar in &self.bars {
++        // The bars are copied out: a cell that takes a click needs the dock itself, and a bar
++        // borrowed from `self` while a listener asks for `&mut self` cannot both be held.
++        let bars = self.bars.clone();
++        for bar in &bars {
+             let [left, y, measured, h] = self.box_in_window(bar.glass);
+             // The width the row is about to ask for, from the slots themselves: a row that grew
+             // after the geometry was measured still stands whole, centred on the same middle.
+@@ -1949,7 +2195,7 @@ impl Render for Dock {
+                                     .into_any_element(),
+                             )
+                         } else {
+-                            item_cell(*other, &self.clock, side, px(h))
++                            self.row_cell(*other, side, px(h), cx)
+                         };
+                         if let Some(cell) = cell {
+                             if self.look.full_width && *other == crate::settings::DockSlot::Clock {
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 1e02b50..01e4192 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -447,8 +447,16 @@ pub(crate) enum DockSlot {
+     Apps,
+     /// The search button.
+     Search,
+-    /// Arke's own start button.
++    /// Arke's own start button: opens Windows' Start menu.
+     Start,
++    /// The power button: opens the three commands below it in the row.
++    Power,
++    /// Shut the machine down.
++    Shutdown,
++    /// Restart it.
++    Restart,
++    /// Put it to sleep.
++    Sleep,
+     /// The time and the date.
+     Clock,
+     /// Whether the machine is online.
+@@ -495,6 +503,10 @@ impl DockSlot {
+             "apps" => DockSlot::Apps,
+             "search" => DockSlot::Search,
+             "start" => DockSlot::Start,
++            "power" => DockSlot::Power,
++            "shutdown" => DockSlot::Shutdown,
++            "restart" => DockSlot::Restart,
++            "sleep" => DockSlot::Sleep,
+             "clock" => DockSlot::Clock,
+             "network" => DockSlot::Network,
+             "volume" => DockSlot::Volume,
+@@ -511,6 +523,10 @@ impl DockSlot {
+             DockSlot::Apps => "apps",
+             DockSlot::Search => "search",
+             DockSlot::Start => "start",
++            DockSlot::Power => "power",
++            DockSlot::Shutdown => "shutdown",
++            DockSlot::Restart => "restart",
++            DockSlot::Sleep => "sleep",
+             DockSlot::Clock => "clock",
+             DockSlot::Network => "network",
+             DockSlot::Volume => "volume",
+@@ -1765,6 +1781,10 @@ pub(crate) struct Settings {
+     /// How much an icon grows under the pointer, percent of the app's own spring (`motion::Swell`,
+     /// 25%): 100 as it is everywhere else in Arke, 0 no growth at all, 150 half again as much.
+     pub(crate) dock_magnify: u16,
++    /// Whether the row carries the Start button at its start and the power button at its end. On
++    /// by default: a dock without them leaves no way to open the Start menu or to shut the
++    /// machine down from it.
++    pub(crate) dock_start: bool,
+     /// The bar fills the screen's width instead of being as wide as its row: the apps in the
+     /// middle of it, the clock at the right end, and the row's other slots at the left. Off by
+     /// default, which is the capsule the dock has always been.
+@@ -2006,6 +2026,7 @@ impl Default for Settings {
+             dock_glass: DockGlass::default(),
+             dock_opacity: 100,
+             dock_magnify: 100,
++            dock_start: true,
+             dock_full_width: false,
+             dock_order: vec![DockSlot::Apps, DockSlot::Search],
+             dock_clock: true,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index c221d71..d5e7b82 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -236,8 +236,8 @@ settings! {
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_radius dock_full_width dock_glass dock_opacity dock_magnify dock_order dock_clock
+-        dock_split dock_parts
++        dock_radius dock_full_width dock_glass dock_opacity dock_magnify dock_start dock_order
++        dock_clock dock_split dock_parts
+         start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 040519c..3d4e3c2 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -1411,6 +1411,14 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "full", "width", "screen", "bar"])
+     .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 16),
++        "dock-start",
++        "settings.dock_start",
++        startup::dock_start,
++    )
++    .words(&["dock", "start", "windows", "power", "shutdown"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
+     Row::new(
+         (P::Dock, G::Dock, 20),
+         "dock-clock",
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 58e2e25..496a676 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -252,6 +252,18 @@ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
++/// The Start button at the start of the row and the power button at its end.
++pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_start"),
++        Some(t!("settings.dock_start_desc")),
++        switch("dock-start", p.s.dock_start, |st: &mut Settings| {
++            st.dock_start = !st.dock_start;
++        }),
++    )
++}
++
+ /// What the dock's bar is made of.
+ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+diff --git a/crates/platform/src/dock/typecheck_stub.rs b/crates/platform/src/dock/typecheck_stub.rs
+index 9e6df1e..ead0fc8 100644
+--- a/crates/platform/src/dock/typecheck_stub.rs
++++ b/crates/platform/src/dock/typecheck_stub.rs
+@@ -80,6 +80,9 @@ pub fn raise(hwnd: isize) {}
+ pub fn frameless(hwnd: isize) -> bool {
+     false
+ }
++pub fn run(program: &str, args: &str) -> bool {
++    false
++}
+ pub fn window_rect(hwnd: isize) -> Option<Rect> {
+     None
+ }
+diff --git a/crates/platform/src/windows/dock/apps.rs b/crates/platform/src/windows/dock/apps.rs
+index 6853da8..e5b7a67 100644
+--- a/crates/platform/src/windows/dock/apps.rs
++++ b/crates/platform/src/windows/dock/apps.rs
+@@ -310,3 +310,35 @@ pub fn frameless(window: isize) -> bool {
+     let style = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32;
+     style & (WS_CAPTION.0 | WS_THICKFRAME.0) == 0
+ }
++
++/// Runs `program` with `args` through the shell: `ShellExecuteExW` with the program as its file
++/// and the arguments as its parameters, the same call [`launch`] makes. For the dock's Start
++/// button and power commands, whose program is a name on the `PATH` (`explorer.exe`,
++/// `shutdown.exe`) rather than a file the dock holds. `false` when the shell refused it.
++///
++/// Call it off the UI thread: with `SEE_MASK_NOASYNC` the shell finishes the work before it
++/// returns, and while it works it runs this thread's message loop — which, on the thread that
++/// owns the dock's window, re-enters gpui in the middle of the click that asked for it.
++pub fn run(program: &str, args: &str) -> bool {
++    use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW};
++    let com = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
++    let file: Vec<u16> = program.encode_utf16().chain(std::iter::once(0)).collect();
++    let params: Vec<u16> = args.encode_utf16().chain(std::iter::once(0)).collect();
++    let verb: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
++    let mut info = SHELLEXECUTEINFOW {
++        cbSize: core::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
++        fMask: SEE_MASK_NOASYNC,
++        lpVerb: windows::core::PCWSTR(verb.as_ptr()),
++        lpFile: windows::core::PCWSTR(file.as_ptr()),
++        lpParameters: windows::core::PCWSTR(params.as_ptr()),
++        nShow: SW_SHOWNORMAL.0,
++        ..Default::default()
++    };
++    // SAFETY: `info` is filled in and its strings outlive the call.
++    let started = unsafe { ShellExecuteExW(&raw mut info) }.is_ok();
++    if com.is_ok() {
++        // SAFETY: this thread started COM above, and nothing of its own is left running.
++        unsafe { CoUninitialize() };
++    }
++    started
++}
+diff --git a/crates/platform/src/windows/dock/system.rs b/crates/platform/src/windows/dock/system.rs
+index 34d9b71..2836a25 100644
+--- a/crates/platform/src/windows/dock/system.rs
++++ b/crates/platform/src/windows/dock/system.rs
+@@ -24,7 +24,7 @@ use crate::dock::layout::Rect;
+ 
+ pub use crate::dock::appbar::Note;
+ pub use super::appbar::{events as appbar_events, register, release, reserve};
+-pub use super::apps::{activate, aumid, covering, frameless, launch, minimize, running};
++pub use super::apps::{activate, aumid, covering, frameless, launch, minimize, run, running};
+ pub use super::hit::set_region;
+ pub use super::island::{
+     adopt, client as window_client, layout_events, place, raise, rect as window_rect, set_visible,
+diff --git a/crates/app/locales/menus.yml b/crates/app/locales/menus.yml
+index 846acc2..95fecb9 100644
+--- a/crates/app/locales/menus.yml
++++ b/crates/app/locales/menus.yml
+@@ -21,6 +21,39 @@ dock.restart:
+ dock.sleep:
+   en: Sleep
+   ar: "سكون"
++dock.slot_apps:
++  en: Apps
++  ar: "الأيقونات"
++dock.slot_search:
++  en: Search
++  ar: "البحث"
++dock.slot_calendar:
++  en: Calendar
++  ar: "التقويم"
++dock.slot_network:
++  en: Network
++  ar: "الشبكة"
++dock.slot_volume:
++  en: Volume
++  ar: "الصوت"
++dock.slot_language:
++  en: Language
++  ar: "اللغة"
++dock.slot_battery:
++  en: Battery
++  ar: "البطارية"
++dock.slot_cpu:
++  en: Processor
++  ar: "المعالج"
++dock.slot_shelf:
++  en: Shelf
++  ar: "الرف"
++dock.slot_recycle:
++  en: Recycle Bin
++  ar: "سلة المحذوفات"
++dock.slot_desktop:
++  en: Show desktop
++  ar: "سطح المكتب"
+ dock.confirm:
+   en: Click again
+   ar: "اضغط تاني"
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index bde4c08..3eed536 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1082,6 +1082,12 @@ settings.dock_full:
+ settings.dock_full_desc:
+   en: "The bar runs from one edge of the screen to the other: the apps in the middle, the clock and the date at the right, the rest of the row at the left. Off, it is a capsule as wide as its row."
+   ar: "الشريط يمتد من حرف الشاشة لحرفها: الأيقونات في النص، والساعة والتاريخ على اليمين، وباقي الصف على الشمال. ولما يكون مقفول، يفضل كبسولة بعرض اللي جواها."
++settings.dock_row:
++  en: "The row"
++  ar: "الصف"
++settings.dock_row_desc:
++  en: "Everything the dock can hold, in the order it is drawn. Switch a slot off to hide it, and move it up or down to change the order: a slot added later is in this list too."
++  ar: "كل اللي الدوك يقدر يشيله، بالترتيب اللي بيت رسم بيه. اقفل أي عنصر يختفي، وحرّكه فوق أو تحت يغيّر ترتيبه: وأي عنصر يتضاف بعدين هيبقى في القايمة دي كمان."
+ settings.dock_start:
+   en: "Start and power buttons"
+   ar: "زرار ويندوز وزرار الطاقة"
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 756175d..a115205 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -357,6 +357,10 @@ impl Dock {
+                 radius: layout::DEFAULT_RADIUS,
+                 magnify: 1.0,
+                 start: true,
++                search: true,
++                calendar: true,
++                date: true,
++                align: crate::settings::DockAlign::Center,
+                 across: layout::Across::Middle,
+                 glass: crate::settings::DockGlass::Theme,
+                 opacity: 100,
+@@ -1266,22 +1270,37 @@ impl Dock {
+     /// menu, and one without a power button no way to shut the machine down from it.
+     fn row_slots(&self) -> Vec<crate::settings::DockSlot> {
+         use crate::settings::DockSlot;
+-        let mut slots: Vec<DockSlot> = Vec::with_capacity(self.look.order.len() + 5);
+-        if self.look.start && !self.look.order.contains(&DockSlot::Start) {
++        let mut slots: Vec<DockSlot> = Vec::with_capacity(self.look.order.len() + 7);
++        // The buttons that stand at the two ends are placed here, not by the order: the Start
++        // button first, the search button beside it, and at the end the calendar button and then
++        // the power button (or the three commands it opens into).
++        if self.look.start {
+             slots.push(DockSlot::Start);
+         }
++        if self.look.search && !self.look.order.contains(&DockSlot::Search) {
++            slots.push(DockSlot::Search);
++        }
+         for slot in &self.look.order {
+-            if *slot == DockSlot::Power && self.power_open {
+-                // The three commands stand where the button was, so the row grows from it.
+-                slots.push(DockSlot::Shutdown);
+-                slots.push(DockSlot::Restart);
+-                slots.push(DockSlot::Sleep);
+-                continue;
++            match slot {
++                DockSlot::Start
++                | DockSlot::Power
++                | DockSlot::Shutdown
++                | DockSlot::Restart
++                | DockSlot::Sleep
++                | DockSlot::Calendar => {}
++                DockSlot::Search if !self.look.search => {}
++                other => slots.push(*other),
+             }
+-            slots.push(*slot);
+         }
+-        if self.look.start && !self.look.order.contains(&DockSlot::Power) {
+-            slots.push(DockSlot::Power);
++        if self.look.calendar {
++            slots.push(DockSlot::Calendar);
++        }
++        if self.look.start {
++            if self.power_open {
++                slots.extend([DockSlot::Shutdown, DockSlot::Restart, DockSlot::Sleep]);
++            } else {
++                slots.push(DockSlot::Power);
++            }
+         }
+         slots
+     }
+@@ -1782,6 +1801,13 @@ struct Look {
+     magnify: f32,
+     /// Whether the row carries the Start button at its start and the power button at its end.
+     start: bool,
++    /// Whether it carries the search button, and the calendar button.
++    search: bool,
++    calendar: bool,
++    /// Whether the clock shows the date beside the time.
++    date: bool,
++    /// Where the icons stand inside a bar that fills the screen.
++    align: crate::settings::DockAlign,
+     across: layout::Across,
+     glass: crate::settings::DockGlass,
+     opacity: u8,
+@@ -1810,7 +1836,11 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+         gap: f32::from(settings.dock_gap),
+         radius: f32::from(settings.dock_radius),
+         magnify: f32::from(settings.dock_magnify) / 100.0,
+-        start: settings.dock_start,
++        start: settings.dock_shows(crate::settings::DockSlot::Start),
++        search: settings.dock_shows(crate::settings::DockSlot::Search),
++        calendar: settings.dock_shows(crate::settings::DockSlot::Calendar),
++        date: settings.dock_option(crate::settings::DockSlot::Clock, "date", true),
++        align: settings.dock_align,
+         across: match settings.dock_place {
+             DockPlace::Center => layout::Across::Middle,
+             DockPlace::Start => layout::Across::Start,
+@@ -1819,17 +1849,28 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+         glass: settings.dock_glass,
+         opacity: settings.dock_opacity,
+         full_width: settings.dock_full_width,
+-        // The clock is its own switch and stands at the end of the row: an order a theme or an
+-        // older file rewrote cannot take it away, and turning it off cannot leave a gap.
++        // The row is the settings' own list (`Settings::dock_row`): the slots it holds, in its
++        // order, with the ones it hides left out. The buttons that stand at the two ends are
++        // placed by `row_slots`, so they are not part of this order.
+         order: {
+             let mut order: Vec<crate::settings::DockSlot> = settings
+-                .dock_order
+-                .iter()
+-                .copied()
+-                .filter(|slot| *slot != crate::settings::DockSlot::Clock)
++                .dock_row()
++                .into_iter()
++                .filter(|entry| entry.shown)
++                .map(|entry| entry.slot)
++                .filter(|slot| {
++                    !matches!(
++                        slot,
++                        crate::settings::DockSlot::Start
++                            | crate::settings::DockSlot::Power
++                            | crate::settings::DockSlot::Shutdown
++                            | crate::settings::DockSlot::Restart
++                            | crate::settings::DockSlot::Sleep
++                    )
++                })
+                 .collect();
+-            if settings.dock_clock {
+-                order.push(crate::settings::DockSlot::Clock);
++            if !order.contains(&crate::settings::DockSlot::Apps) {
++                order.insert(0, crate::settings::DockSlot::Apps);
+             }
+             order
+         },
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 01e4192..3f646fb 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -447,6 +447,8 @@ pub(crate) enum DockSlot {
+     Apps,
+     /// The search button.
+     Search,
++    /// The calendar button: opens the calendar.
++    Calendar,
+     /// Arke's own start button: opens Windows' Start menu.
+     Start,
+     /// The power button: opens the three commands below it in the row.
+@@ -469,6 +471,168 @@ pub(crate) enum DockSlot {
+     Battery,
+     /// How busy the processor is.
+     Cpu,
++    /// The shelf: what was dropped on the dock, standing still while the row moves.
++    Shelf,
++    /// The Recycle Bin.
++    RecycleBin,
++    /// Show desktop.
++    Desktop,
++}
++
++impl DockSlot {
++    /// Every slot the row can hold, in the order a new settings file lists them. A slot added here
++    /// is in the settings page at once: the row is a list of entries (`DockEntry`), and nothing
++    /// has to be added for a new one beyond its own drawing.
++    pub(crate) const fn all() -> &'static [DockSlot] {
++        &[
++            DockSlot::Apps,
++            DockSlot::Start,
++            DockSlot::Search,
++            DockSlot::Calendar,
++            DockSlot::Clock,
++            DockSlot::Power,
++            DockSlot::Network,
++            DockSlot::Volume,
++            DockSlot::Language,
++            DockSlot::Battery,
++            DockSlot::Cpu,
++            DockSlot::Shelf,
++            DockSlot::RecycleBin,
++            DockSlot::Desktop,
++        ]
++    }
++
++    /// The name the settings page shows for it.
++    pub(crate) const fn label(self) -> &'static str {
++        match self {
++            DockSlot::Apps => "dock.slot_apps",
++            DockSlot::Start => "dock.start",
++            DockSlot::Search => "dock.slot_search",
++            DockSlot::Calendar => "dock.slot_calendar",
++            DockSlot::Clock => "settings.dock_clock",
++            DockSlot::Power => "dock.power",
++            DockSlot::Network => "dock.slot_network",
++            DockSlot::Volume => "dock.slot_volume",
++            DockSlot::Language => "dock.slot_language",
++            DockSlot::Battery => "dock.slot_battery",
++            DockSlot::Cpu => "dock.slot_cpu",
++            DockSlot::Shelf => "dock.slot_shelf",
++            DockSlot::RecycleBin => "dock.slot_recycle",
++            DockSlot::Desktop => "dock.slot_desktop",
++            DockSlot::Shutdown | DockSlot::Restart | DockSlot::Sleep => "dock.power",
++        }
++    }
++}
++
++/// One entry of the dock's row: which slot it is, whether the row shows it, and that slot's own
++/// options. The row is a list of these, so a slot added later needs no switch of its own: it is
++/// one entry here, and the settings page shows it with the rest — hidden or shown, moved up or
++/// down, and with its own options under it.
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++pub(crate) struct DockEntry {
++    /// The slot.
++    pub(crate) slot: DockSlot,
++    /// Whether the row shows it.
++    #[serde(default = "on_by_default")]
++    pub(crate) shown: bool,
++    /// The slot's own options, by name: the clock's `date`, the network's `label`. A slot reads the
++    /// ones it knows and ignores the rest, so an option added later costs nothing.
++    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
++    pub(crate) options: std::collections::BTreeMap<String, bool>,
++}
++
++/// A switch that is on unless the file says otherwise.
++const fn on_by_default() -> bool {
++    true
++}
++
++impl DockEntry {
++    /// The entry of a slot, shown, with no options of its own.
++    pub(crate) fn shown(slot: DockSlot) -> DockEntry {
++        DockEntry {
++            slot,
++            shown: true,
++            options: std::collections::BTreeMap::new(),
++        }
++    }
++
++    /// One of the slot's options, `fallback` when it was never set.
++    pub(crate) fn option(&self, name: &str, fallback: bool) -> bool {
++        self.options.get(name).copied().unwrap_or(fallback)
++    }
++}
++
++impl Settings {
++    /// The dock's row as it stands: the entries the file holds, and for a file written before the
++    /// row was a list, the row those settings describe. Read on the UI thread, cheap.
++    ///
++    /// The migration is the one place an older file is understood: `dock_order` gives the order,
++    /// and the switches that came with it (`dock_clock`, `dock_start`, `dock_search`,
++    /// `dock_calendar`, `dock_date`) give what is shown. Every slot the row can hold is an entry,
++    /// so a slot added later is in the list with its default and nothing else has to change.
++    pub(crate) fn dock_row(&self) -> Vec<DockEntry> {
++        if !self.dock_entries.is_empty() {
++            return self.dock_entries.clone();
++        }
++        let mut row: Vec<DockEntry> = Vec::with_capacity(DockSlot::all().len());
++        // The order the file asked for first: the slots it names, with what each one's switch
++        // said. `Apps` is always there, and the clock is not part of the order (it is
++        // `dock_clock`), which is how the row was built before it was a list.
++        for slot in &self.dock_order {
++            let mut entry = DockEntry::shown(*slot);
++            entry.shown = match slot {
++                DockSlot::Start => self.dock_start,
++                DockSlot::Search => self.dock_search,
++                DockSlot::Calendar => self.dock_calendar,
++                DockSlot::Power => self.dock_start,
++                DockSlot::Clock => self.dock_clock,
++                _ => true,
++            };
++            if *slot == DockSlot::Clock {
++                entry.options.insert("date".to_owned(), self.dock_date);
++            }
++            if !row.iter().any(|held| held.slot == *slot) {
++                row.push(entry);
++            }
++        }
++        // Then the rest, in the order a new file lists them: what the old file did not name is
++        // off unless it is one of the two the dock always had.
++        for slot in DockSlot::all() {
++            if row.iter().any(|held| held.slot == *slot) {
++                continue;
++            }
++            let shown = match slot {
++                DockSlot::Apps | DockSlot::Clock => true,
++                DockSlot::Start | DockSlot::Power => self.dock_start,
++                DockSlot::Search => self.dock_search,
++                DockSlot::Calendar => self.dock_calendar,
++                _ => false,
++            };
++            let mut entry = DockEntry::shown(*slot);
++            entry.shown = shown;
++            if *slot == DockSlot::Clock {
++                entry.options.insert("date".to_owned(), self.dock_date);
++            }
++            row.push(entry);
++        }
++        row
++    }
++
++    /// Whether the row shows `slot`, from [`Self::dock_row`].
++    pub(crate) fn dock_shows(&self, slot: DockSlot) -> bool {
++        self.dock_row()
++            .into_iter()
++            .find(|entry| entry.slot == slot)
++            .is_some_and(|entry| entry.shown)
++    }
++
++    /// One of a slot's options, from [`Self::dock_row`].
++    pub(crate) fn dock_option(&self, slot: DockSlot, name: &str, fallback: bool) -> bool {
++        self.dock_row()
++            .into_iter()
++            .find(|entry| entry.slot == slot)
++            .map_or(fallback, |entry| entry.option(name, fallback))
++    }
+ }
+ 
+ /// How the dock's bar is cut: one island, as it has always been, or three (`split: "three"` in a
+@@ -483,6 +647,20 @@ pub(crate) enum DockSplit {
+     Three,
+ }
+ 
++/// Where the icons stand inside a bar that fills the screen: against its start, in its middle, or
++/// against its end. A capsule is as wide as its row, so the three are the same there.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "snake_case")]
++pub(crate) enum DockAlign {
++    /// Against the bar's start.
++    Start,
++    /// In the bar's middle, as the taskbar's icons are.
++    #[default]
++    Center,
++    /// Against the bar's end.
++    End,
++}
++
+ /// What stands in each island of a split dock (the theme file's `dock.parts`). The default is the
+ /// site's own: start and search at the start, the apps in the middle, the clock at the end.
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+@@ -502,6 +680,7 @@ impl DockSlot {
+         Some(match id {
+             "apps" => DockSlot::Apps,
+             "search" => DockSlot::Search,
++            "calendar" => DockSlot::Calendar,
+             "start" => DockSlot::Start,
+             "power" => DockSlot::Power,
+             "shutdown" => DockSlot::Shutdown,
+@@ -513,6 +692,9 @@ impl DockSlot {
+             "language" => DockSlot::Language,
+             "battery" => DockSlot::Battery,
+             "cpu" => DockSlot::Cpu,
++            "shelf" => DockSlot::Shelf,
++            "recycle_bin" => DockSlot::RecycleBin,
++            "desktop" => DockSlot::Desktop,
+             _ => return None,
+         })
+     }
+@@ -522,6 +704,7 @@ impl DockSlot {
+         match self {
+             DockSlot::Apps => "apps",
+             DockSlot::Search => "search",
++            DockSlot::Calendar => "calendar",
+             DockSlot::Start => "start",
+             DockSlot::Power => "power",
+             DockSlot::Shutdown => "shutdown",
+@@ -533,6 +716,9 @@ impl DockSlot {
+             DockSlot::Language => "language",
+             DockSlot::Battery => "battery",
+             DockSlot::Cpu => "cpu",
++            DockSlot::Shelf => "shelf",
++            DockSlot::RecycleBin => "recycle_bin",
++            DockSlot::Desktop => "desktop",
+         }
+     }
+ }
+@@ -1785,6 +1971,20 @@ pub(crate) struct Settings {
+     /// by default: a dock without them leaves no way to open the Start menu or to shut the
+     /// machine down from it.
+     pub(crate) dock_start: bool,
++    /// Whether the row carries the search button. On by default, as the taskbar's is.
++    pub(crate) dock_search: bool,
++    /// Whether the row carries the calendar button, which opens the calendar.
++    pub(crate) dock_calendar: bool,
++    /// Whether the clock shows the date beside the time. Off leaves the time alone: the date was
++    /// under it, which made the row taller than it needed to be and the date hard to read.
++    pub(crate) dock_date: bool,
++    /// Where the icons stand inside a bar that fills the screen (`DockAlign`): at its start, its
++    /// middle, or its end. A capsule is as wide as its row, so this says nothing there.
++    pub(crate) dock_align: DockAlign,
++    /// The row itself, as a list of entries: what it holds, in what order, and which of it is
++    /// shown (`DockEntry`). Empty in a file written before the row was a list; [`Self::dock_row`]
++    /// builds it from the settings that came before and the file is written back with it.
++    pub(crate) dock_entries: Vec<DockEntry>,
+     /// The bar fills the screen's width instead of being as wide as its row: the apps in the
+     /// middle of it, the clock at the right end, and the row's other slots at the left. Off by
+     /// default, which is the capsule the dock has always been.
+@@ -2027,6 +2227,11 @@ impl Default for Settings {
+             dock_opacity: 100,
+             dock_magnify: 100,
+             dock_start: true,
++            dock_search: true,
++            dock_calendar: true,
++            dock_date: true,
++            dock_align: DockAlign::default(),
++            dock_entries: Vec::new(),
+             dock_full_width: false,
+             dock_order: vec![DockSlot::Apps, DockSlot::Search],
+             dock_clock: true,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index d5e7b82..7a9142a 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -236,8 +236,9 @@ settings! {
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_radius dock_full_width dock_glass dock_opacity dock_magnify dock_start dock_order
+-        dock_clock dock_split dock_parts
++        dock_radius dock_full_width dock_glass dock_opacity dock_magnify dock_start dock_search
++        dock_calendar dock_date dock_align dock_entries dock_order dock_clock dock_split
++        dock_parts
+         start_menu start_menu_offered
+         onboarding_done onboarding_offered start_folder start_workspace new_tab_folder
+         quarantine quarantine_days dock_taskbar_custom dock_hide_taskbar;
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 3d4e3c2..473ec12 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -823,9 +823,14 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["animation", "motion", "effects", "reduce motion"])
+     .holds(on_off!(motion_on)),
+-    Row::new((P::Appearance, G::Motion, 30), "prank", "settings.prank", appearance::prank)
+-        .words(&["prank", "show", "demo", "hacker", "fun"])
+-        .holds(on_off!(prank)),
++    Row::new(
++        (P::Appearance, G::Motion, 30),
++        "prank",
++        "settings.prank",
++        appearance::prank,
++    )
++    .words(&["prank", "show", "demo", "hacker", "fun"])
++    .holds(on_off!(prank)),
+     Row::new(
+         (P::Appearance, G::Motion, 40),
+         "prank-hams",
+@@ -1411,6 +1416,14 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "full", "width", "screen", "bar"])
+     .when(|p| cfg!(windows) && p.s.dock_on),
++    Row::new(
++        (P::Dock, G::Dock, 4),
++        "dock-row",
++        "settings.dock_row",
++        startup::dock_row,
++    )
++    .words(&["dock", "row", "order", "slots", "hide", "show", "move"])
++    .when(|p| cfg!(windows) && p.s.dock_on),
+     Row::new(
+         (P::Dock, G::Dock, 16),
+         "dock-start",
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 496a676..1d98009 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -11,7 +11,7 @@
+ use std::borrow::Cow;
+ use std::path::Path;
+ 
+-use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*};
++use gpui::{AnyElement, App, ClickEvent, Context, div, prelude::*, px};
+ use rust_i18n::t;
+ 
+ use super::rows::{
+@@ -19,8 +19,8 @@ use super::rows::{
+ };
+ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::a11y::A11yExt as _;
+-use crate::keynav::KeyStop as _;
+ use crate::assets::Icon;
++use crate::keynav::KeyStop as _;
+ use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+@@ -252,6 +252,99 @@ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
++/// The ids of the two buttons that move a line of the row, by the line's place: the list is at
++/// most as long as the slots the dock has, so a table of them is enough and every id is fixed.
++const MOVE_IDS: [(&str, &str); 16] = [
++    ("dock-up-0", "dock-down-0"),
++    ("dock-up-1", "dock-down-1"),
++    ("dock-up-2", "dock-down-2"),
++    ("dock-up-3", "dock-down-3"),
++    ("dock-up-4", "dock-down-4"),
++    ("dock-up-5", "dock-down-5"),
++    ("dock-up-6", "dock-down-6"),
++    ("dock-up-7", "dock-down-7"),
++    ("dock-up-8", "dock-down-8"),
++    ("dock-up-9", "dock-down-9"),
++    ("dock-up-10", "dock-down-10"),
++    ("dock-up-11", "dock-down-11"),
++    ("dock-up-12", "dock-down-12"),
++    ("dock-up-13", "dock-down-13"),
++    ("dock-up-14", "dock-down-14"),
++    ("dock-up-15", "dock-down-15"),
++];
++
++/// The dock's row, line by line: every slot the row can hold, whether it is shown, and the two
++/// buttons that move it. The row is a list of entries in the settings (`DockEntry`), so a slot
++/// added to the dock is here at once — hidden or shown, moved up or down — with nothing of its own
++/// to add.
++pub(super) fn dock_row(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let row = p.s.dock_row();
++    let mut lines: Vec<AnyElement> = Vec::with_capacity(row.len());
++    for (ix, entry) in row.iter().enumerate() {
++        let slot = entry.slot;
++        let shown = entry.shown;
++        let (up, down) = MOVE_IDS[ix.min(MOVE_IDS.len() - 1)];
++        let name = t!(slot.label()).to_string();
++        lines.push(
++            div()
++                .flex()
++                .flex_row()
++                .items_center()
++                .gap(px(8.0))
++                .child(div().flex_1().min_w_0().child(name))
++                .child(switch(slot.theme_id(), shown, move |st: &mut Settings| {
++                    let mut row = st.dock_row();
++                    if let Some(entry) = row.iter_mut().find(|entry| entry.slot == slot) {
++                        entry.shown = !entry.shown;
++                    }
++                    st.dock_entries = row;
++                }))
++                .child(text_button(
++                    up,
++                    "\u{2191}",
++                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
++                        move_dock_entry(cx, ix, -1);
++                    }),
++                ))
++                .child(text_button(
++                    down,
++                    "\u{2193}",
++                    cx.listener(move |_: &mut SettingsPanel, _: &ClickEvent, _window, cx| {
++                        move_dock_entry(cx, ix, 1);
++                    }),
++                ))
++                .into_any_element(),
++        );
++    }
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_row"),
++        Some(t!("settings.dock_row_desc")),
++        div()
++            .flex()
++            .flex_col()
++            .gap(px(6.0))
++            .children(lines)
++            .into_any_element(),
++    )
++}
++
++/// Moves a line of the dock's row up (`delta` -1) or down (`+1`): the row is written back as a
++/// list, so the order is the user's from then on.
++fn move_dock_entry(cx: &mut Context<SettingsPanel>, ix: usize, delta: i32) {
++    set(cx, &move |st: &mut Settings| {
++        let mut row = st.dock_row();
++        if row.is_empty() {
++            return;
++        }
++        let to = (ix as i32 + delta).clamp(0, row.len() as i32 - 1) as usize;
++        if to != ix {
++            row.swap(ix, to);
++        }
++        st.dock_entries = row;
++    });
++}
++
+ /// The Start button at the start of the row and the power button at its end.
+ pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+@@ -324,7 +417,9 @@ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
+             format!("{}%", p.s.dock_opacity),
+             p.panel.slider_drag("dock-opacity"),
+             std::rc::Rc::new(|opacity: u16, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_opacity = opacity as u8)
++                set(cx, &move |st: &mut Settings| {
++                    st.dock_opacity = opacity as u8
++                })
+             }),
+         ),
+     )
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index a115205..0c5874e 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -307,7 +307,14 @@ fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
+         is_movable: false,
+         is_resizable: false,
+         is_minimizable: false,
+-        window_background: WindowBackgroundAppearance::Transparent,
++        // Acrylic, asked for once, here: the bar shows the desktop behind it and Windows blurs
++        // it. It is set at creation and never asked for again — a window whose material changes
++        // while it is up is a window Windows rebuilds, and that is the white-then-black flash.
++        // Whether this window type takes it is a question only a Windows machine answers: the
++        // dock's window has no redirection bitmap (its pixels are DirectComposition's,
++        // `island::adopt`), and the accent a backdrop is drawn with may have nothing to sit
++        // behind. `dock_styles` logs what the window actually is.
++        window_background: WindowBackgroundAppearance::AcrylicBackdrop,
+         ..Default::default()
+     };
+     match cx.open_window(options, |window, cx| cx.new(|cx| Dock::new(window, cx))) {
+diff --git a/crates/platform/src/windows/dock/island.rs b/crates/platform/src/windows/dock/island.rs
+index e4f63a2..7f30843 100644
+--- a/crates/platform/src/windows/dock/island.rs
++++ b/crates/platform/src/windows/dock/island.rs
+@@ -213,6 +213,15 @@ pub fn adopt(hwnd: isize) -> bool {
+         return false;
+     }
+     let ex = ex_style(h);
++    // Said once, in the log, so a question about what this window can be asked for is answered by
++    // the machine rather than by what the API documents: a window with
++    // `WS_EX_NOREDIRECTIONBITMAP` has no redirection surface for DWM to blur behind, and no
++    // backdrop material will show on it.
++    log::info!(
++        "dock: window styles ex={ex:#010x} no-redirection-bitmap={} layered={}",
++        ex & 0x0020_0000 != 0,
++        ex & 0x0008_0000 != 0
++    );
+     let want = island_ex_style(ex);
+     if want != ex {
+         // Windows only takes a changed TOOLWINDOW / APPWINDOW into account for the taskbar when
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index 8a0c211..d2e227e 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -2028,7 +2028,9 @@ pub fn at_opacity(colour: Rgba, percent: u8) -> Rgba {
+ /// what is behind the window is seen through it.
+ pub fn dock_bar(kind: u8, percent: u8) -> Rgba {
+     let share = f32::from(percent.min(100)) / 100.;
+-    let (colour, alpha) = match kind {
++    // Not `alpha`: the function of that name is called below, and a local of the same name would
++    // be the thing that got called.
++    let (colour, strength) = match kind {
+         // The app's paper, thinned: the bar keeps the theme's colour and lets the desktop show.
+         0 => (paper(), 0.62),
+         // Little colour of its own, over a blurred desktop.
+@@ -2038,7 +2040,7 @@ pub fn dock_bar(kind: u8, percent: u8) -> Rgba {
+         // Nothing: no fill at all, the icons alone over whatever is behind them.
+         _ => return alpha(hex(0x000000), 0.0),
+     };
+-    alpha(colour, alpha * share)
++    alpha(colour, strength * share)
+ }
+ 
+ /// A glass's fill at `percent` of its opacity: the window's paper and the dock's bar are painted
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index 0c5874e..c03f636 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -369,7 +369,7 @@ impl Dock {
+                 date: true,
+                 align: crate::settings::DockAlign::Center,
+                 across: layout::Across::Middle,
+-                glass: crate::settings::DockGlass::Theme,
++                glass: crate::settings::DockTheme::Theme,
+                 opacity: 100,
+                 full_width: false,
+                 order: vec![
+@@ -1816,7 +1816,7 @@ struct Look {
+     /// Where the icons stand inside a bar that fills the screen.
+     align: crate::settings::DockAlign,
+     across: layout::Across,
+-    glass: crate::settings::DockGlass,
++    glass: crate::settings::DockTheme,
+     opacity: u8,
+     /// The bar fills the screen instead of being as wide as its row.
+     full_width: bool,
+@@ -1853,7 +1853,7 @@ fn dock_look(cx: &mut gpui::App) -> Look {
+             DockPlace::Start => layout::Across::Start,
+             DockPlace::End => layout::Across::End,
+         },
+-        glass: settings.dock_glass,
++        glass: settings.dock_theme,
+         opacity: settings.dock_opacity,
+         full_width: settings.dock_full_width,
+         // The row is the settings' own list (`Settings::dock_row`): the slots it holds, in its
+@@ -2034,17 +2034,17 @@ fn clock_now() -> (String, String) {
+ }
+ 
+ /// What the dock's bar is painted with: the theme's overlay as it always was, a glass of the
+-/// user's choosing, or nothing at all (`DockGlass`, and `theme::dock_glass` for the colours).
++/// user's choosing, or nothing at all (`DockTheme`, and `theme::dock_glass` for the colours).
+ fn glass_fill(look: &Look) -> gpui::Rgba {
+-    use crate::settings::DockGlass;
++    use crate::settings::DockTheme;
+     // The bar's own glass, from its own setting: the app window's glass is the appearance tab's
+     // and is not read here, so a dock setting cannot repaint the window (`look.rs`).
+     let kind = match look.glass {
+-        DockGlass::Theme => 0,
+-        DockGlass::Clear => 1,
+-        DockGlass::Dark => 2,
+-        DockGlass::Light => 3,
+-        DockGlass::None => 4,
++        DockTheme::Follow => 0,
++        DockTheme::Clear => 1,
++        DockTheme::Dark => 2,
++        DockTheme::Light => 3,
++        DockTheme::None => 4,
+     };
+     theme::dock_bar(kind, look.opacity)
+ }
+@@ -2058,14 +2058,14 @@ fn backdrop_layer(look: &Look) -> Option<AnyElement> {
+     // Only the paper bar takes the app's picture: over a glass of the user's the picture is a
+     // slab of its own and the desktop behind the bar is never seen, which is the thing the glass
+     // setting was asked for.
+-    if look.glass != crate::settings::DockGlass::Theme {
++    if look.glass != crate::settings::DockTheme::Theme {
+         return None;
+     }
+ 
+     // Behind a glass of the user's the picture would sit on top of the glass rather than under
+     // it (the window draws it under everything, the bar's copy is a child of the fill), so a
+     // glass carries none of it: what shows through the bar is what shows through the window.
+-    if look.glass != crate::settings::DockGlass::Theme || theme::glass_on() {
++    if look.glass != crate::settings::DockTheme::Theme || theme::glass_on() {
+         return None;
+     }
+     let (path, opacity) = theme::backdrop()?;
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 3f646fb..05d58f0 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -746,15 +746,16 @@ impl DockPlace {
+     }
+ }
+ 
+-impl DockGlass {
+-    /// The theme's `glass`: the app's own overlay, a clear glass, a dark one, a light one, or none. Pure.
+-    pub(crate) fn from_theme(word: &str) -> DockGlass {
++impl DockTheme {
++    /// The theme's `glass`: the app's own theme, a clear one, a dark one, a light one, or none.
++    /// `theme` and `glass` are what a file has always written for the first, so both read as it. Pure.
++    pub(crate) fn from_theme(word: &str) -> DockTheme {
+         match word {
+-            "clear" => DockGlass::Clear,
+-            "dark" => DockGlass::Dark,
+-            "light" => DockGlass::Light,
+-            "none" => DockGlass::None,
+-            _ => DockGlass::Theme,
++            "clear" => DockTheme::Clear,
++            "dark" => DockTheme::Dark,
++            "light" => DockTheme::Light,
++            "none" => DockTheme::None,
++            _ => DockTheme::Follow,
+         }
+     }
+ }
+@@ -787,15 +788,16 @@ impl Default for DockParts {
+     }
+ }
+ 
+-/// What the window is made of — the explorer's window and the dock's bar together, one setting for
+-/// both: the app's own paper (as it always has been), a clear glass, a white one, a dark one, or no
+-/// glass at all on the dock's bar (only the icons).
++/// The dock's own theme: what its bar is made of, chosen for the dock alone. One theme concept,
++/// two surfaces — the window's theme is `theme` and `theme_file`, and this is the dock's, so a
++/// setting here never repaints the window and a setting there never repaints the dock.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+ #[serde(rename_all = "snake_case")]
+-pub(crate) enum DockGlass {
+-    /// The app's paper, as the window has always been drawn: nothing of the desktop shows through.
++pub(crate) enum DockTheme {
++    /// The app's own theme, as the bar has always followed it: its colour, and nothing of the
++    /// desktop showing through.
+     #[default]
+-    Theme,
++    Follow,
+     /// A glass with little colour of its own: what is behind the window shows almost as it is.
+     Clear,
+     /// A dark glass whatever the app's theme is.
+@@ -1960,8 +1962,9 @@ pub(crate) struct Settings {
+     /// The glass's corner radius, design pixels: `DEFAULT_RADIUS` (24) unless the user changed it.
+     /// `0` is a square bar.
+     pub(crate) dock_radius: u16,
+-    /// What the bar is made of (`DockGlass`).
+-    pub(crate) dock_glass: DockGlass,
++    /// The dock's own theme (`DockTheme`): what its bar is made of.
++    #[serde(default, alias = "dock_glass")]
++    pub(crate) dock_theme: DockTheme,
+     /// How solid that glass is, percent: 100 as made, 0 gone.
+     pub(crate) dock_opacity: u8,
+     /// How much an icon grows under the pointer, percent of the app's own spring (`motion::Swell`,
+@@ -2223,7 +2226,7 @@ impl Default for Settings {
+             dock_gap: 4,
+             dock_width: 0,
+             dock_radius: 24,
+-            dock_glass: DockGlass::default(),
++            dock_theme: DockTheme::default(),
+             dock_opacity: 100,
+             dock_magnify: 100,
+             dock_start: true,
+@@ -4028,7 +4031,7 @@ mod tests {
+ 
+     #[test]
+     fn a_theme_word_is_read_into_the_setting_it_names() {
+-        use super::{DockGlass, DockPlace, DockSplit};
++        use super::{DockPlace, DockSplit, DockTheme};
+         assert_eq!(DockSplit::from_theme("three"), DockSplit::Three);
+         assert_eq!(DockSplit::from_theme("one"), DockSplit::One);
+         assert_eq!(
+@@ -4039,12 +4042,14 @@ mod tests {
+         assert_eq!(DockPlace::from_theme("start"), DockPlace::Start);
+         assert_eq!(DockPlace::from_theme("end"), DockPlace::End);
+         assert_eq!(DockPlace::from_theme("middle"), DockPlace::Center);
+-        assert_eq!(DockGlass::from_theme("clear"), DockGlass::Clear);
+-        assert_eq!(DockGlass::from_theme("dark"), DockGlass::Dark);
+-        assert_eq!(DockGlass::from_theme("light"), DockGlass::Light);
+-        assert_eq!(DockGlass::from_theme("none"), DockGlass::None);
+-        assert_eq!(DockGlass::from_theme("theme"), DockGlass::Theme);
+-        assert_eq!(DockGlass::from_theme("glass"), DockGlass::Theme);
++        assert_eq!(DockTheme::from_theme("clear"), DockTheme::Clear);
++        assert_eq!(DockTheme::from_theme("dark"), DockTheme::Dark);
++        assert_eq!(DockTheme::from_theme("light"), DockTheme::Light);
++        assert_eq!(DockTheme::from_theme("none"), DockTheme::None);
++        // A file written before the dock had a theme of its own said "theme" (or "glass").
++        assert_eq!(DockTheme::from_theme("theme"), DockTheme::Follow);
++        assert_eq!(DockTheme::from_theme("glass"), DockTheme::Follow);
++        assert_eq!(DockTheme::from_theme("follow"), DockTheme::Follow);
+     }
+ 
+     #[test]
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 7a9142a..57ed500 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -236,7 +236,7 @@ settings! {
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_radius dock_full_width dock_glass dock_opacity dock_magnify dock_start dock_search
++        dock_radius dock_full_width dock_theme dock_glass dock_opacity dock_magnify dock_start dock_search
+         dock_calendar dock_date dock_align dock_entries dock_order dock_clock dock_split
+         dock_parts
+         start_menu start_menu_offered
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index b906398..75ce39d 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -389,7 +389,7 @@ impl Browse {
+ fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mut App) {
+     let split = crate::settings::DockSplit::from_theme(&theme.dock.split);
+     let place = crate::settings::DockPlace::from_theme(&theme.dock.align);
+-    let glass = crate::settings::DockGlass::from_theme(&theme.dock.glass);
++    let glass = crate::settings::DockTheme::from_theme(&theme.dock.glass);
+     let parts = theme
+         .dock
+         .parts
+@@ -406,7 +406,7 @@ fn apply_theme_file(theme: &arke_core::theme_file::Theme, kept: PathBuf, cx: &mu
+         s.theme_file = Some(kept);
+         s.dock_split = split;
+         s.dock_place = place;
+-        s.dock_glass = glass;
++        s.dock_theme = glass;
+         s.dock_opacity = opacity;
+         // An empty row would leave the dock with nothing to draw: the file said no id Arke knows.
+         if !order.is_empty() {
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 473ec12..5799779 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -1371,7 +1371,7 @@ pub(super) static ROWS: &[Row] = &[
+         (P::Dock, G::Dock, 10),
+         "dock-glass",
+         "settings.dock_glass",
+-        startup::dock_glass,
++        startup::dock_theme,
+     )
+     .words(&["dock", "glass", "theme", "transparent"])
+     // The glass is the window's too, so it is reachable with the dock off.
+@@ -1391,7 +1391,7 @@ pub(super) static ROWS: &[Row] = &[
+         startup::dock_opacity,
+     )
+     .words(&["dock", "opacity", "transparent"])
+-    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_glass != crate::settings::DockGlass::None),
++    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_theme != crate::settings::DockTheme::None),
+     Row::new(
+         (P::Dock, G::Dock, 14),
+         "dock-radius",
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 1d98009..f7402e8 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -21,7 +21,7 @@ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::a11y::A11yExt as _;
+ use crate::assets::Icon;
+ use crate::keynav::KeyStop as _;
+-use crate::settings::{DockGlass, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
++use crate::settings::{DockTheme, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+ /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
+@@ -379,7 +379,7 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
+-pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++pub(super) fn dock_theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+         Icon::WindowStart,
+         t!("settings.dock_glass"),
+@@ -387,15 +387,15 @@ pub(super) fn dock_glass(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+         choice_with(
+             "dock-glass",
+             &[
+-                (DockGlass::Theme, t!("settings.dock_glass_theme")),
+-                (DockGlass::Clear, t!("settings.dock_glass_clear")),
+-                (DockGlass::Dark, t!("settings.dock_glass_dark")),
+-                (DockGlass::Light, t!("settings.dock_glass_light")),
+-                (DockGlass::None, t!("settings.dock_glass_none")),
++                (DockTheme::Follow, t!("settings.dock_glass_theme")),
++                (DockTheme::Clear, t!("settings.dock_glass_clear")),
++                (DockTheme::Dark, t!("settings.dock_glass_dark")),
++                (DockTheme::Light, t!("settings.dock_glass_light")),
++                (DockTheme::None, t!("settings.dock_glass_none")),
+             ],
+-            p.s.dock_glass,
+-            |glass: DockGlass, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_glass = glass)
++            p.s.dock_theme,
++            |glass: DockTheme, cx: &mut App| {
++                set(cx, &move |st: &mut Settings| st.dock_theme = glass)
+             },
+             None,
+             p.ui,
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index d2e227e..ca42fee 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -1127,7 +1127,7 @@ static FRAME_PAPER: AtomicBool = AtomicBool::new(false);
+ static WHITE_PAPER: AtomicBool = AtomicBool::new(false);
+ 
+ /// The glass the window is made of, when the user picks one for the explorer and the dock
+-/// together (`settings::DockGlass`, one setting for both). The app's own paper until then.
++/// together (`settings::DockTheme`, the dock's own). The app's own paper until then.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub enum Glass {
+     /// The app's own paper, as it always has been: the window is opaque and nothing of the
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 05d58f0..3f557ed 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1962,8 +1962,8 @@ pub(crate) struct Settings {
+     /// The glass's corner radius, design pixels: `DEFAULT_RADIUS` (24) unless the user changed it.
+     /// `0` is a square bar.
+     pub(crate) dock_radius: u16,
+-    /// The dock's own theme (`DockTheme`): what its bar is made of.
+-    #[serde(default, alias = "dock_glass")]
++    /// The dock's own theme (`DockTheme`): what its bar is made of. A file that still says
++    /// `dock_glass` is read as this, with the same value (`settings/read.rs`).
+     pub(crate) dock_theme: DockTheme,
+     /// How solid that glass is, percent: 100 as made, 0 gone.
+     pub(crate) dock_opacity: u8,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index 57ed500..541a0a4 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -165,7 +165,15 @@ macro_rules! settings {
+     ) => {
+         /// The settings in `keys`: the defaults, with what the file holds on top. Also the keys
+         /// whose value can't be read.
+-        fn from_keys(keys: Map<String, Value>) -> (Settings, Vec<String>) {
++        fn from_keys(mut keys: Map<String, Value>) -> (Settings, Vec<String>) {
++            // A file written before the dock had a theme of its own said `dock_glass`, and its
++            // value means what `dock_theme` means now: the same five looks, `theme` being
++            // `follow`. Read under the new name, so a dock does not change look on an update.
++            if !keys.contains_key("dock_theme")
++                && let Some(old) = keys.remove("dock_glass")
++            {
++                keys.insert("dock_theme".to_owned(), old);
++            }
+             let mut file = File { keys, unread: Vec::new(), kept: BTreeMap::new() };
+             let mut settings = Settings::default();
+             let Settings {
+@@ -236,7 +244,7 @@ settings! {
+         shortcuts update_auto update_checked update_dismissed update_route
+         redirection_guard_by_policy taskbar_pins_id whats_new_auto whats_new_seen
+         whats_new_previewed autostart dock_on dock_place dock_height dock_gap dock_width
+-        dock_radius dock_full_width dock_theme dock_glass dock_opacity dock_magnify dock_start dock_search
++        dock_radius dock_full_width dock_theme dock_opacity dock_magnify dock_start dock_search
+         dock_calendar dock_date dock_align dock_entries dock_order dock_clock dock_split
+         dock_parts
+         start_menu start_menu_offered
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 3eed536..3a77f0b 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1037,12 +1037,36 @@ settings.dock_split_one:
+ settings.dock_split_three:
+   en: "Three"
+   ar: "تلاتة"
+-settings.dock_glass:
+-  en: "Atheer's glass (window and dock)"
+-  ar: "زجاج أثير (النافذة والدوك)"
+-settings.dock_glass_desc:
+-  en: "One glass for the explorer's window and the dock's bar together: the app's own paper, a clear glass, a white one or a dark one. With the app's paper nothing of the desktop shows through."
+-  ar: "زجاج واحد لنافذة الإكسبلورر وشريط الدوك مع بعض: ورق أثير نفسه، زجاج شفاف، زجاج أبيض، أو زجاج داكن. مع ورق أثير مفيش حاجة من سطح المكتب بتبان."
++settings.themes:
++  en: "Themes"
++  ar: "الثيمات"
++settings.themes_desc:
++  en: "A theme is one look. The window and the dock each keep their own, so choosing one here never changes the other. Give a look to the window, to the dock, or to both."
++  ar: "الثيم شكل واحد. النافذة والدوك كل واحد بيحتفظ بثيمه، فاختيار حاجة هنا عمره ما بيغيّر التانية. دّي الشكل للنافذة، أو للدوك، أو للاتنين."
++settings.themes_dark:
++  en: "Dark"
++  ar: "داكن"
++settings.themes_light:
++  en: "Light"
++  ar: "فاتح"
++settings.themes_system:
++  en: "Follow Windows"
++  ar: "حسب ويندوز"
++settings.themes_clear:
++  en: "Clear"
++  ar: "شفاف"
++settings.themes_none:
++  en: "No glass"
++  ar: "بلا زجاج"
++settings.theme_apply_window:
++  en: "Window"
++  ar: "النافذة"
++settings.theme_apply_dock:
++  en: "Dock"
++  ar: "الدوك"
++settings.theme_apply_both:
++  en: "Both"
++  ar: "الاثنين"
+ settings.dock_glass_theme:
+   en: "Atheer's paper"
+   ar: "ورق أثير"
+diff --git a/crates/app/src/workspace/settings_panel/appearance.rs b/crates/app/src/workspace/settings_panel/appearance.rs
+index b941284..2b85459 100644
+--- a/crates/app/src/workspace/settings_panel/appearance.rs
++++ b/crates/app/src/workspace/settings_panel/appearance.rs
+@@ -28,7 +28,8 @@ use crate::a11y::A11yExt as _;
+ use crate::assets::Icon;
+ use crate::keynav::KeyStop as _;
+ use crate::settings::{
+-    Accent, DarkShade, Density, FileIcons, Material, Settings, SettingsStore, ThemeMode, Tint,
++    Accent, DarkShade, Density, DockTheme, FileIcons, Material, Settings, SettingsStore, ThemeMode,
++    Tint,
+ };
+ use crate::text_input::{InputEvent, TextInput};
+ use crate::theme;
+@@ -64,6 +65,162 @@ pub(super) fn theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement
+     )
+ }
+ 
++/// One look the theme list offers: what it means for the window (its mode and its material,
++/// either of which a look may leave alone) and what it means for the dock.
++struct Look {
++    /// The three buttons' ids: the window, the dock, and both.
++    ids: [&'static str; 3],
++    name: Cow<'static, str>,
++    theme: Option<ThemeMode>,
++    material: Option<Material>,
++    dock: DockTheme,
++}
++
++/// The looks on offer, in the order they are listed: the two the app has always had, the one that
++/// follows Windows, and the two the dock can be given on its own.
++fn looks() -> [Look; 5] {
++    [
++        Look {
++            ids: ["theme-window-dark", "theme-dock-dark", "theme-both-dark"],
++            name: t!("settings.themes_dark"),
++            theme: Some(ThemeMode::Dark),
++            material: Some(Material::Mica),
++            dock: DockTheme::Dark,
++        },
++        Look {
++            ids: ["theme-window-light", "theme-dock-light", "theme-both-light"],
++            name: t!("settings.themes_light"),
++            theme: Some(ThemeMode::Light),
++            material: Some(Material::Mica),
++            dock: DockTheme::Light,
++        },
++        Look {
++            ids: ["theme-window-system", "theme-dock-system", "theme-both-system"],
++            name: t!("settings.themes_system"),
++            theme: Some(ThemeMode::System),
++            material: Some(Material::Mica),
++            dock: DockTheme::Follow,
++        },
++        Look {
++            ids: ["theme-window-clear", "theme-dock-clear", "theme-both-clear"],
++            name: t!("settings.themes_clear"),
++            theme: None,
++            material: Some(Material::Acrylic),
++            dock: DockTheme::Clear,
++        },
++        Look {
++            ids: ["theme-window-none", "theme-dock-none", "theme-both-none"],
++            name: t!("settings.themes_none"),
++            theme: None,
++            material: Some(Material::Solid),
++            dock: DockTheme::None,
++        },
++    ]
++}
++
++/// The themes: one list of looks, each offered to the window, to the dock, or to both. The two
++/// surfaces keep their own choice — `theme` and `theme_file` for the window, `dock_theme` for the
++/// dock — so a dock setting never repaints the window and a window setting never repaints the
++/// dock. These buttons are the only way one look is given to the other surface.
++pub(super) fn themes(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    let s = p.s;
++    let mut list = div().flex().flex_col().gap(theme::s_8());
++    for look in looks() {
++        let (theme, material, dock) = (look.theme, look.material, look.dock);
++        let on_window = theme.is_none_or(|mode| s.theme == mode)
++            && material.is_none_or(|kind| s.material == kind);
++        let on_dock = s.dock_theme == dock;
++        let mut tags = div().flex().items_center().gap(theme::s_8());
++        if on_window {
++            tags = tags.child(badge("theme-tag-window", t!("settings.theme_apply_window")));
++        }
++        if on_dock {
++            tags = tags.child(badge("theme-tag-dock", t!("settings.theme_apply_dock")));
++        }
++        let [window_id, dock_id, both_id] = look.ids;
++        list = list.child(
++            div()
++                .flex()
++                .items_center()
++                .justify_between()
++                .gap(theme::s_12())
++                .child(
++                    div()
++                        .flex()
++                        .items_center()
++                        .gap(theme::s_8())
++                        .child(
++                            div()
++                                .text_size(theme::fs_13())
++                                .text_color(theme::text())
++                                .child(look.name),
++                        )
++                        .child(tags),
++                )
++                .child(
++                    div()
++                        .flex()
++                        .items_center()
++                        .gap(theme::s_8())
++                        .child(text_button(
++                            window_id,
++                            t!("settings.theme_apply_window"),
++                            move |_, _, cx| {
++                                set(cx, |st| {
++                                    if let Some(mode) = theme {
++                                        st.theme = mode;
++                                    }
++                                    if let Some(kind) = material {
++                                        st.material = kind;
++                                    }
++                                });
++                            },
++                        ))
++                        .child(text_button(
++                            dock_id,
++                            t!("settings.theme_apply_dock"),
++                            move |_, _, cx| set(cx, |st| st.dock_theme = dock),
++                        ))
++                        .child(text_button(
++                            both_id,
++                            t!("settings.theme_apply_both"),
++                            move |_, _, cx| {
++                                set(cx, |st| {
++                                    if let Some(mode) = theme {
++                                        st.theme = mode;
++                                    }
++                                    if let Some(kind) = material {
++                                        st.material = kind;
++                                    }
++                                    st.dock_theme = dock;
++                                });
++                            },
++                        )),
++                ),
++        );
++    }
++    card(
++        Icon::Theme,
++        t!("settings.themes"),
++        Some(t!("settings.themes_desc")),
++        list.into_any_element(),
++    )
++}
++
++/// A small word beside a look's name: which surface is wearing it now.
++fn badge(id: &'static str, word: impl IntoElement) -> AnyElement {
++    div()
++        .id(id)
++        .px(theme::s_6())
++        .py(px(1.))
++        .rounded(px(5.))
++        .bg(theme::at_opacity(theme::text(), 10))
++        .text_size(theme::fs_11())
++        .text_color(theme::text_muted())
++        .child(word)
++        .into_any_element()
++}
++
+ /// The theme file the user imported: its name, the way to import another, and the way back to
+ /// Arke's own palette. What became of the last import (its warnings, or why the file was refused)
+ /// is the row's second line.
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 5799779..edde2e3 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -697,6 +697,15 @@ pub(super) static ROWS: &[Row] = &[
+         )),
+         None => t!("settings.theme_none"),
+     })),
++    // The themes: one list of looks, each offered to the window, to the dock, or to both. The two
++    // surfaces keep their own, and these buttons are the only way one is given to the other.
++    Row::new(
++        (P::Appearance, G::Colors, 17),
++        "themes",
++        "settings.themes",
++        appearance::themes,
++    )
++    .words(&["themes", "dock theme", "glass", "transparent", "apply to dock"]),
+     // Which dark theme Dark and System use; a setting of its own, reset on its own.
+     Row::new(
+         (P::Appearance, G::Colors, 20),
+@@ -1367,14 +1376,6 @@ pub(super) static ROWS: &[Row] = &[
+     )
+     .words(&["dock", "place", "centre", "left", "right"])
+     .when(|p| cfg!(windows) && p.s.dock_on),
+-    Row::new(
+-        (P::Dock, G::Dock, 10),
+-        "dock-glass",
+-        "settings.dock_glass",
+-        startup::dock_theme,
+-    )
+-    .words(&["dock", "glass", "theme", "transparent"])
+-    // The glass is the window's too, so it is reachable with the dock off.
+     .when(|_p| cfg!(windows)),
+     Row::new(
+         (P::Dock, G::Dock, 12),
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index f7402e8..7056d91 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -21,7 +21,7 @@ use super::{Browse, Page, SettingsEvent, SettingsPanel};
+ use crate::a11y::A11yExt as _;
+ use crate::assets::Icon;
+ use crate::keynav::KeyStop as _;
+-use crate::settings::{DockTheme, DockPlace, DockSlot, DockSplit, Settings, StartLocation};
++use crate::settings::{DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+ 
+ /// The locale keys of the start at login row and the application menu row: each system's own
+ /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
+@@ -379,30 +379,6 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
+-pub(super) fn dock_theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+-    card(
+-        Icon::WindowStart,
+-        t!("settings.dock_glass"),
+-        Some(t!("settings.dock_glass_desc")),
+-        choice_with(
+-            "dock-glass",
+-            &[
+-                (DockTheme::Follow, t!("settings.dock_glass_theme")),
+-                (DockTheme::Clear, t!("settings.dock_glass_clear")),
+-                (DockTheme::Dark, t!("settings.dock_glass_dark")),
+-                (DockTheme::Light, t!("settings.dock_glass_light")),
+-                (DockTheme::None, t!("settings.dock_glass_none")),
+-            ],
+-            p.s.dock_theme,
+-            |glass: DockTheme, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_theme = glass)
+-            },
+-            None,
+-            p.ui,
+-        ),
+-    )
+-}
+-
+ /// How solid that glass is.
+ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+diff --git a/crates/platform/src/windows/dock.rs b/crates/platform/src/windows/dock.rs
+index 3f11199..c54f27c 100644
+--- a/crates/platform/src/windows/dock.rs
++++ b/crates/platform/src/windows/dock.rs
+@@ -23,6 +23,7 @@
+ 
+ pub mod appbar;
+ pub mod apps;
++pub mod backdrop;
+ pub mod hit;
+ pub mod island;
+ pub mod pins;
+diff --git a/crates/platform/src/windows/dock/backdrop.rs b/crates/platform/src/windows/dock/backdrop.rs
+new file mode 100644
+index 0000000..b02b7cf
+--- /dev/null
++++ b/crates/platform/src/windows/dock/backdrop.rs
+@@ -0,0 +1,121 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The blur behind the dock's bar, asked for once.
++//!
++//! A dock that is a strip of glass over the desktop wants two things at the same time: to be seen
++//! through, and for what is behind it to be soft. On Windows 11 the window's own backdrop gives
++//! both (the window is made with it, `WindowBackgroundAppearance`), and this asks for nothing. On
++//! Windows 10 there is no such backdrop — the attribute arrived in build 22621 — and the route is
++//! the accent policy that every app used before Mica: `SetWindowCompositionAttribute` with the
++//! acrylic state, and the plain blur state when even that is refused.
++//!
++//! It is applied once, when the window is adopted, and never again: a window whose material
++//! changes while it is up is a window Windows rebuilds, which is what made the dock flash white,
++//! then black. The answer is logged, because whether a window with no redirection bitmap takes an
++//! accent is a question only the machine answers.
++
++use windows::Win32::Foundation::{BOOL, HWND};
++use windows::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
++use windows::core::PCSTR;
++
++/// What the bar ended up with.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Backdrop {
++    /// Windows 11's own backdrop, which the window was made with.
++    Native,
++    /// The acrylic accent: a blur with a grain to it, the Windows 10 route.
++    Acrylic,
++    /// The plain blur behind: the same idea, cheaper, and the one to keep when the acrylic makes
++    /// the bar stutter while an icon grows.
++    Blur,
++    /// Neither was taken: the bar stays transparent, exactly as it is without this.
++    None,
++}
++
++/// Asks for the bar's blur, once, on the thread that owns the window.
++pub fn apply(hwnd: isize) -> Backdrop {
++    let build = crate::windows::windows_version().map_or(0, |(_, _, build)| build);
++    if build >= 22_621 {
++        return Backdrop::Native;
++    }
++    let h = HWND(hwnd as *mut std::ffi::c_void);
++    // The acrylic first: it is the one that looks like glass. The colour is left black and all but
++    // clear — the bar's own fill is drawn by the app, and a tint here would be a second one.
++    if accent(h, ACRYLIC, (0, 0, 0, 0)) {
++        return Backdrop::Acrylic;
++    }
++    if accent(h, BLUR, (0, 0, 0, 0)) {
++        return Backdrop::Blur;
++    }
++    Backdrop::None
++}
++
++/// `ACCENT_ENABLE_ACRYLICBLURBEHIND`: the acrylic blur, Windows 10 1803 and later.
++const ACRYLIC: u32 = 4;
++/// `ACCENT_ENABLE_BLURBEHIND`: the plain blur, every Windows 10.
++const BLUR: u32 = 3;
++/// `WCA_ACCENT_POLICY`: the attribute the accent is set through.
++const ACCENT_POLICY: u32 = 0x13;
++
++/// The accent policy, as `SetWindowCompositionAttribute` reads it.
++#[repr(C)]
++struct AccentPolicy {
++    accent_state: u32,
++    accent_flags: u32,
++    gradient_color: u32,
++    animation_id: u32,
++}
++
++/// The attribute and its value, as `SetWindowCompositionAttribute` reads it.
++#[repr(C)]
++struct WindowCompositionAttributeData {
++    attribute: u32,
++    data: *mut std::ffi::c_void,
++    size: usize,
++}
++
++type SetWindowCompositionAttribute =
++    unsafe extern "system" fn(HWND, *mut WindowCompositionAttributeData) -> BOOL;
++
++/// Sets one accent state on `hwnd`, and says whether Windows took it. `None` when the call is not
++/// there at all (a Windows older than 1809).
++fn accent(hwnd: HWND, state: u32, colour: (u8, u8, u8, u8)) -> bool {
++    // SAFETY: `user32.dll` is loaded in every process with a window, and the name is a static
++    // string; the pointer is only used as the function it names, which is this signature.
++    let call = unsafe {
++        let module = GetModuleHandleA(PCSTR::from_raw(c"user32.dll".as_ptr().cast::<u8>()));
++        let Ok(module) = module else {
++            return false;
++        };
++        let name = PCSTR::from_raw(c"SetWindowCompositionAttribute".as_ptr().cast::<u8>());
++        let Some(raw) = GetProcAddress(module, name) else {
++            return false;
++        };
++        std::mem::transmute::<unsafe extern "system" fn() -> isize, SetWindowCompositionAttribute>(
++            raw,
++        )
++    };
++    let (r, g, b, a) = colour;
++    // The acrylic reads a zero alpha as "no colour at all" and draws nothing, so it is given the
++    // least it will take.
++    let alpha = if state == ACRYLIC && a == 0 { 1 } else { a };
++    let mut policy = AccentPolicy {
++        accent_state: state,
++        // The plain blur keeps its borders to itself; the acrylic asks for none.
++        accent_flags: if state == ACRYLIC { 0 } else { 2 },
++        gradient_color: u32::from(r)
++            | (u32::from(g) << 8)
++            | (u32::from(b) << 16)
++            | (u32::from(alpha) << 24),
++        animation_id: 0,
++    };
++    let mut data = WindowCompositionAttributeData {
++        attribute: ACCENT_POLICY,
++        data: (&raw mut policy).cast(),
++        size: std::mem::size_of::<AccentPolicy>(),
++    };
++    // SAFETY: the window is this thread's, and both pointers live for the call.
++    unsafe { call(hwnd, &raw mut data) }.as_bool()
++}
+diff --git a/crates/platform/src/windows/dock/island.rs b/crates/platform/src/windows/dock/island.rs
+index 7f30843..dd253cd 100644
+--- a/crates/platform/src/windows/dock/island.rs
++++ b/crates/platform/src/windows/dock/island.rs
+@@ -214,9 +214,9 @@ pub fn adopt(hwnd: isize) -> bool {
+     }
+     let ex = ex_style(h);
+     // Said once, in the log, so a question about what this window can be asked for is answered by
+-    // the machine rather than by what the API documents: a window with
+-    // `WS_EX_NOREDIRECTIONBITMAP` has no redirection surface for DWM to blur behind, and no
+-    // backdrop material will show on it.
++    // the machine rather than by what the API documents. A window with
++    // `WS_EX_NOREDIRECTIONBITMAP` is the case the acrylic is meant for (its pixels are
++    // DirectComposition's), so these two bits are what says which window we are actually on.
+     log::info!(
+         "dock: window styles ex={ex:#010x} no-redirection-bitmap={} layered={}",
+         ex & 0x0020_0000 != 0,
+@@ -259,6 +259,13 @@ pub fn adopt(hwnd: isize) -> bool {
+     );
+     dwm_u32(h, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE);
+     dwm_u32(h, DWMWA_NCRENDERING_POLICY, DWMNCRP_DISABLED.0 as u32);
++    // After the attributes above, not before: the non-client policy is one of the things a
++    // backdrop is drawn under, and the bar's blur is asked for once, here, for good.
++    let backdrop = super::backdrop::apply(hwnd);
++    log::info!(
++        "dock: backdrop {backdrop:?} (build {}, ex={ex:#010x})",
++        crate::windows::windows_version().map_or(0, |(_, _, build)| build),
++    );
+     answer_mouse_activation(h);
+     raise(hwnd);
+     true
+diff --git a/crates/platform/src/windows/dock/backdrop.rs b/crates/platform/src/windows/dock/backdrop.rs
+index b02b7cf..9b3d954 100644
+--- a/crates/platform/src/windows/dock/backdrop.rs
++++ b/crates/platform/src/windows/dock/backdrop.rs
+@@ -16,7 +16,8 @@
+ //! then black. The answer is logged, because whether a window with no redirection bitmap takes an
+ //! accent is a question only the machine answers.
+ 
+-use windows::Win32::Foundation::{BOOL, HWND};
++use windows::Win32::Foundation::HWND;
++use windows::core::BOOL;
+ use windows::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
+ use windows::core::PCSTR;
+ 
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index c03f636..035acec 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -2322,6 +2322,13 @@ impl Render for Dock {
+                     .justify_center()
+                     .gap(px(layout::ICON_GAP))
+                     .px(px(layout::DOCK_PADDING))
++                    // A right click on the bar itself is the dock's own menu: the one thing there
++                    // is to choose for the dock alone is its theme, and it is chosen here, where
++                    // the change is seen.
++                    .on_mouse_down(
++                        gpui::MouseButton::Right,
++                        cx.listener(|_, _, _, cx| crate::dock_theme_picker::open(cx)),
++                    )
+                     .children(backdrop_layer(&self.look))
+                     .child(body)
+                     .into_any_element(),
+diff --git a/crates/app/src/dock_theme_picker.rs b/crates/app/src/dock_theme_picker.rs
+new file mode 100644
+index 0000000..80d7797
+--- /dev/null
++++ b/crates/app/src/dock_theme_picker.rs
+@@ -0,0 +1,133 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The dock's own theme picker: a right click on the bar opens this list above it, and a click on
++//! a name gives the dock that theme and nothing else. The window's theme is the Appearance page's,
++//! and this list never touches it — one theme concept, two surfaces, each chosen where it is seen.
++
++use arke_ui::theme;
++use gpui::{
++    App, AppContext, Bounds, Context, IntoElement, ParentElement, Point, Render, Styled, Window,
++    WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, div, prelude::*, px, size,
++};
++use rust_i18n::t;
++
++use crate::settings::{DockTheme, SettingsStore};
++
++/// The list's width, the height of one row, and the room around them.
++const WIDTH: f32 = 230.0;
++const ROW: f32 = 34.0;
++const PAD: f32 = 8.0;
++/// The gap between the dock's bar and the list.
++const GAP: f32 = 10.0;
++
++/// The themes the dock can be given, in the order the list shows them.
++fn choices() -> [(DockTheme, String); 5] {
++    [
++        (DockTheme::Follow, t!("settings.themes_system").to_string()),
++        (DockTheme::Dark, t!("settings.themes_dark").to_string()),
++        (DockTheme::Light, t!("settings.themes_light").to_string()),
++        (DockTheme::Clear, t!("settings.themes_clear").to_string()),
++        (DockTheme::None, t!("settings.themes_none").to_string()),
++    ]
++}
++
++/// The one list that is open, if any: a second right click closes the first.
++#[derive(Default)]
++struct Open(Option<gpui::WindowHandle<Picker>>);
++
++impl gpui::Global for Open {}
++
++/// Closes the list, if it is up.
++pub(crate) fn close(cx: &mut App) {
++    let Some(handle) = cx.default_global::<Open>().0.take() else {
++        return;
++    };
++    let _ = handle.update(cx, |_, window, _| window.remove_window());
++}
++
++/// Opens the list over the dock's bar, or closes it when it is already up.
++pub(crate) fn open(cx: &mut App) {
++    if cx.default_global::<Open>().0.is_some() {
++        close(cx);
++        return;
++    }
++    let Some(bar) = crate::dock::bar_bounds(cx) else {
++        return;
++    };
++    let height = PAD * 2.0 + ROW * 5.0 + 4.0 * 2.0;
++    let bounds = Bounds::new(
++        Point::new(
++            bar.origin.x + bar.size.width / 2.0 - px(WIDTH / 2.0),
++            bar.origin.y - px(height + GAP),
++        ),
++        size(px(WIDTH), px(height)),
++    );
++    let options = WindowOptions {
++        window_bounds: Some(WindowBounds::Windowed(bounds)),
++        titlebar: None,
++        // Clicked, not typed into, so it takes no keyboard: the dock's own rule.
++        focus: false,
++        kind: WindowKind::PopUp,
++        is_movable: false,
++        is_resizable: false,
++        is_minimizable: false,
++        window_background: WindowBackgroundAppearance::Transparent,
++        ..Default::default()
++    };
++    match cx.open_window(options, |_, cx| cx.new(Picker::new)) {
++        Ok(handle) => cx.set_global(Open(Some(handle))),
++        Err(err) => log::error!("the dock's theme list could not be opened: {err:#}"),
++    }
++}
++
++struct Picker;
++
++impl Picker {
++    fn new(cx: &mut Context<Self>) -> Self {
++        Self
++    }
++}
++
++impl Render for Picker {
++    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let now = SettingsStore::global(cx).read(cx).settings.dock_theme;
++        let mut list = div().flex().flex_col().gap(px(2.0)).w_full();
++        for (index, (dock, name)) in choices().into_iter().enumerate() {
++            let chosen = dock == now;
++            list = list.child(
++                div()
++                    .id(("dock-theme", index))
++                    .flex()
++                    .items_center()
++                    .justify_between()
++                    .h(px(ROW))
++                    .px(px(12.0))
++                    .rounded(px(8.0))
++                    .when(chosen, |row| row.bg(theme::at_opacity(theme::text(), 10)))
++                    .hover(|row| row.bg(theme::at_opacity(theme::text(), 8)))
++                    .on_click(cx.listener(move |_, _, _, cx| {
++                        SettingsStore::global(cx)
++                            .update(cx, |store, cx| store.update(|s| s.dock_theme = dock, cx));
++                        close(cx);
++                    }))
++                    .child(
++                        div()
++                            .text_size(theme::fs_12())
++                            .text_color(theme::text())
++                            .child(name),
++                    ),
++            );
++        }
++        div()
++            .flex()
++            .flex_col()
++            .w_full()
++            .h_full()
++            .p(px(PAD))
++            .rounded(px(12.0))
++            .bg(theme::paper())
++            .child(list)
++    }
++}
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 323d05c..253b7db 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -108,6 +108,7 @@ mod dock;
+ #[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock_search;
+ mod dock_taskbar;
++mod dock_theme_picker;
+ mod drive_check;
+ mod drive_looks;
+ mod droppable;
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index ca42fee..ab2f981 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -1091,27 +1091,21 @@ impl DarkStyle {
+ struct DarkShade {
+     /// Base of the translucent paper under Mica.
+     mica_paper: u32,
+-    /// How much of the frame color lies over Mica (untinted).
+-    frame_over_mica: f32,
+     /// Neutral selection strength.
+     selection: f32,
+ }
+ 
+ const BLACK_SHADE: DarkShade = DarkShade {
+     mica_paper: 0x001e_1f22,
+-    // Half, so the near-black ground still reads through the material.
+-    frame_over_mica: 0.5,
+     selection: 0.11,
+ };
+ const GRAY_SHADE: DarkShade = DarkShade {
+     mica_paper: 0x003a_3a3a,
+-    frame_over_mica: 0.35,
+     selection: 0.13,
+ };
+ const PURE_SHADE: DarkShade = DarkShade {
+     // Never over a material ([`mica`]).
+     mica_paper: 0x0000_0000,
+-    frame_over_mica: 1.,
+     selection: 0.15,
+ };
+ 
+@@ -1411,7 +1405,6 @@ pub fn acrylic() -> bool {
+ /// more of their own color for text to stay legible over it. The frame (sidebar and top bar) shows
+ /// more of what is behind; the paper under the list keeps more of its color, since most of the
+ /// text is there. Each is the lowest that keeps muted text at 4.5:1 over a mid-gray backdrop.
+-const ACRYLIC_FRAME_COVER: f32 = 0.2;
+ const ACRYLIC_PAPER_COVER: f32 = 0.42;
+ 
+ /// The opacity of a layer over Acrylic, for one whose opacity over Mica is `mica`, covering
+@@ -1457,11 +1450,6 @@ const WHITE: u32 = 0x00ff_ffff;
+ /// through it far too much: on a mid-grey one the tertiary text fell to 4.4:1 and on a dark one to
+ /// 3.9:1 (the palette's own targets are on [`LIGHT`]).
+ const PAPER_OVER_MICA: [f32; 2] = [0.82, 0.45];
+-/// Opacity of the frame over Mica in the light theme (dark: [`DarkShade`]).
+-const FRAME_OVER_MICA_LIGHT: f32 = 0.35;
+-/// Opacity of a tinted frame over Mica, in either theme: lighter, the material washes out the
+-/// color.
+-const TINTED_FRAME_OVER_MICA: f32 = 0.78;
+ 
+ /// Tints the frame with the hue of `color` (`None` is neutral gray). Pure black isn't tinted.
+ /// Returns whether it changed.
+@@ -1826,20 +1814,12 @@ pub fn frame() -> Rgba {
+     if !mica() {
+         return base;
+     }
+-    // Use a heavier layer when tinted, otherwise the material washes out the color.
+-    alpha(
+-        base,
+-        over_material(
+-            if tinted() {
+-                TINTED_FRAME_OVER_MICA
+-            } else if is_dark() {
+-                dark_shade().frame_over_mica
+-            } else {
+-                FRAME_OVER_MICA_LIGHT
+-            },
+-            ACRYLIC_FRAME_COVER,
+-        ),
+-    )
++    // The frame keeps its own colour and takes the paper's opacity. One curve for the whole
++    // window: the sidebar, the top bar and the list beside them let the material through by the
++    // same amount, so the window reads as one surface. Two curves — the frame thinner than the
++    // paper — made the sidebar a different darkness from the centre it stands next to, a seam
++    // down the middle of the window.
++    alpha(base, paper().a)
+ }
+ 
+ /// The frame's color without Mica's transparency, for what is drawn over the content (the
+@@ -3338,42 +3318,22 @@ mod tests {
+         }
+     }
+ 
+-    /// Acrylic's frame and paper are heavier than Mica's, and muted text on them keeps 4.5:1
+-    /// over a busy backdrop: mid gray, what light and dark windows behind average to once
+-    /// blurred, before the system's own tint (which only helps).
++    /// Acrylic's layers are heavier than Mica's, and muted text on them keeps 4.5:1 over a busy
++    /// backdrop: mid gray, what light and dark windows behind average to once blurred, before the
++    /// system's own tint (which only helps). The frame and the paper are one layer with one
++    /// opacity (`frame`), so the frame is checked at the paper's.
+     #[test]
+     fn acrylic_layers_keep_text_legible() {
+         let backdrop = hex(0x0080_8080);
+         let [paper_light, paper_dark] = PAPER_OVER_MICA;
+         let themes = [
+-            (
+-                &LIGHT,
+-                FRAME_OVER_MICA_LIGHT,
+-                hex(MICA_PAPER_LIGHT),
+-                paper_light,
+-            ),
+-            (
+-                &DARK,
+-                BLACK_SHADE.frame_over_mica,
+-                hex(BLACK_SHADE.mica_paper),
+-                paper_dark,
+-            ),
+-            (
+-                &GRAY,
+-                GRAY_SHADE.frame_over_mica,
+-                hex(GRAY_SHADE.mica_paper),
+-                paper_dark,
+-            ),
++            (&LIGHT, hex(MICA_PAPER_LIGHT), paper_light),
++            (&DARK, hex(BLACK_SHADE.mica_paper), paper_dark),
++            (&GRAY, hex(GRAY_SHADE.mica_paper), paper_dark),
+         ];
+-        for (palette, frame_over, paper, paper_over) in themes {
++        for (palette, paper, paper_over) in themes {
+             let layers = [
+-                ("frame", palette.ground, frame_over, ACRYLIC_FRAME_COVER),
+-                (
+-                    "tinted frame",
+-                    palette.ground,
+-                    TINTED_FRAME_OVER_MICA,
+-                    ACRYLIC_FRAME_COVER,
+-                ),
++                ("frame", palette.ground, paper_over, ACRYLIC_PAPER_COVER),
+                 ("paper", paper, paper_over, ACRYLIC_PAPER_COVER),
+             ];
+             for (name, base, over, cover) in layers {
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 7056d91..92b2b40 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -379,6 +379,28 @@ pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
+     )
+ }
+ 
++/// Which dock: Arke's own, or OpenTaskbar's. Only Arke's is in this build, so the row names the
++/// one that is running and says what the other would need, rather than offering a choice that
++/// would do nothing when picked.
++pub(super) fn dock_kind(_p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    card(
++        Icon::WindowStart,
++        t!("settings.dock_kind"),
++        Some(t!("settings.dock_kind_desc")),
++        div()
++            .flex()
++            .items_center()
++            .gap(crate::theme::s_8())
++            .child(
++                div()
++                    .text_size(crate::theme::fs_12())
++                    .text_color(crate::theme::text())
++                    .child(t!("settings.dock_kind_atheer")),
++            )
++            .into_any_element(),
++    )
++}
++
+ /// How solid that glass is.
+ pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+     card(
+diff --git a/crates/core/src/collate.rs b/crates/core/src/collate.rs
+index da6c240..e453dba 100644
+--- a/crates/core/src/collate.rs
++++ b/crates/core/src/collate.rs
+@@ -64,6 +64,35 @@ fn without_article(text: &str) -> Option<&str> {
+     (letter && !matches!(next, 'ا' | 'ل')).then_some(rest)
+ }
+ 
++/// A name's place in an alphabetical list: the bytes to sort by, as the user's Windows orders
++/// them, with the definite article and the hamza forms folded the way a person reads them
++/// ([`sort_form`]). The Start menu's programs are one such list.
++pub fn alphabet_key(name: &str) -> Arc<[u8]> {
++    key(name)
++}
++
++/// Where a group stands among the others: the ones that are not letters first, then Arabic, then
++/// Latin — the order the rail is read in, and the order the list is sorted by.
++pub fn group_rank(letter: char) -> u8 {
++    match letter {
++        '#' => 0,
++        '\u{0600}'..='\u{06FF}' => 1,
++        _ => 2,
++    }
++}
++
++/// The letter an alphabetical list stands `name` under: its first letter once folded, the hamza
++/// forms of alef under «أ», a Latin letter upper-cased, and «#» for anything that is not a letter.
++pub fn group_letter(name: &str) -> char {
++    match sort_form(name).chars().next() {
++        // The folded alef is every one of آ أ إ ا: one group, written the way it is read.
++        Some('\u{0627}') => 'أ',
++        Some(letter) if letter.is_ascii_alphabetic() => letter.to_ascii_uppercase(),
++        Some(letter) if letter.is_alphabetic() => letter,
++        _ => '#',
++    }
++}
++
+ /// The sort key for `name` in language `locale` (`zh-CN`), for tests that need one language's
+ /// order whatever the machine's is.
+ #[cfg(all(test, windows))]
+@@ -182,6 +211,48 @@ mod tests {
+     use crate::entry::EntryKind;
+     use crate::sort::{SortColumn, SortSpec};
+ 
++    /// The programs of a Start menu, as a person reads them: the article folded away, the hamza
++    /// forms under one letter, and the groups the rail shows coming out of the order itself.
++    #[test]
++    fn alphabet_order_and_groups() {
++        let mut names = vec![
++            "الملفات",
++            "الحاسبة",
++            "الطرفية",
++            "الصور",
++            "الملاحظات",
++            "البريد",
++            "الإعدادات",
++            "المتصفح",
++        ];
++        names.sort_by_key(|name| alphabet_key(name));
++        assert_eq!(
++            names,
++            vec![
++                "الإعدادات",
++                "البريد",
++                "الحاسبة",
++                "الطرفية",
++                "الصور",
++                "المتصفح",
++                "الملفات",
++                "الملاحظات",
++            ]
++        );
++        let mut groups: Vec<char> = Vec::new();
++        for name in &names {
++            let letter = group_letter(name);
++            if groups.last() != Some(&letter) {
++                groups.push(letter);
++            }
++        }
++        assert_eq!(groups, vec!['أ', 'ب', 'ح', 'ط', 'ص', 'م']);
++        // Anything that is not a letter is one group, and it stands first.
++        assert_eq!(group_letter("7-Zip"), '#');
++        assert_eq!(group_letter(""), '#');
++        assert!(group_rank('#') < group_rank('أ'));
++    }
++
+     fn file(name: &str) -> Entry {
+         Entry::new(name, EntryKind::File, 0, None, 0)
+     }
