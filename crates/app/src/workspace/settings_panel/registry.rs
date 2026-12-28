@@ -1420,6 +1420,14 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["dock", "full", "width", "screen", "bar"])
     .when(|p| cfg!(windows) && p.s.dock_on),
     Row::new(
+        (P::Dock, G::Dock, 16),
+        "dock-start",
+        "settings.dock_start",
+        startup::dock_start,
+    )
+    .words(&["dock", "start", "windows", "power", "shutdown"])
+    .when(|p| cfg!(windows) && p.s.dock_on),
+    Row::new(
         (P::Dock, G::Dock, 20),
         "dock-clock",
         "settings.dock_clock",

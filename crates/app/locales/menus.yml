@@ -5,6 +5,26 @@ _version: 2
 # language to crates/lang and writes the texts to translate.
 # %{name} is substituted; %USERPROFILE% (no braces) is left as is.
 
+# ─── The dock's Start and power buttons
+dock.start:
+  en: Start
+  ar: "ابدأ"
+dock.power:
+  en: Power
+  ar: "الطاقة"
+dock.shutdown:
+  en: Shut down
+  ar: "إغلاق"
+dock.restart:
+  en: Restart
+  ar: "إعادة تشغيل"
+dock.sleep:
+  en: Sleep
+  ar: "سكون"
+dock.confirm:
+  en: Click again
+  ar: "اضغط تاني"
+
 # ─── Window menu (right-click the title bar)
 window.minimize:
   en: Minimize

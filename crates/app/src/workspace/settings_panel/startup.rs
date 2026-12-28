@@ -252,6 +252,18 @@ pub(super) fn dock_clock(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
     )
 }
 
+/// The Start button at the start of the row and the power button at its end.
+pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.dock_start"),
+        Some(t!("settings.dock_start_desc")),
+        switch("dock-start", p.s.dock_start, |st: &mut Settings| {
+            st.dock_start = !st.dock_start;
+        }),
+    )
+}
+
 /// What the dock's bar is made of.
 pub(super) fn dock_split(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(

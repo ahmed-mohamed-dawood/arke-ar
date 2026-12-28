@@ -447,8 +447,16 @@ pub(crate) enum DockSlot {
     Apps,
     /// The search button.
     Search,
-    /// Arke's own start button.
+    /// Arke's own start button: opens Windows' Start menu.
     Start,
+    /// The power button: opens the three commands below it in the row.
+    Power,
+    /// Shut the machine down.
+    Shutdown,
+    /// Restart it.
+    Restart,
+    /// Put it to sleep.
+    Sleep,
     /// The time and the date.
     Clock,
     /// Whether the machine is online.
@@ -495,6 +503,10 @@ impl DockSlot {
             "apps" => DockSlot::Apps,
             "search" => DockSlot::Search,
             "start" => DockSlot::Start,
+            "power" => DockSlot::Power,
+            "shutdown" => DockSlot::Shutdown,
+            "restart" => DockSlot::Restart,
+            "sleep" => DockSlot::Sleep,
             "clock" => DockSlot::Clock,
             "network" => DockSlot::Network,
             "volume" => DockSlot::Volume,
@@ -511,6 +523,10 @@ impl DockSlot {
             DockSlot::Apps => "apps",
             DockSlot::Search => "search",
             DockSlot::Start => "start",
+            DockSlot::Power => "power",
+            DockSlot::Shutdown => "shutdown",
+            DockSlot::Restart => "restart",
+            DockSlot::Sleep => "sleep",
             DockSlot::Clock => "clock",
             DockSlot::Network => "network",
             DockSlot::Volume => "volume",
@@ -1765,6 +1781,10 @@ pub(crate) struct Settings {
     /// How much an icon grows under the pointer, percent of the app's own spring (`motion::Swell`,
     /// 25%): 100 as it is everywhere else in Arke, 0 no growth at all, 150 half again as much.
     pub(crate) dock_magnify: u16,
+    /// Whether the row carries the Start button at its start and the power button at its end. On
+    /// by default: a dock without them leaves no way to open the Start menu or to shut the
+    /// machine down from it.
+    pub(crate) dock_start: bool,
     /// The bar fills the screen's width instead of being as wide as its row: the apps in the
     /// middle of it, the clock at the right end, and the row's other slots at the left. Off by
     /// default, which is the capsule the dock has always been.
@@ -2006,6 +2026,7 @@ impl Default for Settings {
             dock_glass: DockGlass::default(),
             dock_opacity: 100,
             dock_magnify: 100,
+            dock_start: true,
             dock_full_width: false,
             dock_order: vec![DockSlot::Apps, DockSlot::Search],
             dock_clock: true,
