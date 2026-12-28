@@ -554,6 +554,15 @@ impl Assist {
                     false,
                 )
             })
+            .or_else(|| {
+                crate::local::list_answer_in(
+                    text,
+                    &other.entries,
+                    &other.tally,
+                    self.settings.lang,
+                    false,
+                )
+            })
         {
             self.chat.push_user(text);
             return Step::Done(Answer {
@@ -644,6 +653,16 @@ impl Assist {
             })
             .or_else(|| {
                 crate::local::where_answer(
+                    text,
+                    &listing.entries,
+                    &listing.tally,
+                    self.settings.lang,
+                )
+            })
+            .or_else(|| {
+                // The listing carries a name, a kind, a size and a date per entry: the biggest, the
+                // oldest, what the folder holds and when it last changed are all answered from it.
+                crate::local::list_answer(
                     text,
                     &listing.entries,
                     &listing.tally,
@@ -1434,6 +1453,36 @@ mod tests {
 
     /// Settings with the model switched on: the tests that script replies are about that path.
     /// The shipped default is off, and the tests that check the local path set it themselves.
+    /// One entry of the folder, as the explorer hands it over.
+    fn entry(name: &str, folder: bool, size: u64, changed: &str, ext: &str) -> crate::host::Listed {
+        crate::host::Listed {
+            name: name.to_owned(),
+            folder,
+            size,
+            changed: changed.to_owned(),
+            ext: ext.to_owned(),
+        }
+    }
+
+    /// The host the panel builds: this folder's entries, and nothing else.
+    fn room_of(entries: Vec<crate::host::Listed>) -> Room {
+        let mut tally = crate::prompt::Tally {
+            seen: true,
+            ..crate::prompt::Tally::default()
+        };
+        for entry in &entries {
+            tally.add(entry.folder, &entry.ext);
+        }
+        Room {
+            listing: Listing {
+                entries,
+                more: 0,
+                tally,
+                folder: Some(ctx().folder),
+            },
+        }
+    }
+
     fn on() -> Settings {
         Settings {
             ai_enabled: true,
@@ -1822,6 +1871,57 @@ mod tests {
     }
 
     #[test]
+    fn the_listings_questions_are_answered_on_the_path_the_panel_takes() {
+        // From his machine, 0.17.32: "الفولدر ده فيه ايه", "اكبر ملف عندي وامتى اخر حاجة اتعدلت
+        // فيه" and "اقدم ملف في الفولدر ده" all said "مش عارف", with the folder in front of him.
+        // The reader that answers them was written and tested, and the test called the reader
+        // itself: the ladder the panel goes through never asked it. This one goes through
+        // `begin`, which is the call the panel makes.
+        let room = room_of(vec![
+            entry("DeskBox", true, 0, "2026-11-02", ""),
+            entry("key", false, 4_096, "2026-10-01", ""),
+            entry("old-setup.exe", false, 51_200, "2025-03-14", "exe"),
+            entry("big.mkv", false, 700 * 1024 * 1024, "2026-12-20", "mkv"),
+        ]);
+        let (mut assist, stub) = assist(vec![text_reply("أهلاً")]);
+        // The network off, so a sentence the local layer misses comes back as `Offline` and fails
+        // this test loudly instead of being answered by the scripted model.
+        assist.set_settings(Settings {
+            offline: true,
+            ..on()
+        });
+        let agreed = Ctx {
+            consented: true,
+            ..ctx()
+        };
+        let answered = |assist: &mut Assist, text: &str| match assist.send(text, &agreed, &room) {
+            Outcome::Answered(answer) => answer.text,
+            other => panic!("{text}: expected an answer from the listing, got {other:?}"),
+        };
+        let held = answered(&mut assist, "الفولدر ده فيه ايه");
+        assert!(
+            held.contains("3 ملف") && held.contains("1 فولدر"),
+            "what the folder holds is missing: {held}"
+        );
+        // "عندي" is the whole machine: the answer says which folder it is about, so a file in
+        // another folder is never read as the biggest on the PC.
+        let biggest = answered(&mut assist, "اكبر ملف عندي وامتى اخر حاجة اتعدلت فيه");
+        assert!(
+            biggest.contains("في الفولدر اللي انت فيه") && biggest.contains("big.mkv"),
+            "the last change is missing, or is not told apart from the whole machine: {biggest}"
+        );
+        let oldest = answered(&mut assist, "اقدم ملف في الفولدر ده");
+        assert!(
+            oldest.contains("old-setup.exe"),
+            "the oldest file is missing: {oldest}"
+        );
+        assert!(
+            stub.bodies().is_empty(),
+            "a question about the listing went to the model"
+        );
+    }
+
+    #[test]
     fn a_prefix_sets_what_the_messages_are_for() {
         use super::{Say, say_prefix};
         // Every shape people type the prefix in.
@@ -2115,8 +2215,11 @@ mod tests {
             consented: true,
             ..ctx()
         };
+        // A question the local layer cannot answer, so it goes to the model and the body can be
+        // read: "إيه الجديد في الفولدر ده" is answered from the listing now, and a sentence that
+        // never leaves the window has no body to check.
         assert!(matches!(
-            assist.send("إيه الجديد في الفولدر ده؟", &agreed, &room),
+            assist.send("اشرح لي الملفات اللي في الفولدر ده", &agreed, &room),
             Outcome::Answered(_)
         ));
         let body = &stub.bodies()[0];

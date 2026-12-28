@@ -452,6 +452,7 @@ mod tests {
             target: PathBuf::from("C:\\Windows\\SystemApps\\Calculator.exe"),
             shortcut: None,
             aumid: Some("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned()),
+            icon: None,
         }];
         let windows = [Running {
             window: 41,
