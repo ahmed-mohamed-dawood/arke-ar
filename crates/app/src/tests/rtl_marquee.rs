@@ -4,7 +4,8 @@
 
 //! Right to left the icon grid starts at the right edge, so a marquee has to take the tiles drawn
 //! under it there, not the mirror of them: a box over the right-hand tiles took the left-hand ones.
-//! The List view's columns are a row too, and take the same care.
+//! The List view's columns are a row too, and take the same care. The arrow keys follow the tiles
+//! the same way: Left and Right, and Shift with them, take the side they point at.
 
 use arke_ui::direction::{LayoutDirection, set_layout_direction};
 use gpui::{Bounds, Modifiers, MouseButton, Pixels, Point, point, px};
@@ -309,10 +310,86 @@ fn a_marquee_in_the_column_view_takes_the_rows_under_it_right_to_left(cx: &mut T
 /// A folder opened without entering one has no levels beside it: the current column fills the list,
 /// and the box over its first row still takes that row.
 #[gpui::test]
-fn a_marquee_in_the_column_view_takes_a_row_with_no_levels_right_to_left(
-    cx: &mut TestAppContext,
-) {
+fn a_marquee_in_the_column_view_takes_a_row_with_no_levels_right_to_left(cx: &mut TestAppContext) {
     let (view, cx) = open_columns(cx, true, 40, false);
     drag_over_the_first_row_of_the_list(&view, cx, 40);
+    set_direction(false);
+}
+
+/// Left to right the row runs from the left, so Right takes the tile drawn to its right and
+/// Shift+Right extends on into the row.
+#[gpui::test]
+fn the_arrows_take_the_tile_on_the_side_they_point_at_left_to_right(cx: &mut TestAppContext) {
+    let (view, cx) = open_grid(cx, false);
+    let first = drawn(cx, "tile-0");
+    let second = drawn(cx, "tile-1");
+    assert!(
+        first.center().x < second.center().x,
+        "the grid starts at the left: {first:?} is not left of {second:?}"
+    );
+    cx.simulate_click(first.center(), Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(
+        view.update(cx, |v, _| selected_names(v)),
+        ["a.txt"],
+        "the click takes the first tile"
+    );
+    cx.simulate_keystrokes("right");
+    cx.run_until_parked();
+    assert_eq!(
+        view.update(cx, |v, _| selected_names(v)),
+        ["b.txt"],
+        "Right takes the tile drawn to its right"
+    );
+    cx.simulate_keystrokes("shift-right");
+    cx.run_until_parked();
+    assert_eq!(
+        view.update(cx, |v, _| selected_names(v)),
+        ["b.txt", "c.txt"],
+        "Shift+Right extends on into the row"
+    );
+    set_direction(false);
+}
+
+/// Right to left the row runs from the right, so Right has nowhere to go from the first tile, Left
+/// goes on into the row, and Shift+Left extends that way: it takes the tile drawn to the left, not
+/// the one the key points away from.
+#[gpui::test]
+fn the_arrows_take_the_tile_on_the_side_they_point_at_right_to_left(cx: &mut TestAppContext) {
+    let (view, cx) = open_grid(cx, true);
+    let first = drawn(cx, "tile-0");
+    let second = drawn(cx, "tile-1");
+    assert!(
+        first.center().x > second.center().x,
+        "the grid starts at the right: {first:?} is not right of {second:?}"
+    );
+    cx.simulate_click(first.center(), Modifiers::none());
+    cx.run_until_parked();
+    assert_eq!(
+        view.update(cx, |v, _| selected_names(v)),
+        ["a.txt"],
+        "the click takes the first tile"
+    );
+    cx.simulate_keystrokes("right");
+    cx.run_until_parked();
+    assert_eq!(
+        view.update(cx, |v, _| selected_names(v)),
+        ["a.txt"],
+        "Right stays at the first tile, drawn at the right edge"
+    );
+    cx.simulate_keystrokes("left");
+    cx.run_until_parked();
+    assert_eq!(
+        view.update(cx, |v, _| selected_names(v)),
+        ["b.txt"],
+        "Left goes on into the row"
+    );
+    cx.simulate_keystrokes("shift-left");
+    cx.run_until_parked();
+    assert_eq!(
+        view.update(cx, |v, _| selected_names(v)),
+        ["b.txt", "c.txt"],
+        "Shift+Left extends to the tile drawn left of it"
+    );
     set_direction(false);
 }

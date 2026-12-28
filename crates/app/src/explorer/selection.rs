@@ -245,14 +245,26 @@ impl Explorer {
         self.move_sideways(true, w, cx);
     }
 
+    /// `Step::Left` or `Step::Right` as the key pressed, `right` being the key: in a right-to-left
+    /// layout the items run the other way, so the key takes the other side. Every key that moves
+    /// by one item sideways asks here, so they all follow the items and none of them runs against
+    /// the rest.
+    fn sideways(right: bool) -> Step {
+        if right != arke_ui::direction::is_rtl() {
+            Step::Right
+        } else {
+            Step::Left
+        }
+    }
+
     /// Left or Right, `right` being the key pressed: in a right-to-left layout the items run the
     /// other way, so the key takes the other side. In Quick Look, to the previous or next item in
     /// every view (as in Windows Photos); Up and Down keep moving by row in the icons grid
     /// (#546). The Details tree expands and collapses, and the column view goes up or enters the
     /// folder.
     fn move_sideways(&mut self, right: bool, w: &mut Window, cx: &mut Context<Self>) {
-        let right = right != arke_ui::direction::is_rtl();
-        let step = if right { Step::Right } else { Step::Left };
+        let step = Self::sideways(right);
+        let right = matches!(step, Step::Right);
         if self.quick_look.open {
             self.select_index(self.target(step, w), cx);
             return;
@@ -452,13 +464,15 @@ impl Explorer {
         self.extend_index(self.target(Step::Next, w), cx);
     }
     pub(super) fn extend_left(&mut self, _: &ExtendLeft, w: &mut Window, cx: &mut Context<Self>) {
-        if self.side_by_side() && !self.search_extend_move(Step::Left, w, cx) {
-            self.extend_index(self.target(Step::Left, w), cx);
+        let step = Self::sideways(false);
+        if self.side_by_side() && !self.search_extend_move(step, w, cx) {
+            self.extend_index(self.target(step, w), cx);
         }
     }
     pub(super) fn extend_right(&mut self, _: &ExtendRight, w: &mut Window, cx: &mut Context<Self>) {
-        if self.side_by_side() && !self.search_extend_move(Step::Right, w, cx) {
-            self.extend_index(self.target(Step::Right, w), cx);
+        let step = Self::sideways(true);
+        if self.side_by_side() && !self.search_extend_move(step, w, cx) {
+            self.extend_index(self.target(step, w), cx);
         }
     }
 
@@ -541,10 +555,10 @@ impl Explorer {
         self.cursor_step(self.vertical_step(Step::Next), w, cx);
     }
     pub(super) fn cursor_left(&mut self, _: &CursorLeft, w: &mut Window, cx: &mut Context<Self>) {
-        self.cursor_step(Step::Left, w, cx);
+        self.cursor_step(Self::sideways(false), w, cx);
     }
     pub(super) fn cursor_right(&mut self, _: &CursorRight, w: &mut Window, cx: &mut Context<Self>) {
-        self.cursor_step(Step::Right, w, cx);
+        self.cursor_step(Self::sideways(true), w, cx);
     }
     pub(super) fn cursor_first(&mut self, _: &CursorFirst, w: &mut Window, cx: &mut Context<Self>) {
         self.cursor_step(Step::First, w, cx);
