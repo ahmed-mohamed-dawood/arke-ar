@@ -415,9 +415,13 @@ impl StartMenu {
                     .child(letter),
             )
             .child(
+                // The letter is at the row's start, which is the right in Arabic: the name is
+                // aligned to the other end, so it is the left there. `text_right` is a physical
+                // edge, and in Arabic it pushed the name back into the letter.
                 div()
                     .flex_1()
-                    .text_right()
+                    .when(atheer_ui::direction::is_rtl(), |d| d.text_left())
+                    .when(!atheer_ui::direction::is_rtl(), |d| d.text_right())
                     .text_size(theme::fs_12())
                     .text_color(theme::text())
                     .child(name),
@@ -520,37 +524,41 @@ impl StartMenu {
         }
 
         let empty = self.content.is_some() && pins.is_empty() && !has_recent;
-        div()
+        // The apps stay on the right of the page and the recent files and places beside them, in
+        // either direction, as the design draws them. The row mirrors for Arabic, so the grid is
+        // written first there and the lists first in English: the same page, drawn twice.
+        let row = div()
             .flex()
             .flex_row()
             .flex_1()
             .gap(px(GAP))
+            .overflow_hidden();
+        let grid_column = div()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .gap(px(6.0))
             .overflow_hidden()
-            .child(side)
             .child(
                 div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .gap(px(6.0))
-                    .overflow_hidden()
-                    .child(
-                        div()
-                            .text_size(px(11.0))
-                            .text_color(theme::text_muted())
-                            .child(t!("start_menu.pinned").to_string()),
-                    )
-                    .when(empty, |grid| {
-                        grid.child(
-                            div()
-                                .text_size(theme::fs_12())
-                                .text_color(theme::text_muted())
-                                .child(t!("start_menu.empty").to_string()),
-                        )
-                    })
-                    .child(grid),
+                    .text_size(px(11.0))
+                    .text_color(theme::text_muted())
+                    .child(t!("start_menu.pinned").to_string()),
             )
-            .into_any_element()
+            .when(empty, |grid| {
+                grid.child(
+                    div()
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_muted())
+                        .child(t!("start_menu.empty").to_string()),
+                )
+            })
+            .child(grid);
+        if atheer_ui::direction::is_rtl() {
+            row.child(grid_column).child(side).into_any_element()
+        } else {
+            row.child(side).child(grid_column).into_any_element()
+        }
     }
 
     /// The columns: one narrow list, in sections, every row carrying the letter that jumps to it.
@@ -732,7 +740,9 @@ impl StartMenu {
             );
         }
 
-        // The box, on the side the arcs leave free.
+        // The box, on the side the arcs leave free. `left` is the engine's own edge and it
+        // trades the physical edges in Arabic (`taffy.rs` swaps the insets), so this one number
+        // puts the box on the right there and on the left in English.
         layer = layer.child(
             div()
                 .absolute()
