@@ -122,6 +122,7 @@ jobs:
           if [ -f work/models_old/intents_ar_en.ftz ]; then OLD="--old work/models_old/intents_ar_en.ftz"; fi
           python tools/basit/measure.py $OLD --new work/models/intents_ar_en.ftz \
             --dump-wrong work/wrong.jsonl --dump-wrong-dir work/wrong \
+            --dump-predictions work/predictions.jsonl \
             2>&1 | tee work/measure.log
 
       - name: what was trained, with its hash
@@ -137,6 +138,7 @@ jobs:
           name: basit-models-${{ github.run_id }}
           path: |
             work/wrong.jsonl
+            work/predictions.jsonl
             work/wrong/*.jsonl
             work/parity.log
             work/measure.log

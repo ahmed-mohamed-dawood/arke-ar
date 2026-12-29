@@ -130,6 +130,10 @@ def main():
         help="write every ask row the new model acted on, with the label it gave it",
     )
     parser.add_argument(
+        "--dump-predictions",
+        help="write every row of every set with its top two labels and both probabilities",
+    )
+    parser.add_argument(
         "--corpus",
         default="tools/basit/corpus/train_v3_34labels.jsonl",
         help="the rows the model learned from: a word missing from them is a word it never saw",
@@ -155,6 +159,27 @@ def main():
     new = fasttext.load_model(args.new)
     # The rows behind the numbers: a count says how many ask sentences were acted on, and only the
     # rows say whether that is the model's threshold or a sentence that is not a question at all.
+    # The gate does not see a label, it sees a label and how sure the model is: a second label
+    # within a hair of the first is a sentence that should be asked about, and a table of winners
+    # cannot say that. Every row, with the two it considered and what each scored.
+    if args.dump_predictions:
+        with open(args.dump_predictions, "w", encoding="utf-8") as out:
+            for name, rows in (("golden43", must43), ("golden", clear), ("ask71", ask),
+                               ("held", must_held)):
+                for text, want in rows:
+                    labels, probs = new.predict(text, k=2)
+                    got = [label.replace("__label__", "") for label in labels]
+                    out.write(json.dumps({
+                        "set": name,
+                        "text": text,
+                        "want": want,
+                        "top1_label": got[0] if got else "",
+                        "top1_prob": round(float(probs[0]), 6) if len(probs) > 0 else 0.0,
+                        "top2_label": got[1] if len(got) > 1 else "",
+                        "top2_prob": round(float(probs[1]), 6) if len(probs) > 1 else 0.0,
+                    }, ensure_ascii=False) + "\n")
+        print(f"predictions written: {args.dump_predictions}")
+
     if args.dump_wrong:
         wrong = []
         for name, rows in (("golden43", must43), ("ask71", ask), ("held", must_held)):
