@@ -77,7 +77,7 @@ jobs:
         env:
           OLD: ${{ inputs.old_model }}
           NEW: ${{ inputs.new_model }}
-          CORPUS: ${{ inputs.corpus_url || 'tools/basit/corpus/train_v3_34labels.jsonl' }}
+          CORPUS: ${{ inputs.corpus_url || 'tools/basit/corpus/train_v5_34labels.jsonl' }}
         run: |
           set -euo pipefail
           mkdir -p work/models_old work/models
@@ -144,6 +144,18 @@ jobs:
             work/predictions.jsonl 2>&1 | tee work/route-eval.log
           tail -3 work/route-eval.log
 
+      # The ask decision is its own dimension: the probability of `__ask__`, swept. A run that
+      # reports one number for the false asks has measured one arbitrary point of this curve.
+      - name: the ask threshold, swept
+        run: |
+          set -euo pipefail
+          python3 tools/basit/ask_threshold.py \
+            --model work/models/intents_ar_en.ftz --out work/ask_threshold.json \
+            2>&1 | tee work/ask_threshold.log
+          python3 tools/basit/thresholds.py \
+            --predictions work/predictions.jsonl --out work/thresholds.json \
+            2>&1 | tee work/thresholds.log
+
       - name: what was trained, with its hash
         run: |
           set -euo pipefail
@@ -168,6 +180,10 @@ jobs:
             work/tiers.tsv
             work/tiers.log
             work/models/report.json
+            work/ask_threshold.json
+            work/ask_threshold.log
+            work/thresholds.json
+            work/thresholds.log
             work/models/*.bin
             work/models/*.ftz
           if-no-files-found: warn
