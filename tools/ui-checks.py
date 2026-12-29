@@ -1707,6 +1707,25 @@ def grab_named(name, margin=120):
     return path
 
 
+def screen_grab():
+    return ImageGrab.grab()
+
+
+def changed_pixels(a, b, region=None, mask=None):
+    """How many pixels differ noticeably between two full-screen grabs, optionally inside `region`
+    and ignoring a `mask` box (where the pointer sits)."""
+    from PIL import ImageChops
+    b2 = b.copy()
+    if mask is not None:
+        b2.paste(a.crop(mask), mask)
+    if region is not None:
+        a = a.crop(region)
+        b2 = b2.crop(region)
+    d = ImageChops.difference(a.convert("RGB"), b2.convert("RGB")).convert("L")
+    hist = d.histogram()
+    return sum(hist[25:])
+
+
 def hams_shots(exe, lang, theme="light"):
     """The corner he stands in, the «؟» beside the refresh button, and a click a few pixels to the
     left of his body: the same script against a build with the bug and one without."""
@@ -1722,41 +1741,57 @@ def hams_shots(exe, lang, theme="light"):
         h = hams_window(proc.pid, win.handle)
         log(f"hams window: {h.rectangle() if h is not None else 'none'}")
         grab_named(f"{lang}-hams-01-standing")
-        # The «؟» badge is not in the accessibility tree (it is a div with a debug selector), so
-        # it is found by clicking around the control it sits beside and watching whether Hams
-        # moves: only the badge sends him flying.
         el, name = find(win, ["تحديث (F5)", "Refresh (F5)", "تحديث", "Refresh"])
         if el is None:
             raise RuntimeError("no refresh button in the toolbar")
         r = el.rectangle()
         log(f"refresh button {name!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
+        # Park the pointer away from the toolbar so the baseline has no hover state in it.
+        user32.SetCursorPos(600, 400)
+        time.sleep(0.4)
+        base = screen_grab()
         cy = (r.top + r.bottom) // 2
-        before = h.rectangle() if h is not None else None
         clicked = None
-        for dx in (-14, -22, -8, 14, 22, 8):
-            x = int(r.left + dx) if dx < 0 else int(r.right + dx)
-            user32.SetCursorPos(x, cy)
-            time.sleep(0.15)
+        points = []
+        for x in range(int(r.left) - 40, int(r.right) + 41, 4):
+            points.append((x, cy))
+        for x in range(int(r.left) - 24, int(r.right) + 25, 8):
+            points.append((x, cy - 12))
+            points.append((x, cy + 12))
+        for (x, y) in points:
+            user32.SetCursorPos(x, y)
+            time.sleep(0.25)
             user32.mouse_event(0x0002, 0, 0, 0, 0)
             user32.mouse_event(0x0004, 0, 0, 0, 0)
-            time.sleep(0.35)
-            h_now = hams_window(proc.pid, win.handle)
-            now = h_now.rectangle() if h_now is not None else None
-            if before is None or now is None or (now.left, now.top) != (before.left, before.top):
-                clicked = (x, cy, now)
-                break
+            time.sleep(0.6)
+            now = screen_grab()
+            mask = (max(0, x - 22), max(0, y - 22), x + 22, y + 22)
+            # Only the toolbar band can show him landing, so the clock and the rest of the
+            # screen cannot fake a hit.
+            band = (max(0, int(r.left) - 160), max(0, int(r.top) - 60),
+                    min(base.width, int(r.right) + 160), min(base.height, int(r.bottom) + 220))
+            changed = changed_pixels(base, now, band, mask)
+            if changed > 300:
+                h_now = hams_window(proc.pid, win.handle)
+                rect_now = h_now.rectangle() if h_now is not None else None
+                if rect_now is not None and (rect_now.left, rect_now.top) != (h.left, h.top):
+                    clicked = (x, y, changed, rect_now)
+                    break
+                log(f"screen changed at ({x},{y}) by {changed} but hams stayed at {rect_now}")
+            # Undo anything a stray click may have opened so the next probe starts clean.
+            user32.keybd_event(0x1B, 0, 0, 0)
+            user32.keybd_event(0x1B, 0, 2, 0)
+            time.sleep(0.15)
         log(f"badge click at {clicked}")
         if clicked is None:
-            raise RuntimeError("no offset around the refresh button moved Hams")
-        time.sleep(0.15)
+            raise RuntimeError("no point along the toolbar row changed the screen")
         grab_named(f"{lang}-hams-02-midflight")
-        time.sleep(0.9)
+        time.sleep(1.0)
         grab_named(f"{lang}-hams-03-arrived")
         h2 = hams_window(proc.pid, win.handle)
         if h2 is not None:
             hr = h2.rectangle()
             log(f"hams window after the flight: {hr}")
-            # five pixels to the left of his body, inside the old dead box
             user32.SetCursorPos(int(hr.left) - 5, int((hr.top + hr.bottom) // 2))
             time.sleep(0.2)
             user32.mouse_event(0x0002, 0, 0, 0, 0)
