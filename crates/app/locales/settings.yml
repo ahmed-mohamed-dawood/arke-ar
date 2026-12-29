@@ -1960,6 +1960,9 @@ basit.confirm_system:
 basit.confirm_shelf:
   en: "The shelf holds several items, and emptying it loses the list."
   ar: "الرف فيه كذا عنصر، وتفضيته بتضيّع القايمة."
+basit.confirm_uncertain:
+  en: "The reading is not clear: the two best guesses are close. Check what this says before it runs."
+  ar: "التوقع مش واضح: أفضل توقعين قريبين من بعض. راجع اللي مكتوب قبل التنفيذ."
 basit.confirm_box:
   en: "I know what this does"
   ar: "عارف اللي هيعمله ده"

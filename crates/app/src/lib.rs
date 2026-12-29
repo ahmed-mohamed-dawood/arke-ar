@@ -103,6 +103,9 @@ mod crashlog;
 mod custom_commands;
 #[cfg(feature = "demo-devices")]
 mod demo_phone;
+/// A plan card on screen at launch, for screenshots (`ATHEER_DEMO_PLAN`, `demo-devices` only).
+#[cfg(feature = "demo-plan")]
+mod demo_plan;
 mod disk_turns;
 /// The dock (`--dock`): a floating bar of the taskbar's pins and the windows that are open, above
 /// the taskbar. Windows only, and the taskbar is left alone (`crate::dock`).
@@ -920,6 +923,12 @@ fn app_main(mut args: Args) {
         }
         if let Some(text) = start_search.filter(|_| first_window_opened) {
             search_computer(cx, text);
+        }
+        // A screenshot of the plan card: the batch is put in بسيط's store and its page opened, so
+        // the picture is the card as it draws (`demo_plan.rs`, `demo-plan` builds only).
+        #[cfg(feature = "demo-plan")]
+        if first_window_opened {
+            demo_plan::open(cx);
         }
         if let Some(listener) = listener {
             start_resident_service(cx, listener, services, api_queue);

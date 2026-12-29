@@ -180,7 +180,10 @@ impl PlanItem {
 }
 
 /// The batch the card shows.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+///
+/// `PartialEq` and not `Eq`: the model's two probabilities are floats. Nothing keeps plans in a
+/// set or a map, so the weaker bound costs nothing.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Plan {
     /// One line saying what the batch does, in the model's own words.
     pub summary: String,
@@ -198,7 +201,21 @@ pub struct Plan {
     /// How many things the shelf holds: the one plan whose size is the shelf's, not its own rows'.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shelf_count: Option<usize>,
+    /// The probability the model gave its first choice, when a model read the sentence. The local
+    /// reader has none and leaves it empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top1_prob: Option<f32>,
+    /// The probability it gave its second. Kept beside the first rather than as their difference:
+    /// the numbers are what was measured, and [`SURE_GAP`] is the only place the line is drawn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top2_prob: Option<f32>,
 }
+
+/// How far apart a model's first and second readings must be before a plan runs on one tick. Two
+/// readings closer than this are one guess with two spellings, and the card asks instead of
+/// picking. The reader with no model takes no numbers, and a plan is never called uncertain for a
+/// measurement nobody made.
+pub const SURE_GAP: f32 = 0.15;
 
 /// Why a plan is bigger than the sentence that asked for it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -222,6 +239,8 @@ pub enum Confirmation {
     Always,
     /// The plan is bigger than the sentence sounds; the card says which way.
     Big(BigReason),
+    /// A model read the sentence and its two best readings are too close to tell apart.
+    Uncertain,
 }
 
 /// Why the arguments couldn't become a plan at all.
@@ -482,12 +501,35 @@ impl Plan {
         if rows.iter().any(|item| item.action.kind.always_confirms()) {
             return Some(Confirmation::Always);
         }
+        // What the sentence means comes before how big it is: a plan read from two readings this
+        // close may not be the plan that was asked for at all.
+        // A margin on the line: 0.65 against 0.50 is 0.15 apart, and a float lands that at
+        // 0.14999998. The sentence is exactly on the line, and exactly on the line is not below it.
+        if self
+            .runner_up_gap()
+            .is_some_and(|gap| gap < SURE_GAP - 1e-6)
+        {
+            return Some(Confirmation::Uncertain);
+        }
         rows.iter().find_map(|item| self.big_reason(item)).map(Confirmation::Big)
     }
 
     /// Whether one more step is owed before anything runs.
     pub fn needs_confirmation(&self) -> bool {
         self.confirmation().is_some()
+    }
+
+    /// How far apart the model's two best readings were, when it gave both.
+    ///
+    /// One number without the other is `None`, which reads as "no uncertainty" — and that is not
+    /// the same claim. It is the safe reading only while no model fills these in: the reader with
+    /// no model takes no numbers at all. When 0.17.55 connects one, a first probability with no
+    /// second has to be decided then, not guessed now.
+    pub fn runner_up_gap(&self) -> Option<f32> {
+        match (self.top1_prob, self.top2_prob) {
+            (Some(first), Some(second)) => Some(first - second),
+            _ => None,
+        }
     }
 
     /// Why this row makes the plan bigger than the sentence sounds, when it does. A sentence that
@@ -734,11 +776,64 @@ mod tests {
     }
 
     #[test]
+    fn two_close_readings_ask_and_two_far_ones_do_not() {
+        let with = |first: f32, second: f32| Plan {
+            items: vec![row(ActionKind::CreateFolder, r"C:\a")],
+            top1_prob: Some(first),
+            top2_prob: Some(second),
+            ..Plan::default()
+        };
+        // 0.55 against 0.50: one guess with two spellings.
+        assert_eq!(with(0.55, 0.50).confirmation(), Some(Confirmation::Uncertain));
+        assert!(with(0.55, 0.50).runner_up_gap().unwrap() < SURE_GAP);
+        // 0.60 against 0.50: closer than the line.
+        assert_eq!(with(0.60, 0.50).confirmation(), Some(Confirmation::Uncertain));
+        // 0.80 against 0.50: the sentence was read.
+        assert_eq!(with(0.80, 0.50).confirmation(), None);
+        // 0.66 against 0.50 is over the line, and that is enough.
+        assert_eq!(with(0.66, 0.50).confirmation(), None);
+        // 0.65 against 0.50 is exactly 0.15 apart. A float lands it at 0.14999998, so the
+        // comparison carries a 1e-6 margin: exactly on the line is not below it.
+        assert_eq!(with(0.65, 0.50).confirmation(), None);
+    }
+
+    #[test]
+    fn no_numbers_means_no_uncertainty() {
+        // The reader with no model takes no numbers: every plan it makes today stays one tick.
+        let plan = plan_of(vec![row(ActionKind::CreateFolder, r"C:\a")]);
+        assert_eq!(plan.runner_up_gap(), None);
+        assert_eq!(plan.confirmation(), None);
+
+        // One number is not a gap either.
+        let half = Plan {
+            items: vec![row(ActionKind::CreateFolder, r"C:\a")],
+            top1_prob: Some(0.51),
+            ..Plan::default()
+        };
+        assert_eq!(half.runner_up_gap(), None);
+        assert_eq!(half.confirmation(), None);
+    }
+
+    #[test]
+    fn the_bin_asks_for_its_own_reason_before_an_uncertain_one() {
+        // Both are true of this plan; the card says the stronger thing.
+        let plan = Plan {
+            items: vec![row(ActionKind::MoveToTrash, r"C:\a.txt")],
+            top1_prob: Some(0.51),
+            top2_prob: Some(0.50),
+            ..Plan::default()
+        };
+        assert_eq!(plan.confirmation(), Some(Confirmation::Always));
+    }
+
+    #[test]
     fn a_plan_saved_before_the_two_fields_still_loads() {
         let json = r#"{"summary":"","items":[],"choices":[]}"#;
         let plan: Plan = serde_json::from_str(json).expect("an older plan");
         assert_eq!(plan.folder, None);
         assert_eq!(plan.shelf_count, None);
+        assert_eq!(plan.top1_prob, None);
+        assert_eq!(plan.top2_prob, None);
     }
 
     #[test]

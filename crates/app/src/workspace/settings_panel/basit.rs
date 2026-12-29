@@ -250,6 +250,7 @@ fn workspace_of(cx: &App) -> Option<gpui::Entity<crate::workspace::Workspace>> {
 fn confirm_reason(plan: &Plan) -> String {
     match plan.confirmation() {
         Some(Confirmation::Always) => t!("basit.confirm_trash").into_owned(),
+        Some(Confirmation::Uncertain) => t!("basit.confirm_uncertain").into_owned(),
         Some(Confirmation::Big(reason)) => match reason {
             BigReason::ManyFiles => t!("basit.confirm_many").into_owned(),
             BigReason::OutsideFolder => t!("basit.confirm_outside").into_owned(),

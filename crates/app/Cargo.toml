@@ -110,6 +110,8 @@ features = [
 [features]
 # A made-up phone for screenshots and recordings (`demo_phone.rs`); never in a release build.
 demo-devices = ["atheer-remote/test-support"]
+# A plan card on screen at launch, for screenshots (`demo_plan.rs`); never in a release build.
+demo-plan = []
 # Type-check the dock's Windows-only code on any system (`cargo check -p atheer-app --features
 # dock-typecheck`): it compiles a stand-in for the Windows layer instead of the real one.
 dock-typecheck = ["atheer-platform/dock-typecheck"]

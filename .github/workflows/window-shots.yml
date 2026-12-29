@@ -66,7 +66,7 @@ jobs:
   shots:
     name: window shots (Server 2022)
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,6 +77,15 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build
         run: cargo build -p atheer-app
+      # The plan card is photographed from a release build that carries `demo-plan`: the card is
+      # drawn by the same code a sentence goes through, and the batch behind it is named by
+      # `ATHEER_DEMO_PLAN` instead of typed, because two of the five states cannot be typed at all
+      # (a ticked confirmation, and a model's two probabilities).
+      - name: Build (release, for the plan card)
+        run: cargo build --release -p atheer-app --features demo-plan
+      - name: Card shots
+        shell: powershell
+        run: ./tools/card-shots.ps1 -Theme dark -Lang ar -Exe 'target\release\atheer.exe'
       - name: Screenshots
         shell: powershell
         env:
