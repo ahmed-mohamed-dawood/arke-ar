@@ -127,13 +127,19 @@ jobs:
         run: cargo nextest run --locked --workspace --profile ci
       # The failing tests and why, in the log: nextest's ci profile keeps each failure's output in
       # junit.xml, and this prints it so a red run names its tests without downloading anything.
+      # nextest writes it into its own store directory (target/nextest/ci/junit.xml), not the
+      # workspace root, so the file is found rather than assumed.
       - name: the failures, in the log
         if: failure()
         shell: bash
         run: |
           set -euo pipefail
-          if [ ! -f junit.xml ]; then echo "no junit.xml"; exit 0; fi
-          python3 -c "import xml.etree.ElementTree as E;t=E.parse('junit.xml');[print('FAILED',c.get('classname'),c.get('name'),'|',(f.get('message') or '')[:300].replace(chr(10),' ')) for c in t.iter('testcase') for f in list(c) if f.tag in ('failure','error')]"
+          junit=$(find . -name junit.xml -print -quit 2>/dev/null || true)
+          if [ -z "$junit" ]; then echo "no junit.xml anywhere under the workspace"; exit 0; fi
+          echo "junit: $junit ($(wc -c < "$junit") bytes)"
+          python=$(command -v python3 || command -v python || true)
+          if [ -z "$python" ]; then echo "no python to read the junit"; exit 0; fi
+          "$python" -c "import sys,xml.etree.ElementTree as E;t=E.parse(sys.argv[1]);rows=[(c.get('classname'),c.get('name'),(f.get('message') or '')[:300].replace(chr(10),' ')) for c in t.iter('testcase') for f in list(c) if f.tag in ('failure','error')];print('failed tests:',len(rows));[print('FAILED',*r,'|') for r in rows]" "$junit"
       - name: sccache stats
         if: always()
         run: sccache --show-stats
