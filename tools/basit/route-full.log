@@ -1,0 +1,14 @@
+# route_full on the gate, as CI printed it — the run's own lines, not a retyping of them.
+#
+# run:     https://github.com/ahmed-mohamed-dawood/atheer/actions/runs/52585633502
+# commit:  11eb2c4 (ci/phase4, "basit v8: 70 more trashes, copies and undos")
+# job:     the gate on the sentence (windows-latest)
+# command: cargo test -q -p atheer-app the_gate_on_the_sentence -- --nocapture | tee work/route-full.log
+#
+# A negative result: v8 added 70 rows on trash, copy and undo, and none of these numbers moved off
+# v7. always_acted staying at 0 is the red line (train.py, MEASUREMENTS.md "سياسة وزن التكلفة").
+
+running 1 test
+rows 450	unparsed 416	empty_plan 0	model_destructive 17	always_acted 0	threshold_acted 3	ambiguous_acted 1	false_ask 6
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3488 filtered out; finished in 6.81s

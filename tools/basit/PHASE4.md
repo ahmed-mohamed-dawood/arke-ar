@@ -84,6 +84,10 @@
 `tiers.log`: «one definition: 34 labels, 8 destructive, tiers.tsv matches the code» — مفيش ليستة
 مدمّر مكتوبة بالإيد في أي مكان.
 
+**النتيجة سلبية، ومكتوبة كده:** v8 زوّد ٧٠ صف على `trash` و`copy` و`undo`، والرقم اللي فوق **ماتحركش**
+عن v7 — نفس 416 و0 و3 و1 و6. المخرَج الخام محفوظ في `tools/basit/route-full.log` (نفس سطور الرن
+`52585633502` على `11eb2c4`)، مش لوج CI عابر.
+
 ### الـartifacts
 رنّ `52585224989` (v7): `basit-models` = `intents_ar_en.ftz` + `candidate*.bin` + `models.sha256` +
 `predictions.jsonl` + `wrong.jsonl` + `wrong/{small_class,typo,franco,other}.jsonl` + `tiers.tsv` +
@@ -92,7 +96,8 @@
 
 ## اللي جاهز للتسليم
 
-- `ci/phase4` مدفوع، والكريت كلها **١٠١ تست** خضراء، و`clippy` نضيف على الملفات الجديدة.
+- `ci/phase4` مدفوع، والكريت كلها **١١٠ اختبار** (`crates/basit` ٧ + `crates/smart_assist` ١٠٣،
+  عدّ `#[test]` على الشجرة، مفيش `#[ignore]`)، و`clippy` نضيف على الملفات الجديدة.
 - الكوربس v7 (١٤٩٧ صف) + أدوات الداتا: `prep_intents.py` (صفر مترمي + عدّ أسباب)، `merge_corpus.py`
   (حماية التسرّب)، `unparsed.py`، `read_eval`، `thresholds.py`، `ask_threshold.py`،
   `family_thresholds.py`، `rules_override.py`.
