@@ -1685,7 +1685,7 @@ def dock_shots(exe, lang, theme="light"):
 
 
 
-def dock_icon_centers(path, dock, origin, inset=4, threshold=170, min_width=10):
+def dock_icon_centers(path, dock, origin, inset=4, threshold=170, min_width=5):
     """The middle of each icon drawn along the dock, found from a shot of it with nothing hovered."""
     im = Image.open(path).convert("L")
     ox, oy = origin
