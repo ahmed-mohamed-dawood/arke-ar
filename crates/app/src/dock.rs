@@ -77,6 +77,13 @@ const PREVIEW_GAP: f32 = 8.0;
 /// The mark under an open app's icon: how wide it is, how tall, and how far under the icon it
 /// stands, design px. The dock says which apps are running the way the taskbar does, with a line
 /// under the icon instead of a whole second row of labels.
+/// How far the pointer's growth reaches, in cells: the icon under the pointer is the biggest and
+/// the ones beside it take a part of it that fades to nothing this many icons away.
+const MAGNIFY_REACH: f32 = 2.5;
+/// How far the pointer's capsule stands off the icon: the ring's own edge, and the softer wash
+/// behind it. Both are inside the bar's padding, so the capsule never leaves the glass.
+const HALO_STAND: f32 = 5.0;
+const HALO_SOFT: f32 = 8.0;
 const RUNNING_WIDTH: f32 = 12.0;
 const RUNNING_HEIGHT: f32 = 3.0;
 const RUNNING_GAP: f32 = 5.0;
@@ -183,6 +190,11 @@ pub(crate) struct Dock {
     /// when it is not on the dock: an icon's size is a function of this, not of which icon the
     /// pointer happens to be over.
     pointer: Option<f32>,
+    /// The cell the pointer is over: the icon there is drawn at the setting's full strength and
+    /// the ones beside it at a part of it. The whole cell, not the pixel: the curve is read from
+    /// this, so moving the pointer inside one icon changes nothing that has to be measured again,
+    /// and only crossing into the next icon does.
+    hovered: Option<usize>,
     /// [`Self::pointer`] as the last frame was drawn with: the loop sleeps while they are equal,
     /// so a still pointer costs nothing and a moving one is a frame per move.
     painted_pointer: Option<f32>,
@@ -310,17 +322,29 @@ pub(crate) fn menu_at(
     ix: usize,
     cx: &mut App,
 ) -> Option<(Bounds<gpui::Pixels>, Vec<MenuChoice>)> {
-    let handle = cx.default_global::<Open>().0?;
+    let Some(handle) = cx.default_global::<Open>().0 else {
+        log::warn!("dock menu: no dock window is open, so item {ix} has no list");
+        return None;
+    };
     handle
         .update(cx, |dock, window, _| {
-            let item = dock.items.get(ix)?;
-            let row = dock.row_items().iter().position(|slot| *slot == Some(ix))?;
+            let Some(item) = dock.items.get(ix) else {
+                log::warn!("dock menu: item {ix} is not in the row");
+                return None;
+            };
+            let Some(row) = dock.row_items().iter().position(|slot| *slot == Some(ix)) else {
+                log::warn!("dock menu: item {ix} stands in no row of the bar");
+                return None;
+            };
             let sizes = if dock.look.full_width {
                 vec![dock.icon_side(); dock.items.len()]
             } else {
                 dock.sizes()
             };
-            let screen = dock.screen()?;
+            let Some(screen) = dock.screen() else {
+                log::warn!("dock menu: the dock's window has no screen to place a list on");
+                return None;
+            };
             let mut rows = vec![MenuChoice::Open];
             if !item.windows.is_empty() {
                 rows.push(MenuChoice::Hide);
@@ -522,6 +546,7 @@ impl Dock {
             swell: crate::motion::Swell::default(),
             bar_key: "dock-bar".into(),
             pointer: None,
+            hovered: None,
             painted_pointer: None,
             hovering: false,
             arrived: HashMap::new(),
@@ -595,6 +620,26 @@ impl Dock {
     /// whole side once [`ARRIVE`] has passed, eased out on the way. An app that was in the
     /// row before is drawn at its side at once, and so is everything when the system asks for no
     /// motion.
+    /// How much bigger than its rest size the icon at `ix` is drawn: `1.0` for no growth, and the
+    /// setting's strength on the cell the pointer is over, fading by a cosine to nothing
+    /// [`MAGNIFY_REACH`] cells away. The setting at 100 % is exactly no growth.
+    ///
+    /// It is read from the cell the pointer is over, never from the pixel: the row's widths change
+    /// when the pointer crosses into another icon, and nowhere else, so a move inside one icon
+    /// costs no measuring and no window at all.
+    fn magnify_factor(&self, ix: usize) -> f32 {
+        let strength = self.look.magnify;
+        if !(strength > 1.0) {
+            return 1.0;
+        }
+        let Some(hovered) = self.hovered else {
+            return 1.0;
+        };
+        let cells = (ix as f32 - hovered as f32).abs();
+        let curve = layout::falloff(cells, MAGNIFY_REACH);
+        1.0 + (strength - 1.0) * curve
+    }
+
     fn entrance(&self, ix: usize) -> f32 {
         let Some(key) = self.key_at(ix) else {
             return 1.0;
@@ -870,7 +915,7 @@ impl Dock {
         // after the room above the taskbar cut it), the width the row needs against the width the
         // capsule got, how many icons the row holds, and whether the clock is one of its slots.
         log::debug!(
-            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} full {} glass {:?} window {:?} icons {} clock {} clock_text {:?} side {} slots {:?}",
+            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} full {} glass {:?} window {:?} icons {} running {} windows {} clock {} clock_text {:?} side {} slots {:?}",
             screen.work,
             screen.monitor,
             floor,
@@ -889,6 +934,12 @@ impl Dock {
             place.glass,
             place.window,
             self.items.len(),
+            // Whether the running apps were read and matched: an item whose app has a window
+            // counts here, and the windows themselves are added up beside it. Both zero with apps
+            // open on the screen means the row was built without them (`merge`), not that the dock
+            // drew them wrong.
+            self.items.iter().filter(|item| item.is_running()).count(),
+            self.items.iter().map(|item| item.windows.len()).sum::<usize>(),
             self.look.order.contains(&crate::settings::DockSlot::Clock),
             self.clock,
             self.icon_side(),
@@ -1106,7 +1157,10 @@ impl Dock {
                     // icons animating at once. `entrance` still draws the icon; it no longer
                     // decides the layout.
                     let side = self.icon_side();
-                    sizes.extend((0..self.items.len()).map(|_| side));
+                    // The icon under the pointer is bigger, and the ones beside it take a part of
+                    // it: the row is laid out with those widths, so an icon pushes its neighbours
+                    // aside instead of standing over them.
+                    sizes.extend((0..self.items.len()).map(|ix| side * self.magnify_factor(ix)));
                 }
                 other => {
                     if let Some(width) = item_width(*other) {
@@ -1373,6 +1427,21 @@ impl Dock {
         if self.pointer != Some(pointer) {
             self.pointer = Some(pointer);
             cx.notify();
+        }
+        // Which icon the pointer is over. The row is measured at the magnified widths, so a change
+        // here is a change to the row and the dock is placed again for it: once per icon crossed,
+        // and never for a move inside one.
+        let side = self.icon_side();
+        let step = side + layout::ICON_GAP;
+        let hovered = if step > 0.0 && !self.items.is_empty() {
+            let across = (pointer - layout::DOCK_PADDING).max(0.0);
+            Some(((across / step).floor() as usize).min(self.items.len() - 1))
+        } else {
+            None
+        };
+        if self.hovered != hovered {
+            self.hovered = hovered;
+            self.relayout(cx);
         }
     }
 
@@ -2374,7 +2443,9 @@ impl Render for Dock {
             // continuous there. A spring per icon (which is what was here) could not do that: it
             // answered an event, so one icon popped and its neighbours never moved.
             let entered = self.entrance(ix);
-            let cell_side = side * entered;
+            // The width the row was measured at, growth and all, with the icon's own arrival on
+            // top of it: the cell is as wide as the row gave it, so nothing overlaps.
+            let cell_side = side * self.magnify_factor(ix) * entered;
             let icon = cell_side;
             // The icon under the pointer, and only that one: a rounded box the size of its cell, a
             // signal-coloured hairline and an eight per cent wash of the same colour, the icon's
@@ -2400,23 +2471,32 @@ impl Render for Dock {
                 .items_end()
                 .justify_center()
                 .opacity(entered)
+                // The capsule round the icon under the pointer: it stands off the icon on every
+                // side, so it reads as a ring around it instead of a box the icon fills and hides.
+                // It is drawn at the icon's own size, growth and all, so the ring stays round the
+                // picture while the pointer magnifies it. The softer one behind is the shadow the
+                // thin edge sits in — a wash, because the renderer has no box shadow of its own.
                 .children(halo.then(|| {
                     div()
                         .absolute()
-                        .top_0()
-                        .left_0()
-                        .size_full()
-                        .rounded(px(12.0))
+                        .w(px(icon + 2.0 * HALO_SOFT))
+                        .h(px(icon + 2.0 * HALO_SOFT))
+                        .bottom(px(-HALO_SOFT))
+                        .left(px((cell_side - icon) / 2.0 - HALO_SOFT))
+                        .rounded(px(12.0 + HALO_SOFT))
                         .bg(theme::signal())
-                        .opacity(0.08)
+                        .opacity(0.05)
                 }))
                 .children(halo.then(|| {
                     div()
                         .absolute()
-                        .top_0()
-                        .left_0()
-                        .size_full()
-                        .rounded(px(12.0))
+                        .w(px(icon + 2.0 * HALO_STAND))
+                        .h(px(icon + 2.0 * HALO_STAND))
+                        .bottom(px(-HALO_STAND))
+                        .left(px((cell_side - icon) / 2.0 - HALO_STAND))
+                        .rounded(px(12.0 + HALO_STAND))
+                        .bg(theme::signal())
+                        .opacity(0.08)
                         .border_1()
                         .border_color(theme::signal())
                 }))
