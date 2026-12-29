@@ -198,6 +198,7 @@ function ShotCard($name, $needle) {
 
 # The state, the sentence it came from, and the card's own first line — which is what the proof
 # below reads out of the window.
+$unread = @()
 $states = @(
   @{ name = 'normal';          says = (Ar @(0x0641,0x0648,0x0644,0x062F,0x0631,0x0020,0x062C,0x062F,0x064A,0x062F)) },
   @{ name = 'trash';           says = (Ar @(0x0645,0x0633,0x062D,0x0020,0x0627,0x0644,0x0645,0x0644,0x0641,0x0627,0x062A)) },
@@ -224,10 +225,13 @@ foreach ($state in $states) {
   if ($cardWidth -lt 1300) { throw "$name : the window is $cardWidth wide, so the card is drawn in a layout that was not asked for" }
   Shot "card-$name" $null
   ShotCard "card-$name-card" $state.says
-  if (-not (PageSays @($state.says))) { throw "$name : the card's own line is not in the window" }
+  # A state whose line cannot be read out of the tree is said now and fails at the end: stopping here
+  # lost the four states after it, and this state's picture had already been taken.
+  if (-not (PageSays @($state.says))) { $unread += $name; Log "$name : the card's own line is not in the window" }
   Log "$name : the card says $($state.says)"
   try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
   Start-Sleep 2
 }
 $env:ATHEER_DEMO_PLAN = ''
+if ($unread.Count -gt 0) { throw "the card's own line is not in the window for: $($unread -join ', ')" }
 Log 'done: five states, each with the card''s own line read out of the window'
