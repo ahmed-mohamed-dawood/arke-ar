@@ -92,6 +92,15 @@ def main():
     parser.add_argument("--out", default="work")
     parser.add_argument("--cap", type=int, default=2000, help="most rows kept per intent")
     parser.add_argument("--valid", type=float, default=0.1, help="share held out for evaluation")
+    parser.add_argument(
+        "--ask-weight",
+        type=float,
+        default=1.0,
+        help="how much one `__ask__` row counts against the rest, since fastText has no per-class "
+        "weight and a repeated row is the only weight it reads. 1.0 keeps every row; below it the "
+        "class is thinned out deterministically; above it the rows are repeated. The count that "
+        "was kept is written to the report.",
+    )
     parser.add_argument("--rules-bin", default="target/debug/rules")
     parser.add_argument("--seed", type=int, default=7)
     args = parser.parse_args()
@@ -171,6 +180,24 @@ def main():
     for label, texts in by_intent.items():
         texts.sort(key=lambda text: (len(text), text))
         balanced.extend((label, text) for text in texts[: args.cap])
+
+    # The ask class's weight: the number of ask rows kept, out of the number there were. A row
+    # repeated is a row weighted, which is the only weight fastText reads.
+    if args.ask_weight != 1.0 and by_intent.get(ASK):
+        ask_rows = list(by_intent[ASK])
+        if args.ask_weight < 1.0:
+            keep = max(1, round(len(ask_rows) * args.ask_weight))
+            step = len(ask_rows) / keep
+            by_intent[ASK] = [ask_rows[int(index * step)] for index in range(keep)]
+        else:
+            repeat = int(args.ask_weight)
+            extra = round((args.ask_weight - repeat) * len(ask_rows))
+            by_intent[ASK] = ask_rows * repeat + ask_rows[:extra]
+        report["ask_weight"] = args.ask_weight
+        report["ask_rows_weighted"] = len(by_intent[ASK])
+        balanced = []
+        for label, texts in by_intent.items():
+            balanced.extend((label, text) for text in texts)
 
     random.Random(args.seed).shuffle(balanced)
     cut = int(len(balanced) * (1 - args.valid))
