@@ -28,6 +28,10 @@ Log "OS build $build, theme $Theme, language $Lang, exe $Exe"
 
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
+# The card's rectangle is read from the accessibility tree, and that happens before the page's own
+# text is read: the assemblies are loaded here, once, or the first tree call fails with
+# 'Unable to find type [System.Windows.Automation.AutomationElement]'.
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System; using System.Runtime.InteropServices; using System.Text;
 public static class A {
