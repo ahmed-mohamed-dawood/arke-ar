@@ -94,6 +94,17 @@ pub(crate) use report_page::{ReportDraft, ReportNote};
 #[cfg(test)]
 pub(crate) use settings_panel::SettingsPanel;
 pub(crate) use settings_panel::{OpenSettings, flyout_switch};
+
+/// Opens Settings on بسيط's page, from the bubble's double click: the reader is one gesture away
+/// from anywhere in the window.
+pub(crate) fn open_basit(cx: &mut App) {
+    let Some(window) = crate::app_windows::last_window(cx) else {
+        return;
+    };
+    let _ = window.update(cx, |workspace, window, cx| {
+        workspace.open_settings_for_basit(window, cx);
+    });
+}
 pub(crate) use sidebar::{
     DraggedPin, leave_drive_everywhere, place_icon, reload_places_everywhere,
     reload_remote_everywhere, root_icon,

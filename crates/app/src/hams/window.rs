@@ -816,6 +816,12 @@ impl Render for Hams {
                 if !event.standard_click() {
                     return;
                 }
+                // The first click answers him, the second one asks for بسيط: its page in Settings,
+                // which is both its rules and the box a sentence goes into.
+                if event.click_count() >= 2 {
+                    crate::workspace::open_basit(cx);
+                    return;
+                }
                 this.poke(cx);
             }))
             .on_mouse_down(

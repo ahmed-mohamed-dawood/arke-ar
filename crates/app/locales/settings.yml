@@ -1897,6 +1897,78 @@ settings.page_sidebar_home:
 settings.page_file_ops:
   en: "File operations"
   ar: "عمليات الملفات"
+basit.title:
+  en: Basit
+  ar: "بسيط"
+basit.what:
+  en: "Atheer's own reader: a sentence about the open folder, carried out on this PC. No key, no account, no network — and every change is shown as a card before it runs."
+  ar: "قارئ أثير نفسه: جملة عن الفولدر المفتوح بتتنفّذ على الجهاز ده. من غير مفتاح ولا حساب ولا شبكة — وكل تغيير بيتعرض في كارت قبل ما يتنفّذ."
+basit.ask:
+  en: "A sentence"
+  ar: "جملة"
+basit.ask_note:
+  en: "About the open folder, in your own words: \"انقل الصور\"، \"اعمل فولدر جديد\". Nothing runs before you tick it."
+  ar: "عن الفولدر المفتوح بكلامك: \"انقل الصور\"، \"اعمل فولدر جديد\". مفيش حاجة بتتنفّذ قبل ما تختارها."
+basit.ask_placeholder:
+  en: "Say what you want done…"
+  ar: "اكتب اللي عايزه…"
+basit.understand:
+  en: "Read it"
+  ar: "اقراها"
+basit.not_understood:
+  en: "I don't understand this sentence: %{said}"
+  ar: "مش فاهم الجملة دي: %{said}"
+basit.group_rules:
+  en: "What it may do"
+  ar: "بيعمل إيه"
+basit.run:
+  en: "Run what is ticked"
+  ar: "نفّذ المختار"
+basit.nothing_ticked:
+  en: "Nothing is ticked: tick what you want done."
+  ar: "مفيش حاجة مختارة: اختار اللي عايزه يتعمل."
+basit.report_done:
+  en: "Done: %{done} of %{total}."
+  ar: "تم: %{done} من %{total}."
+basit.report_stopped:
+  en: "Stopped at %{verb} after %{done} of %{total}: the rest did not run."
+  ar: "اتوقف عند %{verb} بعد %{done} من %{total}: الباقي ماتنفّذش."
+basit.unsupported:
+  en: "not supported yet: %{what}"
+  ar: "مش مدعوم لسه: %{what}"
+basit.mode:
+  en: "How far it may go"
+  ar: "لحد فين"
+basit.mode_note:
+  en: "Reading only: it answers and plans nothing. Safe actions: every change waits for your ticks on its card."
+  ar: "قراءة بس: بيرد ومابيخطّطش أي تغيير. أفعال آمنة: كل تغيير بيستنى اختيارك في كارته."
+basit.mode_read_only:
+  en: "Reading only"
+  ar: "قراءة بس"
+basit.mode_safe:
+  en: "Safe actions"
+  ar: "أفعال آمنة"
+basit.mode_quick:
+  en: "Runs at once"
+  ar: "تنفيذ فوري"
+basit.quick_apply:
+  en: "Let a change run without its card"
+  ar: "خلّي التغيير يتنفّذ من غير كارته"
+basit.quick_apply_note:
+  en: "Advanced, and off by default: without it the last choice above is not offered at all."
+  ar: "متقدّم، ومقفول افتراضيًا: من غيره الاختيار الأخير فوق مش بيتعرض خالص."
+basit.no_trash:
+  en: "Never offer the bin"
+  ar: "متعرضش السلة خالص"
+basit.no_trash_note:
+  en: "A sentence that would put something in the bin is refused, and nothing else changes."
+  ar: "أي جملة بتحط حاجة في السلة بترفض، ومفيش أي حاجة تانية بتتغيّر."
+basit.quick_look:
+  en: "May read a file's contents"
+  ar: "يجوز يقرا محتوى الملفات"
+basit.quick_look_note:
+  en: "Its own words, or a small picture of it, to answer with. On this PC only — nothing is sent anywhere."
+  ar: "نصّه أو صورة مصغّرة منه، عشان يرد بيها. على الجهاز ده بس — مفيش حاجة بتتبعت لأي مكان."
 settings.page_integration:
   en: "Integration"
   ar: "التكامل"

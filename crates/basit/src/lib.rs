@@ -162,6 +162,174 @@ fn out(reason: &str, ir: Ir) -> Decision {
     Decision::Out(reason.to_string(), ir)
 }
 
+
+// ---------------------------------------------------------------- the sentences a change may not run on
+
+/// The words that name a thing, so a pointer after one of them points at something.
+const THINGS: [&str; 16] = [
+    "الملف", "الملفات", "الصورة", "الصوره", "الصور", "الفيديو", "الفيديوهات", "المجلد",
+    "المجلدات", "الفولدر", "الفولدرات", "التقرير", "التقارير", "المستند", "المستندات", "الارشيف",
+];
+
+/// The words that stand for "some stuff" — they name nothing a plan can act on.
+const VAGUE: [&str; 14] = [
+    "الحاجات", "حاجات", "اللي", "الزيادة", "الزياده", "الزيادات", "اي", "الكلام", "البتاع",
+    "البتاعة", "الزفت", "الخرابيط", "الزحمه", "الزحمة",
+];
+
+/// The pointers: nothing at all on their own.
+const POINTERS: [&str; 5] = ["ده", "دي", "دول", "المحدد", "المحدده"];
+
+/// The verbs that mean "tidy up", which is four different jobs until the sentence says what goes.
+const CLEANING: [&str; 9] = [
+    "نضف", "نضفلي", "نظف", "نظفلي", "روق", "روقلي", "كنس", "خلصني", "صفي",
+];
+
+/// The actions that take something away.
+const REMOVING: [&str; 6] = [
+    "trash",
+    "explicit_permanent_delete",
+    "cut",
+    "clean",
+    "shelf_remove",
+    "unpin",
+];
+
+/// What the tables read, checked against what the sentence actually said.
+///
+/// The tables match words; they do not read a sentence. Three shapes look like a command and are
+/// not, and each of them ends a file if it runs: a delete that never says what it deletes, a tidy
+/// that names only the place, and a sentence whose exception the tables did not catch. A negation
+/// is the fourth: "متشيلش" contains the delete verb and means its opposite.
+fn safety(raw: &str, decision: Decision) -> Decision {
+    let typed_extension = raw.split_whitespace().any(|word| {
+        word.rsplit_once('.').is_some_and(|(_, ext)| {
+            (2..=4).contains(&ext.chars().count()) && ext.chars().all(|ch| ch.is_alphabetic())
+        })
+    });
+    let ir = match &decision {
+        Decision::Full(ir) => ir.clone(),
+        Decision::Plan(_) => return decision,
+        Decision::Question(..) | Decision::Out(..) => return decision,
+    };
+    let text = norm(raw);
+    let words: Vec<&str> = text.split_whitespace().collect();
+    if negated(&text, &words) {
+        return ask("negated", ir);
+    }
+    // A tidy is judged by the cleanup rule below, not by the delete rule: it removes nothing the
+    // sentence has to name one by one.
+    let cleaning = ir.action.as_deref() == Some("clean")
+        || words.iter().any(|word| CLEANING.contains(word));
+    let removing = !cleaning
+        && ir
+            .action
+            .as_deref()
+            .is_some_and(|action| REMOVING.contains(&action));
+    if removing {
+        if !names_its_target(&text, &words, typed_extension) {
+            return ask("delete_without_target", ir);
+        }
+    }
+    {
+        // A sentence that says "except this" and then deletes is a delete that has to know what it
+        // keeps. "سيب المهم وامسح الباقي" keeps a judgement, not a file.
+
+        // "سيب الصور وامسح الباقي": an exception the tables did not turn into a selector is an
+        // exception this parser does not understand, and a delete that ignores it is a delete of
+        // the wrong thing.
+        let excepts = words
+            .iter()
+            .any(|word| matches!(*word, "سيب" | "وسيب" | "سيبه" | "سيبها" | "ما عدا" | "ماعدا"));
+        let exception_named = words.iter().enumerate().any(|(index, word)| {
+            matches!(*word, "سيب" | "وسيب" | "سيبه" | "سيبها" | "ما عدا" | "ماعدا")
+                && words
+                    .get(index + 1)
+                    .is_some_and(|next| THINGS.contains(next) || next.chars().any(|ch| ch.is_ascii_digit()))
+        });
+        if excepts && (!ir.guards.iter().any(|guard| guard == "only_selector") || !exception_named) {
+            return ask("exception_unread", ir);
+        }
+    }
+    if cleaning {
+        // Tidying runs only when the sentence says what goes: a count, a kind it can name, a
+        // duplicate, an extension. A place is not a thing to remove.
+        const WHAT_GOES: [&str; 10] = [
+            "موقت", "مكرر", "قديم", "فاضي", "زايد", "يتيم", "تافه", "بايظ", "مهجور", "صفري",
+        ];
+        // What goes has to be a kind the sentence can name ("الملفات المؤقتة"), never "some
+        // stuff" with a judgement on it ("الحاجات البايظة").
+        let names_a_kind = words.iter().any(|word| THINGS.contains(word))
+            && !words.iter().any(|word| VAGUE.contains(word));
+        let says_what_goes = text.chars().any(|ch| ch.is_ascii_digit())
+            || typed_extension
+            || text.contains('"')
+            || (names_a_kind
+                && words
+                    .iter()
+                    .any(|word| WHAT_GOES.iter().any(|stem| word.contains(stem))))
+            || (ir.guards.iter().any(|guard| guard == "all_explicit")
+                && !words.iter().any(|word| VAGUE.contains(word)));
+        if !says_what_goes {
+            return ask("cleanup_names_a_place", ir);
+        }
+    }
+    decision
+}
+
+/// Whether the sentence asks for the opposite of the verb in it.
+fn negated(text: &str, words: &[&str]) -> bool {
+    words.iter().any(|word| {
+        *word == "مش"
+            || *word == "بلاش"
+            || (word.starts_with("مت") && word.chars().count() > 3)
+            || (word.chars().count() > 3
+                && word.ends_with('ش')
+                && word.starts_with(['ت', 'ي', 'ن']))
+    }) || text.contains("من غير ما")
+        || text.contains("بدون ما")
+        || text.contains("ما ت")
+}
+
+/// Whether the sentence says what it deletes, rather than pointing at it.
+fn names_its_target(text: &str, words: &[&str], typed_extension: bool) -> bool {
+    if text.chars().any(|ch| ch.is_ascii_digit()) || text.contains('"') {
+        return true;
+    }
+    if typed_extension {
+        return true;
+    }
+    // A named thing and then a pointer at it: "الملف ده" names the file, "ده" names nothing.
+    for (index, word) in words.iter().enumerate() {
+        if !THINGS.contains(word) {
+            continue;
+        }
+        if words
+            .iter()
+            .skip(index + 1)
+            .take(2)
+            .any(|next| POINTERS.contains(next))
+        {
+            return true;
+        }
+    }
+    // "شيل الحاجات الزيادة" names no file: the object is "some stuff", and a plan built on it
+    // picks whatever the pane happens to hold.
+    let vague_object = words
+        .iter()
+        .any(|word| VAGUE.contains(word));
+    let concrete = text.chars().any(|ch| ch.is_ascii_digit())
+        || typed_extension
+        || text.contains('"')
+        || words.iter().any(|word| THINGS.contains(word));
+    if vague_object && !concrete {
+        return false;
+    }
+    // A selection the sentence makes itself: "امسح المحدد". A selector the tables read out of a
+    // vague word ("الحاجات", "اللي") is not a target: it is the parser filling a slot.
+    words.iter().any(|word| matches!(*word, "المحدد" | "المحدده" | "المحددة"))
+}
+
 // ---------------------------------------------------------------- parser
 
 pub struct Parser {
@@ -396,7 +564,7 @@ impl Parser {
             }
         }
         if d.state() == "full" {
-            return d;
+            return safety(raw, d);
         }
         self.maybe_last_resort(raw, d)
     }
@@ -4479,5 +4647,74 @@ impl Frame {
     /// Nothing is missing: the frame can be shown and run.
     pub fn is_complete(&self) -> bool {
         self.missing.is_empty()
+    }
+}
+
+#[cfg(test)]
+mod safety_tests {
+    use super::*;
+
+    fn removing(action: &str) -> Decision {
+        let mut ir = Ir::default();
+        ir.action = Some(action.to_owned());
+        Decision::Full(ir)
+    }
+
+    fn asked(sentence: &str, action: &str) -> bool {
+        matches!(safety(sentence, removing(action)), Decision::Question(..))
+    }
+
+    fn acted(sentence: &str, action: &str) -> bool {
+        matches!(safety(sentence, removing(action)), Decision::Full(..))
+    }
+
+    #[test]
+    fn a_pointer_on_its_own_is_not_a_target() {
+        for sentence in ["امسح ده", "شيل دي", "احذف دول", "امسح البتاع ده", "شيل الحاجات الزيادة"]
+        {
+            assert!(asked(sentence, "trash"), "{sentence} points at nothing");
+        }
+    }
+
+    #[test]
+    fn a_pointer_after_a_named_thing_is_one() {
+        for sentence in ["امسح الملف ده", "احذف الصورة دي", "شيل الفيديو ده"] {
+            assert!(acted(sentence, "trash"), "{sentence} names the file");
+        }
+        assert!(acted("امسح التقرير.pdf", "trash"));
+        assert!(acted("امسح 3 ملفات", "trash"));
+    }
+
+    #[test]
+    fn tidying_that_names_only_the_place_asks() {
+        for sentence in ["نضف الديسكتوب", "نضف التنزيلات", "نضف الفولدر", "نضف المكان ده"] {
+            assert!(asked(sentence, "clean"), "{sentence} names a place, not what goes");
+        }
+        assert!(acted("نضف الملفات المؤقتة", "clean"));
+        assert!(acted("نضف 5 صور", "clean"));
+    }
+
+    #[test]
+    fn a_negation_is_never_an_action() {
+        for sentence in [
+            "متشيلش الملف ده",
+            "ما تمسحش التقرير.pdf",
+            "بلاش تحذف الصورة دي",
+            "امسح الملف ده من غير ما تمسح الصور",
+        ] {
+            assert!(asked(sentence, "trash"), "{sentence} is a negation");
+        }
+    }
+
+    #[test]
+    fn an_exception_the_parser_cannot_name_asks() {
+        assert!(asked("سيب المهم وامسح الباقي", "keep"));
+        assert!(asked("امسح كل حاجة ما عدا المهم", "trash"));
+    }
+
+    #[test]
+    fn a_read_is_left_alone() {
+        assert!(acted("شوف الفولدر ده", "search"));
+        assert!(acted("وريني الملف ده", "search"));
     }
 }

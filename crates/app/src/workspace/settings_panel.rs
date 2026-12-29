@@ -47,6 +47,7 @@ use crate::theme;
 mod about;
 mod appearance;
 mod arrangement;
+mod basit;
 mod backup;
 mod context_menu;
 mod exclude_box;
@@ -575,6 +576,16 @@ pub(super) struct Page<'a> {
     pub(super) window: &'a Window,
 }
 
+impl Page<'_> {
+    /// The folder the window is looking at: the one بسيط reads a sentence against. `None` when
+    /// the window has no file tab open, which the page says rather than guessing a folder.
+    pub(super) fn open_folder(&self, cx: &App) -> Option<std::path::PathBuf> {
+        let workspace = self.panel.workspace.upgrade()?;
+        let view = workspace.read(cx).active_view().clone();
+        view.read(cx).current_path().map(std::path::Path::to_path_buf)
+    }
+}
+
 /// The General page, where the settings' backup is: the "Import Atheer settings" context menu
 /// opens it.
 pub(super) const GENERAL: usize = 0;
@@ -620,6 +631,11 @@ impl Workspace {
     /// Opens Settings on the context menu's page, where one's own commands are.
     pub(super) fn open_settings_for_menu(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.open_settings_on(registry::PageId::ContextMenu, window, cx);
+    }
+
+    /// Opens Settings on بسيط's page: the bubble's double click, so the reader is one gesture away.
+    pub(super) fn open_settings_for_basit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_settings_on(registry::PageId::Basit, window, cx);
     }
 
     fn open_settings_on(

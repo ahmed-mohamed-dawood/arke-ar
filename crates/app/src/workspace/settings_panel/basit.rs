@@ -1,0 +1,331 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+//! Settings › بسيط: what the local reader may do, and how careful it has to be about it.
+//!
+//! The page is the whole of بسيط's face now: there is no assistant beside it, no key and no
+//! network, so everything it can be told is here — the mode it works in, whether a change may run
+//! without its card, whether the bin may be offered, and whether it may read a file's contents.
+
+use atheer_smart_assist::plan::{ActionKind, Plan};
+use atheer_smart_assist::settings::{PermissionMode, Settings};
+use atheer_ui::components::button::Button;
+use atheer_ui::components::checkbox::Checkbox;
+use atheer_ui::components::segmented::segment;
+use atheer_ui::components::switch::Switch;
+use gpui::{AnyElement, App, Context, IntoElement, SharedString, div, prelude::*};
+use rust_i18n::t;
+
+use super::rows::{self, command_field, readable};
+use super::{Page, SettingsPanel};
+use crate::assets::Icon;
+use crate::basit::BasitStore;
+use crate::theme;
+
+/// What بسيط is now: the words on the page's first card.
+pub(super) fn header(_p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> AnyElement {
+    rows::row_with(
+        Icon::Basit,
+        SharedString::from(t!("basit.title").into_owned()),
+        Some(readable(t!("basit.what").into_owned())),
+        None,
+        div().into_any_element(),
+    )
+}
+
+/// The box a sentence goes into, and the plan it came back with: the card the ticks are on.
+pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let store = BasitStore::global(cx);
+    let (box_, plan, unknown, report) = {
+        let read = store.read(cx);
+        (
+            read.ask.clone(),
+            read.plan.clone(),
+            read.unknown.clone(),
+            read.report.clone(),
+        )
+    };
+    let folder = p.open_folder(cx);
+    let shelf = crate::shelf::ShelfStore::global_ref(cx)
+        .map_or(0, |shelf| shelf.shelf().items().len());
+    let understand = Button::new(
+        SharedString::from("basit-understand"),
+        t!("basit.understand").into_owned(),
+    )
+    .on_click({
+        let box_ = box_.clone();
+        let folder = folder.clone();
+        move |_, _, cx| {
+            let said = box_.read(cx).text().to_owned();
+            let said = said.trim().to_owned();
+            if said.is_empty() {
+                return;
+            }
+            let plan = folder
+                .as_deref()
+                .and_then(|folder| crate::basit::read(&said, folder, shelf));
+            BasitStore::global(cx).update(cx, |store, cx| store.set_plan(plan, said, cx));
+        }
+    });
+    let mut body = div().flex().flex_col().gap(theme::s_8());
+    body = body.child(
+        div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(theme::s_8())
+            .child(div().flex_1().min_w_0().child(command_field((&box_, false))))
+            .child(understand),
+    );
+    if let Some(unknown) = unknown {
+        body = body.child(
+            div()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(SharedString::from(t!("basit.not_understood", said = unknown).into_owned())),
+        );
+    }
+    if let Some(plan) = plan {
+        let ticked = plan.items.iter().filter(|item| item.runnable()).count();
+        body = body.child(plan_card(&plan, cx));
+        // One button, and it runs what is ticked and nothing else: there is no "run all" here.
+        if ticked > 0 {
+            let run = Button::new(SharedString::from("basit-run"), t!("basit.run").into_owned())
+                .on_click({
+                    let plan = plan.clone();
+                    let folder = folder.clone();
+                    move |_, window, cx| {
+                        let Some(workspace) = workspace_of(cx) else {
+                            return;
+                        };
+                        let view = workspace.read(cx).active_view().clone();
+                        // The rows that are the window's own work first: a paste goes through the
+                        // explorer's own paste, and a redo through its undo history, so both land
+                        // in the same places Ctrl+V and Ctrl+Y do.
+                        for item in plan.runnable() {
+                            if item.action.kind != ActionKind::RunCommand {
+                                continue;
+                            }
+                            match item.action.name.as_deref() {
+                                Some("paste") => {
+                                    if let Some(dest) = folder.clone() {
+                                        view.update(cx, |explorer, cx| {
+                                            explorer.paste_into(dest.clone(), cx)
+                                        });
+                                    }
+                                }
+                                Some("redo") => view.update(cx, |explorer, cx| {
+                                    explorer.redo_file_op(
+                                        &crate::explorer::RedoFileOp,
+                                        window,
+                                        cx,
+                                    )
+                                }),
+                                _ => {}
+                            }
+                        }
+                        let env = view.update(cx, |explorer, cx| explorer.job_env(true, cx));
+                        let batch = crate::basit::batch_of(&plan);
+                        let store = BasitStore::global(cx);
+                        store.update(cx, |_, cx| crate::basit::run(batch, env, store.clone(), cx));
+                    }
+                });
+            body = body.child(div().flex().justify_end().child(run));
+        }
+    }
+    if let Some(report) = report {
+        body = body.child(
+            div()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(SharedString::from(report)),
+        );
+    }
+    rows::row_over(
+        Icon::Basit,
+        t!("basit.ask").into_owned(),
+        Some(t!("basit.ask_note")),
+        None,
+        body.into_any_element(),
+    )
+}
+
+/// The plan as the card shows it: one row each, a tick, and what it would do. Nothing runs from
+/// here without a tick, and a refused row says why instead of offering one.
+fn plan_card(plan: &Plan, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let mut card = div()
+        .id("basit-plan")
+        .debug_selector(|| "basit-plan".to_owned())
+        .flex()
+        .flex_col()
+        .gap(theme::s_4())
+        .rounded(theme::r_8())
+        .border_1()
+        .border_color(theme::line())
+        .p(theme::s_8())
+        .child(
+            div()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(SharedString::from(plan.summary.clone())),
+        );
+    for (ix, item) in plan.items.iter().enumerate() {
+        let on = item.selected;
+        let line = SharedString::from(line_of(&item.action));
+        if let Some(why) = &item.refused {
+            // A row that cannot run says why, and offers no tick: a box that ticks and does
+            // nothing is worse than a row that says no.
+            card = card.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_8())
+                    .child(
+                        div()
+                            .min_w_0()
+                            .text_size(theme::fs_13())
+                            .text_color(theme::text_muted())
+                            .child(line),
+                    )
+                    .child(
+                        div()
+                            .text_size(theme::fs_12())
+                            .text_color(theme::text_subtle())
+                            .child(SharedString::from(why.clone())),
+                    ),
+            );
+            continue;
+        }
+        card = card.child(
+            Checkbox::new(SharedString::from(format!("basit-tick-{ix}")), line, on).on_toggle(
+                move |value, _window, cx: &mut App| {
+                    BasitStore::global(cx).update(cx, |store, cx| store.tick(ix, value, cx));
+                },
+            ),
+        );
+    }
+    card.into_any_element()
+}
+
+/// The window this page is in, so the batch runs in the queue of the tab the person is looking at.
+fn workspace_of(cx: &App) -> Option<gpui::Entity<crate::workspace::Workspace>> {
+    crate::app_windows::last_window(cx).and_then(|window| window.entity(cx).ok())
+}
+
+/// One row of the plan, as the card reads it: what it acts on, and what it becomes.
+fn line_of(action: &atheer_smart_assist::plan::Action) -> String {
+    let name = action
+        .path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| action.path.display().to_string());
+    match (&action.to, &action.name) {
+        (Some(to), _) => format!("{name} → {}", to.display()),
+        (_, Some(new)) => format!("{name} → {new}"),
+        _ => name,
+    }
+}
+
+/// The modes, one segment each: the one it works in is raised.
+pub(super) fn mode(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let settings = BasitStore::global(cx).read(cx).settings();
+    let current = settings.effective_mode();
+    // The local reader has no model to talk to, so the mode that means "no tools are sent" is not
+    // one of its choices: what is left is how much it may do on its own.
+    let mut options: Vec<(PermissionMode, String)> = vec![
+        (PermissionMode::ReadOnly, t!("basit.mode_read_only").into_owned()),
+        (PermissionMode::SafeActions, t!("basit.mode_safe").into_owned()),
+    ];
+    if settings.quick_apply_enabled {
+        options.push((PermissionMode::QuickApply, t!("basit.mode_quick").into_owned()));
+    }
+    let mut track = div().flex().flex_wrap().items_center().gap(theme::s_2());
+    for (ix, (value, label)) in options.into_iter().enumerate() {
+        let on = value == current;
+        let button = Button::new(SharedString::from(format!("basit-mode-{ix}")), label).on_click(
+            move |_, _, cx| {
+                BasitStore::global(cx).update(cx, |store, cx| {
+                    store.change(|st| st.mode = value, cx);
+                });
+            },
+        );
+        track = track.child(segment(button.into_div(), on, theme::text_muted()));
+    }
+    rows::row_with(
+        Icon::Bolt,
+        SharedString::from(t!("basit.mode").into_owned()),
+        Some(readable(t!("basit.mode_note").into_owned())),
+        None,
+        track.into_any_element(),
+    )
+}
+
+/// The advanced switch that lets the last mode be chosen at all.
+pub(super) fn quick_apply(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let on = BasitStore::global(cx).read(cx).settings().quick_apply_enabled;
+    rows::row_with(
+        Icon::Bolt,
+        SharedString::from(t!("basit.quick_apply").into_owned()),
+        Some(readable(t!("basit.quick_apply_note").into_owned())),
+        None,
+        switch("basit-quick-apply", on, |value, st| {
+            st.quick_apply_enabled = value;
+            // A mode that stays on after its switch went off would keep applying without the
+            // card the person thinks they turned off.
+            if !value && st.mode == PermissionMode::QuickApply {
+                st.mode = PermissionMode::SafeActions;
+            }
+        })
+        .into_any_element(),
+    )
+}
+
+/// Whether the bin may be offered at all: one command switched off, the one people ask for.
+pub(super) fn no_trash(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let blocked = BasitStore::global(cx)
+        .read(cx)
+        .settings()
+        .disabled_actions
+        .contains(&ActionKind::MoveToTrash);
+    rows::row_with(
+        Icon::Trash,
+        SharedString::from(t!("basit.no_trash").into_owned()),
+        Some(readable(t!("basit.no_trash_note").into_owned())),
+        None,
+        switch("basit-no-trash", blocked, |value, st| {
+            if value {
+                if !st.disabled_actions.contains(&ActionKind::MoveToTrash) {
+                    st.disabled_actions.push(ActionKind::MoveToTrash);
+                }
+            } else {
+                st.disabled_actions.retain(|kind| *kind != ActionKind::MoveToTrash);
+            }
+        })
+        .into_any_element(),
+    )
+}
+
+/// Whether it may read a file's own words, or a picture of it, on this PC.
+pub(super) fn quick_look(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+    let on = BasitStore::global(cx).read(cx).settings().quick_look_read;
+    rows::row_with(
+        Icon::Search,
+        SharedString::from(t!("basit.quick_look").into_owned()),
+        Some(readable(t!("basit.quick_look_note").into_owned())),
+        None,
+        switch("basit-quick-look", on, |value, st| st.quick_look_read = value).into_any_element(),
+    )
+}
+
+/// A switch on a row, wired to بسيط's own settings instead of the page's.
+fn switch(
+    id: &'static str,
+    on: bool,
+    set: impl Fn(bool, &mut Settings) + 'static,
+) -> impl IntoElement {
+    Switch::new(id, on).on_toggle(move |value, _window, cx: &mut App| {
+        let store = BasitStore::global(cx);
+        store.update(cx, |store, cx| store.change(|st| set(value, st), cx));
+    })
+}

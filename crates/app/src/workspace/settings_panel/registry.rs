@@ -18,7 +18,7 @@ use rust_i18n::t;
 
 use super::rows::{self, group_with, needs};
 use super::{
-    Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
+    Page, SettingsPanel, about, appearance, arrangement, basit, context_menu, files, general,
     own_commands, reset, search, search_page, shortcuts, sorting, startup, sync_jobs,
     tabs_sidebar,
 };
@@ -42,6 +42,7 @@ pub(super) enum PageId {
     ContextMenu,
     Shortcuts,
     Integration,
+    Basit,
     Dock,
     /// "Report a problem": its own page, so the About page keeps the shape it was drawn to.
     Report,
@@ -65,7 +66,7 @@ pub(super) struct PageDef {
 
 /// The categories, in the order the list shows them; a line goes before the last one, which is
 /// about Atheer rather than a setting.
-pub(super) const PAGES: [PageDef; 14] = [
+pub(super) const PAGES: [PageDef; 15] = [
     PageDef {
         id: PageId::General,
         title: "settings.page_general",
@@ -115,6 +116,12 @@ pub(super) const PAGES: [PageDef; 14] = [
         id: PageId::Integration,
         title: "settings.page_integration",
         icon: Icon::WindowStart,
+    },
+    PageDef {
+        id: PageId::Basit,
+        title: "basit.title",
+        // The engine's own drawing: a plain face.
+        icon: Icon::Basit,
     },
     PageDef {
         id: PageId::Dock,
@@ -172,6 +179,8 @@ pub(super) enum GroupId {
     IntegrationNote,
     WindowsShell,
     Programs,
+    BasitTop,
+    BasitRules,
     AboutRows,
     AboutAdvanced,
     AboutFoot,
@@ -373,6 +382,8 @@ pub(super) static GROUPS: &[GroupDef] = &[
     GroupDef::bare(GroupId::OpenWith, PageId::ContextMenu),
     GroupDef::bare(GroupId::Keys, PageId::Shortcuts),
     GroupDef::bare(GroupId::IntegrationNote, PageId::Integration),
+    GroupDef::cards(GroupId::BasitTop, PageId::Basit, None),
+    GroupDef::boxed(GroupId::BasitRules, PageId::Basit, Some("basit.group_rules")),
     GroupDef::boxed(
         GroupId::WindowsShell,
         PageId::Integration,
@@ -1762,6 +1773,45 @@ pub(super) static ROWS: &[Row] = &[
         files::external_copy,
     )
     .holds(plain!(external_copy, |s| command_words(&s.external_copy))),
+    // بسيط: what the local reader may do. No key, no network and no model: the rows are the mode,
+    // the advanced switch that unlocks the last mode, the bin, and reading a file's contents.
+    Row::new(
+        (P::Basit, G::BasitTop, 5),
+        "basit-header",
+        "basit.title",
+        basit::header,
+    ),
+
+    Row::new(
+        (P::Basit, G::BasitRules, 10),
+        "basit-mode",
+        "basit.mode",
+        basit::mode,
+    ),
+
+    Row::new(
+        (P::Basit, G::BasitRules, 20),
+        "basit-quick-apply",
+        "basit.quick_apply",
+        basit::quick_apply,
+    )
+    .sub(),
+
+    Row::new(
+        (P::Basit, G::BasitRules, 30),
+        "basit-no-trash",
+        "basit.no_trash",
+        basit::no_trash,
+    )
+    .sub(),
+
+    Row::new(
+        (P::Basit, G::BasitRules, 40),
+        "basit-quick-look",
+        "basit.quick_look",
+        basit::quick_look,
+    )
+    .sub(),
     // The dock: the taskbar it stands on top of.
 
     Row::new(

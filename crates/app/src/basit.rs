@@ -1,0 +1,434 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+//! "بسيط" (Basit): the settings the local reader works by, kept in one place.
+//!
+//! Nothing here talks to a network and nothing here holds a key: the reader plans a sentence from
+//! the open folder and the folder's own names, and every change it plans is shown as a card before
+//! it runs. The file is the one the assistant used (`sa_settings.json`, in the app's roaming
+//! folder), so a PC that already had these choices keeps them.
+
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+use std::time::Duration;
+
+use atheer_smart_assist::host::{Found, Host, Listed, Listing};
+use atheer_smart_assist::local::LocalReader as _;
+use atheer_smart_assist::plan::Plan;
+use atheer_smart_assist::prompt::Tally;
+use atheer_smart_assist::settings::{PermissionMode, Settings};
+use gpui::{App, AppContext as _, Context, Entity};
+use rust_i18n::t;
+
+use crate::json_store::{self, JsonFile, JsonStore, Parsed};
+
+/// A burst of clicks becomes one write.
+const SAVE_DELAY: Duration = Duration::from_millis(400);
+
+/// The file the settings live in: the assistant's own name, so an older PC keeps its choices.
+pub(crate) const FILE: &str = "sa_settings.json";
+
+/// The settings, and the file they are written to.
+pub(crate) struct BasitStore {
+    settings: Settings,
+    file: JsonFile<Settings>,
+    /// The box a sentence is typed into, on بسيط's page.
+    pub(crate) ask: Entity<crate::text_input::TextInput>,
+    /// The plan the card is showing, once a sentence has been read.
+    pub(crate) plan: Option<Plan>,
+    /// The sentence that was read and came back as nothing: said on the page, so a person knows
+    /// the words were not understood rather than ignored.
+    pub(crate) unknown: Option<String>,
+    /// What the last run did: how many of the ticked rows went through, and what stopped it.
+    pub(crate) report: Option<String>,
+}
+
+/// The app-wide store, once it has been set up.
+struct GlobalBasit(Entity<BasitStore>);
+
+impl gpui::Global for GlobalBasit {}
+
+/// The reader, built once: the tables travel inside the exe, so there is nothing to install.
+fn reader() -> &'static Arc<crate::basit_reader::Basit> {
+    static READER: OnceLock<Arc<crate::basit_reader::Basit>> = OnceLock::new();
+    READER.get_or_init(crate::basit_reader::Basit::embedded)
+}
+
+/// The open folder as the reader asks for it: read from the disk here, never by the crate.
+pub(crate) struct Folder<'a> {
+    folder: &'a Path,
+    shelf: usize,
+}
+
+impl Host for Folder<'_> {
+    fn listing(&self) -> Listing {
+        listing_of(self.folder)
+    }
+
+    fn search(&self, _filter: &atheer_smart_assist::host::Filter) -> Vec<Found> {
+        // The index is the explorer's; a sentence that asks for a search says so, and the reader
+        // answers that it does not know rather than searching the wrong folder.
+        Vec::new()
+    }
+
+    fn stage(&self, _paths: &[PathBuf]) -> usize {
+        // Putting things on the shelf goes through the shelf's own store, not through the reader.
+        0
+    }
+
+    fn exists(&self, path: &Path) -> bool {
+        path.exists()
+    }
+
+    fn folders(&self) -> Vec<PathBuf> {
+        let Ok(entries) = std::fs::read_dir(self.folder) else {
+            return Vec::new();
+        };
+        entries
+            .flatten()
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+            .map(|entry| entry.path())
+            .collect()
+    }
+
+    fn shelf_count(&self) -> usize {
+        self.shelf
+    }
+}
+
+/// One sentence, read without a model and without the network: the plan it asks for, or `None`
+/// when it is not a change this PC can carry out (a question, or words the reader does not know).
+pub(crate) fn read(text: &str, folder: &Path, shelf: usize) -> Option<Plan> {
+    let host = Folder { folder, shelf };
+    reader().read(text, folder, &host)
+}
+
+/// What the plan's ticked rows become: the queue's operations, the undo for the batch, and the
+/// rows that cannot run at all. Pure.
+pub(crate) struct Batch {
+    pub(crate) ops: Vec<crate::platform::types::FileOp>,
+    pub(crate) undo: Option<crate::platform::types::Undo>,
+    /// The rows this build cannot carry out: named on the card, never run.
+    pub(crate) unsupported: Vec<String>,
+}
+
+/// The plan as one batch for the explorer's queue. Only ticked, runnable rows are in it; a row
+/// whose kind has no operation here is named in `unsupported` rather than guessed at.
+pub(crate) fn batch_of(plan: &Plan) -> Batch {
+    use crate::platform::types::{FileOp, PutBack, Undo};
+    let mut ops = Vec::new();
+    let mut unsupported = Vec::new();
+    let mut put_back: Vec<PutBack> = Vec::new();
+    let mut created: Vec<PathBuf> = Vec::new();
+    let name = |path: &Path| {
+        path.file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
+    for item in plan.runnable() {
+        let action = &item.action;
+        let parent = || action.path.parent().map(Path::to_path_buf);
+        match action.kind {
+            atheer_smart_assist::plan::ActionKind::CreateFolder => {
+                let (Some(parent), n) = (parent(), name(&action.path)) else {
+                    unsupported.push(name(&action.path));
+                    continue;
+                };
+                created.push(action.path.clone());
+                ops.push(FileOp::NewFolder { parent, name: n });
+            }
+            atheer_smart_assist::plan::ActionKind::CreateFile => {
+                let (Some(parent), n) = (parent(), name(&action.path)) else {
+                    unsupported.push(name(&action.path));
+                    continue;
+                };
+                created.push(action.path.clone());
+                ops.push(FileOp::NewFile { parent, name: n });
+            }
+            atheer_smart_assist::plan::ActionKind::MoveFile => {
+                let (Some(dest), Some(parent)) = (action.to.clone(), parent()) else {
+                    unsupported.push(name(&action.path));
+                    continue;
+                };
+                put_back.push(PutBack {
+                    now: action.path.to_string_lossy().into_owned(),
+                    parent,
+                    name: name(&action.path),
+                });
+                ops.push(FileOp::Move {
+                    sources: vec![action.path.clone()],
+                    dest,
+                });
+            }
+            atheer_smart_assist::plan::ActionKind::RenameFile => {
+                let (Some(new_name), Some(parent)) = (action.name.clone(), parent()) else {
+                    unsupported.push(name(&action.path));
+                    continue;
+                };
+                put_back.push(PutBack {
+                    now: action.path.to_string_lossy().into_owned(),
+                    parent,
+                    name: name(&action.path),
+                });
+                ops.push(FileOp::Rename {
+                    path: action.path.clone(),
+                    new_name,
+                });
+            }
+            atheer_smart_assist::plan::ActionKind::MoveToTrash => ops.push(FileOp::Delete {
+                paths: vec![action.path.clone()],
+                recycle: true,
+            }),
+            atheer_smart_assist::plan::ActionKind::CopyFile => {
+                let Some(dest) = action.to.clone() else {
+                    unsupported.push(name(&action.path));
+                    continue;
+                };
+                created.push(dest.join(name(&action.path)));
+                ops.push(FileOp::Copy {
+                    sources: vec![action.path.clone()],
+                    dest,
+                });
+            }
+            // Paste and redo are the window's own actions: the explorer does them, with its own
+            // clipboard and its own undo history. They are not file operations of this batch, and
+            // they are not unsupported either.
+            atheer_smart_assist::plan::ActionKind::RunCommand
+                if matches!(action.name.as_deref(), Some("paste") | Some("redo")) => {}
+            // Not a change to a file: the shelf is its own store, a folder that opens is
+            // navigation, and any other command or shell verb is the window's own work.
+            _ => unsupported.push(name(&action.path)),
+        }
+    }
+    let undo = if ops.is_empty() {
+        None
+    } else if put_back.is_empty() {
+        Some(Undo::Remove(created))
+    } else {
+        Some(Undo::PutBack(put_back))
+    };
+    Batch {
+        ops,
+        undo,
+        unsupported,
+    }
+}
+
+/// Runs the batch through the explorer's own queue: one operation at a time, stopping at the first
+/// failure, and one undo entry for what ran. Nothing here changes a file itself.
+pub(crate) fn run(
+    batch: Batch,
+    env: crate::explorer::ops::JobEnv,
+    store: Entity<BasitStore>,
+    cx: &mut Context<BasitStore>,
+) {
+    let Batch { ops, undo, .. } = batch;
+    let total = ops.len();
+    if ops.is_empty() {
+        store.update(cx, |store, cx| {
+            store.report = Some(t!("basit.nothing_ticked").into_owned());
+            cx.notify();
+        });
+        return;
+    }
+    let progress = Arc::new(crate::shell::OpProgress::default());
+    cx.spawn(async move |store, cx| {
+        let report = cx
+            .background_executor()
+            .spawn({
+                let progress = Arc::clone(&progress);
+                async move {
+                    let mut done = 0usize;
+                    let mut stopped = None;
+                    for op in &ops {
+                        // The queue's own answer: a job that finished, or what stopped it. The
+                        // batch stops on the first row that did not finish, so the page can say
+                        // what ran and what did not.
+                        let (result, ..) = env.run(op, &progress);
+                        if matches!(result, Ok(crate::shell::OpOutcome::Done)) {
+                            done += 1;
+                        } else {
+                            stopped = Some(op.verb());
+                            break;
+                        }
+                    }
+                    (done, stopped)
+                }
+            })
+            .await;
+        let (done, stopped) = report;
+        let _ = store.update(cx, |store, cx| {
+            if let Some(undo) = undo
+                && done > 0
+            {
+                // The batch is one entry in the undo history, the same as any explorer operation.
+                crate::explorer::UndoHistory::push(cx, "op.basit", undo, None, true);
+            }
+            store.plan = None;
+            store.report = Some(match stopped {
+                None => t!("basit.report_done", done = done, total = total).into_owned(),
+                Some(verb) => {
+                    t!("basit.report_stopped", done = done, total = total, verb = verb).into_owned()
+                }
+            });
+            cx.notify();
+        });
+    })
+    .detach();
+}
+
+/// The folder as the crate wants it: its entries, and the counts a question about it needs.
+fn listing_of(folder: &Path) -> Listing {
+    let mut listing = Listing {
+        folder: Some(folder.to_path_buf()),
+        ..Listing::default()
+    };
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        // A folder that could not be read is not a folder with nothing in it.
+        return listing;
+    };
+    let mut tally = Tally {
+        seen: true,
+        ..Tally::default()
+    };
+    for entry in entries.flatten() {
+        let Ok(kind) = entry.file_type() else { continue };
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let ext = Path::new(&name)
+            .extension()
+            .map(|ext| ext.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        tally.add(kind.is_dir(), &ext);
+        if listing.entries.len() < LISTED_MAX {
+            listing.entries.push(Listed {
+                name,
+                folder: kind.is_dir(),
+                size: entry.metadata().map(|meta| meta.len()).unwrap_or(0),
+                changed: String::new(),
+                ext,
+            });
+        } else {
+            listing.more += 1;
+        }
+    }
+    listing.tally = tally;
+    listing
+}
+
+/// How many of a folder's entries travel with a sentence: the counts cover the whole folder.
+const LISTED_MAX: usize = 200;
+
+impl BasitStore {
+    /// Sets the store up with the folder its file lives in. Nothing is read here: the file is read
+    /// on its own thread and the page draws what it finds when it arrives.
+    pub(crate) fn init(dir: Option<PathBuf>, cx: &mut App) -> Entity<Self> {
+        // Safe actions, said here and not left to the crate's `Default`: a sentence that names a
+        // deletion runs only after the person ticks it on the card, and nothing in the page may
+        // start anywhere else.
+        let mut settings = Settings::default();
+        settings.mode = PermissionMode::SafeActions;
+        settings.quick_apply_enabled = false;
+        let store = cx.new(|cx| Self {
+            settings,
+            file: JsonFile::default(),
+            ask: cx.new(|cx| {
+                crate::text_input::TextInput::new(t!("basit.ask_placeholder").to_string(), cx)
+                    .key_stop()
+            }),
+            plan: None,
+            unknown: None,
+            report: None,
+        });
+        cx.set_global(GlobalBasit(store.clone()));
+        json_store::open(&store, dir.map(|dir| dir.join(FILE)), cx);
+        store
+    }
+
+    /// The app-wide store; in memory only if nothing set it up (tests, benchmarks).
+    pub(crate) fn global(cx: &mut App) -> Entity<Self> {
+        match cx.try_global::<GlobalBasit>() {
+            Some(global) => global.0.clone(),
+            None => Self::init(None, cx),
+        }
+    }
+
+    /// The store, if one was set up: a page drawing before startup has finished draws defaults.
+    pub(crate) fn global_ref(cx: &App) -> Option<&Self> {
+        cx.try_global::<GlobalBasit>().map(|global| global.0.read(cx))
+    }
+
+    /// The settings as the page draws them: a copy, changed through [`Self::change`].
+    pub(crate) fn settings(&self) -> Settings {
+        self.settings.clone()
+    }
+
+    /// The sentence was read: the plan the card shows, and the words if it came back as nothing.
+    pub(crate) fn set_plan(&mut self, plan: Option<Plan>, said: String, cx: &mut Context<Self>) {
+        self.plan = plan;
+        self.unknown = self.plan.is_none().then_some(said);
+        cx.notify();
+    }
+
+    /// Ticks or unticks one row of the card. A refused row never ticks: it cannot run.
+    pub(crate) fn tick(&mut self, at: usize, on: bool, cx: &mut Context<Self>) {
+        if let Some(plan) = self.plan.as_mut()
+            && let Some(item) = plan.items.get_mut(at)
+            && item.refused.is_none()
+        {
+            item.selected = on;
+        }
+        cx.notify();
+    }
+
+    /// The plan the card is showing, taken out so the caller can build its batch without holding
+    /// a borrow of the store.
+    pub(crate) fn take_plan(&mut self, cx: &mut Context<Self>) -> Option<Plan> {
+        self.unknown = None;
+        let plan = self.plan.take();
+        cx.notify();
+        plan
+    }
+
+    /// Changes the settings, keeps them within what the crate allows, and writes them soon.
+    pub(crate) fn change(&mut self, f: impl FnOnce(&mut Settings), cx: &mut Context<Self>) {
+        f(&mut self.settings);
+        self.settings.clamp();
+        json_store::changed(self, cx);
+        cx.notify();
+    }
+}
+
+impl JsonStore for BasitStore {
+    const NAME: &'static str = "basit";
+    const SAVE_DELAY: Option<Duration> = Some(SAVE_DELAY);
+    type Read = Settings;
+    type Written = Settings;
+
+    fn parse(file: serde_json::Map<String, serde_json::Value>) -> Parsed<Settings> {
+        match serde_json::from_value(serde_json::Value::Object(file)) {
+            Ok(settings) => Parsed {
+                value: settings,
+                whole: true,
+            },
+            // A file this version does not understand: the defaults, and a write will replace it.
+            Err(_) => Parsed {
+                value: Settings::default(),
+                whole: false,
+            },
+        }
+    }
+
+    fn file(&mut self) -> &mut JsonFile<Settings> {
+        &mut self.file
+    }
+
+    fn to_write(&self) -> Settings {
+        self.settings.clone()
+    }
+
+    fn was_read(&mut self, read: Settings, cx: &mut Context<Self>) {
+        self.settings = read;
+        json_store::loaded(self, cx);
+    }
+}

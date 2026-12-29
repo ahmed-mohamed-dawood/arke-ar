@@ -1145,7 +1145,7 @@ impl JobEnv {
     /// Runs an operation: hands copies and moves to the external copy program when set, otherwise
     /// waits for its turn on the drive (listed jobs only), runs it, and verifies copies when set.
     /// Background thread.
-    fn run(&self, op: &FileOp, progress: &Arc<OpProgress>) -> JobOutcome {
+    pub(crate) fn run(&self, op: &FileOp, progress: &Arc<OpProgress>) -> JobOutcome {
         // A panic in the copy engine wrapper must still end the job (op center, toast, counters)
         // instead of leaving it running forever.
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.run_job(op, progress)))
@@ -2326,7 +2326,7 @@ fn external_copy(line: &str) -> Option<crate::external::Command> {
 impl Explorer {
     /// Settings for a job thread. `transfer`: a copy or move the user started, which may go to
     /// the external copy program (undo and redo never do).
-    pub(super) fn job_env(&self, transfer: bool, cx: &mut App) -> JobEnv {
+    pub(crate) fn job_env(&self, transfer: bool, cx: &mut App) -> JobEnv {
         let tags = crate::tags::Follower::of(cx);
         let settings = &crate::settings::SettingsStore::global(cx).read(cx).settings;
         JobEnv {

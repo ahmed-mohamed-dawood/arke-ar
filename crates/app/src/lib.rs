@@ -79,6 +79,7 @@ mod api;
 mod api_host;
 mod app_windows;
 mod archive_password;
+mod basit;
 mod basit_reader;
 mod assets;
 mod bench;
@@ -736,6 +737,15 @@ fn app_main(mut args: Args) {
                 None
             } else {
                 saved_workspaces::default_path()
+            },
+            cx,
+        );
+        // بسيط's own settings, in the file the assistant used; benchmarks keep it in memory only
+        basit::BasitStore::init(
+            if bench.is_some() {
+                None
+            } else {
+                paths::roaming_root()
             },
             cx,
         );
