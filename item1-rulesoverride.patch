@@ -1,0 +1,104 @@
+From 0c87b797297be7911ce38a2729642709960d5423 Mon Sep 17 00:00:00 2001
+From: Instinct <instinct@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 23:41:19 +0200
+Subject: [PATCH] basit: rules_override measured from the artifact, and the
+ destructive count it raises
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Ran the chain the artifact makes possible: read_eval over the run's own predictions.jsonl, then
+rules_override.py against the model whose sha256 is the one models.sha256 names. The empty-folder
+numbers reproduce 17.6% exactly, and the same run shows what no document said: rules-first takes
+false_ask on clear sentences from 53 to 46 and destructive from 58 to 66. Seven fewer questions for
+eight more destructive actions on sentences the model was clear about — which the cost policy in
+the same file forbids as a trade. Both the number and that sentence are here, with the raw report
+in tools/basit/rules_override.json.
+---
+ tools/basit/MEASUREMENTS.md     | 21 +++++++++++++++++
+ tools/basit/rules_override.json | 40 +++++++++++++++++++++++++++++++++
+ 2 files changed, 61 insertions(+)
+ create mode 100644 tools/basit/rules_override.json
+
+diff --git a/tools/basit/MEASUREMENTS.md b/tools/basit/MEASUREMENTS.md
+index 1a240252..46514b59 100644
+--- a/tools/basit/MEASUREMENTS.md
++++ b/tools/basit/MEASUREMENTS.md
+@@ -105,6 +105,27 @@
+ 
+ **مش متغيّر:** `ambiguous_*` زي ما هو (مش متشال ومش متغيّر الوزن)، ومسار الحذف ما اتلمسش، والحالات الـ16 المؤجلة (حذف بنطاق صريح 6 + متفرقات 10) زي ما هي.
+ 
++## rules_override — القواعد تتجاوز الموديل (قياس من الـartifact، ٢٩ ديسمبر)
++
++مقيس من موديل الرن `52585224989` (`models/intents_ar_en.ftz`، sha256
++`2c5dc4295809161c4e0aab534dad8fc1c9a5affcccaf4a35ebf8a1f3c0756c53` = السطر اللي في
++`models.sha256` بتاع نفس الـartifact)، و`read.tsv` من `read_eval` على `predictions.jsonl` بتاع
++نفس الرن. المخرَج الخام: `tools/basit/rules_override.json`.
++
++```
++rows 450 — clear 261, must-ask 189
++clear  model only: false_ask 53  destructive 58 | rules first: false_ask 46 (17.6%)  destructive 66  always_acted 0
++must   model only: false_ask 0   destructive 13 | rules first: false_ask 0  (0.0%)    destructive 13  always_acted 0
++```
++
++**الرقم ده على فولدر فاضي.** `read_eval` بيقرا في `Path::new("")` (سطر ٥٦ في
++`crates/smart_assist/examples/read_eval.rs`)، فالجمل اللي بتنادي على اسم ملف مش بتلاقيه، والخطط
++اللي بتتبني أقل من اللي في فولدر فيه الملفات.
++
++**والفرق اللي مكتوبش قبل كده:** القواعد الأول بتقلل السؤال الكاذب ٥٣ → ٤٦، لكنها بترفع **المدمّر على
++الجمل الواضحة ٥٨ → ٦٦**. سبعة أسئلة أقل مقابل تمانية أفعال مدمّرة زيادة على جمل واضحة — وده ضد سياسة
++وزن التكلفة فوق، فالرقم ١٧.٦٪ مايتقراش لوحده.
++
+ ## route_full — الرقم الحاكم (CI، ويندوز)
+ 
+ المخرَج الخام محفوظ في `tools/basit/route-full.log`، منقولًا من رن
+diff --git a/tools/basit/rules_override.json b/tools/basit/rules_override.json
+new file mode 100644
+index 00000000..2ae699c6
+--- /dev/null
++++ b/tools/basit/rules_override.json
+@@ -0,0 +1,40 @@
++{
++ "threshold": 0.5,
++ "rows": 450,
++ "clear": {
++  "model_only": {
++   "rows": 261,
++   "asked": 53,
++   "false_ask": 53,
++   "acted": 208,
++   "destructive": 58,
++   "always_acted": 0
++  },
++  "rules_first": {
++   "rows": 261,
++   "asked": 46,
++   "false_ask": 46,
++   "acted": 215,
++   "destructive": 66,
++   "always_acted": 0
++  }
++ },
++ "must": {
++  "model_only": {
++   "rows": 189,
++   "asked": 147,
++   "false_ask": 0,
++   "acted": 42,
++   "destructive": 13,
++   "always_acted": 0
++  },
++  "rules_first": {
++   "rows": 189,
++   "asked": 147,
++   "false_ask": 0,
++   "acted": 42,
++   "destructive": 13,
++   "always_acted": 0
++  }
++ }
++}
+\ No newline at end of file
+-- 
+2.34.1
+
