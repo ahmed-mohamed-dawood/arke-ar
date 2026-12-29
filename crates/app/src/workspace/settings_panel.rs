@@ -170,8 +170,8 @@ pub(crate) struct SettingsPanel {
     scroll: ScrollHandle,
     scrollbar_drag: ScrollbarDrag,
     /// The report text box in About › Report a problem, which scrolls inside the page.
-    report_scroll: ScrollHandle,
-    report_scrollbar: ScrollbarDrag,
+    pub(crate) report_scroll: ScrollHandle,
+    pub(crate) report_scrollbar: ScrollbarDrag,
     /// Accent hex input (`#RRGGBB`).
     accent_input: Entity<TextInput>,
     /// Expanded cards.
