@@ -1,0 +1,24 @@
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index fc0ee4f8..c3fd8bfe 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -6,7 +6,6 @@
+ - تكبير الدوك: الأيقونة اللي تحت المؤشر هي اللي بتكبر، والقوة بقت إعداد.
+ - صفحة «حول»: الصورة والكلام بقوا في مكانهم في العربي.
+ - الشريط الجانبي: عتامته بقت ماشية مع عتامة النص الوسطاني.
+-- قائمة ابدأ: بقت مظبوطة في العربي — الحرف في أول السطر والاسم في آخره.
+ - الدوك: النافذة اللي مش بتدي لقطة بقت بتعرض أيقونة البرنامج بدل مربع أسود.
+ 
+ ## 0.17.52 (2026-12-29)
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index 087aafbe..e8cce7db 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -6,7 +6,6 @@
+ - Dock magnification: the icon under the pointer is the one that grows, and the strength is now a setting.
+ - About page: the photo and the text now sit where they belong in Arabic.
+ - Sidebar: its opacity now follows the middle column's.
+-- Start menu: fixed in Arabic, with the letter at the start of the row and the name at the end.
+ - Dock: a window that returns no snapshot now shows the app's icon instead of a black square.
+ 
+ ## 0.17.52 (2026-12-29)
