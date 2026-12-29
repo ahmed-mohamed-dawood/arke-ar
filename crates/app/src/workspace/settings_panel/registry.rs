@@ -20,7 +20,7 @@ use super::rows::{self, group_with, needs};
 use super::{
     Page, SettingsPanel, about, appearance, arrangement, basit, context_menu, files, general,
     own_commands, reset, search, search_page, shortcuts, sorting, startup, sync_jobs,
-    tabs_sidebar,
+    tabs_sidebar, themes,
 };
 use crate::assets::Icon;
 use crate::settings::{HomePart, NewTabAction, Settings, StartLocation};
@@ -34,6 +34,8 @@ use PageId as P;
 pub(super) enum PageId {
     General,
     Appearance,
+    /// The thirty themes Atheer ships, and the way back to its own palette.
+    Themes,
     Browsing,
     TabsWindows,
     SidebarHome,
@@ -66,7 +68,7 @@ pub(super) struct PageDef {
 
 /// The categories, in the order the list shows them; a line goes before the last one, which is
 /// about Atheer rather than a setting.
-pub(super) const PAGES: [PageDef; 15] = [
+pub(super) const PAGES: [PageDef; 16] = [
     PageDef {
         id: PageId::General,
         title: "settings.page_general",
@@ -75,6 +77,11 @@ pub(super) const PAGES: [PageDef; 15] = [
     PageDef {
         id: PageId::Appearance,
         title: "settings.appearance",
+        icon: Icon::Theme,
+    },
+    PageDef {
+        id: PageId::Themes,
+        title: "settings.themes_title",
         icon: Icon::Theme,
     },
     PageDef {
@@ -150,6 +157,8 @@ pub(super) const PAGES: [PageDef; 15] = [
 pub(super) enum GroupId {
     GeneralNote,
     GeneralTop,
+    /// The themes page: the grid is one card, drawn by the page itself.
+    ThemesPage,
     Startup,
     Data,
     Colors,
@@ -404,6 +413,7 @@ pub(super) static GROUPS: &[GroupDef] = &[
     // The notices: the page's own foot, drawn under every card of the page and last, so the page
     // ends on one line and not on a strip of settings under it.
     GroupDef::bare(GroupId::AboutFoot, PageId::About),
+    GroupDef::bare(GroupId::ThemesPage, PageId::Themes),
     GroupDef::cards(GroupId::LicensesRows, PageId::Licenses, None),
 ];
 
@@ -1821,6 +1831,13 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub(),
     // The dock: the taskbar it stands on top of.
+
+    Row::new(
+        (P::Themes, G::ThemesPage, 10),
+        "themes-grid",
+        "settings.themes_title",
+        themes::themes,
+    ),
 
     Row::new(
         (P::Dock, G::Dock, 3),

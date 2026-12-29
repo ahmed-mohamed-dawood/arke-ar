@@ -586,13 +586,20 @@ impl Workspace {
 /// The shade the sidebar's column takes over the window's picture: the theme's paper at a low
 /// alpha, so the column reads as a surface of its own without hiding the picture behind it.
 fn sidebar_shade() -> AnyElement {
+    // The wash is the same slider the picture answers to (`background_opacity`, through
+    // `theme::backdrop`): at full strength it is the 0.28 / 0.18 it always was, and as the
+    // picture is turned down the wash goes down with it. The bar and the list beside it then show
+    // the same background at the same strength, instead of the bar staying solid over a list that
+    // has gone clear. With no picture — the glass alone — nothing is turned down and the wash is
+    // whole.
+    let strength = theme::backdrop().map_or(1.0, |(_, opacity)| opacity);
     div()
         .absolute()
         .top_0()
         .left_0()
         .size_full()
         .bg(gpui::Rgba {
-            a: if theme::is_dark() { 0.28 } else { 0.18 },
+            a: if theme::is_dark() { 0.28 } else { 0.18 } * strength,
             ..theme::paper()
         })
         .into_any_element()

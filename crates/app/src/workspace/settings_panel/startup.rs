@@ -471,22 +471,32 @@ pub(super) fn dock_radius(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
     )
 }
 
-/// How much an icon grows under the pointer.
+/// How strongly an icon grows under the pointer: off, or one of three strengths.
 pub(super) fn dock_magnify(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    // A file written while this was a slider can hold any number: the nearest strength is the one
+    // the row shows, and picking one of the four writes it back.
+    let current = match p.s.dock_magnify {
+        0 => 0,
+        1..=120 => 100,
+        121..=175 => 150,
+        _ => 200,
+    };
     card(
         Icon::WindowStart,
         t!("settings.dock_magnify"),
         Some(t!("settings.dock_magnify_desc")),
-        dock_slider(
+        choice_with(
             "dock-magnify",
-            "settings.dock_magnify",
-            (0, 150, 10),
-            p.s.dock_magnify,
-            format!("{}%", p.s.dock_magnify),
-            p.panel.slider_drag("dock-magnify"),
-            std::rc::Rc::new(|percent: u16, cx: &mut App| {
-                set(cx, &move |st: &mut Settings| st.dock_magnify = percent)
-            }),
+            &[
+                (0u16, t!("settings.dock_magnify_off")),
+                (100u16, t!("settings.dock_magnify_100")),
+                (150u16, t!("settings.dock_magnify_150")),
+                (200u16, t!("settings.dock_magnify_200")),
+            ],
+            current,
+            |percent: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_magnify = percent),
+            None,
+            p.ui,
         ),
     )
 }
