@@ -15,13 +15,69 @@ on:
       driver_args:
         description: "arguments for tools/ui-checks.py"
         default: "--recon"
+      test_ref:
+        description: "a branch to cargo check and test instead of driving an exe (empty: drive)"
+        default: ""
 
 permissions:
   contents: read
   actions: read
 
 jobs:
+  tests:
+    name: cargo check and test a branch
+    if: inputs.test_ref != ''
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.test_ref }}
+          fetch-depth: 20
+          persist-credentials: false
+      - name: What is being checked
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "commit: $(git rev-parse HEAD)"
+          git log --oneline -1
+          grep -m1 '^version' Cargo.toml || true
+          rustc -V || true
+      - name: cargo check --workspace --all-targets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          cargo check --workspace --all-targets 2>&1 | Tee-Object -FilePath check.log
+          $code = $LASTEXITCODE
+          "check exit code: $code"
+          $errors = (Select-String -Path check.log -Pattern '^error(\[|:)' -AllMatches).Count
+          "error lines: $errors"
+          Get-Content check.log | Select-String -Pattern '^error' -Context 0,4 | Select-Object -First 40
+          if ($code -ne 0) { Write-Host "::error::cargo check failed (exit $code)" }
+          exit $code
+      - name: cargo test -p atheer-app
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          cargo test -p atheer-app --no-fail-fast 2>&1 | Tee-Object -FilePath test.log
+          $code = $LASTEXITCODE
+          "test exit code: $code"
+          Get-Content test.log | Select-String -Pattern '^error|^failures:|test result:' | Select-Object -First 60
+          if ($code -ne 0) { Write-Host "::error::cargo test failed (exit $code)" }
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: branch-check-${{ github.run_id }}
+          path: |
+            check.log
+            test.log
+          if-no-files-found: warn
+          retention-days: 14
+
   checks:
+    if: inputs.test_ref == ''
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
