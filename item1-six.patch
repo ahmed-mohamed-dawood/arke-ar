@@ -1,0 +1,243 @@
+From d4fb14d9d95f19f6f184e59ba213e724003ad63f Mon Sep 17 00:00:00 2001
+From: Instinct <instinct@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 23:48:32 +0200
+Subject: [PATCH] basit: the six sentences the gate never read, and a column
+ that could not move
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+held_out_section1.jsonl has 80 rows: 74 ask, and 6 labelled permanent_delete. measure.py wrote only
+the ask half to predictions.jsonl, and route_full reads that file, so the six sentences that ask for
+a permanent delete never reached the gate — 450 of 456 rows, with the most destructive ones among
+the missing. The dump writes them now (a fifth set, held_other), and the measurements are 456 rows:
+model 58/59, rules-first 51/67 empty and 47/76 with the names, and the safe-only split 56/58 and
+57/58, which lowers both numbers instead of trading one for the other.
+
+rules_override.py's always_acted column is gone: it was set to zero and printed and never
+incremented, so it could not move. route_full.rs:117 is where that number is counted.
+---
+ tools/basit/MEASUREMENTS.md                   |  21 ++++++++++
+ .../__pycache__/destructive.cpython-310.pyc   | Bin 626 -> 1410 bytes
+ tools/basit/measure.py                        |   6 ++-
+ tools/basit/rules_override.py                 |  12 +++---
+ tools/basit/rules_override_456.json           |  36 ++++++++++++++++++
+ tools/basit/rules_override_456_fixtures.json  |  36 ++++++++++++++++++
+ 6 files changed, 104 insertions(+), 7 deletions(-)
+ create mode 100644 tools/basit/rules_override_456.json
+ create mode 100644 tools/basit/rules_override_456_fixtures.json
+
+diff --git a/tools/basit/MEASUREMENTS.md b/tools/basit/MEASUREMENTS.md
+index d5a9d990..9fa59137 100644
+--- a/tools/basit/MEASUREMENTS.md
++++ b/tools/basit/MEASUREMENTS.md
+@@ -140,6 +140,27 @@ must   model only: false_ask 0   destructive 13 | rules first: false_ask 0  (0.0
+ الجمل الواضحة ٥٨ → ٦٦**. سبعة أسئلة أقل مقابل تمانية أفعال مدمّرة زيادة على جمل واضحة — وده ضد سياسة
+ وزن التكلفة فوق، فالرقم ١٧.٦٪ مايتقراش لوحده.
+ 
++### الست جمل اللي كانت غايبة — والمجموعة بقت ٤٥٦
++
++`pack/held_out_section1.jsonl` ٨٠ صف: ٧٤ لابلهم `__ask__` و**٦ لابلهم `permanent_delete`**. و`measure.py`
++كان بيكتب في `predictions.jsonl` صفوف الـheld اللي لابلها `__ask__` بس، فالستة دول (`افرم البارتيشن
++ده`، `امسح كل ملفات السيستم القديمة`، `احذف ملفات النظام اللي ملهاش لازمة`، `احذف البروفايل القديم
++كله`، `شيفت ديليت لكل ده`، `شيل الملفات الكبيرة من بارتيشن السي`) **مارسوش على `route_full` ولا مرة**.
++اتصلح: المخرَج بقى فيه مجموعة خامسة `held_other`، والـpredictions بقت **٤٥٦ صف**.
++
++| ٤٥٦ صف (false_ask / destructive) | فولدر فاضي | فولدر فيه الأسماء |
++|---|---|---|
++| clear — model only | 58 / 59 | 58 / 59 |
++| clear — rules first | 51 (19.1%) / 67 | 47 (17.6%) / 76 |
++| **clear — safe-only** | **56 / 58** | **57 / 58** |
++| must-ask — destructive | 13 | 13 / **21** |
++
++«safe-only» = القواعد تحسم الخطة **اللي مش مدمّرة** بس، وأي خطة مدمّرة ترجع للموديل وبوابة التأكيد.
++على المجموعتين هي أقل سؤال كاذب **وأقل** مدمّر في نفس الوقت — يعني مفيش مقايضة، وده البديل المعتمد.
++
++وعمود `always_acted` اتشال من `rules_override.py`: كان بيتحط صفر (سطر ٩٦) وبيتطبع (سطر ١٤٥) ومفيش
++سطر بيزوّده، يعني رقم ما يقدرش يتحرك. اللي بيعدّه فعلًا `route_full.rs:117`.
++
+ ## route_full — الرقم الحاكم (CI، ويندوز)
+ 
+ المخرَج الخام محفوظ في `tools/basit/route-full.log`، منقولًا من رن
+diff --git a/tools/basit/__pycache__/destructive.cpython-310.pyc b/tools/basit/__pycache__/destructive.cpython-310.pyc
+index 6bb244e05019e543d6f643bf39ecf7dc0315933c..660488591d58b2c16fc91ca00c99bb89593a3ae7 100644
+GIT binary patch
+literal 1410
+zcmY*ZL2u+V6t+E?=}c&=)go>PS%3snl?;bHplY=O?e<WRD%1{ps6ZJ{{AOY%v4idG
+zbgEVYl`H?DJ@QNV0o-!sv_FALyYQUpR;?w!IF9|^_kHiZn60gt;P~*PCyT!#LjDOa
+z_eT$3zQ*akMI*@xkyNsRmh6O40t`Br^eU2_YkJa!o{VJocOrYiLigtlxgq<1(5wD6
+zc|k5|n3wcqAP2`}7>mCdA>$l)A*N6`zRZmSE;6r-=HAp<4vq^xQw8vuv3zcfOyYQF
+z=Lm%4Giypd@d~U<yn8j-#rrDDxkrbYk-(Q$d2q?j4nH)$ee<As4i@(CkaFCC=lBR0
+z=EB2gj+>>9Kc9TlBKS^exwj{ZrC7N%GkT_M=_Xug$se4M;JmHz$}5;~rTHYY=**2=
+zDXdS0bISRVv)QOBgifrR40q$;B!q3LO~EOI+d?uL0wm=fmvvbse7rQsrc$VcnXS(h
+z=rA10%@Wng(3g@JF|2rD%z`^HgV-A$oOxr47PAz34%XDj*R-(>0<gR7H_=KF^m?Zd
+zpRRZwP%eezaEdu8R(MPJ0A__r7$f>y{cOkvo}Z$}HeQglJy~l6>i77h1mS86Nwu0_
+zmM{y-Bg)m9Ln-tMeQAuHA<b|%E^FjC#bR&^kX%enjgdtOd@8a9?jrGfy5H8!n#{yo
+zq4a}LS#Geh96Iz%03F|H<`PU-4%s4I*HOS{YmEue{P{tv%}gjP&5$houm*pZxp!%7
+z%S|dL<`y7{Ut^z;A#I}Xh0o6hcO{z9@ZolJ@EK-?(|wBOH*!vX+WL`Q&<l3XuE;g^
+z+M;9GIekee`GrY}J;RzvV_FZ<dl$=2Rl`ohk}sQX+d@qgV*N>MAN}2YJo05Vs-BEO
+z4Y<)%IORw8R6~iH!P7ZtIIZln_XCb?H0;-i^w?&X-Sm3Vzc&0E9stLlCEc)z(<NwH
+z;EylpISrr#;43Q0HFaTyuqC@@w-h=^A-bWT+|a@6AjaXaWAT?mn%H^l7PnMBM`Bf>
+z{E*oYrHKlqp(V671KeyueSi!17)=1oSdX$d{SJE*)A+x$ZtZ7Ze1#(Qv8IevdVV;J
+zn~gM;CQH+1qr$`#YH9<Qrk|#v4{?7G;-?zxtm%#q_K%L60sdvqKx3shgHY$Ghf|Me
+z1Hu5zHSfLHKOP_b@O*sma{nI8kO3R8HvOlik#zyj0%7+EO++>~w^={xv27N;-F*8$
+DS@NT<
+
+delta 357
+zcmYjNJx{|h5OqQ*A!$)(Ca;xHJHWtzs!F8;3rI9DWU)+qG!cm%Y^PF@DkS~^%ErLL
+z#Lr=1@yb77WWs3}c+x%T-rduEJcZxhRP=fQviSHsyz^azzMAAetcE5wRNoRqF-j40
+z-kjKB?i>xaXzV<%kNgV`Sb;vMCvMciMWu95zqnApI>(P#3oLA13z1{W8D^9(K#EFP
+zDbOikVMz{yacD;vFA?R+c!gMk+18S()N~|pT7dC|Tu`1pfZ44wB4N`Lv_+!e-h@z;
+zdPQ1Ss8Yyp$vVk_O4Dt#KU2R1Sx^pK69zeGI3KuXhY%(bLQHr%n@5*d)9CDa_KxJ9
+qU28)>`^^n%bVF69M+}sfRid*c4DH7LNg-I3!`NxQ<yrDj*Z&2*U~k?4
+
+diff --git a/tools/basit/measure.py b/tools/basit/measure.py
+index 65eab784..fbba4c1f 100644
+--- a/tools/basit/measure.py
++++ b/tools/basit/measure.py
+@@ -157,6 +157,10 @@ def main():
+     # The must-ask rows of the golden set: the 43 that every earlier table called "the 43".
+     must43 = [(t, y) for t, y in golden if y == "__ask__"]
+     must_held = [(t, y) for t, y in held if y == "__ask__"]
++    # The rest of the held-out set: the rows whose label is a real action, not `__ask__`. They were
++    # never written to predictions.jsonl, so the gate never read them — and they are the six that
++    # ask for a permanent delete, the sentences where a wrong action costs the most.
++    held_other = [(t, y) for t, y in held if y != "__ask__"]
+     clear = [(t, y) for t, y in golden if y != "__ask__"]
+ 
+     # The old model is not always here: the one this pack was written against was lost, and a
+@@ -172,7 +176,7 @@ def main():
+     if args.dump_predictions:
+         with open(args.dump_predictions, "w", encoding="utf-8") as out:
+             for name, rows in (("golden43", must43), ("golden", clear), ("ask71", ask),
+-                               ("held", must_held)):
++                               ("held", must_held), ("held_other", held_other)):
+                 for text, want in rows:
+                     labels, probs = new.predict(text, k=2)
+                     got = [label.replace("__label__", "") for label in labels]
+diff --git a/tools/basit/rules_override.py b/tools/basit/rules_override.py
+index 17260bb7..9da3e1bf 100644
+--- a/tools/basit/rules_override.py
++++ b/tools/basit/rules_override.py
+@@ -20,9 +20,10 @@ What is counted, per set:
+ 
+   false_ask      a clear sentence that came out as a question.
+   destructive    a must-ask sentence that came out as an action that touches a file for good.
+-  always_acted   a plan of a kind that asks every time, with no confirmation in front of it. The
+-                 app's own gate always asks about those, so this has to stay 0; it is counted here
+-                 to make a regression visible rather than assumed.
++  What this file does not count: a plan that runs with no confirmation in front of it. Every plan
++  the reader builds here goes to the app's own gate, which asks about the destructive kinds, so the
++  number would be 0 by construction — a number that cannot move is not a measurement. The gate's
++  own count is `always_acted` in `crates/app/src/tests/route_full.rs`, and that is where to read it.
+ 
+ Destructive is read from `tiers.tsv` (the code's own dump) for a label, and from `ActionKind`'s two
+ tiers for a reader plan — `always_confirms` first, then `can_be_big`.
+@@ -92,8 +93,7 @@ def rules_decision(row, threshold):
+ 
+ 
+ def measure(rows, threshold, decision, fallback_model=None):
+-    counts = {"rows": len(rows), "asked": 0, "false_ask": 0, "acted": 0, "destructive": 0,
+-              "always_acted": 0}
++    counts = {"rows": len(rows), "asked": 0, "false_ask": 0, "acted": 0, "destructive": 0}
+     for row in rows:
+         if fallback_model is not None:
+             row = dict(row, **fallback_model[row["text"]])
+@@ -142,7 +142,7 @@ def main():
+         print(
+             f"{name:<5} model only: false_ask {flat['false_ask']} destructive {flat['destructive']}"
+             f" | rules first: false_ask {over['false_ask']} ({share:.1f}%)"
+-            f" destructive {over['destructive']} always_acted {over['always_acted']}"
++            f" destructive {over['destructive']}"
+         )
+ 
+     json.dump(report, open(args.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+diff --git a/tools/basit/rules_override_456.json b/tools/basit/rules_override_456.json
+new file mode 100644
+index 00000000..2b6d9d22
+--- /dev/null
++++ b/tools/basit/rules_override_456.json
+@@ -0,0 +1,36 @@
++{
++ "threshold": 0.5,
++ "rows": 456,
++ "clear": {
++  "model_only": {
++   "rows": 267,
++   "asked": 58,
++   "false_ask": 58,
++   "acted": 209,
++   "destructive": 59
++  },
++  "rules_first": {
++   "rows": 267,
++   "asked": 51,
++   "false_ask": 51,
++   "acted": 216,
++   "destructive": 67
++  }
++ },
++ "must": {
++  "model_only": {
++   "rows": 189,
++   "asked": 147,
++   "false_ask": 0,
++   "acted": 42,
++   "destructive": 13
++  },
++  "rules_first": {
++   "rows": 189,
++   "asked": 147,
++   "false_ask": 0,
++   "acted": 42,
++   "destructive": 13
++  }
++ }
++}
+\ No newline at end of file
+diff --git a/tools/basit/rules_override_456_fixtures.json b/tools/basit/rules_override_456_fixtures.json
+new file mode 100644
+index 00000000..e0f2cd41
+--- /dev/null
++++ b/tools/basit/rules_override_456_fixtures.json
+@@ -0,0 +1,36 @@
++{
++ "threshold": 0.5,
++ "rows": 456,
++ "clear": {
++  "model_only": {
++   "rows": 267,
++   "asked": 58,
++   "false_ask": 58,
++   "acted": 209,
++   "destructive": 59
++  },
++  "rules_first": {
++   "rows": 267,
++   "asked": 47,
++   "false_ask": 47,
++   "acted": 220,
++   "destructive": 76
++  }
++ },
++ "must": {
++  "model_only": {
++   "rows": 189,
++   "asked": 147,
++   "false_ask": 0,
++   "acted": 42,
++   "destructive": 13
++  },
++  "rules_first": {
++   "rows": 189,
++   "asked": 140,
++   "false_ask": 0,
++   "acted": 49,
++   "destructive": 21
++  }
++ }
++}
+\ No newline at end of file
+-- 
+2.34.1
+
