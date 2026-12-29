@@ -164,6 +164,14 @@ pub fn set_region(hwnd: isize, parts: &[Part]) -> bool {
     crate::windows::dock::hit::set_region(hwnd, parts)
 }
 
+/// Where the region isn't ported: the system takes none, and the window keeps the shape it was
+/// given. Same signature as the Windows one, so the caller type checks on both.
+#[cfg(not(windows))]
+pub fn set_region(hwnd: isize, parts: &[Part]) -> bool {
+    let _ = (hwnd, parts);
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
