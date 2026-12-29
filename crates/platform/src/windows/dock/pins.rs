@@ -75,9 +75,11 @@ pub fn name_of(shortcut: &Path) -> String {
     }
 }
 
-/// The program a shortcut starts and the AppUserModelID it names, `None` when it starts no file
-/// (a URL, a shell item) or cannot be read. The link is opened once for both.
-fn target_of(shortcut: &Path) -> Option<(PathBuf, Option<String>, Option<(PathBuf, i32)>)> {
+/// The program a shortcut starts, the AppUserModelID it names, and the picture it names, `None`
+/// when it starts no file (a URL, a shell item) or cannot be read. The link is opened once for
+/// all three: a launcher that draws the program's own picture wants the one the shortcut names,
+/// which is often not the program's file (an installer's logo, a DLL's resource).
+pub fn target_of(shortcut: &Path) -> Option<(PathBuf, Option<String>, Option<(PathBuf, i32)>)> {
     // SAFETY: COM is started on this thread by `pinned`, and ShellLink is a built-in Windows
     // component, not a third-party extension.
     let link: IShellLinkW =
@@ -114,10 +116,7 @@ fn icon_of_link(link: &IShellLinkW) -> Option<(PathBuf, i32)> {
     if len == 0 {
         return None;
     }
-    Some((
-        PathBuf::from(String::from_utf16_lossy(&buf[..len])),
-        index,
-    ))
+    Some((PathBuf::from(String::from_utf16_lossy(&buf[..len])), index))
 }
 
 #[cfg(test)]

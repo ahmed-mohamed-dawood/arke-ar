@@ -673,14 +673,15 @@ fn app_pictures(
     shortcuts: &[(SharedString, PathBuf)],
     px: u32,
 ) -> Vec<(PathBuf, std::sync::Arc<gpui::RenderImage>)> {
-    use crate::shell::Shell as _;
-    let shell = crate::platform::SystemShell;
     let mut found = Vec::new();
     for (_, shortcut) in shortcuts {
-        let Some((target, _)) = shell.shortcut_target(shortcut) else {
+        // The program it starts, and the picture the shortcut itself names: an installer's logo
+        // or a DLL's resource is often the real one, where the program's own file answers with a
+        // console window.
+        let Some((target, _, named)) = atheer_platform::dock::pins::target_of(shortcut) else {
             continue;
         };
-        let Some(picture) = atheer_platform::dock::system::icon(&target, None, px)
+        let Some(picture) = atheer_platform::dock::system::icon(&target, named.as_ref(), px)
             .filter(|picture| !atheer_platform::dock::system::is_generic(picture, &target, px))
             // A picture that is one flat dark colour is not an icon: the shell answered with
             // bytes that are not the program's picture (a console program's blank window), and
