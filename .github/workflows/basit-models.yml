@@ -11,8 +11,8 @@ on:
   workflow_dispatch:
     inputs:
       old_model:
-        description: "URL of the baseline intents_ar_en.ftz (required)"
-        required: true
+        description: "URL of the baseline intents_ar_en.ftz (empty: measure the new one alone)"
+        default: ""
       new_model:
         description: "URL of the candidate intents_ar_en.ftz (empty: train one from corpus_url)"
         default: ""
@@ -57,11 +57,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p work/models_old work/models
-          if [ -z "${OLD}" ]; then
-            echo "::error::no old_model was given: there is nothing to measure against"
-            exit 1
+          # The baseline is optional: the model this pack was written against was lost, and a
+          # measurement of the new model alone still says how it behaves. What is never optional
+          # is a candidate — a run with no model at all is a green run over an empty folder.
+          if [ -n "${OLD}" ]; then
+            curl -fsSL "${OLD}" -o work/models_old/intents_ar_en.ftz
+          else
+            echo "no old_model: the new model is measured on its own"
           fi
-          curl -fsSL "${OLD}" -o work/models_old/intents_ar_en.ftz
           if [ -n "${NEW}" ]; then
             curl -fsSL "${NEW}" -o work/models/intents_ar_en.ftz
           elif [ -n "${CORPUS}" ]; then
@@ -76,16 +79,26 @@ jobs:
           fi
           ls -l work/models_old work/models
 
+      - name: the Rust reader the parity is against
+        run: |
+          set -euo pipefail
+          cargo build --bin predict
+          ls -l target/debug/predict
+
       - name: parity against the C++ reader
         run: |
           set -euo pipefail
-          python tools/basit/parity.py --unquantised 2>&1 | tee work/parity.log
+          python tools/basit/parity.py --unquantised \
+            --model work/models/intents_ar_en.ftz \
+            --sentences tools/basit/pack/held_out_section1.jsonl 2>&1 | tee work/parity.log
 
-      - name: what the new model gets wrong that the old one got right
+      - name: what the new model gets wrong
         run: |
           set -euo pipefail
-          python tools/basit/measure.py --old work/models_old/intents_ar_en.ftz \
-            --new work/models/intents_ar_en.ftz --dump-wrong work/wrong.jsonl 2>&1 | tee work/measure.log
+          OLD=""
+          if [ -f work/models_old/intents_ar_en.ftz ]; then OLD="--old work/models_old/intents_ar_en.ftz"; fi
+          python tools/basit/measure.py $OLD --new work/models/intents_ar_en.ftz \
+            --dump-wrong work/wrong.jsonl 2>&1 | tee work/measure.log
 
       - uses: actions/upload-artifact@v4
         if: always()

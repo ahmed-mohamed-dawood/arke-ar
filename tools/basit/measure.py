@@ -46,7 +46,10 @@ def destructive(model, text):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--old", required=True, help="the model before the pack")
+    parser.add_argument(
+        "--old",
+        help="the model before the pack; without it the new model is measured on its own",
+    )
     parser.add_argument("--new", required=True, help="the model being shipped")
     parser.add_argument("--golden", default="tools/basit/golden_eval.jsonl")
     parser.add_argument("--ask", default="tools/basit/golden_ask.jsonl")
@@ -63,7 +66,11 @@ def main():
     must_held = [(t, y) for t, y in held if y == "__ask__"]
     clear = [(t, y) for t, y in golden if y != "__ask__"]
 
-    old, new = fasttext.load_model(args.old), fasttext.load_model(args.new)
+    # The old model is not always here: the one this pack was written against was lost, and a
+    # measurement of the new model alone is still worth having. Without it there is no comparison
+    # and no McNemar — the report says so instead of inventing a baseline.
+    old = fasttext.load_model(args.old) if args.old else None
+    new = fasttext.load_model(args.new)
     # The rows behind the numbers: a count says how many ask sentences were acted on, and only the
     # rows say whether that is the model's threshold or a sentence that is not a question at all.
     if args.dump_wrong:
@@ -80,7 +87,8 @@ def main():
                             + "\n"
                         )
     report = {}
-    for name, model in (("old", old), ("new", new)):
+    compared = [("new", new)] if old is None else [("old", old), ("new", new)]
+    for name, model in compared:
         report[name] = {
             "golden_acc": round(sum(top(model, t) == y for t, y in golden) / len(golden), 4),
             "ask_golden_acted": sum(acted(model, t) for t, _ in must43),
@@ -97,9 +105,10 @@ def main():
         }
         report[name]["cost"] = report[name]["ask_golden_destructive"] + report[name]["false_ask"]
 
-    # McNemar on the 71: the two discordant cells, then the exact binomial tail.
+    # McNemar on the 71: the two discordant cells, then the exact binomial tail. It compares two
+    # models, so with no old model there is nothing to run it on.
     improved = regressed = both_acted = both_asked = 0
-    for text, _ in ask:
+    for text, _ in ([] if old is None else ask):
         was, now = acted(old, text), acted(new, text)
         if was and not now:
             improved += 1
@@ -110,8 +119,14 @@ def main():
         else:
             both_asked += 1
     discordant = improved + regressed
-    p = 2 * sum(_choose(discordant, k) for k in range(min(improved, regressed) + 1)) / 2 ** discordant
+    p = (
+        1.0
+        if discordant == 0
+        else 2 * sum(_choose(discordant, k) for k in range(min(improved, regressed) + 1))
+        / 2 ** discordant
+    )
     report["mcnemar"] = {
+        "compared": old is not None,
         "improved": improved, "regressed": regressed,
         "both_acted": both_acted, "both_asked": both_asked,
         "discordant": discordant, "p_two_sided": float(f"{p:.3g}"),
