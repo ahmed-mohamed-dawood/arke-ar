@@ -1,5 +1,9 @@
 # What's new in Atheer
 
+## 0.17.52 (2026-12-29)
+
+- The copyright line on the About page now reads the same in Arabic and in English.
+
 ## 0.17.51 (2026-12-29)
 
 - A Start menu page: your programs in columns, a ring that turns, and cards you pick from.
