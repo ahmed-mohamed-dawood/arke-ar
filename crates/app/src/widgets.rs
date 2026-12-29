@@ -130,7 +130,9 @@ impl WidgetKind {
         match self {
             Self::DeskBox => (248., 216.),
             Self::Capsule => (232., 64.),
-            Self::Launchpad => (280., 200.),
+            // Two rows of applications and their names, with room under them: the last
+            // row's names were cut by the widget's own edge.
+            Self::Launchpad => (280., 236.),
             Self::Tabs => (268., 232.),
             Self::Panel => (240., 160.),
             Self::Notes => (268., 216.),

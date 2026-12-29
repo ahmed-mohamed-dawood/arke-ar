@@ -226,14 +226,26 @@ def fresh_profile(theme, lang):
             # show what the desktop looks like with them on it. A kind that is not drawn yet is
             # listed and simply never opens.
             "widgets": [
-                widget("desk_box", 40, 40, 248, 200),
-                widget("capsule", 40, 258, 232, 64),
-                widget("panel", 320, 40, 240, 150),
-                widget("status", 320, 210, 268, 170),
-                widget("recent", 320, 400, 268, 200),
-                widget("notes", 620, 40, 260, 190),
-                widget("tabs", 620, 248, 260, 210),
-                widget("launchpad", 620, 472, 260, 180),
+                # A grid of three columns and three rows, so nothing is drawn over anything
+                # else on the screen the run has (1024x768, less the taskbar).
+                widget("desk_box", 30, 30, 248, 190),
+                widget("capsule", 30, 235, 232, 64),
+                widget("panel", 30, 320, 240, 150),
+                widget("status", 360, 30, 268, 170),
+                widget("recent", 360, 215, 268, 190),
+                widget("notes", 360, 420, 268, 200),
+                widget("tabs", 690, 30, 268, 200),
+                widget("launchpad", 690, 245, 268, 240),
+            ],
+            # One filing rule: a file of this made-up type, put on the desktop after the app is
+            # up, is moved into the folder beside it. The tour writes the file and checks it.
+            "rules": [
+                {
+                    "enabled": True, "name": "proof", "source": "",
+                    "categories": [], "extensions": ["ruleproof"], "excluded": [],
+                    "action": "move", "into_widget": None, "new_only": True,
+                    "destination": str(Path.home() / "Desktop" / "Filed"),
+                },
             ],
         }
         (roaming / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
@@ -447,6 +459,13 @@ def widgets_tour(exe, tag, theme, lang, profile):
             for text, width, height in app_windows(proc.pid):
                 log(f"app window {text!r} {width}x{height}")
             clear_the_desk(proc.pid)
+            # A file of the rule's type, put on the desktop while the app is up: the rule has to
+            # take it into the folder it names, and the tour says whether it did.
+            source = Path.home() / "Desktop" / "rule-proof.ruleproof"
+            filed = Path.home() / "Desktop" / "Filed" / "rule-proof.ruleproof"
+            source.write_text("rule proof", encoding="utf-8")
+            time.sleep(9)
+            log(f"rule filed: {filed.exists()} (left behind: {source.exists()})")
             user32.SetCursorPos(4, 4)
             time.sleep(2)
             shot(f"{tag}-09-widgets")
