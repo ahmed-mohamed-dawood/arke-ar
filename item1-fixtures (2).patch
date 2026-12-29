@@ -1,0 +1,212 @@
+From 0994d6542d75bec7546548f2cfff2d9f41e91409 Mon Sep 17 00:00:00 2001
+From: Instinct <instinct@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 23:41:56 +0200
+Subject: [PATCH] basit: the folder read_eval reads in, and what rules-first
+ costs when the names are there
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+read_eval read every sentence in an empty folder with no way to say otherwise, so the measurement
+could only ever describe a folder where no name a plan needs exists. It takes a second argument
+now, a folder path, and prints which folder it used; with no argument it is the same empty folder
+and the same output byte for byte. tools/basit/fixtures.py builds that folder out of the corpus's
+own words — every name present, so the number is an upper bound, not a real folder.
+
+With the names present rules-first buys nine fewer false asks (53 to 44) for fifteen more
+destructive actions on clear sentences (58 to 73) and eight more on the sentences that must be
+asked about (13 to 21). MEASUREMENTS.md carries both columns side by side, and says what the trade
+means under the cost policy.
+---
+ crates/smart_assist/examples/read_eval.rs | 20 ++++++--
+ tools/basit/MEASUREMENTS.md               | 20 ++++++--
+ tools/basit/fixtures.py                   | 59 +++++++++++++++++++++++
+ tools/basit/rules_override_fixtures.json  | 40 +++++++++++++++
+ 4 files changed, 131 insertions(+), 8 deletions(-)
+ create mode 100644 tools/basit/fixtures.py
+ create mode 100644 tools/basit/rules_override_fixtures.json
+
+diff --git a/crates/smart_assist/examples/read_eval.rs b/crates/smart_assist/examples/read_eval.rs
+index 0b3c1438..b8141c7d 100644
+--- a/crates/smart_assist/examples/read_eval.rs
++++ b/crates/smart_assist/examples/read_eval.rs
+@@ -50,10 +50,13 @@ fn main() -> std::io::Result<()> {
+     });
+     let file = std::fs::File::open(&path)?;
+     let parser = basit::Parser::embedded().expect("the embedded basit tables are checked in");
+-    // An empty folder: the app reads the sentence in the folder the user has open, and this run
+-    // has no window. Every name a plan needs from the listing is therefore absent, which is a fact
+-    // about this run and is printed as its own number.
+-    let folder = Path::new("");
++    // The folder the sentences are read in. With no second argument it is empty: the app reads in
++    // the folder the user has open, this run has no window, and every name a plan needs from the
++    // listing is therefore absent — a fact about the run, counted as its own number. A second
++    // argument names a folder that holds the names, so the same rows can be measured with them
++    // present; the default stays empty so the numbers measured before this existed keep theirs.
++    let folder_arg = std::env::args().nth(2);
++    let folder = folder_arg.as_deref().map_or(Path::new(""), Path::new);
+ 
+     let stdout = std::io::stdout();
+     let mut out = std::io::BufWriter::new(stdout.lock());
+@@ -117,7 +120,14 @@ fn main() -> std::io::Result<()> {
+         .collect::<Vec<_>>()
+         .join("\t");
+     writeln!(out, "rows {rows}\t{summary}")?;
+-    eprintln!("rows {rows} (counted {total})\t{summary}");
++    eprintln!(
++        "rows {rows} (counted {total})\tfolder {}\t{summary}",
++        if folder.as_os_str().is_empty() {
++            "(empty)".to_owned()
++        } else {
++            folder.display().to_string()
++        }
++    );
+     Ok(())
+ }
+ 
+diff --git a/tools/basit/MEASUREMENTS.md b/tools/basit/MEASUREMENTS.md
+index 46514b59..d5a9d990 100644
+--- a/tools/basit/MEASUREMENTS.md
++++ b/tools/basit/MEASUREMENTS.md
+@@ -118,9 +118,23 @@ clear  model only: false_ask 53  destructive 58 | rules first: false_ask 46 (17.
+ must   model only: false_ask 0   destructive 13 | rules first: false_ask 0  (0.0%)    destructive 13  always_acted 0
+ ```
+ 
+-**الرقم ده على فولدر فاضي.** `read_eval` بيقرا في `Path::new("")` (سطر ٥٦ في
+-`crates/smart_assist/examples/read_eval.rs`)، فالجمل اللي بتنادي على اسم ملف مش بتلاقيه، والخطط
+-اللي بتتبني أقل من اللي في فولدر فيه الملفات.
++**الرقم ده على فولدر فاضي.** `read_eval` بيقرا في `Path::new("")`، فالجمل اللي بتنادي على اسم ملف
++مش بتلاقيه. من ٢٩ ديسمبر بياخد مسار فولدر كوسيط تاني (الافتراضي زي ما هو)، و`tools/basit/fixtures.py`
++بيبني الفولدر ده من كلمات الكوربس نفسه — **كل** اسم موجود، فهو حد أعلى مش صورة فولدر حقيقي.
++
++| | فولدر فاضي | فولدر فيه الأسماء |
++|---|---|---|
++| `read_eval`: registry / readable | 8 / 26 | **25** / 22 |
++| clear — false_ask (rules first) | 46 (17.6%) | **44 (16.9%)** |
++| clear — destructive | 66 | **73** |
++| must-ask — destructive | 13 | **21** |
++| always_acted | 0 | 0 |
++
++(«model only» مش بيتأثر بالفولدر: false_ask 53 وdestructive 58 على الواضحة، و13 على اللازم تتسأل.)
++
++**اللي الأرقام دي بتقوله:** لما الأسماء تبقى موجودة، «القواعد الأول» بتشتري **٩ أسئلة كاذبة أقل**
++(53 → 44) بـ**١٥ فعل مدمّر زيادة** على الجمل الواضحة (58 → 73) و**٨ زيادة** على الجمل اللي لازم تتسأل
++(13 → 21). ده ممنوع بالسياسة اللي فوق بالحرف، فالـ١٧.٦٪ مايتقراش كإنجاز.
+ 
+ **والفرق اللي مكتوبش قبل كده:** القواعد الأول بتقلل السؤال الكاذب ٥٣ → ٤٦، لكنها بترفع **المدمّر على
+ الجمل الواضحة ٥٨ → ٦٦**. سبعة أسئلة أقل مقابل تمانية أفعال مدمّرة زيادة على جمل واضحة — وده ضد سياسة
+diff --git a/tools/basit/fixtures.py b/tools/basit/fixtures.py
+new file mode 100644
+index 00000000..86a8dd6b
+--- /dev/null
++++ b/tools/basit/fixtures.py
+@@ -0,0 +1,59 @@
++#!/usr/bin/env python3
++"""Build the folder the rows are read in, so a name a sentence mentions is on disk.
++
++`read_eval` reads every sentence in an empty folder by default, which is the case where no name a
++plan needs from the listing exists. To measure the other case — the names are there — this writes a
++folder holding a file for every word and every two-word run of the corpus's own sentences, and a
++directory for the words people name a place with.
++
++It is deliberately generous: it makes *every* name present rather than guessing which one a sentence
++meant, so the number it feeds is an upper bound ("if the name is there, what can the reader plan"),
++not a picture of a real folder. The words come from the corpus, never from a list written by hand.
++
++    python3 tools/basit/fixtures.py predictions.jsonl work/fixtures
++"""
++import json
++import os
++import re
++import sys
++
++PLACES = ["Downloads", "Desktop", "Documents", "Pictures", "Music", "Videos", "تحميل", "سطح المكتب",
++          "المستندات", "الصور", "الموسيقى", "الفيديوهات"]
++SAFE = re.compile(r"[^\w\u0600-\u06FF ._-]+")
++
++
++def names(text):
++    words = [w for w in SAFE.sub(" ", text).split() if len(w) > 1]
++    yield from words
++    for a, b in zip(words, words[1:]):
++        yield f"{a} {b}"
++
++
++def main():
++    source, out = sys.argv[1], sys.argv[2]
++    os.makedirs(out, exist_ok=True)
++    made = 0
++    for line in open(source, encoding="utf-8"):
++        line = line.strip()
++        if not line:
++            continue
++        text = json.loads(line).get("text", "")
++        for name in names(text):
++            path = os.path.join(out, name)
++            if len(path) > 200 or os.path.exists(path):
++                continue
++            try:
++                open(path, "w").close()
++                made += 1
++            except OSError:
++                pass
++    for place in PLACES:
++        path = os.path.join(out, place)
++        if not os.path.exists(path):
++            os.makedirs(path, exist_ok=True)
++            made += 1
++    print(f"fixtures: {made} names in {out}")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tools/basit/rules_override_fixtures.json b/tools/basit/rules_override_fixtures.json
+new file mode 100644
+index 00000000..d38933fd
+--- /dev/null
++++ b/tools/basit/rules_override_fixtures.json
+@@ -0,0 +1,40 @@
++{
++ "threshold": 0.5,
++ "rows": 450,
++ "clear": {
++  "model_only": {
++   "rows": 261,
++   "asked": 53,
++   "false_ask": 53,
++   "acted": 208,
++   "destructive": 58,
++   "always_acted": 0
++  },
++  "rules_first": {
++   "rows": 261,
++   "asked": 44,
++   "false_ask": 44,
++   "acted": 217,
++   "destructive": 73,
++   "always_acted": 0
++  }
++ },
++ "must": {
++  "model_only": {
++   "rows": 189,
++   "asked": 147,
++   "false_ask": 0,
++   "acted": 42,
++   "destructive": 13,
++   "always_acted": 0
++  },
++  "rules_first": {
++   "rows": 189,
++   "asked": 140,
++   "false_ask": 0,
++   "acted": 49,
++   "destructive": 21,
++   "always_acted": 0
++  }
++ }
++}
+\ No newline at end of file
+-- 
+2.34.1
+
