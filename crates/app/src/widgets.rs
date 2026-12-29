@@ -808,6 +808,7 @@ struct WidgetView {
 impl WidgetView {
     fn new(cfg: WidgetCfg, cx: &mut Context<Self>) -> Self {
         let kind = cfg.kind;
+        let tabs = tab_folders(&cfg);
         let (entries, total) = read_entries(&cfg.dir(), GRID_MAX);
         Self {
             cfg,
@@ -820,7 +821,7 @@ impl WidgetView {
             ticker: None,
             clock: now_local(),
             machine: machine(),
-            tabs: tab_folders(&cfg),
+            tabs,
             active: 0,
             note: if kind == WidgetKind::Notes {
                 let saved = note_file()
