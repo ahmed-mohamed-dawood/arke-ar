@@ -1478,6 +1478,21 @@ def basit_only(exe, lang, theme="light"):
             raise RuntimeError(f"{name!r}: no sentence box on the first screen")
         r = box.rectangle()
         log(f"sentence box on the first screen at ({r.left},{r.top})-({r.right},{r.bottom})")
+        try:
+            user32.SetForegroundWindow(win.handle)
+        except Exception:
+            pass
+        time.sleep(0.4)
+        # Through the field's own value first: a gpui text input takes that from accessibility even
+        # when a synthetic keystroke never reaches it.
+        typed = False
+        try:
+            box.set_edit_text("نضف التنزيلات")
+            time.sleep(0.6)
+            log(f"set_edit_text -> value now {box.get_value()!r}")
+            typed = True
+        except Exception as exc:
+            log(f"set_edit_text failed: {exc}")
         # A real click on the field first: an Edit's invoke does not always give it the keyboard.
         br = box.rectangle()
         bx, by = (br.left + br.right) // 2, (br.top + br.bottom) // 2
@@ -1486,7 +1501,8 @@ def basit_only(exe, lang, theme="light"):
         user32.mouse_event(0x0002, 0, 0, 0, 0)
         user32.mouse_event(0x0004, 0, 0, 0, 0)
         time.sleep(0.6)
-        type_text("نضف التنزيلات")
+        if not typed:
+            type_text("نضف التنزيلات")
         time.sleep(1.0)
         away(win)
         time.sleep(0.4)
@@ -1501,6 +1517,12 @@ def basit_only(exe, lang, theme="light"):
         shot(f"{lang}-basit-03-card", win)
         dump(win, f"{lang}-basit-03-card", max_depth=20)
         # a sentence it does not know
+        try:
+            box.set_edit_text("قشطة بلدي طايرة فوق السطوح")
+            time.sleep(0.5)
+            log(f"set_edit_text (unknown) -> value now {box.get_value()!r}")
+        except Exception as exc:
+            log(f"set_edit_text (unknown) failed: {exc}")
         br = box.rectangle()
         user32.SetCursorPos((br.left + br.right) // 2, (br.top + br.bottom) // 2)
         time.sleep(0.3)
