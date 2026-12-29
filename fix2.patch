@@ -1,0 +1,205 @@
+diff --git a/.github/workflows/basit-models.yml b/.github/workflows/basit-models.yml
+index 6153a005..752b1729 100644
+--- a/.github/workflows/basit-models.yml
++++ b/.github/workflows/basit-models.yml
+@@ -128,9 +128,9 @@ jobs:
+       - name: what the new model gets wrong
+         run: |
+           set -euo pipefail
+-          OLD=""
+-          if [ -f work/models_old/intents_ar_en.ftz ]; then OLD="--old work/models_old/intents_ar_en.ftz"; fi
+-          python tools/basit/measure.py $OLD --new work/models/intents_ar_en.ftz \
++          OLD=()
++          if [ -f work/models_old/intents_ar_en.ftz ]; then OLD=(--old work/models_old/intents_ar_en.ftz); fi
++          python tools/basit/measure.py "${OLD[@]}" --new work/models/intents_ar_en.ftz \
+             --dump-wrong work/wrong.jsonl --dump-wrong-dir work/wrong \
+             --dump-predictions work/predictions.jsonl \
+             2>&1 | tee work/measure.log
+@@ -149,7 +149,7 @@ jobs:
+           set -euo pipefail
+           sha256sum work/models/intents_ar_en.ftz work/models/*.bin 2>/dev/null \
+             | tee work/models.sha256 || true
+-          ls -l work/models | tee work/models.list
++          find work/models -maxdepth 1 -type f -printf '%10s  %p\n' | sort -k2 | tee work/models.list
+ 
+       - uses: actions/upload-artifact@v4
+         if: always()
+diff --git a/crates/app/src/tests/route_full.rs b/crates/app/src/tests/route_full.rs
+index 049464c2..8235d0b6 100644
+--- a/crates/app/src/tests/route_full.rs
++++ b/crates/app/src/tests/route_full.rs
+@@ -68,7 +68,9 @@ fn the_gate_on_the_sentence() {
+     let path = if path.is_absolute() {
+         path
+     } else {
+-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join(path)
++        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
++            .join("../..")
++            .join(path)
+     };
+     let text = std::fs::read_to_string(&path)
+         .unwrap_or_else(|err| panic!("cannot read {}: {err}", path.display()));
+diff --git a/crates/app/src/workspace/settings_panel/search.rs b/crates/app/src/workspace/settings_panel/search.rs
+index 2612023f..8fa912a9 100644
+--- a/crates/app/src/workspace/settings_panel/search.rs
++++ b/crates/app/src/workspace/settings_panel/search.rs
+@@ -729,7 +729,11 @@ mod tests {
+         }
+         rust_i18n::set_locale("en");
+         let hits = matches(&about_page(), "about", &english);
+-        assert_eq!(hits.len(), 1, "«about» did not find the About page in English");
++        assert_eq!(
++            hits.len(),
++            1,
++            "«about» did not find the About page in English"
++        );
+     }
+     use super::*;
+ 
+@@ -837,4 +841,3 @@ mod tests {
+         assert!(flash_color(1.).a.abs() < f32::EPSILON);
+     }
+ }
+-
+diff --git a/crates/smart_assist/examples/route_eval.rs b/crates/smart_assist/examples/route_eval.rs
+index 7a04daee..d5c3f739 100644
+--- a/crates/smart_assist/examples/route_eval.rs
++++ b/crates/smart_assist/examples/route_eval.rs
+@@ -147,7 +147,10 @@ fn dump_tiers() -> std::io::Result<()> {
+         out,
+         "# crates/smart_assist/src/plan.rs. `tools/basit/check_tiers.py` fails the run when this"
+     )?;
+-    writeln!(out, "# file and the code disagree, and when a corpus label is missing here.")?;
++    writeln!(
++        out,
++        "# file and the code disagree, and when a corpus label is missing here."
++    )?;
+     for label in LABELS {
+         writeln!(out, "{label}\t{}", tier_of(label))?;
+     }
+diff --git a/crates/smart_assist/src/plan.rs b/crates/smart_assist/src/plan.rs
+index eb041a5b..750c6b0c 100644
+--- a/crates/smart_assist/src/plan.rs
++++ b/crates/smart_assist/src/plan.rs
+@@ -122,9 +122,7 @@ impl ActionKind {
+ 
+     /// The command a tool argument names, or `None` for one that doesn't exist.
+     pub fn parse(name: &str) -> Option<Self> {
+-        Self::ALL
+-            .into_iter()
+-            .find(|kind| kind.as_str() == name)
++        Self::ALL.into_iter().find(|kind| kind.as_str() == name)
+     }
+ }
+ 
+@@ -503,7 +501,9 @@ impl Plan {
+         if rows.iter().any(|item| item.action.kind.always_confirms()) {
+             return Some(Confirmation::Always);
+         }
+-        rows.iter().find_map(|item| self.big_reason(item)).map(Confirmation::Big)
++        rows.iter()
++            .find_map(|item| self.big_reason(item))
++            .map(Confirmation::Big)
+     }
+ 
+     /// Whether one more step is owed before anything runs.
+@@ -518,7 +518,9 @@ impl Plan {
+         match item.action.kind {
+             // Emptying a shelf of three is losing a list somebody was working on; one or two is
+             // not worth a second step.
+-            ActionKind::ClearShelf => (self.shelf_count.unwrap_or(0) >= 3).then_some(BigReason::ShelfCount),
++            ActionKind::ClearShelf => {
++                (self.shelf_count.unwrap_or(0) >= 3).then_some(BigReason::ShelfCount)
++            }
+             ActionKind::MoveFile => {
+                 let moving = self
+                     .items
+@@ -718,14 +720,20 @@ mod tests {
+             };
+             let mut plan = plan_in(HERE, vec![row("a"), row("b")]);
+             plan.shelf_count = Some(5);
+-            let asks = plan.items.iter().any(|item| plan.big_reason(item).is_some());
++            let asks = plan
++                .items
++                .iter()
++                .any(|item| plan.big_reason(item).is_some());
+             assert_eq!(asks, kind.can_be_big(), "{kind}");
+         }
+     }
+ 
+     #[test]
+     fn a_move_inside_the_folder_asks_nothing() {
+-        let plan = plan_in(HERE, vec![move_row(r"C:\Users\ahmed\Downloads\a.txt", HERE)]);
++        let plan = plan_in(
++            HERE,
++            vec![move_row(r"C:\Users\ahmed\Downloads\a.txt", HERE)],
++        );
+         assert_eq!(plan.confirmation(), None);
+     }
+ 
+@@ -733,9 +741,15 @@ mod tests {
+     fn a_move_out_of_the_folder_asks() {
+         let plan = plan_in(
+             HERE,
+-            vec![move_row(r"C:\Users\ahmed\Downloads\a.txt", r"C:\Users\ahmed\Desktop")],
++            vec![move_row(
++                r"C:\Users\ahmed\Downloads\a.txt",
++                r"C:\Users\ahmed\Desktop",
++            )],
++        );
++        assert_eq!(
++            plan.confirmation(),
++            Some(Confirmation::Big(BigReason::OutsideFolder))
+         );
+-        assert_eq!(plan.confirmation(), Some(Confirmation::Big(BigReason::OutsideFolder)));
+     }
+ 
+     #[test]
+@@ -747,7 +761,10 @@ mod tests {
+                 move_row(r"C:\Users\ahmed\Downloads\b.txt", HERE),
+             ],
+         );
+-        assert_eq!(plan.confirmation(), Some(Confirmation::Big(BigReason::ManyFiles)));
++        assert_eq!(
++            plan.confirmation(),
++            Some(Confirmation::Big(BigReason::ManyFiles))
++        );
+         // Every row of the batch is in the batch that was confirmed.
+         assert!(plan.items.iter().all(|row| row.confirms(&plan)));
+     }
+@@ -758,7 +775,10 @@ mod tests {
+             HERE,
+             vec![move_row(r"C:\Users\ahmed\Downloads\a.txt", r"D:\backup")],
+         );
+-        assert_eq!(plan.confirmation(), Some(Confirmation::Big(BigReason::OtherDrive)));
++        assert_eq!(
++            plan.confirmation(),
++            Some(Confirmation::Big(BigReason::OtherDrive))
++        );
+     }
+ 
+     #[test]
+@@ -783,7 +803,10 @@ mod tests {
+         // A plan handed over by a tool may not say where it was read. Guessing "outside" would put
+         // a second step in front of every move; not guessing puts it in front of none.
+         let plan = Plan {
+-            items: vec![move_row(r"C:\Users\ahmed\Downloads\a.txt", r"C:\Users\ahmed\Desktop")],
++            items: vec![move_row(
++                r"C:\Users\ahmed\Downloads\a.txt",
++                r"C:\Users\ahmed\Desktop",
++            )],
+             ..Plan::default()
+         };
+         assert_eq!(plan.confirmation(), None);
+@@ -866,7 +889,10 @@ mod tests {
+         ]);
+         assert_eq!(plan.confirmation(), Some(Confirmation::Always));
+         assert!(plan.items[1].confirms(&plan));
+-        assert!(!plan.items[0].confirms(&plan), "the move itself asks nothing");
++        assert!(
++            !plan.items[0].confirms(&plan),
++            "the move itself asks nothing"
++        );
+     }
+ 
+     fn gate() -> Gate {
