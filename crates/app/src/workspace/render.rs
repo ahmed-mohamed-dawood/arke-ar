@@ -479,9 +479,7 @@ impl Workspace {
         // Settings and Recycle Bin pages replace the panes; the sidebar stays.
         let content = match self.render_settings_page(window, cx) {
             Some(page) => self.over_covered_pane(page, cx),
-            None => match self.render_assistant_page(window, cx) {
-                Some(page) => self.over_covered_pane(page, cx),
-                None => match self.render_recycle_page(window, cx) {
+            None => match self.render_recycle_page(window, cx) {
                     Some(page) => self.over_covered_pane(page, cx),
                     None => match self.render_home_page(window, cx) {
                         Some(page) => page,
@@ -496,7 +494,6 @@ impl Workspace {
                             }
                         }
                     },
-                },
             },
         };
         // Tabs in the title bar: the window's title row (tabs, window buttons) is over whatever

@@ -2101,14 +2101,6 @@ const NOT_DRAWN: &[(&str, &str)] = &[
         "the clear-all offer: set and removed in the shelf's own handlers (clear_shelf_all, put_back_on_shelf, clear_shelf_all_asked), each of which calls cx.notify() on the workspace that draws it",
     ),
     (
-        "smart_assist.rs SmartAssist",
-        "the assistant's state is changed in place through its own Mutex, Cell and RefCell (change, set_explanation, say), never through cx.set_global, so a view following it could not be told; the page that writes it refreshes (say calls cx.refresh_windows())",
-    ),
-    (
-        "smart_assist.rs Said",
-        "set through smart_assist::say, which writes a RefCell and then calls cx.refresh_windows(); the write itself cannot notify, and does not need to",
-    ),
-    (
         "workspace/shelf_view/card.rs ShelfClearAsked",
         "a clear-all press waiting for its second: set and removed in the shelf card's own handlers, each of which calls cx.notify() on the workspace that draws it",
     ),

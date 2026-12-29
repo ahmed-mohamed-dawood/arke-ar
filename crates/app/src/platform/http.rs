@@ -15,50 +15,12 @@ pub(super) fn user_agent() -> String {
 
 // Where Atheer isn't ported: every request fails.
 #[cfg(not(windows))]
-pub(crate) use super::port::http::{get_resumed_via, get_text, get_text_via, post_json};
+pub(crate) use super::port::http::{get_resumed_via, get_text, get_text_via};
 
 /// GETs `url` and returns the body as text.
 #[cfg(windows)]
 pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError> {
     super::windows::http::get_text(&user_agent(), url, headers)
-}
-
-/// POSTs a JSON body and returns the status and the reply as text: Smart Assist's calls, whose
-/// 404 and 429 the caller reads to pick the next model.
-#[cfg(windows)]
-pub(crate) fn post_json(
-    url: &str,
-    headers: &[&str],
-    body: &str,
-    timeout_ms: i32,
-) -> Result<(u16, String), HttpError> {
-    super::windows::http::post_json(&user_agent(), url, headers, body, timeout_ms)
-}
-
-/// POSTs a JSON body and hands the reply over as it arrives: Smart Assist's streamed turn.
-#[cfg(windows)]
-pub(crate) fn post_json_stream(
-    url: &str,
-    headers: &[&str],
-    body: &str,
-    timeout_ms: i32,
-    on_chunk: &mut dyn FnMut(&str),
-) -> Result<(u16, String), HttpError> {
-    super::windows::http::post_json_stream(&user_agent(), url, headers, body, timeout_ms, on_chunk)
-}
-
-/// Where Atheer isn't ported: every request fails.
-#[cfg(not(windows))]
-pub(crate) fn post_json_stream(
-    _url: &str,
-    _headers: &[&str],
-    _body: &str,
-    _timeout_ms: i32,
-    _on_chunk: &mut dyn FnMut(&str),
-) -> Result<(u16, String), HttpError> {
-    Err(HttpError::System(
-        "HTTP is not supported on this system yet".to_owned(),
-    ))
 }
 
 /// GETs `url` and returns the status and the body, so a 403 is read as Google's own message

@@ -19,7 +19,7 @@ use rust_i18n::t;
 use super::rows::{self, group_with, needs};
 use super::{
     Page, SettingsPanel, about, appearance, arrangement, context_menu, files, general,
-    own_commands, reset, search, search_page, shortcuts, smart_assist, sorting, startup, sync_jobs,
+    own_commands, reset, search, search_page, shortcuts, sorting, startup, sync_jobs,
     tabs_sidebar,
 };
 use crate::assets::Icon;
@@ -42,7 +42,6 @@ pub(super) enum PageId {
     ContextMenu,
     Shortcuts,
     Integration,
-    SmartAssist,
     Dock,
     /// "Report a problem": its own page, so the About page keeps the shape it was drawn to.
     Report,
@@ -66,7 +65,7 @@ pub(super) struct PageDef {
 
 /// The categories, in the order the list shows them; a line goes before the last one, which is
 /// about Atheer rather than a setting.
-pub(super) const PAGES: [PageDef; 15] = [
+pub(super) const PAGES: [PageDef; 14] = [
     PageDef {
         id: PageId::General,
         title: "settings.page_general",
@@ -116,12 +115,6 @@ pub(super) const PAGES: [PageDef; 15] = [
         id: PageId::Integration,
         title: "settings.page_integration",
         icon: Icon::WindowStart,
-    },
-    PageDef {
-        id: PageId::SmartAssist,
-        title: "smart.title",
-        // Basit's own drawing: the engine's name is on the row, its face beside it.
-        icon: Icon::Basit,
     },
     PageDef {
         id: PageId::Dock,
@@ -179,11 +172,6 @@ pub(super) enum GroupId {
     IntegrationNote,
     WindowsShell,
     Programs,
-    SmartTop,
-    SmartMode,
-    SmartPrivacy,
-    SmartChat,
-    SmartAdvanced,
     AboutRows,
     AboutAdvanced,
     AboutFoot,
@@ -399,27 +387,6 @@ pub(super) static GROUPS: &[GroupDef] = &[
         GroupId::Programs,
         PageId::Integration,
         Some("settings.group_programs"),
-    ),
-    GroupDef::cards(GroupId::SmartTop, PageId::SmartAssist, None),
-    GroupDef::boxed(
-        GroupId::SmartMode,
-        PageId::SmartAssist,
-        Some("smart.group_mode"),
-    ),
-    GroupDef::boxed(
-        GroupId::SmartPrivacy,
-        PageId::SmartAssist,
-        Some("smart.group_privacy"),
-    ),
-    GroupDef::boxed(
-        GroupId::SmartChat,
-        PageId::SmartAssist,
-        Some("smart.group_chat"),
-    ),
-    GroupDef::boxed(
-        GroupId::SmartAdvanced,
-        PageId::SmartAssist,
-        Some("smart.group_advanced"),
     ),
     // Report a problem: one group, the page's only card.
     GroupDef::bare(GroupId::ReportPage, PageId::Report),
@@ -1795,98 +1762,6 @@ pub(super) static ROWS: &[Row] = &[
         files::external_copy,
     )
     .holds(plain!(external_copy, |s| command_words(&s.external_copy))),
-    // Smart Assist: the card that says whether there is a key, then the key itself, the mode and
-    // what may leave the machine. Everything the rows change lives in `atheer_smart_assist::Settings`.
-
-    Row::new(
-        (P::SmartAssist, G::SmartTop, 5),
-        "smart-header",
-        "smart.title",
-        smart_assist::header,
-    ),
-
-    Row::new(
-        (P::SmartAssist, G::SmartTop, 10),
-        "smart-key",
-        "smart.key",
-        smart_assist::key_row,
-    ),
-
-    Row::new(
-        (P::SmartAssist, G::SmartMode, 10),
-        "smart-mode",
-        "smart.mode",
-        smart_assist::mode,
-    ),
-
-    Row::new(
-        (P::SmartAssist, G::SmartMode, 20),
-        "smart-quick-apply",
-        "smart.quick_apply",
-        smart_assist::quick_apply,
-    )
-    .sub(),
-
-    Row::new(
-        (P::SmartAssist, G::SmartMode, 30),
-        "smart-no-trash",
-        "smart.no_trash",
-        smart_assist::trash_off,
-    )
-    .sub(),
-
-    Row::new(
-        (P::SmartAssist, G::SmartPrivacy, 10),
-        "smart-attach",
-        "smart.attach",
-        smart_assist::privacy,
-    ),
-
-    Row::new(
-        (P::SmartAssist, G::SmartPrivacy, 20),
-        "smart-quick-look",
-        "smart.quick_look",
-        smart_assist::quick_look,
-    )
-    .sub(),
-
-    Row::new(
-        (P::SmartAssist, G::SmartChat, 10),
-        "smart-history",
-        "smart.history",
-        smart_assist::history,
-    ),
-
-    Row::new(
-        (P::SmartAssist, G::SmartAdvanced, 10),
-        "smart-model",
-        "smart.model",
-        smart_assist::model,
-    ),
-
-    Row::new(
-        (P::SmartAssist, G::SmartAdvanced, 20),
-        "smart-rpm",
-        "smart.rpm",
-        smart_assist::rpm,
-    )
-    .sub(),
-
-    Row::new(
-        (P::SmartAssist, G::SmartAdvanced, 21),
-        "smart-timeout",
-        "smart.timeout",
-        smart_assist::timeout,
-    )
-    .sub(),
-
-    Row::new(
-        (P::SmartAssist, G::SmartAdvanced, 22),
-        "smart-offline",
-        "smart.offline",
-        smart_assist::offline,
-    )
-    .sub(),
     // The dock: the taskbar it stands on top of.
 
     Row::new(

@@ -31,7 +31,6 @@ use crate::settings::{SettingsStore, TabLayout};
 use crate::theme::{self, UiFont as _};
 
 mod arrange;
-pub(crate) mod assistant_page;
 mod dialogs;
 mod drag_watch;
 mod edit_layout;
@@ -978,13 +977,3 @@ impl Focusable for Workspace {
     }
 }
 
-/// Opens the assistant beside the list, the way the sidebar's own button does, for the callers
-/// that are not the workspace itself: the companion's double click is one of them.
-pub(crate) fn open_assistant(cx: &mut App) {
-    let Some(window) = crate::app_windows::last_window(cx) else {
-        return;
-    };
-    let _ = window.update(cx, |workspace, window, cx| {
-        workspace.show_assistant(window, cx);
-    });
-}
