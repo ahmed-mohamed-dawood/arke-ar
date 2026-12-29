@@ -146,6 +146,25 @@ jobs:
             work/predictions.jsonl 2>&1 | tee work/route-eval.log
           tail -3 work/route-eval.log
 
+      # The ask decision is its own dimension: the probability of `__ask__`, swept. A run that
+      # reports one number for the false asks has measured one arbitrary point of this curve.
+      - name: the ask threshold, swept
+        run: |
+          set -euo pipefail
+          python3 tools/basit/ask_threshold.py \
+            --model work/models/intents_ar_en.ftz --out work/ask_threshold.json \
+            2>&1 | tee work/ask_threshold.log
+          python3 tools/basit/thresholds.py \
+            --predictions work/predictions.jsonl --out work/thresholds.json \
+            2>&1 | tee work/thresholds.log
+
+      - name: what was trained, with its hash
+        run: |
+          set -euo pipefail
+          sha256sum work/models/intents_ar_en.ftz work/models/*.bin 2>/dev/null \
+            | tee work/models.sha256 || true
+          ls -l work/models | tee work/models.list
+
       # The six sentences a permanent delete hides in. `measure.py` used to write only the
       # `__ask__` rows, so `route_full` read a file they were not in, and one of the six passed
       # the gate in silence. A count says how many; only the rows say which sentence, how sure the
@@ -193,25 +212,6 @@ jobs:
               print(open("work/models.sha256", encoding="utf-8").read().strip())
               print("```")
           PY
-
-      # The ask decision is its own dimension: the probability of `__ask__`, swept. A run that
-      # reports one number for the false asks has measured one arbitrary point of this curve.
-      - name: the ask threshold, swept
-        run: |
-          set -euo pipefail
-          python3 tools/basit/ask_threshold.py \
-            --model work/models/intents_ar_en.ftz --out work/ask_threshold.json \
-            2>&1 | tee work/ask_threshold.log
-          python3 tools/basit/thresholds.py \
-            --predictions work/predictions.jsonl --out work/thresholds.json \
-            2>&1 | tee work/thresholds.log
-
-      - name: what was trained, with its hash
-        run: |
-          set -euo pipefail
-          sha256sum work/models/intents_ar_en.ftz work/models/*.bin 2>/dev/null \
-            | tee work/models.sha256 || true
-          ls -l work/models | tee work/models.list
 
       - uses: actions/upload-artifact@v4
         if: always()
