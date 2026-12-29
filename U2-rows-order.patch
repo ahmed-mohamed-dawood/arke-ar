@@ -1,0 +1,13 @@
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index c3f409c6..cdaaac02 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -768,7 +768,7 @@ pub(super) static ROWS: &[Row] = &[
+     }))),
+ 
+     Row::new(
+-        (P::Appearance, G::Colors, 65),
++        (P::Appearance, G::Colors, 67),
+         "background-video",
+         "settings.background_video",
+         appearance::background_video,
