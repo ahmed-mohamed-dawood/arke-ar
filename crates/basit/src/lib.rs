@@ -1407,6 +1407,8 @@ impl Parser {
                     | "prev_tab"
                     | "reopen_tab"
                     | "duplicate_tab"
+                    // The last operation, not a file: the sentence has no argument to carry.
+                    | "redo"
                     | "go_back"
                     | "go_forward"
                     | "go_up"
@@ -3808,9 +3810,55 @@ const CHANGING: &[&str] = &[
 /// These four families were measured on Ahmed's own 400 phrasings: read by the general verb chain,
 /// "شيل الفولدر ده من المفضله" came out as a delete, and "انسخلي مسار الفايل ده" as a copy with
 /// no destination. Each rule here is narrower than the chain it replaces.
+/// Whether the sentence asks for the change that was undone to be put back: redo.
+///
+/// It is said in words that belong to undo («تراجع»، «رجع») and to navigation («قدم»), so it
+/// answers first, in [`cue_action`]. The words are the normalized ones the parser compares
+/// against (`norm` writes «إعادة» as «اعاده» and «اتلغى» as «اتلغي»).
+fn redo_cue(t: &[String]) -> Option<&'static str> {
+    // The undone change named: what is put back is that change, not the undo of it. The verb is
+    // matched whole rather than in a phrase, because the suffix changes with what was undone
+    // («الغيتها»، «الغيت»، «اتلغت»), and `phrase_in` compares words as they are.
+    if phrase_in(t, "تراجع عن التراجع")
+        || phrase_in(t, "بعد التراجع")
+        || (word_in(t, &["اللي"])
+            && word_in(
+                t,
+                &[
+                    "تراجعت",
+                    "اتلغي",
+                    "اتلغت",
+                    "الغيتها",
+                    "الغيته",
+                    "الغيت",
+                    "لغيته",
+                ],
+            ))
+    {
+        return Some("redo");
+    }
+    // Said as one word, typed as the shortcut it is, or said as the shortcut's letters. The
+    // shortcut is split by `norm`, which turns its `+` into a space: `ctrl+y` is `ctrl y` here.
+    if word_in(t, &["ريدو", "redo"])
+        || phrase_in(t, "ctrl y")
+        || phrase_in(t, "ctrl shift z")
+        || phrase_in(t, "كنترول واي")
+        || phrase_in(t, "كونترول واي")
+    {
+        return Some("redo");
+    }
+    None
+}
+
 fn cue_action(t: &[String]) -> Option<&'static str> {
     if std::env::var("NOCUE").is_ok() {
         return None;
+    }
+    // Redo before undo and before navigation: it is said in words those two own («رجع» is an undo
+    // verb in the tables, «قدم» is `go_forward` below), so a sentence about putting a change back
+    // was read as the undo of it, or as moving forward a folder.
+    if let Some(a) = redo_cue(t) {
+        return Some(a);
     }
     // Opening a file in a new tab or beside the current one: the object is a file, so this
     // answers before the tab rules do.
@@ -4078,7 +4126,12 @@ fn nav_action(t: &[String]) -> Option<&'static str> {
     {
         return Some("go_back");
     }
-    if word_in(t, &["قدم", "قدام"]) && !word_in(t, &["فوق", "تحت"]) {
+    // «قدم» said about a change that was undone is the redo of it, not the window moving forward.
+    // The same guard the file nouns get just above.
+    if word_in(t, &["قدم", "قدام"])
+        && !word_in(t, &["فوق", "تحت"])
+        && !word_in(t, &["اتلغي", "الغيتها", "الغيته", "لغيته", "تراجعت"])
+    {
         return Some("go_forward");
     }
     None
