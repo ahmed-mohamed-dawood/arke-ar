@@ -1782,7 +1782,7 @@ impl Dock {
                 .showing
                 .as_ref()
                 .is_some_and(|showing| showing.window == Some(window));
-            if wanted && let Some(picture) = shot.and_then(picture_of) {
+            if wanted && let Some(picture) = shot.and_then(shot_picture) {
                 if let Some(showing) = self.showing.as_mut() {
                     showing.shot = Some(picture);
                     drew = true;
@@ -2333,6 +2333,18 @@ fn backdrop_layer(look: &Look, radius: f32) -> Option<AnyElement> {
             )
             .into_any_element(),
     )
+}
+
+/// A window's shot as a picture, or nothing when the capture came back one flat colour: the
+/// system would not draw that window for us (a hardware-rendered one draws black), and a black
+/// card is worse than none. The preview falls back to the program's icon, which it already draws
+/// when there is no shot at all. The shot is asked for once per preview (`show_preview`), so
+/// dropping one here asks for nothing again and no frame spends itself on it.
+fn shot_picture(thumbnail: atheer_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
+    if atheer_platform::dock::preview::is_blank(&thumbnail) {
+        return None;
+    }
+    picture_of(thumbnail)
 }
 
 /// A picture GPUI can draw from what the platform layer read.
