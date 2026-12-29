@@ -13,8 +13,12 @@
 //! what reads a sentence without a model — Basit Reader's questions and plans ([`local`],
 //! [`compound`], [`plan`]) — and the vocabulary the rest of the app already speaks ([`tools`],
 //! [`safety`], [`prompt`]).
+//!
+//! [`intent`] is the one place a model could answer instead: the seam a classifier is asked
+//! through, and a fastText reader behind it. Nothing asks it yet, and nothing loads a model.
 pub mod compound;
 pub mod host;
+pub mod intent;
 pub mod kb;
 pub mod local;
 pub mod plan;

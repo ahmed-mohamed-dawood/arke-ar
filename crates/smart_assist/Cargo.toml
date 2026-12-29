@@ -15,6 +15,11 @@ name = "atheer_smart_assist"
 path = "src/lib.rs"
 doctest = false
 
+[[bin]]
+# `tools/basit/parity.py`'s second reader: the app's own fastText, one sentence to a line.
+name = "predict"
+path = "src/bin/predict.rs"
+
 [features]
 # The hidden-mode show, a feature another patch owns (`prank::start()`). Off by default, because
 # the sentence is only in the table when the thing it opens is in the tree: a command that opens
@@ -23,6 +28,10 @@ doctest = false
 prank = []
 
 [dependencies]
+# The intent model's reader: fastText's format in pure Rust, so no C++ library rides along. Behind
+# `intent` and unused by the app: `default-features = false` drops the crate's own `FastText::load`
+# (the one that opens a path itself), and the file is read and checked here instead.
+fasttext-pure-rs = { version = "=0.1.0", default-features = false }
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
