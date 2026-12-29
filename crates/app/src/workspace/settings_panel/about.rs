@@ -308,7 +308,10 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
             // sideways.
             div()
                 .absolute()
-                .bottom(gpui::px(0.))
+                // Ten pixels below the card's foot: the picture leaves the card at both ends, which
+                // is what "standing out of the card" means — the head over the top edge and the
+                // chest past the bottom one, not a picture that stops on the border.
+                .bottom(gpui::px(-10.))
                 .when(rtl, |d| d.left(gpui::px(0.)))
                 .when(!rtl, |d| d.right(gpui::px(0.)))
                 .child(
@@ -318,7 +321,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                         (false, true) => AUTHOR_EN_BW.clone(),
                         (false, false) => AUTHOR_EN.clone(),
                     })
-                    .h(theme::scaled_px(338.))
+                    .h(theme::scaled_px(348.))
                     .flex_none()
                     .debug_selector(|| "about-photo".to_owned()),
                 ),
