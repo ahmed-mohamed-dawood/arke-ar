@@ -270,8 +270,24 @@ impl Global for Open {}
 
 /// Opens the widgets the settings ask for, and closes those it no longer does.
 pub(crate) fn sync(cx: &mut App) {
+    sync_with(cx, false);
+}
+
+/// [`sync`], drawing every widget again from scratch: what a widget looks like comes from the
+/// theme, and a widget opened before the settings file was read drew itself in the defaults
+/// (a dark desktop with a light pane). Called once the settings are loaded.
+pub(crate) fn rebuild(cx: &mut App) {
+    sync_with(cx, true);
+}
+
+fn sync_with(cx: &mut App, rebuild: bool) {
     let wanted: Vec<WidgetCfg> = SettingsStore::global(cx).read(cx).settings.widgets.clone();
     let mut open = cx.default_global::<Open>().0.clone();
+    if rebuild {
+        for (_, handle) in open.drain() {
+            let _ = handle.update(cx, |_, window, _| window.remove_window());
+        }
+    }
     // Closed: the kind is off, or it is no longer ready.
     for (kind, handle) in open.clone() {
         let still = wanted

@@ -934,7 +934,7 @@ fn app_main(mut args: Args) {
             widgets::sync(cx);
             cx.spawn(async move |cx| {
                 cx.background_executor().timer(Duration::from_secs(3)).await;
-                cx.update(widgets::sync);
+                cx.update(widgets::rebuild);
             })
             .detach();
             // After the first window: gives caches back when the system is short of memory.
