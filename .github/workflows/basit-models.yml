@@ -204,7 +204,8 @@ jobs:
 
       - name: the gate on the sentence
         env:
-          BASIT_PREDICTIONS: work/predictions.jsonl
+          # Absolute: `cargo test` runs in the package's directory, not the workspace root.
+          BASIT_PREDICTIONS: ${{ github.workspace }}/work/predictions.jsonl
         run: |
           cargo test -q -p atheer-app the_gate_on_the_sentence -- --nocapture 2>&1 | tee work/route-full.log
 

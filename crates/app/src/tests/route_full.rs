@@ -62,6 +62,14 @@ fn the_gate_on_the_sentence() {
         return;
     };
     let path = PathBuf::from(path);
+    // `cargo test` runs with the package as the working directory and the predictions are written
+    // from the workspace root, so a relative path is read from there. An absolute one is taken as
+    // it stands.
+    let path = if path.is_absolute() {
+        path
+    } else {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join(path)
+    };
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|err| panic!("cannot read {}: {err}", path.display()));
 
