@@ -201,6 +201,12 @@ foreach ($state in $states) {
   Start-Sleep 5
   Log "consoles minimized: $([A]::HideConsoles())"
   Start-Sleep 1
+  # 1440 was asked for. A window clamped to a smaller screen draws the card in a narrower layout, and
+  # a crop of that is a picture of a card nobody has: it stops the run instead of being attached.
+  $cardFrame = [A]::Frame($window)
+  $cardWidth = $cardFrame.r - $cardFrame.l
+  Log "$name window width $cardWidth (1440 was asked for)"
+  if ($cardWidth -lt 1300) { throw "$name : the window is $cardWidth wide, so the card is drawn in a layout that was not asked for" }
   Shot "card-$name" $null
   ShotCard "card-$name-card" $state.says
   if (-not (PageSays @($state.says))) { throw "$name : the card's own line is not in the window" }

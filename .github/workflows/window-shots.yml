@@ -75,6 +75,19 @@ jobs:
         with:
           shared-key: window-shots
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # The runner's screen is 1024x768, and a window wider than the screen is clamped to it: the card
+      # is drawn at 1440 and was measured at 1030, so the pictures showed a layout nobody asked for.
+      # The screen is made big enough first, and the script refuses a window that still came out narrow.
+      - name: 1920x1080
+        shell: powershell
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 3
+          Add-Type -AssemblyName System.Windows.Forms
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "screen $($b.Width)x$($b.Height)"
+          if ($b.Width -lt 1600 -or $b.Height -lt 1000) { throw "the screen is $($b.Width)x$($b.Height), too small for a 1440x900 window" }
+
       # One release build without the demo feature, the leak check on it, the general screenshots
       # from that same clean binary — then the tree rebuilt with the feature, which recompiles the app
       # crate and nothing else, and the plan card photographed from that one.
