@@ -1,0 +1,44 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index db9f6af..46e11d0 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -26,7 +26,7 @@ exclude = ["third_party"]
+ [workspace.package]
+ # Atheer's version. Only the crates that use it take it (`atheer-app` and `atheer-indexd`): a crate with a
+ # version is rebuilt, with everything that depends on it, each time the version changes.
+-version = "0.17.46"
++version = "0.17.47"
+ edition = "2024"
+ rust-version = "1.100"
+ license = "AGPL-3.0-only"
+diff --git a/Cargo.lock b/Cargo.lock
+index a3b8b43..baabde1 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -549,7 +549,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "atheer-app"
+-version = "0.17.46"
++version = "0.17.47"
+ dependencies = [
+  "accesskit",
+  "atheer-core",
+@@ -645,7 +645,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "atheer-indexd"
+-version = "0.17.46"
++version = "0.17.47"
+ dependencies = [
+  "atheer-core",
+  "env_logger",
+@@ -725,7 +725,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "atheer-smart-assist"
+-version = "0.17.46"
++version = "0.17.47"
+ dependencies = [
+  "log",
+  "parking_lot",
