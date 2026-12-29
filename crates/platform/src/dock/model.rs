@@ -187,6 +187,32 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
             }
         }
     }
+    // Windows were read and not one of them met a pin: the row is built and the apps are on the
+    // screen, so what did not meet is written down — the pins' AppUserModelIDs and programs beside
+    // the windows' — and a report from a machine this cannot be run on says which side of the
+    // comparison is the one that differs. Quiet when there is nothing to say, which is most runs.
+    let claimed = items
+        .iter()
+        .filter(|item| item.pinned && !item.windows.is_empty())
+        .count();
+    if !running.is_empty() && !pins.is_empty() && claimed == 0 {
+        for pin in pins {
+            log::warn!(
+                "dock: pin {:?} aumid {:?} path {:?}",
+                pin.name,
+                pin.aumid,
+                pin.target
+            );
+        }
+        for window in running {
+            log::warn!(
+                "dock: win {:?} aumid {:?} path {:?}",
+                window.title,
+                window.aumid,
+                window.exe
+            );
+        }
+    }
     items
 }
 
