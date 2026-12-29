@@ -1014,10 +1014,14 @@ def checks_tour(exe, lang, theme="light"):
         def undo():
             out = []
             for round_no in (1, 2):
-                run_palette_command(win, "مجلد جديد" if lang == "ar" else "new folder")
+                el, name = find(win, ["مجلد جديد", "New folder"])
+                if el is None:
+                    raise RuntimeError("no new-folder button in the toolbar")
+                activate(el)
                 time.sleep(1.5)
                 chord("enter")
                 time.sleep(2.0)
+                log(f"round {round_no}: new folder via {name!r}")
                 shot(f"{lang}-chk04-{round_no}-newfolder", win)
                 dump(win, f"{lang}-chk04-{round_no}-newfolder")
                 chord("ctrl", "z")
@@ -1030,6 +1034,20 @@ def checks_tour(exe, lang, theme="light"):
 
         # 5 - The last tab closed.
         def last_tab():
+            for _ in range(6):
+                closers = []
+                for el in win.descendants():
+                    try:
+                        if (el.element_info.name or "") in ("إغلاق علامة التبويب", "Close tab"):
+                            closers.append(el)
+                    except Exception:
+                        continue
+                if len(closers) <= 1:
+                    break
+                activate(closers[0])
+                time.sleep(1.5)
+            shot(f"{lang}-chk05-one-tab", win)
+            dump(win, f"{lang}-chk05-one-tab")
             chord("ctrl", "w")
             time.sleep(2.5)
             alive = proc.poll() is None
