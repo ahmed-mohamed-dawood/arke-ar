@@ -1,0 +1,86 @@
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index b897cdf1..c08198c6 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -1,5 +1,38 @@
+ # ما الجديد في أثير
+ 
++## 0.17.48 (2026-12-29)
++
++### حول
++- صفحة «حول» اتعملت من جديد: الصورة والهيرو والتوقيع بقوا في مكانهم في أي عرض للنافذة.
++
++### تحت الغطاء
++- إصلاحات داخلية من غير تغيير في الشكل: لوحة المفاتيح بقت في طبقتها الصح، والسحب على صفوف التاج والسايدبار بيمر على سياسة السحب الموحّدة، ومتغيّرات أثير الخاصة بقت مسيبة في حالها.
++
++## 0.17.47 (2026-12-29)
++
++### الاسم
++- البرنامج اسمه «أثير» في كل مكان: النوافذ، والملف التنفيذي، وملفات الإعدادات.
++
++### صفحة «حول»
++- الصفحة بقت تنزل لكولم واحد في النوافذ الضيقة، والصورة بقت جوه الكادر بحجمها بدل ما تتمدد وتتقص.
++- صورة صاحب البرنامج مبقتش تبان من تحت الكادر اللي تحته.
++
++### الإبلاغ عن مشكلة
++- «الإبلاغ عن مشكلة» بقى ليه صفحة لوحده في الإعدادات، بنص الرسالة اللي هتتبعت.
++
++### ما الجديد
++- «شوف الكل» في كارت «ما الذي تغيّر» بقى يفتح صفحة «ما الجديد».
++
++### عارض الصور
++- عارض صور جديد: تكبير الصورة، والتنقّل بين صور نفس الفولدر.
++
++### الملفات
++- وسوم على الملفات والفولدرات، وسجل للعمليات اللي بتحصل، وبحث عن الملفات المكرّرة.
++- سحب الملفات على الدوك.
++
++### المساعد
++- شيلنا المساعد من البرنامج.
++
+ ## 0.17.15 (2026-12-27)
+ 
+ ### المساعد
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index 5ccfc905..015541bb 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -1,5 +1,38 @@
+ # What's new in Atheer
+ 
++## 0.17.48 (2026-12-29)
++
++### About
++- The About page is built again: the picture, the hero and the signature sit where they belong at every window width.
++
++### Under the hood
++- Internal fixes with nothing new to look at: the keyboard lives in its own layer, dropping on the tag rows and the sidebar goes through the one drop policy, and Atheer's own environment variables are left alone.
++
++## 0.17.47 (2026-12-29)
++
++### Name
++- The program is called Atheer everywhere: the windows, the executable, and the settings files.
++
++### About
++- The page goes to one column in a narrow window, and the picture sits inside the card at its own size instead of stretching and being cut.
++- The author's picture no longer shows through the card under it.
++
++### Report a problem
++- "Report a problem" has a page of its own in Settings, with the text that will be sent.
++
++### What's new
++- "See all" on the "What changed" card opens the What's new page.
++
++### Image viewer
++- A new image viewer: zoom, and move between the pictures in the same folder.
++
++### Files
++- Tags on files and folders, a log of the operations that run, and a search for duplicate files.
++- Files dropped on the dock.
++
++### Assistant
++- The assistant is gone from the program.
++
+ ## 0.17.15 (2026-12-27)
+ 
+ ### Assistant
