@@ -240,6 +240,8 @@ pub(crate) struct Hams {
     visible: bool,
     /// Where he was drawn last, so a flight asks for the region again only when he moved.
     drawn_at: Point<Pixels>,
+    /// How many frames have been drawn: a window that stops drawing is told apart here.
+    renders: u64,
     /// Whether the palette of the hidden mode is the one drawn.
     hidden: bool,
     /// The drawing he shows, or the loop he is turning.
@@ -270,6 +272,7 @@ impl Hams {
             region: Vec::new(),
             visible: false,
             drawn_at: Point::default(),
+            renders: 0,
             hidden: false,
             motion: Motion::Still(Pose::Idle),
             mood: Mood::Awake,
@@ -687,7 +690,9 @@ impl Hams {
             said.len(),
             self.place
         );
-        if atheer_platform::dock::hit::set_region(self.hwnd, &parts) {
+        let took = atheer_platform::dock::hit::set_region(self.hwnd, &parts);
+        log::info!("hams: region taken {took} ({} parts)", parts.len());
+        if took {
             self.region = parts;
         }
     }
@@ -758,7 +763,9 @@ impl Hams {
         let left = px((said.left - self.place.left) as f32 / scale);
         let top = px((said.top - self.place.top) as f32 / scale);
         log::info!("hams: bubble {} at {said:?}, drawn at {left:?} {top:?}", anchor.id);
-        let line = |label: &'static str, body: gpui::SharedString| {
+        // Each label is a key written where it is used: `t!` is given a literal, never a
+        // variable, because a key it only meets at run time is handed back as the key.
+        let line = |label: gpui::SharedString, body: gpui::SharedString| {
             div()
                 .flex()
                 .flex_col()
@@ -767,7 +774,7 @@ impl Hams {
                     div()
                         .text_size(theme::fs_11())
                         .text_color(theme::text_muted())
-                        .child(t!(label).into_owned()),
+                        .child(label),
                 )
                 .child(div().text_size(theme::fs_12()).child(body))
         };
@@ -794,9 +801,9 @@ impl Hams {
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .child(entry.title),
                 )
-                .child(line("guide.section.what", entry.what))
-                .child(line("guide.section.how", entry.how))
-                .child(line("guide.section.tip", entry.tip))
+                .child(line(t!("guide.section.what").into_owned().into(), entry.what))
+                .child(line(t!("guide.section.how").into_owned().into(), entry.how))
+                .child(line(t!("guide.section.tip").into_owned().into(), entry.tip))
                 .child(
                     div()
                         .id("hams-ok")
@@ -896,6 +903,15 @@ impl Render for Hams {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // A flight and a bubble are drawn as their own pose; at rest he is whatever was asked for
         // last, which is the standing loop unless something else took it.
+        self.renders += 1;
+        log::info!(
+            "hams: render {} phase {:?} view {:?} window {:?} region {}",
+            self.renders,
+            self.phase,
+            window.bounds().size,
+            atheer_platform::dock::system::window_client(self.hwnd),
+            self.region.len()
+        );
         let palette = Palette::of(self.hidden);
         // The flight's pose is the way it is going, and it is drawn inside the animation: an
         // element is not cloned frame after frame, it is made again from a drawing that is kept.
