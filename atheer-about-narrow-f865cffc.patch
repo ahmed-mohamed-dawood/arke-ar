@@ -1,0 +1,90 @@
+diff --git a/crates/app/src/workspace/settings_panel/about.rs b/crates/app/src/workspace/settings_panel/about.rs
+index 1947774..de5f323 100644
+--- a/crates/app/src/workspace/settings_panel/about.rs
++++ b/crates/app/src/workspace/settings_panel/about.rs
+@@ -78,12 +78,14 @@ fn narrow(window: &gpui::Window) -> bool {
+ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let channel = build_info::built_channel().unwrap_or(Channel::Stable);
+     let rtl = atheer_ui::direction::is_rtl();
++    let narrow = narrow(p.window);
+ 
+     // The Atheer half: the identity, what the program is, and the two things a reader does here.
++    // It takes the free room beside the portrait only where there is a portrait beside it: in a
++    // column, `flex_1` and `h_full` have nothing to divide, and they stretched the card into a box
++    // with a void in the middle of it.
+     let identity = div()
+-        .flex_1()
+         .min_w_0()
+-        .h_full()
+         .flex()
+         .flex_col()
+         .justify_center()
+@@ -209,6 +211,40 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+                 .child(readable(t!("settings.about_author_meta").into_owned())),
+         );
+ 
++    // In a column the identity is the whole card and the portrait sits under it at its own size:
++    // a wrapper told to fill a column has no height to fill, and the picture stretched to it was a
++    // head cut off by the card's edge. 200 px, whole, with no name written over it — the name is
++    // already above it in the identity block.
++    let identity = if narrow {
++        identity
++    } else {
++        identity.flex_1().h_full()
++    };
++    let portrait = div()
++        .relative()
++        .flex_none()
++        .flex()
++        .items_end()
++        .justify_center()
++        .w_full()
++        .h(theme::scaled_px(200.))
++        .child(
++            div()
++                .absolute()
++                .bottom(theme::scaled_px(-24.))
++                .child(glow(theme::scaled_px(320.), 0.6)),
++        )
++        .child(
++            img(match (rtl, theme::is_dark()) {
++                (true, true) => AUTHOR_AR_BW.clone(),
++                (true, false) => AUTHOR_AR.clone(),
++                (false, true) => AUTHOR_EN_BW.clone(),
++                (false, false) => AUTHOR_EN.clone(),
++            })
++            .h(theme::scaled_px(200.))
++            .flex_none(),
++        );
++
+     let photo = div()
+         .relative()
+         .flex_none()
+@@ -235,9 +271,9 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         )
+         .child(author);
+ 
+-    // A narrow window gets one column: the picture, then the name, then the buttons, each the
+-    // full width of the card and nothing cut. The wide card keeps its two halves.
+-    let narrow = narrow(p.window);
++    // A narrow window gets one column: the name and the buttons first, then the portrait under
++    // them at its own size, and the card is as tall as what it holds. The wide card keeps its two
++    // halves.
+     let mut card = div()
+         .debug_selector(|| "about-hero".to_owned())
+         .relative()
+@@ -248,9 +284,12 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         .border_color(theme::line())
+         .flex();
+     card = if narrow {
+-        card.flex_col().items_center().gap(theme::s_8()).py(theme::s_16())
++        card.flex_col()
++            .items_start()
++            .gap(theme::s_16())
++            .p(theme::s_16())
+             .child(identity)
+-            .child(photo)
++            .child(portrait)
+     } else {
+         card = card.h(hero_h()).flex_row().items_center();
+         // The Atheer half comes first in the reading order and the photo second; a right-to-left
