@@ -1745,6 +1745,60 @@ def dock_magnify_shots(exe, lang, theme="light", magnify=100):
         collect_log(profile)
 
 
+def hams_probe(exe, lang, theme="light"):
+    """Where Hams sits after each of three clicks: the desktop, the «؟» beside Up, and the desktop
+    again. Tells a badge that hides him from a click that hides him from anything."""
+    profile = fresh_profile(theme, lang, width=1200)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(5)
+
+        def where(tag):
+            h = hams_window(proc.pid, win.handle)
+            if h is None:
+                log(f"{tag}: no hams window")
+                return None
+            r = h.rectangle()
+            try:
+                visible = user32.IsWindowVisible(h.handle)
+            except Exception:
+                visible = None
+            log(f"{tag}: ({r.left},{r.top})-({r.right},{r.bottom}) visible={visible}")
+            return (r.left, r.top, r.right, r.bottom)
+
+        user32.SetCursorPos(600, 300)
+        time.sleep(0.6)
+        where("start")
+        click_at(1350, 400)
+        time.sleep(1.0)
+        where("after a click on the desktop")
+        up, name = toolbar_up(win)
+        if up is None:
+            raise RuntimeError("no Up button")
+        r = up.rectangle()
+        bx = int(r.left) - 12 if lang == "ar" else int(r.right) + 12
+        by = (int(r.top) + int(r.bottom)) // 2
+        log(f"badge click at ({bx},{by}) beside {name!r}")
+        click_at(bx, by)
+        time.sleep(0.5)
+        where("after the badge click, 500ms")
+        time.sleep(1.2)
+        where("after the badge click, 1.7s")
+        ImageGrab.grab().save(OUT / f"{lang}-probe-after-badge.png")
+        click_at(1350, 400)
+        time.sleep(1.0)
+        where("after a second desktop click")
+        return "three clicks"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def hams_window(pid, main_handle):
     for w in windows_of(pid):
         try:
@@ -1900,6 +1954,7 @@ def main():
     parser.add_argument("--dock-shots", action="store_true")
     parser.add_argument("--dock-magnify", default="")
     parser.add_argument("--hams-shots", action="store_true")
+    parser.add_argument("--hams-probe", action="store_true")
     parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
     parser.add_argument("--strict", action="store_true")
@@ -1917,6 +1972,8 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.hams_probe:
+            step(f"hams probe {lang}", hams_probe, str(exe), lang, theme)
         if args.hams_shots:
             step(f"hams shots {lang}", hams_shots, str(exe), lang, theme)
         if args.dock_magnify:
