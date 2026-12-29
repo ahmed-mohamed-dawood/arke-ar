@@ -1,5 +1,13 @@
 # What's new in Atheer
 
+## 0.17.51 (2026-12-29)
+
+- A Start menu page: your programs in columns, a ring that turns, and cards you pick from.
+- The sentence box is on Basit's page, and paste and redo go where they belong.
+- Undo no longer brings back an older copy instead of the newer one.
+- The last tab opens the right tab, and a tampered update package is refused.
+- And 19 fixes.
+
 ## 0.17.48 (2026-12-29)
 
 ### About
