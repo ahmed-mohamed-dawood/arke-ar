@@ -1,0 +1,24 @@
+diff --git a/crates/app/src/tests/place_menus.rs b/crates/app/src/tests/place_menus.rs
+index 8ecbcdb1..e7c5a531 100644
+--- a/crates/app/src/tests/place_menus.rs
++++ b/crates/app/src/tests/place_menus.rs
+@@ -300,7 +300,8 @@ fn the_layout_of_a_menu_as_built_changes_nothing(cx: &mut TestAppContext) {
+ }
+ 
+ /// A row has the same icon in every menu that has it, the list's too, and every row has one but
+-/// "More options" and the list's own "View". The key on its right is the same outside the list,
++/// "More options", the list's own "View", and the rows of the file's own group ("Convert to…"),
++/// which carry none as their neighbours do. The key on its right is the same outside the list,
+ /// where the list's keys (Enter, Alt+Enter) are for what is selected there.
+ #[gpui::test]
+ #[cfg_attr(not(windows), ignore = "written with Windows paths")]
+@@ -308,7 +309,8 @@ fn a_row_looks_the_same_everywhere(cx: &mut TestAppContext) {
+     let (view, cx) = window(cx, Arc::new(FakeShell::default()));
+     let mut beside = BESIDE.to_vec();
+     beside.push(SHARE);
+-    let bare = [t!("menu.more_options"), t!("menu.view")].map(std::borrow::Cow::into_owned);
++    let bare = [t!("menu.more_options"), t!("menu.view"), t!("menu.convert_to")]
++        .map(std::borrow::Cow::into_owned);
+     let mut icons = HashMap::new();
+     let mut keys = HashMap::new();
+     everywhere(&view, cx, &beside, false, |cx, what| {
