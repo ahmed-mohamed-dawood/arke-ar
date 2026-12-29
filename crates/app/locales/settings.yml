@@ -137,6 +137,9 @@ settings.pure_black_note:
 settings.themes_title:
   en: "Themes"
   ar: "الثيمات"
+settings.themes_desc:
+  en: "The thirty themes Atheer ships. Pick one and the whole window takes its colours, its corners and its surface at once."
+  ar: "التلاتين ثيم اللي أثير بتيجي بيهم. اختار واحد والشباك كله بياخد ألوانه وزواياه وسطحه في نفس اللحظة."
 settings.themes_reset:
   en: "Back to Atheer's own"
   ar: "رجوع لأصلي أثير"
@@ -1127,9 +1130,6 @@ settings.about_source_code:
 settings.about_licenses:
   en: "Licenses"
   ar: "التراخيص"
-settings.themes_desc:
-  en: "A theme is one look. The window and the dock each keep their own, so choosing one here never changes the other. Give a look to the window, to the dock, or to both."
-  ar: "الثيم شكل واحد. النافذة والدوك كل واحد بيحتفظ بثيمه، فاختيار حاجة هنا عمره ما بيغيّر التانية. دّي الشكل للنافذة، أو للدوك، أو للاتنين."
 settings.themes_dark:
   en: "Dark"
   ar: "داكن"

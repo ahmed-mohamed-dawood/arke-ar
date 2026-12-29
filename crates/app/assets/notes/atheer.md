@@ -1,5 +1,12 @@
 # What's new in Atheer
 
+## 0.17.53 (2026-12-29)
+
+- The dock's icons grow under the pointer again, and how far they grow is a setting of its own.
+- A Themes page with the thirty themes Atheer ships: pick one and the whole window takes it, and one click goes back to Atheer's own.
+- The sidebar's shade follows the window's background opacity, so the bar and the list beside it no longer disagree.
+- The About page reads the real notes for the version you are on, and its hero mirrors in Arabic.
+
 ## 0.17.52 (2026-12-29)
 
 - The copyright line on the About page now reads the same in Arabic and in English.
