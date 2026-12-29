@@ -6,7 +6,6 @@
 - Dock magnification: the icon under the pointer is the one that grows, and the strength is now a setting.
 - About page: the photo and the text now sit where they belong in Arabic.
 - Sidebar: its opacity now follows the middle column's.
-- Start menu: fixed in Arabic, with the letter at the start of the row and the name at the end.
 - Dock: a window that returns no snapshot now shows the app's icon instead of a black square.
 
 ## 0.17.52 (2026-12-29)
