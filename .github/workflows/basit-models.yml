@@ -1,0 +1,100 @@
+name: basit models
+
+# The بسيط intent model, measured on a runner: how far the fastText model is from the C++ reader
+# (`parity.py`), and what the new model gets wrong that the old one got right (`measure.py`).
+#
+# Nothing here builds the app and nothing here is a release. Run it by hand (Actions › basit
+# models › Run workflow). The models are not in the tree — a `.ftz` is a trained artefact, not
+# source — so each run is told where to fetch them, and a run that is told nothing fails instead
+# of measuring an empty folder.
+on:
+  workflow_dispatch:
+    inputs:
+      old_model:
+        description: "URL of the baseline intents_ar_en.ftz (required)"
+        required: true
+      new_model:
+        description: "URL of the candidate intents_ar_en.ftz (empty: train one from corpus_url)"
+        default: ""
+      corpus_url:
+        description: "URL of the training JSONL, one sentence to a line (used when new_model is empty)"
+        default: ""
+      labels:
+        description: "the label list every command names"
+        default: "tools/basit/labels_corpus.json"
+
+permissions:
+  contents: read
+
+env:
+  # fastText is the C++ library through its binding, and the binding is built against numpy 1.
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  measure:
+    name: parity and measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: fastText
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet fasttext-wheel "numpy<2"
+
+      - name: Fetch the models
+        env:
+          OLD: ${{ inputs.old_model }}
+          NEW: ${{ inputs.new_model }}
+          CORPUS: ${{ inputs.corpus_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p work/models_old work/models
+          if [ -z "${OLD}" ]; then
+            echo "::error::no old_model was given: there is nothing to measure against"
+            exit 1
+          fi
+          curl -fsSL "${OLD}" -o work/models_old/intents_ar_en.ftz
+          if [ -n "${NEW}" ]; then
+            curl -fsSL "${NEW}" -o work/models/intents_ar_en.ftz
+          elif [ -n "${CORPUS}" ]; then
+            curl -fsSL "${CORPUS}" -o work/corpus.jsonl
+            python tools/basit/prep_intents.py --input work/corpus.jsonl \
+              --labels "${{ inputs.labels }}" --out work/
+            python tools/basit/train.py --work work/ \
+              --labels "${{ inputs.labels }}" --out work/models
+          else
+            echo "::error::neither new_model nor corpus_url was given: there is no candidate"
+            exit 1
+          fi
+          ls -l work/models_old work/models
+
+      - name: parity against the C++ reader
+        run: |
+          set -euo pipefail
+          python tools/basit/parity.py --unquantised 2>&1 | tee work/parity.log
+
+      - name: what the new model gets wrong that the old one got right
+        run: |
+          set -euo pipefail
+          python tools/basit/measure.py --old work/models_old/intents_ar_en.ftz \
+            --new work/models/intents_ar_en.ftz --dump-wrong work/wrong.jsonl 2>&1 | tee work/measure.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: basit-models-${{ github.run_id }}
+          path: |
+            work/wrong.jsonl
+            work/parity.log
+            work/measure.log
+            work/models/report.json
+          if-no-files-found: warn
+          retention-days: 14
