@@ -1,0 +1,41 @@
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index 13d4dd4d..1f733558 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -2,7 +2,7 @@
+ 
+ ## 0.17.52 (2026-12-29)
+ 
+-- سطر الحقوق في صفحة «حول» بقى واحد في العربي والإنجليزي.
++- صفحة «حول»: سطر الحقوق بقى واحد في العربي والإنجليزي، واسم صاحب البرنامج مش مكرر فيه.
+ 
+ ## 0.17.51 (2026-12-29)
+ 
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index caaf7721..a817df9b 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -2,7 +2,7 @@
+ 
+ ## 0.17.52 (2026-12-29)
+ 
+-- The copyright line on the About page now reads the same in Arabic and in English.
++- The About page's copyright line reads the same in Arabic and in English, and the owner's name is no longer repeated in it.
+ 
+ ## 0.17.51 (2026-12-29)
+ 
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index d8627863..2dfdebeb 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1068,8 +1068,8 @@ settings.about_author_meta:
+   en: "rzzx08 · Lead Developer"
+   ar: "rzzx08 · Lead Developer"
+ settings.about_credit:
+-  en: "Ahmed Dawood · Copyright © 2026 Koimsurai & Ahmed Dawood · AGPL-3.0 · no warranty"
+-  ar: "أحمد داوود · حقوق النشر © 2026 Koimsurai وأحمد داوود · AGPL-3.0 دون أي ضمان"
++  en: "Copyright © 2026 Koimsurai & Ahmed Dawood · AGPL-3.0 · no warranty"
++  ar: "حقوق النشر © 2026 Koimsurai وأحمد داوود · AGPL-3.0 دون أي ضمان"
+ settings.about_c1:
+   en: "Complete Arabic RTL interface"
+   ar: "واجهة عربية RTL كاملة"
