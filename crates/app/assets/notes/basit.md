@@ -1,7 +1,7 @@
-Basit isn't in Atheer yet. It is an engine being built on the side, and the numbers below come from its own tests, not from the build you have.
+Basit's page lives in Atheer's settings. The engine reads the command on the machine itself, with no model and no network, and asks before a change it cannot undo.
 
-- Name: Basit, an Egyptian Arabic command engine that runs on the machine, before any model.
-- Sentences: 332 of 374 real sentences from its own speech are understood (88.8%): 324 full runs and 8 plans.
-- Items: 6 of 8 are done: entity freezing, the self-correction guard, verb resolution by its object, quoting as an entity, Egyptian prefixes, the flipped-keyboard detector. Left: weighted matching and Frame.
-- Tests: 54 green, zero errors out of 400.
-- Offline: runs with no model and no network.
+- Name: Basit, an Egyptian Arabic command engine that runs on the machine.
+- Offline: the reader is rules on the machine; a sentence is understood without leaving it.
+- Confirmation: two steps — the plan is shown, and running it waits for your yes.
+- Model: not in this release; what runs is the rules.
+- Coverage: 110 tests cover the engine.
