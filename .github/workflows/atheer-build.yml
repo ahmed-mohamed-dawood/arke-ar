@@ -161,7 +161,11 @@ jobs:
           path: target/release/atheer.exe
           if-no-files-found: error
           retention-days: 14
+      # A release is published from the release line only. Any other ref (a branch a feature is
+      # being tried on) still builds and uploads its artifact above, so the run answers "does this
+      # compile and pass", and takes no version number and no public page with it.
       - name: Create and publish stable update release
+        if: github.ref == 'refs/heads/feat/atheer-ar' || startsWith(github.ref, 'refs/tags/')
         id: release
         shell: pwsh
         env:
@@ -223,7 +227,7 @@ jobs:
           "url=$($published.html_url)" >> $env:GITHUB_OUTPUT
           Write-Host "Stable release: $($published.html_url)"
       - name: Remove incomplete draft release
-        if: failure() && steps.version.outputs.version != ''
+        if: failure() && (github.ref == 'refs/heads/feat/atheer-ar' || startsWith(github.ref, 'refs/tags/')) && steps.version.outputs.version != ''
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
