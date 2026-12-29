@@ -105,6 +105,11 @@ jobs:
             throw 'ATHEER_DEMO_PLAN is in a build made without the feature'
           }
           Write-Host "not in the build made without it ($($bytes.Length) bytes searched)"
+      # A script with an Arabic literal outside a comment is read as ANSI by PowerShell 5.1 and types
+      # mojibake: this is the check that stops that before a run spends twenty minutes on a build.
+      - name: no non-ASCII in the scripts
+        shell: powershell
+        run: ./tools/check-ps1-ascii.ps1
       - name: Screenshots
         shell: powershell
         env:
