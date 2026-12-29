@@ -52,10 +52,9 @@ impl FastTextClassifier {
     pub fn from_bytes(bytes: Vec<u8>) -> Result<Self, IntentError> {
         let facts = ModelFile::read(&bytes)?;
 
-        let loaded = catch_unwind(AssertUnwindSafe(|| {
+        let loaded = caught(catch_unwind(AssertUnwindSafe(|| {
             FastText::load_from_reader(std::io::Cursor::new(bytes))
-        }))
-        .map_err(|_| IntentError::EnginePanic)?;
+        })))?;
 
         Ok(Self {
             engine: loaded.map_err(engine_error)?,
@@ -100,10 +99,9 @@ impl IntentClassifier for FastTextClassifier {
             });
         }
 
-        let predicted = catch_unwind(AssertUnwindSafe(|| {
+        let predicted = caught(catch_unwind(AssertUnwindSafe(|| {
             self.engine.predict(sentence, self.labels.len(), 0.0)
-        }))
-        .map_err(|_| IntentError::EnginePanic)?;
+        })))?;
 
         let predictions = match predicted {
             Ok(predictions) => predictions,
@@ -131,6 +129,16 @@ impl IntentClassifier for FastTextClassifier {
     }
 }
 
+/// What a caught panic is: the engine stopped instead of answering, and the file is not usable.
+/// The payload is a panic message and not an error, which is why it is dropped.
+#[expect(
+    clippy::map_err_ignore,
+    reason = "a panic payload is a message, not the error being reported"
+)]
+fn caught<T>(result: std::thread::Result<T>) -> Result<T, IntentError> {
+    result.map_err(|_| IntentError::EnginePanic)
+}
+
 /// The engine's failure, said in this crate's terms.
 fn engine_error(error: fasttext_pure_rs::Error) -> IntentError {
     match error {
@@ -139,7 +147,9 @@ fn engine_error(error: fasttext_pure_rs::Error) -> IntentError {
         fasttext_pure_rs::Error::UnsupportedVersion { actual, .. } => {
             IntentError::not_a_model(format!("binary version {actual}"))
         }
-        other => IntentError::damaged(format!("the reader refused it: {other}")),
+        fasttext_pure_rs::Error::InvalidModel(what) => {
+            IntentError::damaged(format!("the reader refused it: {what}"))
+        }
     }
 }
 
@@ -220,6 +230,97 @@ mod tests {
                 .all(|ranked| !ranked.label.starts_with("__label__")),
             "{:?}",
             answer.ranked
+        );
+    }
+
+    /// Facebook's `Dictionary::hash`: FNV-1a over the bytes, each sign-extended before the xor.
+    fn hash(word: &str) -> u32 {
+        let mut h: u32 = 2_166_136_261;
+        for byte in word.as_bytes() {
+            h ^= *byte as i8 as u32;
+            h = h.wrapping_mul(16_777_619);
+        }
+        h
+    }
+
+    /// The two ids a bigram can land on, as `nwords + hash % bucket`: what Facebook's reader
+    /// computes (the hashes kept in an `int32_t` and widened to `u64`, which sign-extends them)
+    /// and what a reader that widened the `u32` directly computes.
+    fn bigram_ids(first: &str, second: &str, nwords: i32, bucket: u32) -> (i32, i32) {
+        // `as` from `i32` to `u64` is the sign extension Facebook's `uint64_t h = hashes[i]` does.
+        let signed = (hash(first) as i32 as u64)
+            .wrapping_mul(116_049_371)
+            .wrapping_add(hash(second) as i32 as u64)
+            % u64::from(bucket);
+        let zeroed = u64::from(hash(first))
+            .wrapping_mul(116_049_371)
+            .wrapping_add(u64::from(hash(second)))
+            % u64::from(bucket);
+        (nwords + signed as i32, nwords + zeroed as i32)
+    }
+
+    /// A regression test for the reason this crate is vendored at all: a bigram whose first hash
+    /// has its top bit set has to land on the id Facebook's reader gives it. If the widening in
+    /// `add_word_ngrams` goes back to `u32 as u64`, the bigram lands on the other id, the word's
+    /// weight is not added, and this answer becomes the flat one.
+    #[test]
+    fn a_bigram_with_a_negative_hash_lands_where_the_cpp_reader_puts_it() {
+        // Not a power of two: the difference between the two widenings is a multiple of 2^32, so a
+        // bucket that divides 2^32 would land both ids on the same row and prove nothing. Every
+        // model this project trains uses 200000, which does not.
+        const BUCKET: u32 = 1000;
+        const NWORDS: i32 = 2;
+        let candidates = [
+            "امسح",
+            "الملف",
+            "انسخ",
+            "الفولدر",
+            "التقرير",
+            "الصور",
+            "ده",
+            "شيل",
+        ];
+        let pair = candidates
+            .iter()
+            .flat_map(|first| candidates.iter().map(move |second| (*first, *second)))
+            .find(|(first, second)| {
+                let (signed, zeroed) = bigram_ids(first, second, NWORDS, BUCKET);
+                first != second && signed != zeroed
+            })
+            .expect("some pair of these words hashes differently widened");
+
+        let (signed, zeroed) = bigram_ids(pair.0, pair.1, NWORDS, BUCKET);
+        assert_ne!(signed, zeroed);
+
+        let mut builder = Builder::new();
+        builder.labels = vec!["act".to_string(), "ask".to_string()];
+        builder.words = vec![pair.0.to_string(), pair.1.to_string()];
+        builder.dim = 2;
+        builder.bucket = BUCKET as i32;
+        builder.word_ngrams = 2;
+        let rows = (NWORDS as usize) + BUCKET as usize;
+        let mut input = vec![0.0_f32; rows * 2];
+        // Only the row the C++ reader's id names carries a weight; the row the zero-extended id
+        // names stays zero, so a reader that widens the wrong way answers flat.
+        input[signed as usize * 2] = 4.0;
+        builder.input_weights = Some(input);
+        builder.output_weights = Some(vec![3.0, 0.0, 0.0, 3.0]);
+
+        let classifier = FastTextClassifier::from_bytes(builder.build()).expect("a model");
+        let sentence = format!("{} {}", pair.0, pair.1);
+        let answer = classifier.classify(&sentence, 1).expect("an answer");
+
+        // Two words and two bigrams (the pair, and the pair's second word with the end of the
+        // sentence), so the row that carries 4 is averaged over four: the hidden value is 1, the
+        // logit 3, and the answer `e^3/(e^3+1)` — plus fastText's 1e-5, as the reader answers it.
+        let expected = 3.0_f32.exp() / (3.0_f32.exp() + 1.0) + 1e-5;
+        let top = answer.top().expect("a top label");
+        assert_eq!(top.label, "act");
+        assert!(
+            (top.probability - expected).abs() < 1e-5,
+            "{} is not {expected}: the bigram should land on {signed}, and a reader that widens \
+             the hash the other way would use {zeroed}",
+            top.probability
         );
     }
 }

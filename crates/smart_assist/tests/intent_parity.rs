@@ -85,7 +85,7 @@ fn the_probability_matches_the_cpp_reader() {
     let references: Vec<Reference> = serde_json::from_str(
         &std::fs::read_to_string(from_the_workspace_root(&reference)).expect("the dump reads"),
     )
-            .expect("the dump is the JSON parity.py writes");
+    .expect("the dump is the JSON parity.py writes");
     assert!(!references.is_empty(), "the dump holds no sentences");
 
     let mut worst = 0.0_f32;

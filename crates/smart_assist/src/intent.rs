@@ -129,7 +129,12 @@ impl std::error::Error for IntentError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Io(error) => Some(error),
-            _ => None,
+            Self::TooLarge { .. }
+            | Self::NotAModel { .. }
+            | Self::Damaged { .. }
+            | Self::NoLabels
+            | Self::EnginePanic
+            | Self::EmptySentence => None,
         }
     }
 }

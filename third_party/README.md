@@ -7,6 +7,30 @@ Copies of crates.io packages with Arke's fixes on top. `[patch.crates-io]` in th
 The lists below describe each change. The changes themselves are also kept as patches against
 the pristine package, so an upgrade re-applies them and a check catches an edit nobody recorded.
 
+## fasttext-pure-rs
+
+`third_party/fasttext-pure-rs` is the 0.1.0 package with two changes, both in its reader:
+
+1. **`dictionary.rs`, `add_word_ngrams`.** Facebook keeps a line's word hashes in a
+   `std::vector<int32_t>` and widens each one to `uint64_t` (`Dictionary::addWordNgrams` in
+   fastText's `src/dictionary.cc`), which **sign-extends** a hash with its top bit set. Widening
+   the `u32` instead zero-extends it, so every bigram whose first hash was negative landed on a
+   different id and the model answered from the wrong rows. Measured on a 34-label model and 80
+   held-out sentences: labels 78/80 before, 80/80 after; worst probability difference 0.26163
+   before, 5.3e-7 after.
+2. **`quantized_matrix.rs`, `ProductQuantizer`.** Every sub-vector is read `dsub` wide, the last
+   one included, as `ProductQuantizer::get_centroids` does, instead of widening the last to
+   `lastdsub`. This one changed no measured number on its own; it is here because it is what the
+   C++ reader does.
+
+The `.ftz` and `.bin` of the same model are compared with `tools/basit/parity.py`, which reads the
+model with the C++ library and with `cargo build -p atheer-smart-assist --bin predict`'s binary;
+`crates/smart_assist/tests/intent_parity.rs` is the same comparison as a test, and
+`crates/smart_assist/src/intent/fasttext.rs` has a regression test that fails if the widening goes
+back to zero-extension.
+
+This crate is not covered by `cargo xtask gpui-patches`, which is GPUI's own tool.
+
 ## Patch files
 
 `third_party/patches/<crate>/` holds, for each crate:

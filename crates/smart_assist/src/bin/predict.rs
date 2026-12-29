@@ -49,7 +49,7 @@ fn run() -> Result<(), String> {
     let k = match arguments.next() {
         Some(value) => value
             .parse::<usize>()
-            .map_err(|_| format!("k: {value} is not a count"))?,
+            .map_err(|error| format!("k: {value} is not a count ({error})"))?,
         None => DEFAULT_K,
     };
 

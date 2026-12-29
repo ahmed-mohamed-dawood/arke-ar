@@ -109,7 +109,7 @@ impl<'a> Cursor<'a> {
     fn count(&mut self, what: &str, most: usize) -> Result<usize, IntentError> {
         let raw = self.i32(what)?;
         let value = usize::try_from(raw)
-            .map_err(|_| IntentError::damaged(format!("{what}: {raw} is negative")))?;
+            .map_err(|error| IntentError::damaged(format!("{what}: {raw} ({error})")))?;
         if value > most {
             return Err(IntentError::damaged(format!(
                 "{what}: {value} is above the {most} this reader holds"
@@ -122,7 +122,7 @@ impl<'a> Cursor<'a> {
     fn count64(&mut self, what: &str, most: usize) -> Result<usize, IntentError> {
         let raw = self.i64(what)?;
         let value = usize::try_from(raw)
-            .map_err(|_| IntentError::damaged(format!("{what}: {raw} is negative")))?;
+            .map_err(|error| IntentError::damaged(format!("{what}: {raw} ({error})")))?;
         if value > most {
             return Err(IntentError::damaged(format!(
                 "{what}: {value} is above the {most} this reader holds"
@@ -165,13 +165,10 @@ impl<'a> Cursor<'a> {
     }
 }
 
-/// The arguments at the head of the file, of which the reader needs a few.
+/// The arguments at the head of the file, of which the reader needs two.
 struct Args {
     dim: usize,
-    word_ngrams: usize,
     bucket: usize,
-    minn: usize,
-    maxn: usize,
 }
 
 impl ModelFile {
@@ -279,13 +276,7 @@ fn read_args(cursor: &mut Cursor<'_>) -> Result<Args, IntentError> {
         )));
     }
 
-    Ok(Args {
-        dim,
-        word_ngrams,
-        bucket,
-        minn,
-        maxn,
-    })
+    Ok(Args { dim, bucket })
 }
 
 /// The dictionary: every word and label, and the pruning table.
