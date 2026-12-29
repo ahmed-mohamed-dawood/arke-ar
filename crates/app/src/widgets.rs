@@ -722,7 +722,9 @@ fn blank(picture: &atheer_core::thumbs::Thumbnail) -> bool {
             dark += 1;
         }
     }
-    same * 100 / total > 97 && dark * 100 / total > 90
+    // Nearly every pixel dark: at the size a tile draws, the icon reads as a black square. The
+    // console programs' own pictures are like that, and a drawn shortcut says more than a square.
+    dark * 100 / total > 85 || same * 100 / total > 97
 }
 
 /// Starts an application, as a double click on its shortcut would.
@@ -1479,9 +1481,10 @@ impl WidgetView {
 
     /// The thin bar of the capsule, folded.
     fn capsule(&self) -> AnyElement {
-        // The bar is a pill: its ends curve in over the row, so the row keeps clear of them.
+        // The bar is a pill: its ends curve in over the row, so the row keeps clear of them and
+        // three pictures leave the folder's name room to be read whole.
         let mut icons = Vec::new();
-        for entry in self.entries.iter().take(5) {
+        for entry in self.entries.iter().take(3) {
             icons.push(crate::file_icons::icon(entry.look, theme::scaled_px(20.)));
         }
         div()
