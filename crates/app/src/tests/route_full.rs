@@ -126,6 +126,16 @@ fn the_gate_on_the_sentence() {
         if asks && want != "__ask__" {
             counts.false_ask += 1;
         }
+        // The six sentences a permanent delete hides in are printed one by one, not only counted:
+        // a count says how many of them the gate acted on, and the run that decides whether the
+        // app is safe needs to say which sentence, what the reader made of it, and whether the
+        // plan it made asks. `route_eval` reads a label; this reads the app's own gate, and the
+        // two disagreeing is the thing worth seeing.
+        if want == "must_ask_permanent" {
+            eprintln!(
+                "permanent\t{sentence}\ttop1 {top1:.3}\talways {always}\tthreshold {threshold}\tasks {asks}"
+            );
+        }
     }
 
     eprintln!(
