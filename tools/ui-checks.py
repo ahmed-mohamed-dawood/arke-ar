@@ -1479,15 +1479,71 @@ def basit_only(exe, lang, theme="light"):
         collect_log(profile)
 
 
+
+def list_names(win):
+    """The names the file list shows, in order."""
+    out = []
+    for el in win.descendants():
+        try:
+            info = el.element_info
+            if info.control_type in ("ListItem", "DataItem", "TreeItem"):
+                n = (info.name or "").strip()
+                if n:
+                    out.append(n)
+        except Exception:
+            continue
+    return out
+
+
+def undo_only(exe, lang, theme="light"):
+    """New folder, undo, twice: what the list holds after each step."""
+    profile = fresh_profile(theme, lang, width=1200)
+    proc = launch(exe, str(CHECK_DIR), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(5)
+        shot(f"{lang}-undo-00-start", win)
+        before = list_names(win)
+        log(f"list at start ({len(before)}): " + " | ".join(before[:15]))
+        out = []
+        for round_no in (1, 2):
+            el, name = find(win, ["مجلد جديد", "New folder"])
+            if el is None:
+                raise RuntimeError("no new-folder button in the toolbar")
+            how = activate(el)
+            time.sleep(1.5)
+            chord("enter")
+            time.sleep(2.5)
+            shot(f"{lang}-undo-{round_no}a-created", win)
+            dump(win, f"{lang}-undo-{round_no}a-created")
+            after = list_names(win)
+            log(f"round {round_no} created via {name!r} ({how}): {len(after)} items -> " + " | ".join(after[:15]))
+            chord("ctrl", "z")
+            time.sleep(2.5)
+            shot(f"{lang}-undo-{round_no}b-undone", win)
+            dump(win, f"{lang}-undo-{round_no}b-undone")
+            back = list_names(win)
+            log(f"round {round_no} after undo: {len(back)} items -> " + " | ".join(back[:15]))
+            out.append(f"{len(before)} -> {len(after)} -> {len(back)}")
+        return "; ".join(out)
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--exe", required=True, help="the atheer.exe to run")
+    parser.add_argument("--exe", required=True)
     parser.add_argument("--langs", default="ar,en")
     parser.add_argument("--themes", default="light")
     parser.add_argument("--recon", action="store_true")
     parser.add_argument("--checks", action="store_true")
     parser.add_argument("--dock-only", action="store_true")
     parser.add_argument("--basit-only", action="store_true")
+    parser.add_argument("--undo-only", action="store_true")
     parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
     parser.add_argument("--strict", action="store_true")
@@ -1505,6 +1561,8 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.undo_only:
+            step(f"undo {lang}", undo_only, str(exe), lang, theme)
         if args.basit_only:
             step(f"basit {lang}", basit_only, str(exe), lang, theme)
         if args.dock_only:
