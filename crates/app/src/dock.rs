@@ -87,20 +87,6 @@ const ARRIVE: Duration = Duration::from_millis(180);
 /// How long a power command stays armed: a second click after this starts over rather than
 /// shutting the machine down.
 const ARMED_FOR: Duration = Duration::from_secs(5);
-/// How much bigger the icon under the pointer is drawn, as a share of its own side, at 100 % of
-/// the magnify setting: a 44 px icon reaches 56 px. That is as far as the bar allows — the glass
-/// is 72 px tall and the icon stands on its floor, so the growth goes up into 13 px of room, and
-/// sideways it takes 6 px each way where the gap to the next cell is 10, so no two icons touch.
-const MAGNIFY_MOST: f32 = 0.28;
-/// The most the icon is ever drawn, as a share of its side, whatever the setting says: at 200 %
-/// the growth would be 56 %, and a 44 px icon would be 69 px in a glass 72 px tall with its foot
-/// on the glass's floor — 50 % keeps 3 px of air over it and never lets two icons meet.
-const MAGNIFY_CAP: f32 = 0.50;
-/// How far that growth reaches, in cells: one icon either side of the pointer, and nothing past
-/// it. The falloff is a cosine, so an icon at the edge of the reach is its rest size and the row
-/// never jumps as the pointer crosses a boundary.
-const MAGNIFY_REACH: f32 = 1.5;
-
 /// The side of a Start or power cell, design px: an icon's own, so the buttons stand in the row
 /// as the icons do.
 const BUTTON_SIDE: f32 = layout::ICON_REST;
@@ -2055,9 +2041,8 @@ struct Look {
     gap: f32,
     /// The glass's corner radius, design px.
     radius: f32,
-    /// The magnify setting as a share (`dock_magnify`, percent over 100): how much bigger the icon
-    /// under the pointer is drawn, up to [`MAGNIFY_MOST`]. 0 draws every icon at its rest size and
-    /// leaves the halo as the only answer to the pointer.
+    /// How much an icon grows under the pointer, as a share of the app's spring: 1 is the growth
+    /// the rest of Atheer uses, 0 none.
     magnify: f32,
     /// Whether the row carries the Start button at its start and the power button at its end.
     start: bool,
@@ -2375,55 +2360,22 @@ impl Render for Dock {
         // An icon is as big as the glass has room for: a short dock gets smaller icons rather than
         // ones standing out of it, and the glass itself is never cut.
         let side = self.icon_side();
-        // What the row is drawn at this frame: the icon under the pointer grows, the ones beside
-        // it grow by a cosine of how far their centre is from the pointer, and past the reach
-        // every icon is its rest size (`layout::magnified`). The pointer's place comes from
-        // `self.pointer`, measured from the same edge the cells are laid out from — the right one
-        // in a right-to-left layout — so the icon that grows is the one under the mouse, at either
-        // end of the row and in either direction.
-        //
-        // The CELLS keep the width they settle at: the row does not move, the bar does not resize
-        // and the window is not put anywhere again while the pointer travels. Only what stands
-        // inside a cell grows, which is what makes the movement one frame per move instead of a
-        // layout per move. The cells the pointer is measured against are the whole row, or only
-        // the apps where the bar fills the screen and its other slots stand outside the middle
-        // the apps are in — the same reading `hover` takes the pointer with.
-        let (row_sizes, cells_of): (Vec<f32>, Vec<Option<usize>>) = if self.look.full_width {
-            (
-                vec![side; self.items.len()],
-                (0..self.items.len()).map(Some).collect(),
-            )
-        } else {
-            (self.sizes(), self.row_items())
-        };
-        let centres = layout::centers(&row_sizes, 0.0, layout::ICON_GAP);
-        let grown = match self.pointer {
-            Some(pointer) if self.look.magnify > 0.0 => layout::magnified(
-                &centres,
-                pointer,
-                side,
-                // The setting is a strength, not a switch: 100 % is the growth the dock was drawn
-                // with, 150 % is half again and 200 % is twice it, cut at the bar's own height.
-                side * (1.0 + (MAGNIFY_MOST * self.look.magnify).min(MAGNIFY_CAP)),
-                (side + layout::ICON_GAP) * MAGNIFY_REACH,
-            ),
-            _ => vec![side; centres.len()],
-        };
+        // The pointer's icon gets a halo and nothing else: no icon grows, no neighbour follows it,
+        // and the row is measured exactly as it is drawn. That is the taskbar's own way of showing
+        // which icon is under the mouse, and it is what was asked for.
         for ix in 0..self.items.len() {
             let key = self.key_at(ix);
             let picture = key.as_ref().and_then(|key| self.icons.get(key).cloned());
-            // What this app is drawn at now: its magnified side while the pointer is near it, and
-            // less while it arrives in the row (`entrance`). Never past the room the glass has.
+            // What this app is drawn at now: its whole side, or less while it arrives in the row
+            // (`entrance`), and larger while the pointer is on it. The growth is the distance
+            // from the pointer, in cells, run through a cosine: an icon's size follows the
+            // pointer, so moving it along the row is a curve the eye follows, and crossing from
+            // one icon to the next changes nothing at the boundary because the curve is
+            // continuous there. A spring per icon (which is what was here) could not do that: it
+            // answered an event, so one icon popped and its neighbours never moved.
             let entered = self.entrance(ix);
             let cell_side = side * entered;
-            let drawn = cells_of
-                .iter()
-                .position(|held| *held == Some(ix))
-                .and_then(|cell| grown.get(cell))
-                .copied()
-                .unwrap_or(side)
-                .min(side * (1.0 + (MAGNIFY_MOST * self.look.magnify).min(MAGNIFY_CAP)));
-            let icon = drawn * entered;
+            let icon = cell_side;
             // The icon under the pointer, and only that one: a rounded box the size of its cell, a
             // signal-coloured hairline and an eight per cent wash of the same colour, the icon's
             // own radius. Nothing grows and nothing moves — the box is drawn inside the cell the
