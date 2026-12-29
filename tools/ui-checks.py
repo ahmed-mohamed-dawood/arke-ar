@@ -2127,6 +2127,23 @@ def start_menu_shots(exe, lang, theme="light"):
             except Exception:
                 continue
         chord("esc")
+        # The other end of the row is the power cell, and it answers with a menu drawn inside the
+        # dock itself. If that one answers and the Start cell does not, the click reaches the dock
+        # and the Start cell is what is wrong; if neither answers, no click reaches it at all.
+        time.sleep(0.8)
+        px, pwide = centres[0] if lang == "ar" else centres[-1]
+        log(f"clicking the power cell at ({px},{y}) (a {pwide}px cell at the row's other end)")
+        click_at(px, y)
+        time.sleep(1.5)
+        ImageGrab.grab().save(OUT / f"{lang}-startmenu-power-screen.png")
+        log(f"shot {lang}-startmenu-power-screen.png (whole screen after the power cell)")
+        for w in windows_of(proc.pid):
+            try:
+                r = w.rectangle()
+                log(f"after the power click: ({r.left},{r.top})-({r.right},{r.bottom}) "
+                    f"{r.right - r.left}x{r.bottom - r.top}")
+            except Exception:
+                continue
         return f"{len(centres)} dock cells, clicked the last"
     finally:
         proc.kill()
