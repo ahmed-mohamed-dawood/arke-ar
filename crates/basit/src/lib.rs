@@ -1407,8 +1407,10 @@ impl Parser {
                     | "prev_tab"
                     | "reopen_tab"
                     | "duplicate_tab"
-                    // The last operation, not a file: the sentence has no argument to carry.
+                    // The last operation and the clipboard, not a file: the sentence has no
+                    // argument to carry.
                     | "redo"
+                    | "paste"
                     | "go_back"
                     | "go_forward"
                     | "go_up"
@@ -3850,6 +3852,37 @@ fn redo_cue(t: &[String]) -> Option<&'static str> {
     None
 }
 
+/// Whether the sentence asks for what was cut or copied to be put here: paste. Said with the
+/// clipboard named («الكليبورد»، «الحافظه»), as the shortcut it is (`norm` writes `ctrl+v` as
+/// `ctrl v`), or with a verb the tables already know.
+fn paste_cue(t: &[String]) -> Option<&'static str> {
+    if word_in(
+        t,
+        &[
+            "الكليبورد",
+            "كليبورد",
+            "clipboard",
+            "الحافظه",
+            "حافظه",
+            "الصق",
+            "الزق",
+            "لصق",
+            "لزق",
+            "الصقهم",
+            "الزقهم",
+            "بيست",
+            "بست",
+            "paste",
+        ],
+    ) || phrase_in(t, "ctrl v")
+        || phrase_in(t, "كنترول في")
+        || phrase_in(t, "كونترول في")
+    {
+        return Some("paste");
+    }
+    None
+}
+
 fn cue_action(t: &[String]) -> Option<&'static str> {
     if std::env::var("NOCUE").is_ok() {
         return None;
@@ -3858,6 +3891,11 @@ fn cue_action(t: &[String]) -> Option<&'static str> {
     // verb in the tables, «قدم» is `go_forward` below), so a sentence about putting a change back
     // was read as the undo of it, or as moving forward a folder.
     if let Some(a) = redo_cue(t) {
+        return Some(a);
+    }
+    // Paste before the folder rule: «الصقهم جوه الفولدر الجديد» carries «فولدر جديد», which that
+    // rule read as a request to make one.
+    if let Some(a) = paste_cue(t) {
         return Some(a);
     }
     // Opening a file in a new tab or beside the current one: the object is a file, so this
