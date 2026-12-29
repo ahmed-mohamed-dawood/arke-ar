@@ -1489,8 +1489,9 @@ def basit_only(exe, lang, theme="light"):
         try:
             box.set_edit_text("نضف التنزيلات")
             time.sleep(0.6)
-            log(f"set_edit_text -> value now {box.get_value()!r}")
-            typed = True
+            val = box.get_value()
+            log(f"set_edit_text -> value now {val!r}")
+            typed = bool(val.strip())
         except Exception as exc:
             log(f"set_edit_text failed: {exc}")
         # A real click on the field first: an Edit's invoke does not always give it the keyboard.
