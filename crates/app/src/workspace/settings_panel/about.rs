@@ -245,11 +245,15 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
             .flex_none(),
         );
 
+    // The portrait's half is exactly the card's height, not "as tall as the row turns out": the
+    // picture is taller than the card (its head is meant to stand over the card's top edge), and a
+    // wrapper that grew to fit it put the rest of that height under the card — the photo showed
+    // through the card beneath it. Anchored to the card's own height, the only way out is up.
     let photo = div()
         .relative()
         .flex_none()
         .w(theme::scaled_px(430.))
-        .h_full()
+        .h(hero_h())
         .flex()
         .items_end()
         .justify_center()
