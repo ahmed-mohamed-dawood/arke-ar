@@ -71,20 +71,38 @@ def chord(*names):
         user32.keybd_event(vk, 0, 2, 0)
 
 
+class KEYBDINPUT(ctypes.Structure):
+    _fields_ = [("wVk", ctypes.c_ushort), ("wScan", ctypes.c_ushort), ("dwFlags", ctypes.c_uint),
+                ("time", ctypes.c_uint), ("dwExtraInfo", ctypes.c_size_t)]
+
+
+class _INPUTunion(ctypes.Union):
+    _fields_ = [("ki", KEYBDINPUT)]
+
+
+class INPUT(ctypes.Structure):
+    _anonymous_ = ("u",)
+    _fields_ = [("type", ctypes.c_uint), ("u", _INPUTunion)]
+
+
 def type_text(text):
-    """Type ASCII through the keyboard, one character at a time."""
+    """Type text by code point, Arabic included.
+
+    VkKeyScanW answers -1 for a character the layout has no key for, which is every Arabic letter
+    on a US layout - so the keyboard goes through KEYEVENTF_UNICODE instead, which does not care
+    what the layout is.
+    """
     for ch in text:
-        vk = user32.VkKeyScanW(ord(ch)) & 0xFF
-        if not vk:
-            continue
-        shift = bool((user32.VkKeyScanW(ord(ch)) >> 8) & 1)
-        if shift:
-            user32.keybd_event(VK["shift"], 0, 0, 0)
-        user32.keybd_event(vk, 0, 0, 0)
-        user32.keybd_event(vk, 0, 2, 0)
-        if shift:
-            user32.keybd_event(VK["shift"], 0, 2, 0)
-        time.sleep(0.04)
+        for flags in (0x0004, 0x0004 | 0x0002):          # KEYEVENTF_UNICODE, then its key up
+            inp = INPUT()
+            inp.type = 1                                  # INPUT_KEYBOARD
+            inp.ki.wVk = 0
+            inp.ki.wScan = ord(ch)
+            inp.ki.dwFlags = flags
+            inp.ki.time = 0
+            inp.ki.dwExtraInfo = 0
+            user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(INPUT))
+        time.sleep(0.03)
 
 
 def describe(img):
@@ -1300,7 +1318,13 @@ def checks_tour(exe, lang, theme="light"):
                     box = sentence_box()
             if box is None:
                 raise RuntimeError("no text box on the page, and none after a double click on Hams")
-            # A real click on the field first: an Edit's invoke does not always give it the keyboard.
+            # A real click on the field first, with the window in front: an Edit's invoke does not
+            # always give it the keyboard, and keys go to the foreground window.
+            try:
+                user32.SetForegroundWindow(win.handle)
+            except Exception:
+                pass
+            time.sleep(0.4)
             br = box.rectangle()
             user32.SetCursorPos((br.left + br.right) // 2, (br.top + br.bottom) // 2)
             time.sleep(0.3)
