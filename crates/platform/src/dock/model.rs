@@ -194,7 +194,7 @@ fn long_path(path: &std::path::Path) -> Option<std::path::PathBuf> {
     let mut buf = vec![0u16; 32_768];
     // SAFETY: a system call on a NUL-terminated path, writing into a buffer that is writable for
     // its whole length. It answers the length it needs, or zero when it cannot widen the path.
-    let len = unsafe { GetLongPathNameW(PCWSTR(short.as_ptr()), buf.as_mut_slice()) } as usize;
+    let len = unsafe { GetLongPathNameW(PCWSTR(short.as_ptr()), Some(buf.as_mut_slice())) } as usize;
     if len == 0 || len > buf.len() {
         return None;
     }
