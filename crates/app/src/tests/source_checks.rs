@@ -946,6 +946,12 @@ const DROPS: &[(&str, usize, usize, &str)] = &[
         0,
         "a tab after the last one",
     ),
+    (
+        "workspace/sidebar/tags.rs",
+        0,
+        1,
+        "a tag's row: files let go on it get the tag",
+    ),
     ("workspace/sidebar/tiles.rs", 2, 0, "favorites reordered"),
     ("workspace/sidebar/tree.rs", 0, 1, "a folder in the tree"),
     (

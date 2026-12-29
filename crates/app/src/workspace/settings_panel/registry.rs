@@ -768,7 +768,7 @@ pub(super) static ROWS: &[Row] = &[
     }))),
 
     Row::new(
-        (P::Appearance, G::Colors, 65),
+        (P::Appearance, G::Colors, 67),
         "background-video",
         "settings.background_video",
         appearance::background_video,

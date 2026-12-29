@@ -1,5 +1,38 @@
 # What's new in Atheer
 
+## 0.17.48 (2026-12-29)
+
+### About
+- The About page is built again: the picture, the hero and the signature sit where they belong at every window width.
+
+### Under the hood
+- Internal fixes with nothing new to look at: the keyboard lives in its own layer, dropping on the tag rows and the sidebar goes through the one drop policy, and Atheer's own environment variables are left alone.
+
+## 0.17.47 (2026-12-29)
+
+### Name
+- The program is called Atheer everywhere: the windows, the executable, and the settings files.
+
+### About
+- The page goes to one column in a narrow window, and the picture sits inside the card at its own size instead of stretching and being cut.
+- The author's picture no longer shows through the card under it.
+
+### Report a problem
+- "Report a problem" has a page of its own in Settings, with the text that will be sent.
+
+### What's new
+- "See all" on the "What changed" card opens the What's new page.
+
+### Image viewer
+- A new image viewer: zoom, and move between the pictures in the same folder.
+
+### Files
+- Tags on files and folders, a log of the operations that run, and a search for duplicate files.
+- Files dropped on the dock.
+
+### Assistant
+- The assistant is gone from the program.
+
 ## 0.17.15 (2026-12-27)
 
 ### Assistant
