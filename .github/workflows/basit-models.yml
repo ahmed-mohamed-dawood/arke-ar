@@ -125,6 +125,15 @@ jobs:
             --dump-predictions work/predictions.jsonl \
             2>&1 | tee work/measure.log
 
+      # The numbers that decide whether a model may ship are the gate's, not the model's: this
+      # reads the predictions just written and asks the app's own gate what it would do with each.
+      - name: the gate, end to end
+        run: |
+          set -euo pipefail
+          cargo run -q -p atheer-smart-assist --example route_eval -- \
+            work/predictions.jsonl 2>&1 | tee work/route-eval.log
+          tail -3 work/route-eval.log
+
       - name: what was trained, with its hash
         run: |
           set -euo pipefail
@@ -143,6 +152,7 @@ jobs:
             work/parity.log
             work/measure.log
             work/rules.sample
+            work/route-eval.log
             work/models.sha256
             work/models.list
             work/models/report.json
