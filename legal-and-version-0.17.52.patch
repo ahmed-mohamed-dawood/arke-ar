@@ -1,0 +1,61 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index cfd6159a..d8bb0198 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -549,7 +549,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "atheer-app"
+-version = "0.17.51"
++version = "0.17.52"
+ dependencies = [
+  "accesskit",
+  "atheer-core",
+@@ -645,7 +645,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "atheer-indexd"
+-version = "0.17.51"
++version = "0.17.52"
+ dependencies = [
+  "atheer-core",
+  "env_logger",
+@@ -725,7 +725,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "atheer-smart-assist"
+-version = "0.17.51"
++version = "0.17.52"
+ dependencies = [
+  "log",
+  "parking_lot",
+diff --git a/Cargo.toml b/Cargo.toml
+index 3e99f453..4eee116e 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -26,7 +26,7 @@ exclude = ["third_party"]
+ [workspace.package]
+ # Atheer's version. Only the crates that use it take it (`atheer-app` and `atheer-indexd`): a crate with a
+ # version is rebuilt, with everything that depends on it, each time the version changes.
+-version = "0.17.51"
++version = "0.17.52"
+ edition = "2024"
+ rust-version = "1.100"
+ license = "AGPL-3.0-only"
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index e6194972..d8627863 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1069,7 +1069,7 @@ settings.about_author_meta:
+   ar: "rzzx08 · Lead Developer"
+ settings.about_credit:
+   en: "Ahmed Dawood · Copyright © 2026 Koimsurai & Ahmed Dawood · AGPL-3.0 · no warranty"
+-  ar: "أحمد داوود · © 2026 أحمد داوود · حقوق النسخة الأصلية © Koimsurai · AGPL-3.0 دون أي ضمان"
++  ar: "أحمد داوود · حقوق النشر © 2026 Koimsurai وأحمد داوود · AGPL-3.0 دون أي ضمان"
+ settings.about_c1:
+   en: "Complete Arabic RTL interface"
+   ar: "واجهة عربية RTL كاملة"
+diff --git a/packaging/linux/io.github.koimsurai.Arke.metainfo.xml b/packaging/linux/io.github.koimsurai.Atheer.metainfo.xml
+similarity index 100%
+rename from packaging/linux/io.github.koimsurai.Arke.metainfo.xml
+rename to packaging/linux/io.github.koimsurai.Atheer.metainfo.xml
