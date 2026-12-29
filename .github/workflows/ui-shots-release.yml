@@ -1,0 +1,188 @@
+name: ui shots (published release)
+
+# Runs the exe that was actually published for a release - downloaded from the release page and
+# checked against its sha256 - and screenshots what it draws. Nothing is built here: the binary in
+# the artifact is the one a person gets from the release page, byte for byte.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "release tag to run (e.g. v0.17.48)"
+        default: "v0.17.48"
+      asset:
+        description: "asset name on that release"
+        default: "atheer-0.17.48.exe"
+      sha256:
+        description: "expected sha256 of that asset"
+        default: "a2dec32b5bca156794d346b10ea2823df3635bbdb970bbc1a20fdf7770445590"
+      langs:
+        description: "comma separated languages to shoot"
+        default: "ar,en"
+      themes:
+        description: "comma separated themes"
+        default: "light"
+      driver_args:
+        description: "extra arguments for tools/ui-shots.py"
+        default: "--about-sizes 1000x690,1440x900 --settings-walk"
+  push:
+    branches:
+      - "ci/ui-shots-release-*"
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    name: run the published exe and shoot the screen
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 20
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: What this branch is
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "head: $(git rev-parse HEAD)"
+          git log --oneline -1
+          grep -m1 '^version' Cargo.toml || true
+
+      # The published binary, not a build of this tree. Its sha256 is checked against the value the
+      # release page carries before it is allowed to run.
+      - name: Download the published exe
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag || 'v0.17.48' }}
+          ASSET: ${{ inputs.asset || 'atheer-0.17.48.exe' }}
+          WANT: ${{ inputs.sha256 || 'a2dec32b5bca156794d346b10ea2823df3635bbdb970bbc1a20fdf7770445590' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $url = "https://github.com/${{ github.repository }}/releases/download/$env:TAG/$env:ASSET"
+          "downloading $url"
+          Invoke-WebRequest -Uri $url -OutFile "dist\$env:ASSET" -UseBasicParsing
+          $exe = (Resolve-Path "dist\$env:ASSET").Path
+          Unblock-File -Path $exe
+          $got = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          $size = (Get-Item $exe).Length
+          "asset:  $env:ASSET"
+          "bytes:  $size"
+          "sha256: $got"
+          "want:   $env:WANT"
+          if ($got -ne $env:WANT.ToLower()) { throw "sha256 mismatch: published asset is $got, release page says $($env:WANT)" }
+          $vi = (Get-Item $exe).VersionInfo
+          "FileVersion: $($vi.FileVersion)  ProductVersion: $($vi.ProductVersion)  Product: $($vi.ProductName)"
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          @(
+            "release tag: $env:TAG",
+            "asset: $env:ASSET",
+            "bytes: $size",
+            "sha256: $got",
+            "tag commit: $(git rev-list -n1 $env:TAG 2>$null)",
+            "FileVersion: $($vi.FileVersion)",
+            "ProductVersion: $($vi.ProductVersion)",
+            "note: this is the published binary, downloaded from the release page - not a build of this branch"
+          ) | Out-File -Encoding utf8 shots/build.txt
+          Get-Content shots/build.txt
+
+      - name: Python for the driving
+        run: python -m pip install --quiet --disable-pip-version-check pywinauto pillow
+
+      - name: A screen big enough
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          for ($i = 1; $i -le 2; $i++) {
+            try { Set-DisplayResolution -Width 1920 -Height 1080 -ErrorAction Stop } catch { }
+            Start-Sleep -Seconds 3
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            "attempt ${i}: screen $($b.Width)x$($b.Height)"
+            if ($b.Width -ge 1600) { break }
+          }
+          if ($b.Width -lt 1600) {
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class Disp {',
+              '  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Ansi)]',
+              '  public struct DEVMODE {',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmDeviceName;',
+              '    public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;',
+              '    public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;',
+              '    public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmFormName;',
+              '    public short dmLogPixels;',
+              '    public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;',
+              '    public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;',
+              '  }',
+              '  [DllImport("user32.dll", CharSet=CharSet.Ansi)]',
+              '  public static extern bool EnumDisplaySettings(string dev, int mode, ref DEVMODE dm);',
+              '  [DllImport("user32.dll", CharSet=CharSet.Ansi)]',
+              '  public static extern int ChangeDisplaySettings(ref DEVMODE dm, int flags);',
+              '  public static string Set(int w, int h) {',
+              '    DEVMODE dm = new DEVMODE();',
+              '    dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));',
+              '    string modes = "";',
+              '    for (int i = 0; EnumDisplaySettings(null, i, ref dm); i++) {',
+              '      modes += dm.dmPelsWidth + "x" + dm.dmPelsHeight + " ";',
+              '      if (dm.dmPelsWidth == w && dm.dmPelsHeight == h) {',
+              '        int rc = ChangeDisplaySettings(ref dm, 1);',
+              '        return "ChangeDisplaySettings rc=" + rc + " modes: " + modes;',
+              '      }',
+              '    }',
+              '    return "no " + w + "x" + h + " mode; modes: " + modes;',
+              '  }',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            "driver modes: " + [Disp]::Set(1920, 1080)
+            Start-Sleep -Seconds 4
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            "after the driver call: screen $($b.Width)x$($b.Height)"
+          }
+          if ($b.Width -lt 1600) { "::warning::the screen stayed $($b.Width)x$($b.Height); the shots are taken at that size" }
+
+      - name: Run the published exe and shoot every screen
+        shell: pwsh
+        env:
+          LANGS: ${{ inputs.langs || 'ar,en' }}
+          THEMES: ${{ inputs.themes || 'light' }}
+          DRIVER_ARGS: ${{ inputs.driver_args || '--about-sizes 1000x690,1440x900 --settings-walk' }}
+          TAG: ${{ inputs.tag || 'v0.17.48' }}
+          ASSET: ${{ inputs.asset || 'atheer-0.17.48.exe' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path tools\ui-shots.py)) {
+            foreach ($br in @("${{ github.ref_name }}", "ci/ui-shots")) {
+              $url = "https://raw.githubusercontent.com/${{ github.repository }}/$br/tools/ui-shots.py"
+              try { Invoke-WebRequest -Uri $url -OutFile tools\ui-shots.py -UseBasicParsing; "driver from $url"; break } catch { "no driver at $url" }
+            }
+          }
+          "driver sha256: $((Get-FileHash tools\ui-shots.py -Algorithm SHA256).Hash.ToLower())"
+          $exe = (Resolve-Path "dist\$env:ASSET").Path
+          "exe: $exe  ($((Get-Item $exe).Length) bytes)"
+          $extra = @()
+          if ($env:DRIVER_ARGS) { $extra = $env:DRIVER_ARGS -split '\s+' }
+          "driver arguments: $extra"
+          python tools/ui-shots.py --exe $exe --langs $env:LANGS --themes $env:THEMES @extra
+
+      - name: What came out
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          if (-not (Test-Path shots)) { "::warning::no shots directory"; exit 0 }
+          Get-ChildItem shots | Sort-Object Name | ForEach-Object { "{0} {1} bytes" -f $_.Name, $_.Length }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-shots-${{ github.sha }}
+          path: shots
+          if-no-files-found: warn
+          retention-days: 14
