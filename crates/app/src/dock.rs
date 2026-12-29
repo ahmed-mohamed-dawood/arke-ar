@@ -322,17 +322,29 @@ pub(crate) fn menu_at(
     ix: usize,
     cx: &mut App,
 ) -> Option<(Bounds<gpui::Pixels>, Vec<MenuChoice>)> {
-    let handle = cx.default_global::<Open>().0?;
+    let Some(handle) = cx.default_global::<Open>().0 else {
+        log::warn!("dock menu: no dock window is open, so item {ix} has no list");
+        return None;
+    };
     handle
         .update(cx, |dock, window, _| {
-            let item = dock.items.get(ix)?;
-            let row = dock.row_items().iter().position(|slot| *slot == Some(ix))?;
+            let Some(item) = dock.items.get(ix) else {
+                log::warn!("dock menu: item {ix} is not in the row");
+                return None;
+            };
+            let Some(row) = dock.row_items().iter().position(|slot| *slot == Some(ix)) else {
+                log::warn!("dock menu: item {ix} stands in no row of the bar");
+                return None;
+            };
             let sizes = if dock.look.full_width {
                 vec![dock.icon_side(); dock.items.len()]
             } else {
                 dock.sizes()
             };
-            let screen = dock.screen()?;
+            let Some(screen) = dock.screen() else {
+                log::warn!("dock menu: the dock's window has no screen to place a list on");
+                return None;
+            };
             let mut rows = vec![MenuChoice::Open];
             if !item.windows.is_empty() {
                 rows.push(MenuChoice::Hide);
