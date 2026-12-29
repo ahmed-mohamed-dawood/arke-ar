@@ -58,6 +58,14 @@ fn png(bytes: &'static [u8]) -> Arc<Image> {
 fn hero_h() -> gpui::Pixels {
     theme::scaled_px(241.)
 }
+
+/// How far the author's picture runs past the card's foot, design px. The file is cut at its own
+/// bottom edge (the body has no transparent margin under it), so the picture is drawn taller than
+/// the card and that cut falls outside the card, where the card's edge hides it. The head stays
+/// inside: the picture starts at the card's top edge, never above it.
+fn portrait_bleed() -> gpui::Pixels {
+    theme::scaled_px(40.)
+}
 fn card_h() -> gpui::Pixels {
     theme::scaled_px(311.)
 }
@@ -255,6 +263,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
         .justify_center()
         .w_full()
         .h(theme::scaled_px(200.))
+        .overflow_hidden()
         .child(
             // Same rule as the wide card's: the light's edge lands on the card's foot.
             div()
@@ -269,7 +278,9 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                 (false, true) => AUTHOR_EN_BW.clone(),
                 (false, false) => AUTHOR_EN.clone(),
             })
-            .h(theme::scaled_px(200.))
+            .absolute()
+            .top(gpui::px(0.))
+            .h(theme::scaled_px(200.) + portrait_bleed())
             .flex_none()
             .debug_selector(|| "about-photo".to_owned()),
         );
@@ -296,12 +307,13 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                 .child(glow(theme::scaled_px(430.), 0.75)),
         )
         .child(
-            // The picture sits on the card's own edge and on its foot: anchored here rather than
-            // centred, so its hair is the thing that leaves the card (up) and nothing leaves it
-            // sideways.
+            // The picture starts on the card's own top edge — the head is whole inside the card,
+            // not a line through the hair — and runs past the card's foot by `portrait_bleed`, so
+            // the cut the file carries at its bottom edge falls outside the card and is hidden
+            // instead of drawn inside it.
             div()
                 .absolute()
-                .bottom(gpui::px(0.))
+                .top(gpui::px(0.))
                 .when(rtl, |d| d.left(gpui::px(0.)))
                 .when(!rtl, |d| d.right(gpui::px(0.)))
                 .child(
@@ -311,7 +323,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                         (false, true) => AUTHOR_EN_BW.clone(),
                         (false, false) => AUTHOR_EN.clone(),
                     })
-                    .h(theme::scaled_px(262.))
+                    .h(hero_h() + portrait_bleed())
                     .flex_none()
                     .debug_selector(|| "about-photo".to_owned()),
                 ),
@@ -325,6 +337,9 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
         .relative()
         .w_full()
         .rounded(card_r())
+        // The picture is taller than the card on purpose (see `portrait_bleed`): its foot is cut
+        // here, on the card's own edge, and never drawn over the cards below.
+        .overflow_hidden()
         .bg(theme::card())
         .border_1()
         .border_color(theme::line())
@@ -350,11 +365,12 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
         // The text column starts at the card's top edge (its own inset is the padding above),
         // level with the portrait, instead of hanging under a band of empty card.
         let row = card.h(hero_h()).flex_row().items_start();
-        if rtl {
-            row.child(photo).child(text)
-        } else {
-            row.child(text).child(photo)
-        }
+        // The text comes first and the picture second, in both languages: the row follows the
+        // page's own direction, so a right-to-left page puts the identity on the right and the
+        // portrait on the left by itself, and the English page keeps the identity on the left.
+        // Swapping the two for Arabic as well turned the row round twice and put the portrait
+        // where the name belongs.
+        row.child(text).child(photo)
     };
     card.into_any_element()
 }
