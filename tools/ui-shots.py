@@ -226,14 +226,14 @@ def fresh_profile(theme, lang):
             # show what the desktop looks like with them on it. A kind that is not drawn yet is
             # listed and simply never opens.
             "widgets": [
-                widget("desk_box", 60, 60, 248, 216),
-                widget("capsule", 60, 300, 232, 64),
-                widget("panel", 340, 60, 240, 160),
-                widget("status", 340, 240, 268, 180),
-                widget("recent", 340, 440, 268, 216),
-                widget("notes", 640, 60, 268, 216),
-                widget("tabs", 640, 300, 268, 232),
-                widget("launchpad", 640, 552, 280, 200),
+                widget("desk_box", 40, 40, 248, 200),
+                widget("capsule", 40, 258, 232, 64),
+                widget("panel", 320, 40, 240, 150),
+                widget("status", 320, 210, 268, 170),
+                widget("recent", 320, 400, 268, 200),
+                widget("notes", 620, 40, 260, 190),
+                widget("tabs", 620, 248, 260, 210),
+                widget("launchpad", 620, 472, 260, 180),
             ],
         }
         (roaming / "settings.json").write_text(json.dumps(settings), encoding="utf-8")

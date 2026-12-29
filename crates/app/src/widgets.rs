@@ -953,6 +953,7 @@ impl WidgetView {
             WidgetKind::Status => return t!("widgets.kind_status").into(),
             WidgetKind::Recent => return t!("widgets.kind_recent").into(),
             WidgetKind::Launchpad => return t!("widgets.kind_launchpad").into(),
+            WidgetKind::Notes => return t!("widgets.kind_notes").into(),
             WidgetKind::Tabs => {
                 return self
                     .tabs
