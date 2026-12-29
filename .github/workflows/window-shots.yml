@@ -8,7 +8,7 @@ on:
   # The screenshots of a release candidate run from its own branch: the workflow file has to be on
   # the default branch to be dispatched by hand, and this one is only on the release branches.
   push:
-    branches: [ci/rel-0170, ci/dock-2, ci/about-photo]
+    branches: [ci/rel-0170, ci/dock-2, ci/about-photo, ci/about-card]
   workflow_dispatch:
     inputs:
       theme:
@@ -86,9 +86,14 @@ jobs:
       # The About page with the new photograph: the search box, then the page, then a crop of the
       # hero. The script says in about-log.txt which page it reached and which exe it ran, so a shot
       # of the wrong page is caught by the log rather than trusted by the picture.
-      - name: About shot
+      # Both sizes the page is judged at: the one the reference was drawn for, and the wider one the
+      # cards sit in a row at. One script, two runs, and the size is in every file name.
+      - name: About shot 1200x760
         shell: powershell
-        run: ./tools/about-shot.ps1 -Theme dark -Lang ar -Exe 'target\release\atheer.exe'
+        run: ./tools/about-shot.ps1 -Theme dark -Lang ar -Width 1200 -Height 760 -Exe 'target\release\atheer.exe'
+      - name: About shot 1440x900
+        shell: powershell
+        run: ./tools/about-shot.ps1 -Theme dark -Lang ar -Width 1440 -Height 900 -Exe 'target\release\atheer.exe'
       - name: Screenshots
         shell: powershell
         env:

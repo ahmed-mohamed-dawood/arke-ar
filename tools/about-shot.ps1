@@ -17,6 +17,9 @@
 param(
   [ValidateSet('light', 'dark')] [string] $Theme = 'dark',
   [ValidateSet('system', 'ar')] [string] $Lang = 'ar',
+  # The window the page is judged at. Two runs, two sizes: the layout has to hold at both.
+  [int] $Width = 1200,
+  [int] $Height = 760,
   # The build to photograph. The About page is shipped in a release build, and a debug build dies on
   # it: GPUI's `hover()` is a `debug_assert!`, and one div on this page gets a hover style twice, so
   # a debug build aborts on the page a release build draws. Default is the debug build, for a quick
@@ -26,6 +29,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
 New-Item -ItemType Directory -Force $out | Out-Null
+# The size is in every file name: the page is photographed at 1200x760 and at 1440x900 in one run.
+$tag = "$Width" + "x" + "$Height"
 function Log($m) { Write-Host $m; Add-Content "$out\about-log.txt" $m }
 if ([string]::IsNullOrWhiteSpace($Exe)) { $Exe = Join-Path 'target\debug' 'atheer.exe' }
 $exe = if ([System.IO.Path]::IsPathRooted($Exe)) { $Exe } else { Join-Path $PWD $Exe }
@@ -80,7 +85,7 @@ New-Item -ItemType Directory -Force "$profileDir\Roaming\Atheer", "$profileDir\L
 $settingsJson = @"
 {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
  "open_folders_in_atheer":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang",
- "window":{"x":20,"y":20,"width":1240,"height":860,"maximized":false},
+ "window":{"x":20,"y":20,"width":$Width,"height":$Height,"maximized":false},
  "sidebar_order":["home","favorites","recycle_bin","shelf","this_pc","network","smart_folders","tabs"]}
 "@
 [IO.File]::WriteAllText("$profileDir\Roaming\Atheer\settings.json", $settingsJson)
@@ -156,11 +161,18 @@ function Key($k) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -M
 $script:window = FindWindow
 if ($script:window -eq [IntPtr]::Zero) { throw 'no Atheer window at launch' }
 [A]::SetForegroundWindow($script:window) | Out-Null; Start-Sleep 2
-Shot '00-folder' $null
+# The page has two layouts and the wide one starts at 1100 px. A window clamped to a smaller screen
+# draws the narrow one, and a picture of the narrow page is not the page that was asked for: it stops
+# the run instead of being saved.
+$launchFrame = [A]::Frame($script:window)
+$launchWidth = $launchFrame.r - $launchFrame.l
+Log "window width $launchWidth at $($Width)x$($Height) asked for (the wide layout starts at 1100)"
+if ($launchWidth -lt 1100) { throw "the window is $launchWidth wide: the page is drawing its narrow layout, not the one that was asked for" }
+Shot "00-folder-$tag" $null
 # Settings, the way the shortcut opens it.
 Key '^,'
 Start-Sleep 3
-Shot '01-settings' $null
+Shot "01-settings-$tag" $null
 # The settings search takes the page's own name in the UI language. It is pasted, not typed:
 # SendKeys cannot type Arabic. This only works because the search indexes a row's text in Arabic and
 # in English (`settings_panel/search.rs`); before that, «حول» matched nothing and Enter opened
@@ -171,12 +183,12 @@ Key '{TAB}'
 Start-Sleep 1
 Key '^v'
 Start-Sleep 2
-Shot '02-search' $null
+Shot "02-search-$tag" $null
 Key '{DOWN}'
 Key '{ENTER}'
 Start-Sleep 4
-Shot '03-about' $null
-Shot '03-about-hero' 360
+Shot "03-about-$tag" $null
+Shot "03-about-hero-$tag" 360
 # The heading, and the author card's own labels: any one of them is on this page and nowhere else
 # in Settings. A heading that was renamed does not fail a shot of the right page.
 $wanted = if ($Lang -eq 'ar') { @('حول', 'المؤلف', 'الإصدار') } else { @('About', 'Author', 'Version') }
@@ -184,4 +196,4 @@ if (-not (PageSays $wanted)) { throw 'the page on screen is not About: its headi
 
 try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
 Copy-Item "$profileDir\Local\Atheer\atheer.log" $out -ErrorAction SilentlyContinue
-Log 'done: 03-about.png is the page, and its heading was read from the window; 03-about-hero.png is its top 360 px'
+Log "done: 03-about-$tag.png is the page, and its heading was read from the window; 03-about-hero-$tag.png is its top 360 px"

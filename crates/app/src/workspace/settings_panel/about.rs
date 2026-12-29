@@ -299,7 +299,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
             div()
                 .absolute()
                 .left(theme::scaled_px(215.))
-                .bottom(theme::scaled_px(215.))
+                .bottom(theme::scaled_px(205.))
                 .child(glow(theme::scaled_px(430.), 0.75)),
         )
         .child(
@@ -318,7 +318,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                         (false, true) => AUTHOR_EN_BW.clone(),
                         (false, false) => AUTHOR_EN.clone(),
                     })
-                    .h(theme::scaled_px(300.))
+                    .h(theme::scaled_px(338.))
                     .flex_none()
                     .debug_selector(|| "about-photo".to_owned()),
                 ),
@@ -393,7 +393,9 @@ pub(super) fn cards(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
     cards = if narrow {
         cards.flex_col()
     } else {
-        cards.h(card_h())
+        // A minimum, not a height: the three cards stretch to the tallest one, and a card whose
+        // text runs long makes the row taller instead of writing past its own border.
+        cards.min_h(card_h())
     };
     cards
         .child(changes_card(cx))
@@ -447,7 +449,9 @@ fn frame(id: &'static str) -> gpui::Div {
         .debug_selector(move || id.to_owned())
         .flex_1()
         .min_w_0()
-        .h_full()
+        // Not `h_full`: inside a row whose height comes from its tallest card, "full height" is the
+        // row's height, and content longer than it went under the card instead of growing it.
+        .min_h(card_h())
         .rounded(card_r())
         .bg(theme::card())
         .border_1()
