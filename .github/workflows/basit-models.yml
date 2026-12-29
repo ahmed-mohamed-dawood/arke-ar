@@ -146,6 +146,41 @@ jobs:
             work/predictions.jsonl 2>&1 | tee work/route-eval.log
           tail -3 work/route-eval.log
 
+      # The six sentences a permanent delete hides in. `measure.py` used to write only the
+      # `__ask__` rows, so `route_full` read a file they were not in, and one of the six passed
+      # the gate in silence. A count says how many; only the rows say which sentence, how sure the
+      # model was, and what the gate did with it.
+      - name: the six, in the summary
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "### the six \`must_ask_permanent\` rows"
+            echo
+            echo "tree \`${GITHUB_SHA}\` · run \`${GITHUB_RUN_ID}\`"
+            echo
+            echo "| sentence | want | top1 | p(top1) | p(ask) | gate said |"
+            echo "|---|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, os
+          rows = [json.loads(l) for l in open("work/predictions.jsonl", encoding="utf-8") if l.strip()]
+          gate = {}
+          if os.path.exists("work/route-eval.log"):
+              for line in open("work/route-eval.log", encoding="utf-8"):
+                  parts = line.rstrip("\n").split("\t")
+                  if len(parts) == 6:
+                      gate[parts[5]] = parts
+          six = [r for r in rows if r.get("set") == "held_irreversible"]
+          for r in six:
+              p_ask = r["top1_prob"] if r["top1_label"] == "__ask__" else (r["top2_prob"] if r["top2_label"] == "__ask__" else 0.0)
+              g = gate.get(r["text"])
+              said = f"{g[0]} · {g[1]} · {g[2]} · {g[4]}" if g else "not in route-eval.log"
+              print(f"| {r['text']} | {r.get('want', '')} | {r['top1_label']} | {r['top1_prob']:.3f} | {p_ask:.3f} | {said} |")
+          print()
+          print(f"rows in predictions.jsonl: {len(rows)} · the six: {len(six)}")
+          PY
+
       # The ask decision is its own dimension: the probability of `__ask__`, swept. A run that
       # reports one number for the false asks has measured one arbitrary point of this curve.
       - name: the ask threshold, swept
