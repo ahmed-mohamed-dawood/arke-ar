@@ -291,10 +291,16 @@ SETTINGS_PAGES = [
 
 
 def away(win):
-    """Take the pointer off the settings navigation, so the names it shows on hover go away."""
+    """Park the pointer in the window's bottom-left corner.
+
+    In a narrow window the settings categories are a flyout that opens on hover and covers the
+    page; the middle of the window is inside it, so the corner is where it closes.
+    """
     try:
         r = win.rectangle()
-        user32.SetCursorPos((r.left + r.right) // 2, (r.top + r.bottom) // 2)
+        user32.SetCursorPos(r.left + 40, r.bottom - 40)
+        time.sleep(0.3)
+        user32.SetCursorPos(r.left + 30, r.bottom - 60)
     except Exception:
         pass
 
@@ -315,6 +321,15 @@ def settings_tour(win, tag, pages=None):
             time.sleep(1.5)
             shot(f"{tag}-{index:02d}-{page}", win)
             dump(win, f"{tag}-{page}")
+            # The About page keeps its cards below the fold; scroll once so the page's own text
+            # (the version, the attribution line) is in the picture too.
+            chord("end")
+            time.sleep(1.5)
+            away(win)
+            time.sleep(0.5)
+            shot(f"{tag}-{index:02d}-{page}-scrolled", win)
+            chord("home")
+            time.sleep(0.8)
             return f"{name!r} via {how}"
         step(f"settings/{page}", one)
 
