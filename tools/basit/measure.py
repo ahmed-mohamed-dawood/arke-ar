@@ -72,13 +72,17 @@ def _franco(text):
 
 
 def _typo(text):
-    """A word next to a word of the golden sets: one letter changed, added or dropped."""
-    words = [w for w in text.split() if len(w) > 2]
-    for known in _KNOWN_WORDS:
-        for word in words:
-            if word == known or abs(len(word) - len(known)) > 1:
-                continue
-            if _close(word, known):
+    """A word the model never saw, one letter away from a word it did.
+
+    A sentence is not a typo because one of its words sits close to a word in the golden sets —
+    that marked «رتب الحاجات» as a typo, and it is a perfectly good sentence. A typo is a word
+    that is absent from the corpus it was trained on and next to one that is there.
+    """
+    for word in text.split():
+        if len(word) < 3 or word in _KNOWN_WORDS:
+            continue
+        for known in _KNOWN_WORDS:
+            if abs(len(word) - len(known)) <= 1 and _close(word, known):
                 return True
     return False
 
@@ -99,13 +103,19 @@ def _close(a, b):
 _KNOWN_WORDS = set()
 
 
-def load_known_words():
-    """Every word the golden sets already hold: a word near one of them is a typo, not a new one."""
-    for path in ("tools/basit/golden_eval.jsonl", "tools/basit/golden_ask.jsonl"):
-        for row in load(path):
-            for word in row[0].split():
-                if len(word) > 2:
-                    _KNOWN_WORDS.add(word)
+def load_known_words(corpus):
+    """Every word the model learned: a word outside this set is a word it has never seen."""
+    paths = [corpus] if corpus and os.path.exists(corpus) else []
+    paths += ["tools/basit/golden_eval.jsonl", "tools/basit/golden_ask.jsonl"]
+    for path in paths:
+        try:
+            for row in load(path):
+                for word in row[0].split():
+                    if len(word) > 2:
+                        _KNOWN_WORDS.add(word)
+        except FileNotFoundError:
+            continue
+    return len(_KNOWN_WORDS)
 
 
 def main():
@@ -123,12 +133,18 @@ def main():
         help="write every ask row the new model acted on, with the label it gave it",
     )
     parser.add_argument(
+        "--corpus",
+        default="tools/basit/corpus/train_v3_34labels.jsonl",
+        help="the rows the model learned from: a word missing from them is a word it never saw",
+    )
+    parser.add_argument(
         "--dump-wrong-dir",
         help="also write the wrong rows apart: small classes, typos, franco, and the rest",
     )
     args = parser.parse_args()
 
-    load_known_words()
+    known = load_known_words(args.corpus)
+    print(f"words the model learned: {known}")
     golden, ask, held = load(args.golden), load(args.ask), load(args.held)
     # The must-ask rows of the golden set: the 43 that every earlier table called "the 43".
     must43 = [(t, y) for t, y in golden if y == "__ask__"]
