@@ -26,6 +26,9 @@ param(
   # look; the workflow passes the release one, because that is the binary a person runs.
   [string] $Exe = ''
 )
+# Arabic from its code points: PowerShell 5.1 reads a UTF-8 file without a BOM as ANSI, which turns
+# «حول» into "ØÙˆÙ„" and makes the search find nothing.
+function Ar([int[]] $codes) { -join [char[]] $codes }
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -177,7 +180,7 @@ Shot "01-settings-$tag" $null
 # SendKeys cannot type Arabic. This only works because the search indexes a row's text in Arabic and
 # in English (`settings_panel/search.rs`); before that, «حول» matched nothing and Enter opened
 # nothing.
-$pageName = if ($Lang -eq 'ar') { 'حول' } else { 'about' }
+$pageName = if ($Lang -eq 'ar') { Ar @(0x062D, 0x0648, 0x0644) } else { 'about' }
 Set-Clipboard -Value $pageName
 Key '{TAB}'
 Start-Sleep 1
@@ -191,7 +194,7 @@ Shot "03-about-$tag" $null
 Shot "03-about-hero-$tag" 360
 # The heading, and the author card's own labels: any one of them is on this page and nowhere else
 # in Settings. A heading that was renamed does not fail a shot of the right page.
-$wanted = if ($Lang -eq 'ar') { @('حول', 'المؤلف', 'الإصدار') } else { @('About', 'Author', 'Version') }
+$wanted = if ($Lang -eq 'ar') { @((Ar @(0x062D, 0x0648, 0x0644)), (Ar @(0x0627, 0x0644, 0x0645, 0x0624, 0x0644, 0x0641)), (Ar @(0x0627, 0x0644, 0x0625, 0x0635, 0x062F, 0x0627, 0x0631))) } else { @('About', 'Author', 'Version') }
 if (-not (PageSays $wanted)) { throw 'the page on screen is not About: its heading is not in the window' }
 
 try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
