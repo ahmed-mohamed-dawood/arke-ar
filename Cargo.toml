@@ -281,6 +281,11 @@ incremental = false
 # GPUI, its Windows and Linux platforms and its Linux renderer with Atheer's changes on top
 # (third_party/README.md lists them). Re-apply when gpui-pre is upgraded.
 [patch.crates-io]
+# The fastText reader behind `atheer_smart_assist::intent`: its quantizer read the last sub-vector
+# as `lastdsub` wide where Facebook's reader uses `dsub` for every block, which made the Rust
+# reader disagree with the C++ one on the label itself (2 of 80 sentences, both ask-versus-act).
+# Drop this once a release after 0.1.0 has the fix.
+fasttext-pure-rs = { path = "third_party/fasttext-pure-rs" }
 # Test windows build the accessibility tree, so tests can read it (#322).
 gpui-pre = { path = "third_party/gpui-pre" }
 gpui-pre-windows = { path = "third_party/gpui-pre-windows" }

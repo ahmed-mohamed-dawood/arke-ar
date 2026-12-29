@@ -266,7 +266,9 @@ fn read_args(cursor: &mut Cursor<'_>) -> Result<Args, IntentError> {
         return Err(IntentError::damaged("dim: 0 is a vector of nothing"));
     }
     // Both hash tables divide by the bucket count: zero is a division by zero, not a small model.
-    if bucket == 0 && (word_ngrams > 0 || maxn > 0) {
+    // A model trained with `wordNgrams = 1` writes 0 and never divides: only a bigram loop or a
+    // subword loop reaches the modulo.
+    if bucket == 0 && (word_ngrams > 1 || maxn > 0) {
         return Err(IntentError::damaged(
             "bucket: 0 with n-grams on is a division by zero",
         ));
@@ -424,14 +426,15 @@ fn read_quantizer(
     }
     // The sub-vectors have to add up to the vector they rebuild, exactly: the reconstruct loop
     // writes `nsubq - 1` blocks of `dsub` and one of `lastdsub` into a vector of `dim`.
+    // The reconstruct loop writes one `dsub` block per sub-quantizer into a vector of `dim`, so
+    // the blocks may cover less than the whole vector (Facebook's reader leaves the tail as it
+    // was) but never more: more is a write past the end of the vector.
     let covered = nsubq
-        .checked_sub(1)
-        .and_then(|full| full.checked_mul(dsub))
-        .and_then(|full| full.checked_add(lastdsub))
+        .checked_mul(dsub)
         .ok_or_else(|| IntentError::damaged(format!("{what}: sub-vector sizes overflow")))?;
-    if covered != dim || own_dim != dim {
+    if covered > dim || own_dim != dim {
         return Err(IntentError::damaged(format!(
-            "{what}: {nsubq} × {dsub} + {lastdsub} = {covered} values for a {dim}-wide vector, \
+            "{what}: {nsubq} × {dsub} = {covered} values for a {dim}-wide vector (last {lastdsub}), \
              and its own dim is {own_dim}"
         )));
     }
@@ -637,11 +640,23 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_bucket_of_zero_with_n_grams_is_a_division_by_zero() {
+    fn a_bucket_of_zero_with_bigrams_is_a_division_by_zero() {
         let mut builder = Builder::new();
         builder.bucket = 0;
+        builder.word_ngrams = 2;
         let error = ModelFile::read(&builder.build()).expect_err("no buckets to hash into");
         assert!(matches!(error, IntentError::Damaged { .. }), "{error:?}");
+    }
+
+    #[test]
+    fn a_bucket_of_zero_without_bigrams_is_a_model_fasttext_writes() {
+        // `wordNgrams = 1` writes bucket 0 and never reaches the modulo: refusing it would refuse
+        // a model the C++ library loads happily.
+        let mut builder = Builder::new();
+        builder.bucket = 0;
+        builder.word_ngrams = 1;
+        builder.input_rows = Some(1);
+        ModelFile::read(&builder.build()).expect("no bigrams, no division");
     }
 
     #[test]

@@ -2444,8 +2444,6 @@ dependencies = [
 [[package]]
 name = "fasttext-pure-rs"
 version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7eec6d842b339de477c0824b9cdac9ca7bc8900fe23646e5a67226286c9fd9f7"
 dependencies = [
  "thiserror 2.0.21",
 ]
