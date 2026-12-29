@@ -1355,7 +1355,8 @@ def dock_only(exe, lang, theme="light"):
     """The dock page's rows: they show, one of them can be switched, and it is still switched
     after leaving the page and coming back."""
     profile = fresh_profile(theme, lang, width=1200)
-    proc = launch(exe, str(CHECK_DIR), theme, lang, profile)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
     try:
         win = window_of(proc.pid)
         if win is None:
@@ -1394,7 +1395,8 @@ def basit_only(exe, lang, theme="light"):
     """بسيط's page: the sentence box on the first screen, a sentence typed into it, and the card
     it comes back with. Then Hams, opened by a double click."""
     profile = fresh_profile(theme, lang, width=1200)
-    proc = launch(exe, str(CHECK_DIR), theme, lang, profile)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
     try:
         win = window_of(proc.pid)
         if win is None:
@@ -1498,7 +1500,8 @@ def list_names(win):
 def undo_only(exe, lang, theme="light"):
     """New folder, undo, twice: what the list holds after each step."""
     profile = fresh_profile(theme, lang, width=1200)
-    proc = launch(exe, str(CHECK_DIR), theme, lang, profile)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
     try:
         win = window_of(proc.pid)
         if win is None:
