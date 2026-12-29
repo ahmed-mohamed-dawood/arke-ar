@@ -833,8 +833,6 @@ struct WidgetView {
     /// The box the quick note is typed in, and what keeps its changes heard.
     note: Option<gpui::Entity<crate::text_input::TextInput>>,
     note_heard: Option<gpui::Subscription>,
-    /// The size the window was last cut to the plate's shape for.
-    shaped: Option<(u32, u32)>,
     /// The applications a launchpad lists, the box it is searched with, and what was typed.
     apps: Vec<(SharedString, PathBuf)>,
     /// The applications' own pictures, by their shortcut, and the task that read them.
@@ -883,7 +881,6 @@ impl WidgetView {
                 None
             },
             note_heard: None,
-            shaped: None,
             apps: if kind == WidgetKind::Launchpad {
                 start_apps(APPS_MAX)
             } else {
@@ -1503,33 +1500,28 @@ impl Render for WidgetView {
         if window.viewport_size() != wanted {
             window.resize(wanted);
         }
-        // The plate is rounded and the window behind it is not: the window is cut to the same
-        // shape whenever its size changes, so no white corner is ever left showing.
-        // The size the window really has: a resize asked for in this frame lands on a later one,
-        // and a region cut for the size it was asked to be would leave a strip of window showing.
+        // The plate is rounded and the window behind it is not: the window itself is cut to the
+        // plate's shape, every frame, because the platform makes the window again for a change of
+        // its transparency and a region goes with the window it was set on. The size is the one
+        // the window really has: a resize asked for in this frame lands on a later one.
         let actual = window.viewport_size();
-        let shape = (
-            f32::from(actual.width).round() as u32,
-            f32::from(actual.height).round() as u32,
-        );
-        if self.shaped != Some(shape) {
-            self.shaped = Some(shape);
-            #[cfg(windows)]
-            if let Some(handle) = crate::shell::window_ref(window) {
-                let scale = window.scale_factor();
-                let radius = if self.cfg.kind == WidgetKind::Capsule && !self.expanded {
-                    f32::from(actual.height) / 2.
-                } else {
-                    18.
-                };
-                desk::round(
-                    handle.raw(),
-                    f32::from(actual.width).round() as i32,
-                    f32::from(actual.height).round() as i32,
-                    (radius * scale).round() as i32,
-                );
-            }
+        #[cfg(windows)]
+        if let Some(handle) = crate::shell::window_ref(window) {
+            let scale = window.scale_factor();
+            let radius = if self.cfg.kind == WidgetKind::Capsule && !self.expanded {
+                f32::from(actual.height) / 2.
+            } else {
+                18.
+            };
+            desk::round(
+                handle.raw(),
+                f32::from(actual.width).round() as i32,
+                f32::from(actual.height).round() as i32,
+                (radius * scale).round() as i32,
+            );
         }
+        #[cfg(not(windows))]
+        let _ = actual;
         if self.cfg.kind == WidgetKind::Status {
             start_sampler();
         }
@@ -1920,8 +1912,7 @@ mod desk {
         }
         // SAFETY: hwnd is this widget's window and the region is valid; the system owns the
         // region once the call takes it, and it is deleted here when it does not.
-        let taken = unsafe { SetWindowRgn(hwnd, Some(region), true) };
-        log::info!("widget shape {width}x{height} r{radius}: {taken}");
+        let taken = unsafe { SetWindowRgn(hwnd, Some(region), false) };
         if taken == 0 {
             let _ = unsafe { DeleteObject(region.into()) };
         }
