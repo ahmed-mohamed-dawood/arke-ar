@@ -433,6 +433,20 @@ def seed_desktop():
             made.append(target)
         except Exception:
             log(f"could not write {target}")
+    # The downloads, which the tabs widget starts on: empty on a fresh runner, and a screenshot of
+    # an empty widget says nothing about the widget.
+    downloads = Path.home() / "Downloads"
+    downloads.mkdir(parents=True, exist_ok=True)
+    for name, text in [
+        ("Atheer setup notes.txt", "downloads"),
+        ("Screenshot 2026-12-29.png", "png"),
+        ("Invoice-1284.pdf", "%PDF-1.4\n%%EOF\n"),
+    ]:
+        try:
+            (downloads / name).write_text(text, encoding="utf-8")
+            made.append(downloads / name)
+        except Exception:
+            log(f"could not write {downloads / name}")
     try:
         from PIL import Image
         image = desk / "Photo.png"
