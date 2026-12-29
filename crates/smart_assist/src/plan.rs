@@ -82,7 +82,7 @@ impl ActionKind {
     /// The other kinds are not safe by being in this list's absence: a plan can be bigger than the
     /// sentence sounds, and that is read from the whole plan in [`Plan::confirmation`], not here.
     pub fn always_confirms(self) -> bool {
-        matches!(self, Self::MoveToTrash)
+        matches!(self, Self::MoveToTrash | Self::ShellVerb)
     }
 
     /// The command a tool argument names, or `None` for one that doesn't exist.
@@ -568,6 +568,15 @@ mod tests {
         let plan = plan_of(vec![row(ActionKind::MoveToTrash, r"C:\a.txt")]);
         assert_eq!(plan.confirmation(), Some(Confirmation::Always));
         assert!(plan.needs_confirmation());
+        assert!(plan.items[0].confirms(&plan));
+    }
+
+    #[test]
+    fn a_shell_verb_asks_every_time() {
+        // A verb is a program's own work: the app cannot say what "compress" or "open with" will
+        // write, so it is never one tick from running.
+        let plan = plan_of(vec![row(ActionKind::ShellVerb, r"C:\a.txt")]);
+        assert_eq!(plan.confirmation(), Some(Confirmation::Always));
         assert!(plan.items[0].confirms(&plan));
     }
 
