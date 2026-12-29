@@ -1614,33 +1614,38 @@ impl Render for WidgetView {
         } else {
             theme::scaled_px(18.)
         };
-        div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .gap(theme::s_8())
-            .p(theme::s_12())
-            .rounded(round)
-            .bg(self.plate())
-            .border_1()
-            .border_color(theme::line().opacity(0.7))
-            .overflow_hidden()
-            .when(
-                !(self.cfg.kind == WidgetKind::Capsule && folded)
-                    && self.cfg.kind != WidgetKind::Panel,
-                |this| this.child(self.header()),
-            )
-            .child(div().flex_1().w_full().overflow_hidden().child(body))
-            .id(SharedString::from(format!("widget-{:?}", self.cfg.kind)))
-            .on_hover(cx.listener(|this, on: &bool, window, cx| {
-                this.pointer(*on, window, cx);
-            }))
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(|this, event: &MouseDownEvent, window, cx| {
-                    this.clicked(event, window, cx);
-                }),
-            )
+        // The window's own pixels are filled with the plate before anything else: where the
+        // system honours the rounded region the plate's edge is the window's edge and this never
+        // shows, and where it does not, the corners are the plate's colour instead of the white a
+        // window paints behind a view that does not cover it.
+        div().size_full().bg(self.plate()).child(
+            div()
+                .size_full()
+                .flex()
+                .flex_col()
+                .gap(theme::s_8())
+                .p(theme::s_12())
+                .rounded(round)
+                .border_1()
+                .border_color(theme::line().opacity(0.7))
+                .overflow_hidden()
+                .when(
+                    !(self.cfg.kind == WidgetKind::Capsule && folded)
+                        && self.cfg.kind != WidgetKind::Panel,
+                    |this| this.child(self.header()),
+                )
+                .child(div().flex_1().w_full().overflow_hidden().child(body))
+                .id(SharedString::from(format!("widget-{:?}", self.cfg.kind)))
+                .on_hover(cx.listener(|this, on: &bool, window, cx| {
+                    this.pointer(*on, window, cx);
+                }))
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                        this.clicked(event, window, cx);
+                    }),
+                ),
+        )
     }
 }
 
