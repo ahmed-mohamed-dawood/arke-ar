@@ -8,7 +8,7 @@ on:
   # The screenshots of a release candidate run from its own branch: the workflow file has to be on
   # the default branch to be dispatched by hand, and this one is only on the release branches.
   push:
-    branches: [ci/rel-0170, ci/dock-2]
+    branches: [ci/rel-0170, ci/dock-2, ci/about-photo]
   workflow_dispatch:
     inputs:
       theme:
@@ -77,6 +77,12 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build
         run: cargo build -p atheer-app
+      # The About page with the new photograph: the search box, then the page, then a crop of the
+      # hero. The script says in about-log.txt which page it reached, so a shot of the wrong page
+      # is caught by the log rather than trusted by the picture.
+      - name: About shot
+        shell: powershell
+        run: ./tools/about-shot.ps1 -Theme dark -Lang ar
       - name: Screenshots
         shell: powershell
         env:

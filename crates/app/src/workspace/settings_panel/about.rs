@@ -274,6 +274,10 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
     // picture is taller than the card (its head is meant to stand over the card's top edge), and a
     // wrapper that grew to fit it put the rest of that height under the card — the photo showed
     // through the card beneath it. Anchored to the card's own height, the only way out is up.
+    //
+    // 288 px of picture in a 241 px card: the head stands 47 px over the top edge. It was 262, and
+    // 21 px of it was the tip of the hair and nothing else — the head has to be out, not a strand
+    // of it.
     let photo = div()
         .relative()
         .flex_none()
@@ -307,7 +311,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                         (false, true) => AUTHOR_EN_BW.clone(),
                         (false, false) => AUTHOR_EN.clone(),
                     })
-                    .h(theme::scaled_px(262.))
+                    .h(theme::scaled_px(288.))
                     .flex_none()
                     .debug_selector(|| "about-photo".to_owned()),
                 ),
@@ -319,6 +323,10 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
     let card = div()
         .debug_selector(|| "about-hero".to_owned())
         .relative()
+        // The page gives the hero 24 px of paper above it and clips what leaves the page, so the
+        // 47 px of head would lose its top 23. The card is moved down by the same 24 the page
+        // already gives it: 24 + 24 = 48 px of paper, and the whole head stands on it.
+        .mt(theme::s_24())
         .w_full()
         .rounded(card_r())
         .bg(theme::card())
