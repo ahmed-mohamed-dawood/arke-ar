@@ -1,0 +1,36 @@
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index c08198c6..751ffbe4 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -1,5 +1,13 @@
+ # ما الجديد في أثير
+ 
++## 0.17.49 (2026-12-29)
++
++- صفحة قائمة ابدأ: برامجك في أعمدة، وحلقة بتلف وكروت بتختار منها.
++- صندوق الجملة في صفحة «بسيط»، واللصق والـredo بيوصلوا مكانهم الصح.
++- الـUndo بقى ما بيرجّعش نسخة قديمة بدل الجديدة.
++- آخر تبويب بيفتح التبويب الصح، وحزمة تحديث متلاعب بها بترفض.
++- و١٩ إصلاح.
++
+ ## 0.17.48 (2026-12-29)
+ 
+ ### حول
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index 015541bb..f548ceac 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -1,5 +1,13 @@
+ # What's new in Atheer
+ 
++## 0.17.49 (2026-12-29)
++
++- A Start menu page: your programs in columns, a ring that turns, and cards you pick from.
++- The sentence box is on Basit's page, and paste and redo go where they belong.
++- Undo no longer brings back an older copy instead of the newer one.
++- The last tab opens the right tab, and a tampered update package is refused.
++- And 19 fixes.
++
+ ## 0.17.48 (2026-12-29)
+ 
+ ### About
