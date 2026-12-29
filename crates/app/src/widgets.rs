@@ -682,6 +682,10 @@ fn app_pictures(
         };
         let Some(picture) = atheer_platform::dock::system::icon(&target, None, px)
             .filter(|picture| !atheer_platform::dock::system::is_generic(picture, &target, px))
+            // A picture that is one flat dark colour is not an icon: the shell answered with
+            // bytes that are not the program's picture (a console program's blank window), and
+            // drawn as it is it reads as a black square.
+            .filter(|picture| !blank(picture))
             .and_then(crate::media::to_render_image)
         else {
             continue;
@@ -697,6 +701,28 @@ fn app_pictures(
     _px: u32,
 ) -> Vec<(PathBuf, std::sync::Arc<gpui::RenderImage>)> {
     Vec::new()
+}
+
+/// Whether a picture carries no icon at all: nearly every pixel the same, and dark.
+#[cfg(windows)]
+fn blank(picture: &atheer_core::thumbs::Thumbnail) -> bool {
+    let pixels = picture.rgba.chunks_exact(4);
+    let total = pixels.len();
+    if total == 0 {
+        return true;
+    }
+    let mut same = 0usize;
+    let mut dark = 0usize;
+    let first = &picture.rgba[0..4.min(picture.rgba.len())];
+    for pixel in picture.rgba.chunks_exact(4) {
+        if pixel[0] == first[0] && pixel[1] == first[1] && pixel[2] == first[2] {
+            same += 1;
+        }
+        if u16::from(pixel[0]) + u16::from(pixel[1]) + u16::from(pixel[2]) < 90 {
+            dark += 1;
+        }
+    }
+    same * 100 / total > 97 && dark * 100 / total > 90
 }
 
 /// Starts an application, as a double click on its shortcut would.
@@ -1156,11 +1182,13 @@ impl WidgetView {
             .child(
                 div()
                     .w_full()
-                    .h(theme::scaled_px(14.))
+                    // Two lines of the name: "Anaconda Prompt (anaconda3)" is not
+                    // "Anaconda Prompt", and a name cut at the first line makes the two the same
+                    // entry.
+                    .h(theme::scaled_px(28.))
                     .overflow_hidden()
                     .text_size(theme::fs_11())
                     .text_color(theme::text_muted())
-                    .truncate()
                     .child(name),
             )
             .on_mouse_down(
@@ -1178,9 +1206,9 @@ impl WidgetView {
             theme::scaled_px(30.)
         };
         let width = if self.expanded {
-            theme::scaled_px(84.)
+            theme::scaled_px(104.)
         } else {
-            theme::scaled_px(76.)
+            theme::scaled_px(96.)
         };
         let query = self.query.trim().to_lowercase();
         let mut cells = Vec::new();
@@ -1451,6 +1479,7 @@ impl WidgetView {
 
     /// The thin bar of the capsule, folded.
     fn capsule(&self) -> AnyElement {
+        // The bar is a pill: its ends curve in over the row, so the row keeps clear of them.
         let mut icons = Vec::new();
         for entry in self.entries.iter().take(5) {
             icons.push(crate::file_icons::icon(entry.look, theme::scaled_px(20.)));
@@ -1460,6 +1489,7 @@ impl WidgetView {
             .items_center()
             .gap(theme::s_8())
             .w_full()
+            .px(theme::s_12())
             .child(
                 div()
                     .flex()
