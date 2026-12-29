@@ -15,6 +15,9 @@ on:
     paths:
       - "tools/basit/**"
       - ".github/workflows/basit-models.yml"
+      # The gate's own test is the thing this workflow exists to run: a change to it that did not
+      # start a run would leave the sentence gate untested by the run that reports on it.
+      - "crates/app/src/tests/route_full.rs"
   workflow_dispatch:
     inputs:
       old_model:
