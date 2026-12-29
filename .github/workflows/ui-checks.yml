@@ -21,12 +21,58 @@ on:
       release_url:
         description: "a published release asset to run instead of a build artifact"
         default: ""
+      style_ref:
+        description: "a branch to run cargo fmt --check and typos on"
+        default: ""
 
 permissions:
   contents: read
   actions: read
 
 jobs:
+  style:
+    name: fmt and typos on a branch
+    if: inputs.style_ref != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.style_ref }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: cargo fmt --all --check
+        run: |
+          set -x
+          rustup component add rustfmt || true
+          cargo fmt --all -- --check > fmt-check.log 2>&1
+          echo "fmt exit: $?"
+          cat fmt-check.log || true
+          cargo fmt --all || true
+          git diff > fmt.diff || true
+          echo "--- fmt.diff ---"
+          cat fmt.diff || true
+      - uses: crate-ci/typos@v1.29.7
+        continue-on-error: true
+        with:
+          files: .
+      - name: typos again, into a log
+        continue-on-error: true
+        run: |
+          (typos || true) | tee typos.log || true
+          cargo install typos-cli --quiet 2>/dev/null || true
+          (typos || true) | tee -a typos.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: style-${{ github.run_id }}
+          path: |
+            fmt-check.log
+            fmt.diff
+            typos.log
+          if-no-files-found: warn
+          retention-days: 7
+
   tests:
     name: cargo check and test a branch
     if: inputs.test_ref != ''
