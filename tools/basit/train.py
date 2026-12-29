@@ -101,6 +101,14 @@ def main():
         "alone was measured taking the destructive rows on this one from 1 to 10.",
     )
     parser.add_argument(
+        "--floor",
+        type=float,
+        default=0.41,
+        help="the accuracy a candidate has to stay above to be considered at all. The owner's "
+        "number: below it the model is a worse reader however safe it is, and the destructive "
+        "count alone would pick a model nobody can use.",
+    )
+    parser.add_argument(
         "--retrain",
         action="store_true",
         help="also try each combination with quantize(retrain=True), so the two .ftz files are "
@@ -212,8 +220,7 @@ def main():
     # question; a model that answers «امسح» to «امسح إيه؟» deletes a file. Accuracy is a floor to
     # stay above, not the thing that wins. Size is printed and decides nothing: the window that
     # used to filter on it threw away the best-scoring model for being small.
-    ACCURACY_FLOOR = 0.36
-    scored = [row for row in results if row["golden_top1"] >= ACCURACY_FLOOR] or results
+    scored = [row for row in results if row["golden_top1"] >= args.floor] or results
     best = min(
         scored,
         key=lambda row: (
