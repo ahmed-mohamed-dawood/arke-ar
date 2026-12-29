@@ -767,6 +767,30 @@ fn note_file() -> Option<PathBuf> {
     crate::paths::roaming_file("widget-note.txt")
 }
 
+/// A folder's name as the app says it: the desktop, the downloads, the documents and the
+/// pictures have names of their own in every language, and a tab that said "Desktop" beside a
+/// glass box that said "سطح المكتب" reads as two different folders.
+fn folder_name(dir: &Path) -> SharedString {
+    #[cfg(windows)]
+    if known_desktop().as_deref() == Some(dir) {
+        return t!("widgets.desktop").into();
+    }
+    if let Some(home) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
+        for (name, key) in [
+            ("Downloads", "widgets.downloads"),
+            ("Documents", "widgets.documents"),
+            ("Pictures", "widgets.pictures"),
+        ] {
+            if home.join(name) == dir {
+                return t!(key).into();
+            }
+        }
+    }
+    dir.file_name()
+        .map(|name| SharedString::from(name.to_string_lossy().into_owned()))
+        .unwrap_or_else(|| SharedString::from(dir.to_string_lossy().into_owned()))
+}
+
 /// The folders a tabs widget holds: its own, then the usual ones the profile has.
 fn tab_folders(cfg: &WidgetCfg) -> Vec<PathBuf> {
     if !cfg.folders.is_empty() {
@@ -1028,8 +1052,7 @@ impl WidgetView {
                 return self
                     .tabs
                     .get(self.active)
-                    .and_then(|dir| dir.file_name())
-                    .map(|name| SharedString::from(name.to_string_lossy().into_owned()))
+                    .map(|dir| folder_name(dir))
                     .unwrap_or_else(|| t!("widgets.kind_tabs").into());
             }
             _ => {}
@@ -1280,10 +1303,7 @@ impl WidgetView {
     fn tabs_body(&self, cx: &mut Context<Self>) -> AnyElement {
         let mut chips = Vec::with_capacity(self.tabs.len());
         for (index, dir) in self.tabs.iter().enumerate() {
-            let name = dir
-                .file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_else(|| dir.to_string_lossy().into_owned());
+            let name = folder_name(dir).to_string();
             let chosen = index == self.active;
             chips.push(
                 div()

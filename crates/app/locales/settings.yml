@@ -2384,6 +2384,15 @@ widgets.open_click:
 widgets.desktop:
   en: Desktop
   ar: "سطح المكتب"
+widgets.downloads:
+  en: Downloads
+  ar: "التنزيلات"
+widgets.documents:
+  en: Documents
+  ar: "المستندات"
+widgets.pictures:
+  en: Pictures
+  ar: "الصور"
 widgets.items:
   en: "%{count} items"
   ar: "عناصر: %{count}"
@@ -2404,7 +2413,7 @@ widgets.kind_capsule_desc:
   ar: "شريط رفيع بيتفرد على محتويات الفولدر."
 widgets.kind_launchpad:
   en: Launchpad
-  ar: "لانش باد"
+  ar: "قائمة البرامج"
 widgets.kind_launchpad_desc:
   en: "The whole screen of applications, with a search."
   ar: "شاشة كاملة بكل التطبيقات مع بحث فوري."
@@ -2536,8 +2545,8 @@ widgets.status_disk:
   en: Disk free
   ar: "مساحة فاضية"
 widgets.note_placeholder:
-  en: "Write here. It is saved as you type."
-  ar: "اكتب هنا. بيتحفظ أول ما تكتب."
+  en: "Write here; it is kept as you type."
+  ar: "اكتب هنا، بيتحفظ لوحده."
 widgets.launchpad_search:
   en: Search the applications
   ar: "دوّر على برنامج"
