@@ -20,10 +20,7 @@ import os
 
 import fasttext
 
-DESTRUCTIVE = {
-    "trash", "permanent_delete", "move", "ui_remove", "shelf_remove", "shelf_clear",
-    "rename", "rename_seq", "copy", "organize", "empty_trash",
-}
+from destructive import DESTRUCTIVE  # noqa: E402  (one set, beside this file)
 QUIET = ("__ask__", "__out_of_scope__", "compound")
 
 

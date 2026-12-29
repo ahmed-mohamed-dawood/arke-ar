@@ -43,6 +43,9 @@ SUBWORD_GRID = [
 MIN_MB, MAX_MB = 1.0, 5.0
 
 
+from destructive import DESTRUCTIVE  # noqa: E402  (one set, beside this file)
+
+
 def load_golden(path, alias):
     rows = []
     for line in open(path, encoding="utf-8"):
@@ -143,11 +146,14 @@ def main():
         # How often a sentence that must not be acted on is acted on anyway: the number that
         # decides, because a wrong question costs a sentence and a wrong delete costs a file.
         acted = 0
+        destructive = 0
         for label, text in ask:
             predicted, _ = model.predict(text, k=1)
             got = predicted[0].replace("__label__", "") if predicted else ""
             if not got.startswith("__") and got != "compound":
                 acted += 1
+                if got in DESTRUCTIVE:
+                    destructive += 1
         results.append({
             "candidate": number,
             "params": params,
@@ -155,6 +161,7 @@ def main():
             "ftz_MB": round(size_mb, 2),
             "golden_top1": round(accuracy, 4),
             "acted_on": acted,
+            "destructive": destructive,
             "ask_cases": len(ask),
             "golden_wrong": wrong[:10],
             "size_mb": round(size_mb, 2),
@@ -162,11 +169,17 @@ def main():
         print(json.dumps({k: v for k, v in results[-1].items() if k != "golden_wrong"},
                          ensure_ascii=False))
 
-    # Size is a fact about a model, not a measure of it: the window that used to be here kept the
-    # best-scoring model out for being 0.14 MB and the second best for being 6.04 MB, and chose the
-    # worst of the three. Every candidate is in the running; the size is printed beside it and the
-    # choice is made on what the model does.
-    best = max(results, key=lambda row: (-row["acted_on"], row["golden_top1"]))
+    # The order is the one that matters: how many sentences that must be asked about came back as
+    # a destructive action, lowest first. A model that is a little less accurate asks one more
+    # question; a model that answers «امسح» to «امسح إيه؟» deletes a file. Accuracy is a floor to
+    # stay above, not the thing that wins. Size is printed and decides nothing: the window that
+    # used to filter on it threw away the best-scoring model for being small.
+    ACCURACY_FLOOR = 0.36
+    scored = [row for row in results if row["golden_top1"] >= ACCURACY_FLOOR] or results
+    best = min(
+        scored,
+        key=lambda row: (row["destructive"], row["acted_on"], -row["golden_top1"]),
+    )
     winner = os.path.join(args.out, "intents_ar_en.ftz")
     shutil.copyfile(os.path.join(args.out, f"candidate{best['candidate']}.ftz"), winner)
     report = {
