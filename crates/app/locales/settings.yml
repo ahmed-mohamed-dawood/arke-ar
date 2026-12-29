@@ -137,9 +137,6 @@ settings.pure_black_note:
 settings.themes_title:
   en: "Themes"
   ar: "الثيمات"
-settings.themes_desc:
-  en: "The thirty themes Atheer ships. Pick one and the whole window takes its colours, its corners and its surface at once."
-  ar: "التلاتين ثيم اللي أثير بتيجي بيهم. اختار واحد والشباك كله بياخد ألوانه وزواياه وسطحه في نفس اللحظة."
 settings.themes_reset:
   en: "Back to Atheer's own"
   ar: "رجوع لأصلي أثير"
