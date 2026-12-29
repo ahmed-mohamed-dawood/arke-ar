@@ -87,9 +87,15 @@ jobs:
       - name: demo-plan is not in a default build
         shell: powershell
         run: |
-          $hit = Select-String -Path target\debug\atheer.exe -Pattern 'ATHEER_DEMO_PLAN' -SimpleMatch -Encoding Byte -ErrorAction SilentlyContinue
-          if ($hit) { throw 'ATHEER_DEMO_PLAN is in a build made without the feature' }
-          Write-Host 'not in the default build'
+          # The binary is bytes, not text: read it as one byte-per-character string (28591) and look
+          # for the variable's name in it. A `Select-String -Encoding Byte` is not a thing PowerShell
+          # 5.1 has, and a step that cannot run is not a check.
+          $bytes = [IO.File]::ReadAllBytes('target\debug\atheer.exe')
+          $text = [Text.Encoding]::GetEncoding(28591).GetString($bytes)
+          if ($text.Contains('ATHEER_DEMO_PLAN')) {
+            throw 'ATHEER_DEMO_PLAN is in a build made without the feature'
+          }
+          Write-Host "not in the default build ($($bytes.Length) bytes searched)"
       - name: Build (release, for the plan card)
         run: cargo build --release -p atheer-app --features demo-plan
       - name: Card shots
