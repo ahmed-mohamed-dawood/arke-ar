@@ -25,6 +25,9 @@ on:
       exe:
         description: "an exe to run instead of building anything (path on the runner)"
         default: ""
+      driver_args:
+        description: "extra arguments for tools/ui-shots.py, e.g. --about-sizes 1000x690,1440x900"
+        default: ""
   push:
     branches:
       - "ci/ui-shots"
@@ -138,6 +141,50 @@ jobs:
             "attempt ${i}: screen $($b.Width)x$($b.Height)"
             if ($b.Width -ge 1600) { break }
           }
+          if ($b.Width -lt 1600) {
+            # Set-DisplayResolution is not on every image. Ask the display driver itself which
+            # modes it has, and take 1920x1080 if one of them is it. The modes are printed either
+            # way, so a run says why it shot at the size it did.
+            $cs = @(
+              'using System;',
+              'using System.Runtime.InteropServices;',
+              'public class Disp {',
+              '  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Ansi)]',
+              '  public struct DEVMODE {',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmDeviceName;',
+              '    public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;',
+              '    public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;',
+              '    public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;',
+              '    [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dmFormName;',
+              '    public short dmLogPixels;',
+              '    public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;',
+              '    public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;',
+              '  }',
+              '  [DllImport("user32.dll", CharSet=CharSet.Ansi)]',
+              '  public static extern bool EnumDisplaySettings(string dev, int mode, ref DEVMODE dm);',
+              '  [DllImport("user32.dll", CharSet=CharSet.Ansi)]',
+              '  public static extern int ChangeDisplaySettings(ref DEVMODE dm, int flags);',
+              '  public static string Set(int w, int h) {',
+              '    DEVMODE dm = new DEVMODE();',
+              '    dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));',
+              '    string modes = "";',
+              '    for (int i = 0; EnumDisplaySettings(null, i, ref dm); i++) {',
+              '      modes += dm.dmPelsWidth + "x" + dm.dmPelsHeight + " ";',
+              '      if (dm.dmPelsWidth == w && dm.dmPelsHeight == h) {',
+              '        int rc = ChangeDisplaySettings(ref dm, 1);',
+              '        return "ChangeDisplaySettings rc=" + rc + " modes: " + modes;',
+              '      }',
+              '    }',
+              '    return "no " + w + "x" + h + " mode; modes: " + modes;',
+              '  }',
+              '}'
+            )
+            Add-Type -TypeDefinition ($cs -join "`n")
+            "driver modes: " + [Disp]::Set(1920, 1080)
+            Start-Sleep -Seconds 4
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            "after the driver call: screen $($b.Width)x$($b.Height)"
+          }
           if ($b.Width -lt 1600) { "::warning::the screen stayed $($b.Width)x$($b.Height); the shots are taken at that size" }
 
       - name: Run it and shoot every screen
@@ -146,14 +193,22 @@ jobs:
           LANGS: ${{ inputs.langs || 'ar,en' }}
           THEMES: ${{ inputs.themes || 'light,dark' }}
           EXE: ${{ inputs.exe }}
+          DRIVER_ARGS: ${{ inputs.driver_args }}
         run: |
           $ErrorActionPreference = 'Stop'
           # The driver lives on the ci/ui-shots branch next to this workflow, and a run that builds
           # another ref (the default branch, a tag) does not check it out. Take it from that branch.
           if (-not (Test-Path tools\ui-shots.py)) {
-            $url = "https://raw.githubusercontent.com/${{ github.repository }}/ci/ui-shots/tools/ui-shots.py"
-            Invoke-WebRequest -Uri $url -OutFile tools\ui-shots.py
-            "driver downloaded from $url"
+            # The branch this run was started on carries the driver too; ci/ui-shots is the copy
+            # every other run reads. Try the run's own branch first, then that one.
+            foreach ($br in @("${{ github.ref_name }}", "ci/ui-shots")) {
+              $url = "https://raw.githubusercontent.com/${{ github.repository }}/$br/tools/ui-shots.py"
+              try {
+                Invoke-WebRequest -Uri $url -OutFile tools\ui-shots.py -ErrorAction Stop
+                "driver downloaded from $url"
+                break
+              } catch { "no driver at $url" }
+            }
           }
           # What this run is shooting, in the artifact next to the pictures: the commit, its date
           # and subject, and the workspace version, so a set of shots can be quoted to its build.
@@ -170,7 +225,10 @@ jobs:
               Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
           }
           "exe: $exe"
-          python tools/ui-shots.py --exe $exe --langs $env:LANGS --themes $env:THEMES
+          $extra = @()
+          if ($env:DRIVER_ARGS) { $extra = $env:DRIVER_ARGS -split '\s+' }
+          "driver arguments: $extra"
+          python tools/ui-shots.py --exe $exe --langs $env:LANGS --themes $env:THEMES @extra
 
       - name: What came out
         if: always()

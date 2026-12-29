@@ -22,7 +22,7 @@ import time
 import traceback
 from pathlib import Path
 
-from PIL import ImageGrab
+from PIL import Image, ImageGrab
 from pywinauto import Desktop
 
 OUT = Path("shots")
@@ -52,7 +52,7 @@ def log(msg):
 user32 = ctypes.windll.user32
 VK = {"ctrl": 0x11, "shift": 0x10, "alt": 0x12, "enter": 0x0D, "comma": 0xBC,
       "esc": 0x1B, "tab": 0x09, "down": 0x28, "up": 0x26, "left": 0x25, "right": 0x27,
-      "space": 0x20, "p": 0x50}
+      "space": 0x20, "p": 0x50, "end": 0x23, "home": 0x24, "pagedown": 0x22, "pageup": 0x21}
 
 
 def chord(*names):
@@ -103,6 +103,64 @@ def shot(name, win=None, pad=16):
             log(f"shot {path.name} {crop.size} {describe(crop)}")
         except Exception:
             log("window crop failed:\n" + traceback.format_exc())
+
+
+class BITMAPINFOHEADER(ctypes.Structure):
+    _fields_ = [("biSize", ctypes.c_uint32), ("biWidth", ctypes.c_int32),
+                ("biHeight", ctypes.c_int32), ("biPlanes", ctypes.c_uint16),
+                ("biBitCount", ctypes.c_uint16), ("biCompression", ctypes.c_uint32),
+                ("biSizeImage", ctypes.c_uint32), ("biXPelsPerMeter", ctypes.c_int32),
+                ("biYPelsPerMeter", ctypes.c_int32), ("biClrUsed", ctypes.c_uint32),
+                ("biClrImportant", ctypes.c_uint32)]
+
+
+def capture_window(win):
+    """The window's own pixels at its full size, even past the edge of the screen.
+
+    The runner's display is 1024x768 and a window asked for 1440x900 hangs off it, so a grab of
+    the desktop would cut it. PrintWindow with PW_RENDERFULLCONTENT asks the window to draw itself
+    into a bitmap of that size instead.
+    """
+    gdi32 = ctypes.windll.gdi32
+    r = win.rectangle()
+    w, h = r.width(), r.height()
+    screen_dc = user32.GetDC(0)
+    mem_dc = gdi32.CreateCompatibleDC(screen_dc)
+    bmp = gdi32.CreateCompatibleBitmap(screen_dc, w, h)
+    gdi32.SelectObject(mem_dc, bmp)
+    ok = user32.PrintWindow(win.handle, mem_dc, 2)      # PW_RENDERFULLCONTENT
+    bi = BITMAPINFOHEADER(ctypes.sizeof(BITMAPINFOHEADER), w, -h, 1, 32, 0, 0, 0, 0, 0, 0)
+    buf = ctypes.create_string_buffer(w * h * 4)
+    gdi32.GetDIBits(mem_dc, bmp, 0, h, buf, ctypes.byref(bi), 0)
+    img = Image.frombuffer("RGBA", (w, h), buf, "raw", "BGRA", 0, 1).convert("RGB")
+    gdi32.DeleteObject(bmp)
+    gdi32.DeleteDC(mem_dc)
+    user32.ReleaseDC(0, screen_dc)
+    return bool(ok), img
+
+
+def window_shot(name, win):
+    """A shot of the window: cut out of the desktop when it fits, drawn by itself when it does not."""
+    r = win.rectangle()
+    screen_w, screen_h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+    fits = r.left >= 0 and r.top >= 0 and r.right <= screen_w and r.bottom <= screen_h
+    if fits:
+        shot(name, win)
+        return
+    ok, img = capture_window(win)
+    path = OUT / f"{name}.png"
+    img.save(path)
+    log(f"shot {path.name} {img.size} via PrintWindow ok={ok} {describe(img)} "
+        f"(window {r.width()}x{r.height()} on a {screen_w}x{screen_h} screen)")
+
+
+def move_window(win, w, h):
+    """Ask the window for an exact outer size, and say what it ended up with."""
+    user32.MoveWindow(win.handle, 10, 10, w, h, True)
+    time.sleep(1.0)
+    r = win.rectangle()
+    log(f"window asked {w}x{h}, has {r.width()}x{r.height()} at ({r.left},{r.top})")
+    return r.width(), r.height()
 
 
 def window_of(pid, timeout=150):
@@ -290,6 +348,21 @@ SETTINGS_PAGES = [
 ]
 
 
+def scroll_page(win, notches=6):
+    """Wheel over the settings content, so the cards below the fold come into view.
+
+    A negative count wheels back up.
+    """
+    r = win.rectangle()
+    user32.SetCursorPos(int(r.left + (r.right - r.left) * 0.62),
+                        int(r.top + (r.bottom - r.top) * 0.55))
+    time.sleep(0.3)
+    step_px = -120 if notches > 0 else 120          # MOUSEEVENTF_WHEEL, negative = down
+    for _ in range(abs(notches)):
+        user32.mouse_event(0x0800, 0, 0, step_px, 0)
+        time.sleep(0.2)
+
+
 def away(win):
     """Park the pointer in the window's bottom-left corner.
 
@@ -322,14 +395,16 @@ def settings_tour(win, tag, pages=None):
             shot(f"{tag}-{index:02d}-{page}", win)
             dump(win, f"{tag}-{page}")
             # The About page keeps its cards below the fold; scroll once so the page's own text
-            # (the version, the attribution line) is in the picture too.
-            chord("end")
-            time.sleep(1.5)
-            away(win)
-            time.sleep(0.5)
-            shot(f"{tag}-{index:02d}-{page}-scrolled", win)
-            chord("home")
-            time.sleep(0.8)
+            # (the version, the attribution line) is in the picture too. A failure here must not
+            # cost the step its shot, so it is caught and logged.
+            try:
+                scroll_page(win)
+                time.sleep(1.2)
+                away(win)
+                time.sleep(0.5)
+                shot(f"{tag}-{index:02d}-{page}-scrolled", win)
+            except Exception as exc:
+                log(f"scrolled shot skipped: {exc}")
             return f"{name!r} via {how}"
         step(f"settings/{page}", one)
 
@@ -402,11 +477,58 @@ def tour(exe, lang, theme, narrow=False):
         collect_log(profile)
 
 
+def about_sizes_tour(exe, lang, sizes, theme="light"):
+    """The About page at each size asked for, top and scrolled to the bottom.
+
+    The page changes shape as the window widens, so the same page is shot at every size in turn
+    from one launch: the sizes differ, the build does not.
+    """
+    profile = fresh_profile(theme, lang, width=sizes[0][0])
+    proc = launch(exe, r"C:\Windows", theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError(f"no window from pid {proc.pid} (alive={proc.poll() is None})")
+        win.set_focus()
+        time.sleep(3)
+        open_settings(win)
+        time.sleep(2)
+        el, name = find(win, SETTINGS_PAGES[2][1])
+        if el is None:
+            raise RuntimeError(f"no element named one of {SETTINGS_PAGES[2][1]}")
+        how = activate(el)
+        time.sleep(2)
+        log(f"about page via {how} ({name!r})")
+        out = []
+        for w, h in sizes:
+            got_w, got_h = move_window(win, w, h)
+            time.sleep(2.5)
+            away(win)
+            time.sleep(0.6)
+            window_shot(f"{lang}-about-{w}x{h}-top", win)
+            dump(win, f"{lang}-about-{w}x{h}-top")
+            scroll_page(win, 16)
+            time.sleep(1.5)
+            away(win)
+            time.sleep(0.6)
+            window_shot(f"{lang}-about-{w}x{h}-bottom", win)
+            dump(win, f"{lang}-about-{w}x{h}-bottom")
+            out.append(f"{w}x{h} -> {got_w}x{got_h}")
+            scroll_page(win, -16)
+            time.sleep(1.0)
+        return "; ".join(out)
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", required=True, help="the atheer.exe to run")
     parser.add_argument("--langs", default="ar,en", help="comma separated languages, ar first")
     parser.add_argument("--themes", default="light,dark", help="comma separated themes")
+    parser.add_argument("--about-sizes", default="",
+                        help="WxH,WxH: shoot only the About page at these window sizes, top and bottom")
     parser.add_argument("--strict", action="store_true", help="exit 1 when a step failed")
     args = parser.parse_args()
 
@@ -419,10 +541,19 @@ def main():
     if not exe.exists():
         log("FAILED: no exe to run")
         return 1
-    for lang in args.langs.split(","):
-        for theme in args.themes.split(","):
-            step(f"tour {lang}/{theme}", tour, str(exe), lang, theme)
-        step(f"tour {lang}/narrow", tour, str(exe), lang, "light", True)
+    if args.about_sizes:
+        sizes = []
+        for spec in args.about_sizes.split(","):
+            w, h = spec.lower().split("x")
+            sizes.append((int(w), int(h)))
+        theme = (args.themes.split(",")[0] or "light").strip()
+        for lang in args.langs.split(","):
+            step(f"about {lang}", about_sizes_tour, str(exe), lang.strip(), sizes, theme)
+    else:
+        for lang in args.langs.split(","):
+            for theme in args.themes.split(","):
+                step(f"tour {lang}/{theme}", tour, str(exe), lang, theme)
+            step(f"tour {lang}/narrow", tour, str(exe), lang, "light", True)
     log(f"done: {len(list(OUT.glob('*.png')))} png, failed steps: {FAILED or 'none'}")
     return 1 if (args.strict and FAILED) else 0
 
