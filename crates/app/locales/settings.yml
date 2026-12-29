@@ -1208,6 +1208,12 @@ settings.start_menu_shape_desc:
 settings.start_menu_shape_page:
   en: "The page"
   ar: "الصفحة"
+settings.start_menu_shape_columns:
+  en: "The columns"
+  ar: "الأعمدة"
+settings.start_menu_shape_ring:
+  en: "The ring"
+  ar: "الحلقة"
 settings.dock_clock:
   en: "Clock"
   ar: "الساعة"

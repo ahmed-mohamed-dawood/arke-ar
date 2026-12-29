@@ -366,7 +366,14 @@ pub(super) fn start_menu_shape(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> 
         Some(t!("settings.start_menu_shape_desc")),
         choice_with(
             "start-menu-shape",
-            &[(StartMenuShape::Page, t!("settings.start_menu_shape_page"))],
+            &[
+                (StartMenuShape::Page, t!("settings.start_menu_shape_page")),
+                (
+                    StartMenuShape::Columns,
+                    t!("settings.start_menu_shape_columns"),
+                ),
+                (StartMenuShape::Ring, t!("settings.start_menu_shape_ring")),
+            ],
             p.s.start_menu_shape,
             |shape: StartMenuShape, cx: &mut App| {
                 set(cx, &move |st: &mut Settings| st.start_menu_shape = shape)

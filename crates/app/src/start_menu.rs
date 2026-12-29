@@ -28,6 +28,7 @@ use gpui::{
 };
 use rust_i18n::t;
 
+use crate::settings::{SettingsStore, StartMenuShape};
 use crate::shell::Shell as _;
 
 /// The page's width and the height it stands over the bar, design px.
@@ -79,12 +80,22 @@ pub(crate) fn open(cx: &mut App) {
     let Some(bar) = crate::dock::bar_bounds(cx) else {
         return;
     };
+    // The window is the shape's own size: the columns look is one narrow list, the page is wide.
+    let (width, height) = match crate::settings::SettingsStore::global(cx)
+        .read(cx)
+        .settings
+        .start_menu_shape
+    {
+        StartMenuShape::Page => (WIDTH, HEIGHT),
+        StartMenuShape::Columns => (COLUMNS_WIDTH, COLUMNS_HEIGHT),
+        StartMenuShape::Ring => (RING_WIDTH, RING_HEIGHT),
+    };
     let bounds = Bounds::new(
         Point::new(
-            bar.origin.x + bar.size.width / 2.0 - px(WIDTH / 2.0),
-            bar.origin.y - px(HEIGHT + ABOVE),
+            bar.origin.x + bar.size.width / 2.0 - px(width / 2.0),
+            bar.origin.y - px(height + ABOVE),
         ),
-        size(px(WIDTH), px(HEIGHT)),
+        size(px(width), px(height)),
     );
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -156,6 +167,8 @@ pub(crate) struct StartMenu {
     content: Option<Content>,
     /// The apps' pictures, by the program file, for the pins that have one.
     icons: HashMap<PathBuf, Arc<RenderImage>>,
+    /// What the pointer is on, in the ring look: the name its card says.
+    hovered: Option<String>,
 }
 
 impl StartMenu {
@@ -194,6 +207,7 @@ impl StartMenu {
             input,
             content: None,
             icons: HashMap::new(),
+            hovered: None,
         }
     }
 
@@ -341,6 +355,76 @@ impl StartMenu {
             .into_any_element()
     }
 
+    /// The recent files the box lets through, with their places in the list.
+    fn recent(&self, query: &str) -> Vec<(usize, PathBuf)> {
+        self.content
+            .as_ref()
+            .map(|c| c.recent.clone())
+            .unwrap_or_default()
+            .into_iter()
+            .enumerate()
+            .filter(|(_, path)| query.is_empty() || name_of(path).to_lowercase().contains(query))
+            .collect()
+    }
+
+    /// The places the box lets through.
+    fn places(&self, query: &str) -> Vec<(usize, PathBuf)> {
+        self.content
+            .as_ref()
+            .map(|c| c.places.clone())
+            .unwrap_or_default()
+            .into_iter()
+            .enumerate()
+            .filter(|(_, path)| query.is_empty() || name_of(path).to_lowercase().contains(query))
+            .collect()
+    }
+
+    /// One row of the columns look: its letter in a chip at the start of the row, and the name
+    /// against the other end.
+    fn letter_row(
+        &self,
+        id: (&'static str, usize),
+        name: String,
+        click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> AnyElement {
+        let letter = name.chars().next().unwrap_or(' ').to_string();
+        div()
+            .id(id)
+            .flex()
+            .flex_row()
+            .items_center()
+            .gap(px(8.0))
+            .h(px(COLUMN_ROW))
+            .px(px(8.0))
+            .rounded(px(9.0))
+            .bg(theme::at_opacity(theme::text(), 6))
+            .overflow_hidden()
+            .hover(|row| row.bg(theme::at_opacity(theme::text(), 12)))
+            .on_click(click)
+            .child(
+                div()
+                    .w(px(18.0))
+                    .h(px(18.0))
+                    .rounded(px(5.0))
+                    .bg(theme::at_opacity(theme::text(), 10))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_size(px(11.0))
+                    .text_color(theme::signal())
+                    .child(letter),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .text_right()
+                    .text_size(theme::fs_12())
+                    .text_color(theme::text())
+                    .child(name),
+            )
+            .into_any_element()
+    }
+
     /// A block of the page: its title, then what it lists.
     fn block(&self, title: String, rows: Vec<AnyElement>) -> AnyElement {
         let mut list = div().flex().flex_col().gap(px(2.0)).w_full();
@@ -363,8 +447,36 @@ impl StartMenu {
     }
 }
 
-impl Render for StartMenu {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+/// The width of the columns look's page, and its height, design px: one narrow list, as tall as
+/// its sections need.
+const COLUMNS_WIDTH: f32 = 340.0;
+const COLUMNS_HEIGHT: f32 = 470.0;
+/// One row of the columns look, and the chip that carries its letter.
+const COLUMN_ROW: f32 = 32.0;
+
+/// The ring look's window, design px: wide enough for the outer arc, as tall as it needs.
+const RING_WIDTH: f32 = 700.0;
+const RING_HEIGHT: f32 = 360.0;
+/// The two arcs' radii: the apps on the inner one, the places on the outer.
+const RING_APPS: f32 = 175.0;
+const RING_PLACES: f32 = 245.0;
+/// How many apps the inner arc carries, and how many places the outer one.
+const RING_SLOTS: usize = 7;
+const RING_PLACE_SLOTS: usize = 4;
+
+/// A point on an arc whose centre is the bottom middle of the window: `deg` measured from the
+/// right, as a drawing does it.
+fn ring_point(centre_x: f32, centre_y: f32, radius: f32, deg: f32) -> (f32, f32) {
+    let angle = deg.to_radians();
+    (
+        centre_x + radius * angle.cos(),
+        centre_y - radius * angle.sin(),
+    )
+}
+
+impl StartMenu {
+    /// The page: a grid of the pinned apps beside the recent files and the places.
+    fn page(&self, cx: &mut Context<Self>) -> AnyElement {
         let query = self.query(cx);
         let shown = self.shown(&query);
 
@@ -388,24 +500,8 @@ impl Render for StartMenu {
         }
 
         // Beside it: the recent files, then the places.
-        let recent: Vec<(usize, PathBuf)> = self
-            .content
-            .as_ref()
-            .map(|c| c.recent.clone())
-            .unwrap_or_default()
-            .into_iter()
-            .enumerate()
-            .filter(|(_, path)| query.is_empty() || name_of(path).to_lowercase().contains(&query))
-            .collect();
-        let places: Vec<(usize, PathBuf)> = self
-            .content
-            .as_ref()
-            .map(|c| c.places.clone())
-            .unwrap_or_default()
-            .into_iter()
-            .enumerate()
-            .filter(|(_, path)| query.is_empty() || name_of(path).to_lowercase().contains(&query))
-            .collect();
+        let recent = self.recent(&query);
+        let places = self.places(&query);
         let (has_recent, has_places) = (!recent.is_empty(), !places.is_empty());
         let mut side = div().flex().flex_col().w(px(SIDE)).gap(px(GAP));
         if has_recent {
@@ -424,6 +520,240 @@ impl Render for StartMenu {
         }
 
         let empty = self.content.is_some() && pins.is_empty() && !has_recent;
+        div()
+            .flex()
+            .flex_row()
+            .flex_1()
+            .gap(px(GAP))
+            .overflow_hidden()
+            .child(side)
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .gap(px(6.0))
+                    .overflow_hidden()
+                    .child(
+                        div()
+                            .text_size(px(11.0))
+                            .text_color(theme::text_muted())
+                            .child(t!("start_menu.pinned").to_string()),
+                    )
+                    .when(empty, |grid| {
+                        grid.child(
+                            div()
+                                .text_size(theme::fs_12())
+                                .text_color(theme::text_muted())
+                                .child(t!("start_menu.empty").to_string()),
+                        )
+                    })
+                    .child(grid),
+            )
+            .into_any_element()
+    }
+
+    /// The columns: one narrow list, in sections, every row carrying the letter that jumps to it.
+    fn columns(&self, cx: &mut Context<Self>) -> AnyElement {
+        let query = self.query(cx);
+        let mut list = div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .gap(px(GAP))
+            .overflow_hidden();
+
+        let pins: Vec<(usize, Pinned)> = self
+            .shown(&query)
+            .iter()
+            .filter_map(|index| {
+                self.content
+                    .as_ref()
+                    .and_then(|c| c.pins.get(*index))
+                    .map(|pin| (*index, pin.clone()))
+            })
+            .collect();
+        let mut rows = Vec::new();
+        for (index, pin) in pins {
+            rows.push(self.letter_row(
+                ("start-menu-column-app", index),
+                pin.name.clone(),
+                cx.listener(move |this, _, _, cx| this.launch_pin(index, cx)),
+            ));
+        }
+        list = list.child(self.block(t!("start_menu.pinned").to_string(), rows));
+
+        let recent = self.recent(&query);
+        if !recent.is_empty() {
+            let rows = recent
+                .into_iter()
+                .map(|(at, path)| {
+                    let name = name_of(&path);
+                    self.letter_row(
+                        ("start-menu-column-recent", at),
+                        name,
+                        cx.listener(move |this, _, _, cx| this.launch_path(path.clone(), cx)),
+                    )
+                })
+                .collect();
+            list = list.child(self.block(t!("start_menu.recent").to_string(), rows));
+        }
+
+        let places = self.places(&query);
+        if !places.is_empty() {
+            let rows = places
+                .into_iter()
+                .map(|(at, path)| {
+                    let name = name_of(&path);
+                    self.letter_row(
+                        ("start-menu-column-place", at),
+                        name,
+                        cx.listener(move |this, _, _, cx| this.launch_path(path.clone(), cx)),
+                    )
+                })
+                .collect();
+            list = list.child(self.block(t!("start_menu.places").to_string(), rows));
+        }
+        list.into_any_element()
+    }
+}
+
+impl StartMenu {
+    /// The ring: the pinned apps on an arc over the bar, the places on a wider one, and the name
+    /// of what the pointer is on in a card at the top of the arc. Nothing else is drawn: the
+    /// window is transparent, so the desktop shows between the icons.
+    fn ring(&self, cx: &mut Context<Self>) -> AnyElement {
+        let query = self.query(cx);
+        let centre_x = RING_WIDTH / 2.0;
+        let centre_y = RING_HEIGHT - 8.0;
+        let mut layer = div()
+            .relative()
+            .w(px(RING_WIDTH))
+            .h(px(RING_HEIGHT))
+            .overflow_hidden();
+
+        // The apps, spread over the inner arc, the middle one at the top.
+        let pins: Vec<(usize, Pinned)> = self
+            .shown(&query)
+            .iter()
+            .filter_map(|index| {
+                self.content
+                    .as_ref()
+                    .and_then(|c| c.pins.get(*index))
+                    .map(|pin| (*index, pin.clone()))
+            })
+            .take(RING_SLOTS)
+            .collect();
+        let count = pins.len().max(1);
+        let step = if count > 1 {
+            152.0 / (count - 1) as f32
+        } else {
+            0.0
+        };
+        for (at, (index, pin)) in pins.iter().enumerate() {
+            let deg = if count > 1 {
+                166.0 - step * at as f32
+            } else {
+                90.0
+            };
+            let (x, y) = ring_point(centre_x, centre_y, RING_APPS, deg);
+            let name = pin.name.clone();
+            layer = layer.child(
+                div()
+                    .id(("start-menu-ring-app", *index))
+                    .absolute()
+                    .left(px(x - TILE / 2.0))
+                    .top(px(y - TILE / 2.0))
+                    .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                        this.hovered = over.then(|| name.clone());
+                        cx.notify();
+                    }))
+                    .child(self.tile(*index, pin, cx)),
+            );
+        }
+
+        // The places, on the wider arc, clear of the middle where the name goes.
+        let places = self.places(&query);
+        let place_count = places.len().min(RING_PLACE_SLOTS);
+        let place_angles: [f32; RING_PLACE_SLOTS] = [152.0, 118.0, 62.0, 28.0];
+        for (at, (index, path)) in places.iter().take(place_count).enumerate() {
+            let (x, y) = ring_point(centre_x, centre_y, RING_PLACES, place_angles[at]);
+            let name = name_of(path);
+            let shown_name = name.clone();
+            layer = layer.child(
+                div()
+                    .id(("start-menu-ring-place", *index))
+                    .absolute()
+                    .left(px(x - 21.0))
+                    .top(px(y - 21.0))
+                    .w(px(42.0))
+                    .h(px(42.0))
+                    .rounded(px(21.0))
+                    .bg(theme::paper())
+                    .border_1()
+                    .border_color(theme::glass_edge_low())
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_size(px(13.0))
+                    .text_color(theme::text())
+                    .hover(|cell| cell.bg(theme::at_opacity(theme::text(), 12)))
+                    .on_hover(cx.listener(move |this, over: &bool, _, cx| {
+                        this.hovered = over.then(|| shown_name.clone());
+                        cx.notify();
+                    }))
+                    .on_click(cx.listener({
+                        let path = path.clone();
+                        move |this, _, _, cx| this.launch_path(path.clone(), cx)
+                    }))
+                    .child(name.chars().next().unwrap_or(' ').to_string()),
+            );
+        }
+
+        // The name of what the pointer is on.
+        if let Some(name) = &self.hovered {
+            layer = layer.child(
+                div()
+                    .absolute()
+                    .left(px(centre_x - 90.0))
+                    .top(px(centre_y - RING_APPS - 64.0))
+                    .w(px(180.0))
+                    .h(px(40.0))
+                    .rounded(px(11.0))
+                    .bg(theme::paper())
+                    .border_1()
+                    .border_color(theme::glass_edge_low())
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_size(px(13.0))
+                    .text_color(theme::text())
+                    .child(name.clone()),
+            );
+        }
+
+        // The box, on the side the arcs leave free.
+        layer = layer.child(
+            div()
+                .absolute()
+                .left(px(24.0))
+                .top(px(RING_HEIGHT - 72.0))
+                .w(px(250.0))
+                .h(px(FIELD))
+                .px(px(12.0))
+                .flex()
+                .items_center()
+                .rounded(px(12.0))
+                .bg(theme::paper())
+                .border_1()
+                .border_color(theme::glass_edge_low())
+                .child(self.input.clone()),
+        );
+        layer.into_any_element()
+    }
+
+    /// The panel the page and the columns stand on: the box, then the look's own body.
+    fn card(&self, body: AnyElement) -> AnyElement {
         div()
             .flex()
             .flex_col()
@@ -446,37 +776,18 @@ impl Render for StartMenu {
                     .bg(theme::glass_well())
                     .child(self.input.clone()),
             )
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .flex_1()
-                    .gap(px(GAP))
-                    .overflow_hidden()
-                    .child(side)
-                    .child(
-                        div()
-                            .flex()
-                            .flex_col()
-                            .flex_1()
-                            .gap(px(6.0))
-                            .overflow_hidden()
-                            .child(
-                                div()
-                                    .text_size(px(11.0))
-                                    .text_color(theme::text_muted())
-                                    .child(t!("start_menu.pinned").to_string()),
-                            )
-                            .when(empty, |grid| {
-                                grid.child(
-                                    div()
-                                        .text_size(theme::fs_12())
-                                        .text_color(theme::text_muted())
-                                        .child(t!("start_menu.empty").to_string()),
-                                )
-                            })
-                            .child(grid),
-                    ),
-            )
+            .child(body)
+            .into_any_element()
+    }
+}
+
+impl Render for StartMenu {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let shape = SettingsStore::global(cx).read(cx).settings.start_menu_shape;
+        match shape {
+            StartMenuShape::Page => self.card(self.page(cx)),
+            StartMenuShape::Columns => self.card(self.columns(cx)),
+            StartMenuShape::Ring => self.ring(cx),
+        }
     }
 }

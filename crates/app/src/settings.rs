@@ -831,6 +831,12 @@ pub(crate) enum StartMenuShape {
     /// places beside them.
     #[default]
     Page,
+    /// The columns: one narrow list in sections — the pinned apps, the recent files, the places —
+    /// with a letter on every row to jump to it by. The cheapest of the three to draw.
+    Columns,
+    /// The ring: the apps on an arc over the bar, the places on a wider one, and the name of what
+    /// the pointer is on above them. Nothing of a panel: the desktop shows between the icons.
+    Ring,
 }
 
 /// Where a new window opens when no path is given.
