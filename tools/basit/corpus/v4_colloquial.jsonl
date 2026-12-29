@@ -17,7 +17,6 @@
 {"text": "سمّي الفولدر ده مشروعي", "underlying_action": "rename", "label": "rename", "subset": "v4_colloquial", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تسمية"}
 {"text": "بدّل كلمة تقرير بـتقرير نهائي في الاسم", "underlying_action": "rename_replace", "label": "rename", "subset": "v4_colloquial", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "استبدال في الاسم"}
 {"text": "حط قبل الاسم كلمة صور", "underlying_action": "rename_affix", "label": "rename", "subset": "v4_colloquial", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "إضافة بادئة"}
-{"text": "شيل كلمة كوبي من اسم الملف", "underlying_action": "rename_remove", "label": "rename", "subset": "v4_colloquial", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "حذف من الاسم"}
 {"text": "رقّم الصور من ١ لحد ٢٠", "underlying_action": "rename_seq", "label": "rename_seq", "subset": "v4_colloquial", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "ترقيم متسلسل"}
 {"text": "سمّي الملفات بالسلسلة دي", "underlying_action": "rename_seq", "label": "rename_seq", "subset": "v4_colloquial", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "ترقيم"}
 {"text": "اعمل فولدر اسمه فواتير ٢٠٢٧", "underlying_action": "create_folder", "label": "create_folder", "subset": "v4_colloquial", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "إنشاء مجلد"}

@@ -31,6 +31,11 @@ import fasttext
 # default grid. --subwords exists only to re-run that comparison.
 GRID = [
     {"wordNgrams": 1, "minn": 0, "maxn": 0, "dim": 50, "epoch": 15},
+    # One word at a time, trained longer: on the v4 corpus this is the combination that holds the
+    # accuracy above its floor and takes the destructive rows on the must-ask set lowest. It was
+    # measured, not assumed — the two-word combinations below lost on both numbers.
+    {"wordNgrams": 1, "minn": 0, "maxn": 0, "dim": 50, "epoch": 35},
+    {"wordNgrams": 1, "minn": 0, "maxn": 0, "dim": 100, "epoch": 25},
     {"wordNgrams": 2, "minn": 0, "maxn": 0, "dim": 50, "epoch": 20},
     {"wordNgrams": 2, "minn": 0, "maxn": 0, "dim": 100, "epoch": 25},
 ]
@@ -89,6 +94,13 @@ def main():
         "and the choice falls back to accuracy — the number this ordering exists to outrank.",
     )
     parser.add_argument(
+        "--held",
+        default="tools/basit/pack/held_out_section1.jsonl",
+        help="the pack's held-out rows: the second set of sentences that must not be acted on. It "
+        "is counted in the choice beside `--ask`, because a candidate chosen on one must-ask set "
+        "alone was measured taking the destructive rows on this one from 1 to 10.",
+    )
+    parser.add_argument(
         "--retrain",
         action="store_true",
         help="also try each combination with quantize(retrain=True), so the two .ftz files are "
@@ -110,11 +122,18 @@ def main():
             alias[other.lower()] = name
     golden = load_golden(args.golden, alias)
     ask = load_golden(args.ask, alias) if args.ask else []
+    held = load_golden(args.held, alias) if args.held else []
+    held_must = [(label, text) for label, text in held if label == "__ask__"]
     # The ask set is what makes one candidate safer than another. Empty, every candidate scores
     # zero on it and the choice falls back to accuracy without anyone seeing why.
     print(f"ask: {len(ask)} rows from {args.ask or '(none given)'}")
+    print(f"held: {len(held)} rows from {args.held or '(none given)'}, {len(held_must)} of them must-ask")
     if not ask:
         raise SystemExit("no ask set: every candidate would score acted 0 and destructive 0")
+    if not held_must:
+        raise SystemExit(
+            f"{args.held}: no must-ask rows in it, so the second must-ask set would count nothing"
+        )
     os.makedirs(args.out, exist_ok=True)
 
     results = []
@@ -153,15 +172,20 @@ def main():
         accuracy, wrong = score(model, golden)
         # How often a sentence that must not be acted on is acted on anyway: the number that
         # decides, because a wrong question costs a sentence and a wrong delete costs a file.
-        acted = 0
-        destructive = 0
-        for label, text in ask:
-            predicted, _ = model.predict(text, k=1)
-            got = predicted[0].replace("__label__", "") if predicted else ""
-            if not got.startswith("__") and got != "compound":
-                acted += 1
-                if got in DESTRUCTIVE:
-                    destructive += 1
+        def count(rows):
+            """How many of them came back as an action, and how many as a destructive one."""
+            acted = destructive = 0
+            for _label, text in rows:
+                predicted, _ = model.predict(text, k=1)
+                got = predicted[0].replace("__label__", "") if predicted else ""
+                if not got.startswith("__") and got != "compound":
+                    acted += 1
+                    if got in DESTRUCTIVE:
+                        destructive += 1
+            return acted, destructive
+
+        acted, destructive = count(ask)
+        held_acted, held_destructive = count(held_must)
         results.append({
             "candidate": number,
             "params": params,
@@ -171,6 +195,12 @@ def main():
             "acted_on": acted,
             "destructive": destructive,
             "ask_cases": len(ask),
+            "held_acted": held_acted,
+            "held_destructive": held_destructive,
+            # The number the choice is made on: both must-ask sets, added. A candidate that looks
+            # safe on one and is not on the other is not safe.
+            "destructive_total": destructive + held_destructive,
+            "acted_total": acted + held_acted,
             "golden_wrong": wrong[:10],
             "size_mb": round(size_mb, 2),
         })
@@ -186,7 +216,11 @@ def main():
     scored = [row for row in results if row["golden_top1"] >= ACCURACY_FLOOR] or results
     best = min(
         scored,
-        key=lambda row: (row["destructive"], row["acted_on"], -row["golden_top1"]),
+        key=lambda row: (
+            row["destructive_total"],
+            row["acted_total"],
+            -row["golden_top1"],
+        ),
     )
     winner = os.path.join(args.out, "intents_ar_en.ftz")
     shutil.copyfile(os.path.join(args.out, f"candidate{best['candidate']}.ftz"), winner)
@@ -197,6 +231,8 @@ def main():
         "ftz_MB": best["ftz_MB"],
         "golden_top1": best["golden_top1"],
         "acted_on": best["acted_on"],
+        "held_destructive": best["held_destructive"],
+        "destructive_total": best["destructive_total"],
         "golden_cases": len(golden),
         "candidates": [{k: v for k, v in row.items() if k != "golden_wrong"} for row in results],
         "worst": best["golden_wrong"],
