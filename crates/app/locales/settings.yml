@@ -2503,3 +2503,35 @@ rules.cat_shortcuts:
 rules.cat_code:
   en: Code
   ar: "أكواد"
+
+# The panel's weekdays, and the status widget's three numbers.
+widgets.day_sun:
+  en: Sun
+  ar: "الأحد"
+widgets.day_mon:
+  en: Mon
+  ar: "الاتنين"
+widgets.day_tue:
+  en: Tue
+  ar: "التلات"
+widgets.day_wed:
+  en: Wed
+  ar: "الأربع"
+widgets.day_thu:
+  en: Thu
+  ar: "الخميس"
+widgets.day_fri:
+  en: Fri
+  ar: "الجمعة"
+widgets.day_sat:
+  en: Sat
+  ar: "السبت"
+widgets.status_cpu:
+  en: Processor
+  ar: "المعالج"
+widgets.status_mem:
+  en: Memory
+  ar: "الذاكرة"
+widgets.status_disk:
+  en: Disk free
+  ar: "مساحة فاضية"

@@ -82,7 +82,10 @@ impl WidgetKind {
     /// Whether this kind is drawn already; the others are listed in Settings and come in the
     /// next batches.
     pub(crate) fn ready(self) -> bool {
-        matches!(self, Self::DeskBox | Self::Capsule)
+        matches!(
+            self,
+            Self::DeskBox | Self::Capsule | Self::Panel | Self::Status | Self::Recent
+        )
     }
 
     /// The kind's name (a locale key).
@@ -415,6 +418,239 @@ fn read_entries(dir: &Path, limit: usize) -> (Vec<Entry>, usize) {
     (items, total)
 }
 
+/// The machine's own numbers, for the status widget (`WidgetKind::Status`).
+#[derive(Clone, Copy, Default)]
+struct Machine {
+    /// Busy share of the processors, 0 to 100.
+    cpu: f32,
+    /// Memory in use, 0 to 100.
+    mem: f32,
+    free_gb: f32,
+    total_gb: f32,
+}
+
+impl Machine {
+    /// The share of the disk in use, 0 to 100.
+    fn disk_used(self) -> f32 {
+        if self.total_gb <= 0. {
+            return 0.;
+        }
+        (100. - (self.free_gb / self.total_gb) * 100.).clamp(0., 100.)
+    }
+}
+
+/// Where the sampler thread leaves the newest numbers.
+static MACHINE: std::sync::Mutex<Machine> = std::sync::Mutex::new(Machine {
+    cpu: 0.,
+    mem: 0.,
+    free_gb: 0.,
+    total_gb: 0.,
+});
+
+fn machine() -> Machine {
+    *MACHINE.lock().unwrap_or_else(|poison| poison.into_inner())
+}
+
+/// Starts the one sampler thread, which reads the numbers every two seconds: a syscall costs the
+/// window nothing, so the widget never asks the machine anything while it draws.
+fn start_sampler() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        std::thread::Builder::new()
+            .name("widget-status".into())
+            .spawn(|| {
+                let mut previous = None;
+                loop {
+                    let sample = sample_machine(&mut previous);
+                    *MACHINE.lock().unwrap_or_else(|poison| poison.into_inner()) = sample;
+                    std::thread::sleep(Duration::from_secs(2));
+                }
+            })
+            .ok();
+    });
+}
+
+/// Reads the processors' share, the memory in use, and the room left on the desktop's disk.
+#[cfg(windows)]
+fn sample_machine(previous: &mut Option<(u64, u64)>) -> Machine {
+    use windows::Win32::Foundation::FILETIME;
+    use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    use windows::Win32::System::Threading::GetSystemTimes;
+    use windows::core::PCWSTR;
+
+    /// The 100-nanosecond ticks a `FILETIME` counts.
+    fn ticks(time: FILETIME) -> u64 {
+        (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
+    }
+
+    let mut numbers = Machine::default();
+    // SAFETY: every pointer is one of ours, set and valid for the call.
+    unsafe {
+        let mut idle = FILETIME::default();
+        let mut kernel = FILETIME::default();
+        let mut user = FILETIME::default();
+        if GetSystemTimes(
+            Some(&raw mut idle),
+            Some(&raw mut kernel),
+            Some(&raw mut user),
+        )
+        .is_ok()
+        {
+            let idle = ticks(idle);
+            // The kernel's time holds the idle time too, so busy is the whole minus the idle.
+            let total = ticks(kernel) + ticks(user);
+            if let Some((last_idle, last_total)) = *previous {
+                let busy = total.saturating_sub(last_total);
+                let resting = idle.saturating_sub(last_idle);
+                if busy > 0 {
+                    let share = 100. - (resting as f64 / busy as f64) * 100.;
+                    numbers.cpu = (share as f32).clamp(0., 100.);
+                }
+            }
+            *previous = Some((idle, total));
+        }
+        let mut memory = MEMORYSTATUSEX {
+            dwLength: u32::try_from(std::mem::size_of::<MEMORYSTATUSEX>()).unwrap_or(0),
+            ..MEMORYSTATUSEX::default()
+        };
+        if GlobalMemoryStatusEx(&raw mut memory).is_ok() {
+            numbers.mem = memory.dwMemoryLoad as f32;
+        }
+        if let Some(std::path::Component::Prefix(prefix)) = desktop_folder().components().next() {
+            let mut root: Vec<u16> = prefix
+                .as_os_str()
+                .to_string_lossy()
+                .encode_utf16()
+                .collect();
+            root.push(u16::from(b'\\'));
+            root.push(0);
+            let mut free = 0u64;
+            let mut total = 0u64;
+            if GetDiskFreeSpaceExW(
+                PCWSTR(root.as_ptr()),
+                Some(&raw mut free),
+                Some(&raw mut total),
+                None,
+            )
+            .is_ok()
+            {
+                numbers.free_gb = free as f32 / 1e9;
+                numbers.total_gb = total as f32 / 1e9;
+            }
+        }
+    }
+    numbers
+}
+
+#[cfg(not(windows))]
+fn sample_machine(_previous: &mut Option<(u64, u64)>) -> Machine {
+    Machine::default()
+}
+
+/// The hour, the date and the weekday the panel shows.
+#[derive(Clone, Copy, Default)]
+struct Clock {
+    hour: u16,
+    minute: u16,
+    day: u16,
+    month: u16,
+    year: u16,
+    /// Sunday is 0, as the system counts it.
+    weekday: u16,
+}
+
+/// The system's own clock, in the zone the machine is set to.
+fn now_local() -> Clock {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::SYSTEMTIME;
+        use windows::Win32::System::Time::GetLocalTime;
+        let mut time = SYSTEMTIME::default();
+        // SAFETY: the call writes into `time`, which is ours and outlives it.
+        unsafe { GetLocalTime(&raw mut time) };
+        return Clock {
+            hour: time.wHour,
+            minute: time.wMinute,
+            day: time.wDay,
+            month: time.wMonth,
+            year: time.wYear,
+            weekday: time.wDayOfWeek,
+        };
+    }
+    #[cfg(not(windows))]
+    Clock::default()
+}
+
+/// The weekdays, Sunday first (a locale key each).
+const WEEKDAYS: [&str; 7] = [
+    "widgets.day_sun",
+    "widgets.day_mon",
+    "widgets.day_tue",
+    "widgets.day_wed",
+    "widgets.day_thu",
+    "widgets.day_fri",
+    "widgets.day_sat",
+];
+
+/// The files worked on in the last week, newest first, from the desktop and the usual folders.
+fn recent_files(limit: usize) -> Vec<Entry> {
+    let mut roots = Vec::new();
+    if let Some(desktop) = known_desktop() {
+        roots.push(desktop);
+    }
+    if let Some(home) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
+        for name in ["Downloads", "Documents"] {
+            let dir = home.join(name);
+            if dir.is_dir() {
+                roots.push(dir);
+            }
+        }
+    }
+    let week = Duration::from_secs(60 * 60 * 24 * 7);
+    let cutoff = std::time::SystemTime::now().checked_sub(week);
+    let mut found = Vec::new();
+    for root in roots {
+        let Ok(reading) = std::fs::read_dir(&root) else {
+            continue;
+        };
+        for item in reading.flatten() {
+            let name = item.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') || hidden(&item.path()) {
+                continue;
+            }
+            if item.file_type().is_ok_and(|kind| kind.is_dir()) {
+                continue;
+            }
+            let Ok(modified) = item.metadata().and_then(|meta| meta.modified()) else {
+                continue;
+            };
+            if cutoff.is_some_and(|cutoff| modified < cutoff) {
+                continue;
+            }
+            let path = item.path();
+            let ext = path
+                .extension()
+                .map(|ext| ext.to_string_lossy().to_lowercase())
+                .unwrap_or_default();
+            found.push((
+                modified,
+                Entry {
+                    name: name.into(),
+                    look: Look::of(kind_for_extension(&ext), &ext),
+                    dir: false,
+                },
+            ));
+        }
+    }
+    found.sort_by(|left, right| right.0.cmp(&left.0));
+    found
+        .into_iter()
+        .take(limit)
+        .map(|(_, entry)| entry)
+        .collect()
+}
+
 /// A widget's window: the plate, the preview, and the grid it opens into.
 struct WidgetView {
     cfg: WidgetCfg,
@@ -425,6 +661,10 @@ struct WidgetView {
     /// Counts the rests of the pointer, so a rest that was left and started again never opens.
     rest: u64,
     timer: Option<gpui::Task<()>>,
+    /// Redraws the panel's clock and the status's numbers, while the widget shows them.
+    ticker: Option<gpui::Task<()>>,
+    clock: Clock,
+    machine: Machine,
     window: Option<AnyWindowHandle>,
 }
 
@@ -439,6 +679,9 @@ impl WidgetView {
             hovering: false,
             rest: 0,
             timer: None,
+            ticker: None,
+            clock: now_local(),
+            machine: machine(),
             window: None,
         }
     }
@@ -458,6 +701,10 @@ impl WidgetView {
             return;
         }
         self.expanded = open;
+        if open && self.cfg.kind == WidgetKind::Recent {
+            self.entries = recent_files(GRID_MAX);
+            self.total = self.entries.len();
+        }
         let (w, h) = self.size_of(open);
         window.resize(size(px(w), px(h)));
         cx.notify();
@@ -512,6 +759,12 @@ impl WidgetView {
 
     /// The folder's name, or "Desktop" when it shows the desktop's own.
     fn title(&self) -> SharedString {
+        match self.cfg.kind {
+            WidgetKind::Panel => return t!("widgets.kind_panel").into(),
+            WidgetKind::Status => return t!("widgets.kind_status").into(),
+            WidgetKind::Recent => return t!("widgets.kind_recent").into(),
+            _ => {}
+        }
         if self.cfg.folder.is_empty() {
             return t!("widgets.desktop").into();
         }
@@ -628,6 +881,134 @@ impl WidgetView {
             .into_any_element()
     }
 
+    /// The panel: the time, and the date under it.
+    fn panel(&self) -> AnyElement {
+        let clock = self.clock;
+        let day = WEEKDAYS
+            .get(usize::from(clock.weekday))
+            .copied()
+            .unwrap_or(WEEKDAYS[0]);
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .size_full()
+            .gap(theme::s_6())
+            .child(
+                div()
+                    .text_size(theme::scaled_px(38.))
+                    .text_color(theme::text())
+                    .child(SharedString::from(format!(
+                        "{:02}:{:02}",
+                        clock.hour, clock.minute
+                    ))),
+            )
+            .child(
+                div()
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text_muted())
+                    .child(SharedString::from(format!(
+                        "{}  {:02}/{:02}/{}",
+                        t!(day),
+                        clock.day,
+                        clock.month,
+                        clock.year
+                    ))),
+            )
+            .into_any_element()
+    }
+
+    /// One number of the status: its name, its bar, and what it is.
+    fn gauge(name: String, share: f32, value: String) -> AnyElement {
+        let track = theme::scaled_px(120.);
+        let filled = track * (share.clamp(0., 100.) / 100.);
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .gap(theme::s_4())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .w_full()
+                    .gap(theme::s_8())
+                    .child(
+                        div()
+                            .text_size(theme::fs_11())
+                            .text_color(theme::text())
+                            .child(SharedString::from(name)),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_size(theme::fs_11())
+                            .text_color(theme::text_muted())
+                            .child(SharedString::from(value)),
+                    ),
+            )
+            .child(
+                div()
+                    .h(theme::scaled_px(4.))
+                    .w(track)
+                    .rounded(theme::R_FULL)
+                    .bg(theme::line().opacity(0.6))
+                    .child(
+                        div()
+                            .h_full()
+                            .w(filled)
+                            .rounded(theme::R_FULL)
+                            .bg(theme::accent()),
+                    ),
+            )
+            .into_any_element()
+    }
+
+    /// The machine's own state: the processors, the memory, the disk.
+    fn status(&self) -> AnyElement {
+        let numbers = self.machine;
+        div()
+            .flex()
+            .flex_col()
+            .w_full()
+            .gap(theme::s_12())
+            .child(Self::gauge(
+                t!("widgets.status_cpu").to_string(),
+                numbers.cpu,
+                format!("{:.0}%", numbers.cpu),
+            ))
+            .child(Self::gauge(
+                t!("widgets.status_mem").to_string(),
+                numbers.mem,
+                format!("{:.0}%", numbers.mem),
+            ))
+            .child(Self::gauge(
+                t!("widgets.status_disk").to_string(),
+                numbers.disk_used(),
+                format!("{:.1} GB", numbers.free_gb),
+            ))
+            .into_any_element()
+    }
+
+    /// The files worked on lately, as two columns of tiles.
+    fn recent(&self) -> AnyElement {
+        let side = theme::scaled_px(30.);
+        let width = theme::scaled_px(96.);
+        let mut cells = Vec::with_capacity(self.entries.len());
+        for entry in &self.entries {
+            cells.push(Self::tile(entry, side, width));
+        }
+        div()
+            .flex()
+            .flex_wrap()
+            .gap(theme::s_8())
+            .w_full()
+            .children(cells)
+            .into_any_element()
+    }
+
     /// The thin bar of the capsule, folded.
     fn capsule(&self) -> AnyElement {
         let mut icons = Vec::new();
@@ -674,12 +1055,34 @@ impl Render for WidgetView {
         if window.viewport_size() != wanted {
             window.resize(wanted);
         }
-        let body = if self.expanded {
-            self.grid()
-        } else if self.cfg.kind == WidgetKind::Capsule {
-            self.capsule()
-        } else {
-            self.preview()
+        if self.cfg.kind == WidgetKind::Status {
+            start_sampler();
+        }
+        // The clock and the numbers change while the widget is open: one timer redraws it, and
+        // stops with the window.
+        if self.ticker.is_none() && matches!(self.cfg.kind, WidgetKind::Panel | WidgetKind::Status)
+        {
+            self.ticker = Some(cx.spawn(async move |this, cx| {
+                loop {
+                    cx.background_executor().timer(Duration::from_secs(1)).await;
+                    let painted = this.update(cx, |this, cx| {
+                        this.clock = now_local();
+                        this.machine = machine();
+                        cx.notify();
+                    });
+                    if painted.is_err() {
+                        break;
+                    }
+                }
+            }));
+        }
+        let body = match self.cfg.kind {
+            WidgetKind::Panel => self.panel(),
+            WidgetKind::Status => self.status(),
+            WidgetKind::Recent => self.recent(),
+            WidgetKind::Capsule if !self.expanded => self.capsule(),
+            _ if self.expanded => self.grid(),
+            _ => self.preview(),
         };
         let folded = !self.expanded;
         let round = if self.cfg.kind == WidgetKind::Capsule && folded {
@@ -698,9 +1101,11 @@ impl Render for WidgetView {
             .border_1()
             .border_color(theme::line().opacity(0.7))
             .overflow_hidden()
-            .when(!(self.cfg.kind == WidgetKind::Capsule && folded), |this| {
-                this.child(self.header())
-            })
+            .when(
+                !(self.cfg.kind == WidgetKind::Capsule && folded)
+                    && self.cfg.kind != WidgetKind::Panel,
+                |this| this.child(self.header()),
+            )
             .child(div().flex_1().w_full().overflow_hidden().child(body))
             .id(SharedString::from(format!("widget-{:?}", self.cfg.kind)))
             .on_hover(cx.listener(|this, on: &bool, window, cx| {
