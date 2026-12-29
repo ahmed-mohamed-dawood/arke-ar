@@ -9,11 +9,9 @@
 //!
 //! The numbers are rustyfiles' own, so that the port stays comparable with it: the glass is
 //! [`MIDDLE_HEIGHT`] design pixels tall, [`MARGIN_BOTTOM`] above the work area's bottom edge (and
-//! so above the taskbar), and centred on the work area. The WINDOW is larger than the glass on
-//! its sides: [`EDGE_MARGIN`] all around and [`MIDDLE_RESERVE`] more on the left and the right.
-//! Nothing is kept above the glass: no icon grows out of the bar, and the preview has a window of
-//! its own, so the blur behind the bar covers the bar and nothing above it. What is outside the
-//! glass is transparent and lets the pointer through, see [`super::hit`].
+//! so above the taskbar), and centred on the work area. The WINDOW is the glass, edge for edge: no
+//! room is kept around the bar on any side, so nothing of the box shows past it. The region the
+//! window answers the pointer over is the glass too, see [`super::hit`].
 
 /// A rectangle in device pixels, in screen coordinates. `right` and `bottom` are exclusive, as
 /// Windows' own `RECT` has them.
@@ -364,8 +362,8 @@ pub fn island(work: Rect, scale: f32, width: f32) -> Rect {
 /// An island's window and the glass inside it, device px, screen coordinates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Placement {
-    /// The window: the glass plus its margins. The margins are transparent and let the pointer
-    /// through.
+    /// The window: the glass itself, edge for edge (`placement`). It is a rectangle of its own so
+    /// the code that puts it on the screen keeps one shape, not because it is ever bigger.
     pub window: Rect,
     /// The glass at rest: exactly the rectangle [`island`] gave.
     pub glass: Rect,
@@ -394,36 +392,24 @@ impl Placement {
     }
 }
 
-/// The window for this glass: [`EDGE_MARGIN`] on every side and [`MIDDLE_RESERVE`] more on the left
-/// and the right, all cut to `monitor` (a margin that would reach into the next monitor, or off the
-/// screen, holds nothing that could be seen). The glass stays exactly where [`island`] put it, so
-/// only the window grows. Nothing is kept above it: no icon grows out of the bar any more, and the
-/// preview that used to need the room has a window of its own, so the window is the bar's height
-/// and the blur behind it covers the bar and nothing above it. Pure.
+/// The window for this glass: the glass itself, edge for edge. Nothing is kept around it — not the
+/// side room the glass used to grow into under the pointer, and not the pixel the edge margin held:
+/// the window's region ends with the glass ([`super::hit`]), so everything outside the bar was
+/// transparent space that only ever made the box look bigger than the bar in it. The glass is
+/// exactly where [`island`] put it, and the window follows it every time the row is measured again
+/// (`crate::dock`'s `fit`), which is what makes the grown glass fit without a reserve. Pure.
 pub fn placement(glass: Rect, monitor: Rect, scale: f32) -> Placement {
-    let edge = px(EDGE_MARGIN, scale);
-    let reserve = px(MIDDLE_RESERVE, scale);
-    Placement {
-        window: inflate_within(glass, edge + reserve, edge + reserve, edge, edge, monitor),
-        glass,
-    }
-}
-
-/// Grows `glass` by these margins and keeps it inside `monitor`. Pure.
-fn inflate_within(
-    glass: Rect,
-    left: i32,
-    right: i32,
-    top: i32,
-    bottom: i32,
-    monitor: Rect,
-) -> Rect {
-    Rect {
-        left: (glass.left - left).max(monitor.left.min(glass.left)),
-        top: (glass.top - top).max(monitor.top.min(glass.top)),
-        right: (glass.right + right).min(monitor.right.max(glass.right)),
-        bottom: (glass.bottom + bottom).min(monitor.bottom.max(glass.bottom)),
-    }
+    // Kept in the signature: the placement is a screen rectangle, and every caller has the scale
+    // at hand. Nothing is scaled any more, because nothing is added around the glass.
+    let _ = scale;
+    // A glass the monitor cannot hold whole is cut to it, as it always was, and never negative.
+    let window = Rect {
+        left: glass.left.max(monitor.left),
+        top: glass.top.max(monitor.top),
+        right: glass.right.min(monitor.right).max(glass.left),
+        bottom: glass.bottom.min(monitor.bottom).max(glass.top),
+    };
+    Placement { window, glass }
 }
 
 #[cfg(test)]
@@ -741,14 +727,15 @@ mod tests {
     }
 
     #[test]
-    fn the_window_holds_the_glass_and_its_own_margin() {
+    fn the_window_is_the_glass_and_nothing_more() {
         let glass = island(WORK, 1.0, 720.0);
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.0);
         assert_eq!(place.glass, glass);
-        assert_eq!(place.margins(), [44, 4, 44, 4]);
-        assert!(place.window.covers(&glass));
+        // No transparent margin on any side: the box around the bar is the bar.
+        assert_eq!(place.margins(), [0, 0, 0, 0]);
+        assert_eq!(place.window, glass);
         // the glass's own coordinates inside the window
-        assert_eq!(place.glass_in_window(), [44.0, 4.0, 720.0, 72.0]);
+        assert_eq!(place.glass_in_window(), [0.0, 0.0, 720.0, 72.0]);
     }
 
     #[test]
@@ -758,7 +745,7 @@ mod tests {
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.0);
         assert_eq!(place.window.left, 0, "no room to the left of the screen");
         assert_eq!(place.margins()[0], 0);
-        assert_eq!(place.window.right, 720 + 44);
+        assert_eq!(place.window.right, 720, "the window ends with the glass");
     }
 
     #[test]
@@ -774,13 +761,12 @@ mod tests {
         assert_eq!(glass.left + glass.right, WORK.right);
         // 150 %: the window around it grows with the glass, and no margin loses a pixel
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.25);
-        // 44 / 4 / 44 / 4 at 125 %: nothing is kept above the bar any more (no icon grows out of
-        // it and the preview has a window of its own, `placement`), so the top is the edge margin
-        // like the bottom, not the 34 px of headroom this line used to expect.
-        assert_eq!(place.margins(), [55, 5, 55, 5], "44 / 4 / 44 / 4 at 125 %");
+        // No margin at any scale: the window is the bar, so the scale changes the glass and
+        // nothing else.
+        assert_eq!(place.margins(), [0, 0, 0, 0], "no margin at 125 %");
         let glass = island(WORK, 1.5, 720.0);
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.5);
-        assert_eq!(place.margins(), [66, 6, 66, 6], "44 / 4 / 44 / 4 at 150 %");
+        assert_eq!(place.margins(), [0, 0, 0, 0], "none at 150 % either");
         assert!(place.window.covers(&place.glass));
     }
 
@@ -798,8 +784,7 @@ mod tests {
             "the glass is whole: {:?}",
             place.window
         );
-        assert_eq!(place.window.top, 0, "no headroom left above it");
-        assert_eq!(place.window.bottom, 80);
+        assert_eq!(place.window, glass, "the window is the bar, exactly");
         // and a glass that does not fit at all is cut to the work area, never negative
         let tiny = island(Rect::from_xywh(0, 0, 10, 40), 1.0, 720.0);
         assert_eq!(tiny.width(), 10);
