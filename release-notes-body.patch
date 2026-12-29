@@ -1,0 +1,40 @@
+diff --git a/.github/workflows/atheer-build.yml b/.github/workflows/atheer-build.yml
+index 5921b5a9..b1587c9a 100644
+--- a/.github/workflows/atheer-build.yml
++++ b/.github/workflows/atheer-build.yml
+@@ -171,11 +171,34 @@ jobs:
+         run: |
+           $ErrorActionPreference = 'Stop'
+           $tag = "v$env:VERSION"
++          # The release page reads what the app's own notes say for this version, in Arabic: the
++          # section of atheer.ar.md that starts at "## <version>", with its "### " lines as bold
++          # headings GitHub shows. A version without a section stops the build rather than
++          # publishing a page with nothing on it.
++          $notesPath = Join-Path $env:GITHUB_WORKSPACE 'crates/app/assets/notes/atheer.ar.md'
++          $body = ''
++          if (Test-Path -LiteralPath $notesPath) {
++            $lines = Get-Content -LiteralPath $notesPath
++            $start = -1
++            for ($i = 0; $i -lt $lines.Count; $i++) {
++              if ($lines[$i] -match ('^##\s+' + [regex]::Escape($env:VERSION) + '(\s|$)')) { $start = $i; break }
++            }
++            if ($start -ge 0) {
++              $collected = New-Object System.Collections.Generic.List[string]
++              for ($i = $start + 1; $i -lt $lines.Count; $i++) {
++                if ($lines[$i] -match '^##\s') { break }
++                $collected.Add($lines[$i])
++              }
++              $body = (($collected -join "`n").Trim())
++              $body = [regex]::Replace($body, '(?m)^###\s+(.+)$', '**$1**')
++            }
++          }
++          if ([string]::IsNullOrWhiteSpace($body)) { throw "No notes for $env:VERSION in $notesPath." }
+           $releaseJson = & gh api --method POST "repos/$env:GITHUB_REPOSITORY/releases" `
+             -f "tag_name=$tag" `
+             -f "target_commitish=$env:GITHUB_SHA" `
+             -f "name=Atheer $tag" `
+-            -f 'body=Automated signed Atheer update.' `
++            -f "body=$body" `
+             -F draft=true `
+             -F prerelease=false
+           if ($LASTEXITCODE -ne 0) { throw 'Could not create the draft GitHub release.' }
