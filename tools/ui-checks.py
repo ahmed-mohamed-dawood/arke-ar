@@ -1712,22 +1712,31 @@ def grab_named(name, crop="corner"):
 
 
 def toolbar_up(win):
-    """The Up button that the «؟» badge sits beside, by name, else as the toolbar's first button."""
-    el, name = find(win, ["أعلى", "Up"])
-    if el is not None:
-        return el, name
+    """The Up button at the start of the pane row, which the «؟» badge sits beside.
+    Only buttons inside the top strip count: the tab bar has a «… إلى الأعلى» button further down."""
+    rows = []
     try:
         for el in win.descendants():
             try:
                 info = el.element_info
-                if info.control_type == "Toolbar":
-                    kids = el.descendants(control_type="Button")
-                    if kids:
-                        return kids[0], (kids[0].element_info.name or "first toolbar button")
+                if info.control_type != "Button":
+                    continue
+                r = info.rectangle
+                if r is None or r.top < 10 or r.top > 75:
+                    continue
+                rows.append(((r.left, r.top), (info.name or "").strip(), r))
             except Exception:
                 continue
     except Exception:
         pass
+    for _, name, r in rows:
+        log(f"top button {name!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
+    exact = [x for x in rows if x[1].casefold() in ("أعلى", "up")]
+    if exact:
+        return exact[0][2], exact[0][1]
+    if rows:
+        rows.sort()
+        return rows[0][2], rows[0][1]
     return None, None
 
 
@@ -1759,12 +1768,23 @@ def hams_shots(exe, lang, theme="light"):
         up, upname = toolbar_up(win)
         if up is None:
             raise RuntimeError("no Up button in the pane row")
-        r = up.rectangle()
+        r = up
         log(f"up button {upname!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
-        bx, by = int(r.right) + 12, (int(r.top) + int(r.bottom)) // 2
-        log(f"badge click at ({bx},{by})")
-        click_at(bx, by)
-        time.sleep(0.4)
+        by = (int(r.top) + int(r.bottom)) // 2
+        bx = int(r.right) + 12
+        home_before = (home.left, home.top) if home is not None else None
+        for dx in (12, 8, 16, 6, 20):
+            bx = int(r.right) + dx
+            log(f"badge click at ({bx},{by})")
+            click_at(bx, by)
+            time.sleep(0.45)
+            h_now = hams_window(proc.pid, win.handle)
+            if h_now is not None:
+                rn = h_now.rectangle()
+                if (rn.left, rn.top) != home_before:
+                    log(f"hams moved to ({rn.left},{rn.top})")
+                    break
+        time.sleep(0.05)
         grab_named(f"{lang}-hams-02-midflight", crop="full")
         time.sleep(1.0)
         grab_named(f"{lang}-hams-03-bubble", crop="full")
