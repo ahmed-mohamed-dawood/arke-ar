@@ -445,14 +445,39 @@ mod tests {
     #[test]
     fn the_pages_own_examples_are_read() {
         let folder = std::env::temp_dir();
-        for said in ["انقل الصور", "اعمل فولدر جديد"] {
+        // Every sentence the page's own note names, each read on its own: one that fails does not
+        // hide the ones after it, and the table says which of them the reader could not plan.
+        let examples = ["انقل الصور", "اعمل فولدر جديد"];
+        let mut rows = Vec::new();
+        let mut failed = 0;
+        for said in examples {
             let plan = crate::basit::read(said, &folder, 0);
-            assert!(
-                plan.is_some(),
-                "«{said}» is one of the page's own examples and the reader answered: {}",
+            let answer = if plan.is_some() {
+                "a plan".to_owned()
+            } else {
                 super::why_last()
-            );
+            };
+            if plan.is_none() {
+                failed += 1;
+            }
+            rows.push(format!(
+                "  {:<22} {:<6} {}",
+                said,
+                if plan.is_some() { "ok" } else { "FAIL" },
+                answer
+            ));
         }
+        let table = format!(
+            "the page's own examples, one by one:\n  {:<22} {:<6} {}\n{}\n{}/{} read",
+            "example",
+            "result",
+            "answer",
+            rows.join("\n"),
+            examples.len() - failed,
+            examples.len()
+        );
+        eprintln!("{table}");
+        assert!(failed == 0, "{table}");
     }
 
     use super::{folder_is_asked_for, mentions_the_shelf};
