@@ -75,32 +75,23 @@ jobs:
         with:
           shared-key: window-shots
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: Build
-        run: cargo build -p atheer-app
-      # The plan card is photographed from a release build that carries `demo-plan`: the card is
-      # drawn by the same code a sentence goes through, and the batch behind it is named by
-      # `ATHEER_DEMO_PLAN` instead of typed, because two of the five states cannot be typed at all
-      # (a ticked confirmation, and a model's two probabilities).
-      # The demo feature must not be in a build that ships. The debug build above is the default
-      # profile: if its binary carries the variable's name, the feature is in the default profile and
-      # this run stops.
-      - name: demo-plan is not in a default build
+      # One release build without the demo feature, the leak check on it, the general screenshots
+      # from that same clean binary — then the tree rebuilt with the feature, which recompiles the app
+      # crate and nothing else, and the plan card photographed from that one.
+      - name: Build (release, without the demo feature)
+        run: cargo build --release -p atheer-app
+      # The demo feature must not be in a build that ships. This binary was made without it: if the
+      # variable's name is in it, the feature is in the default profile and the run stops. The binary
+      # is bytes, not text, so it is read as bytes and searched as one byte-per-character string.
+      - name: demo-plan is not in a build made without the feature
         shell: powershell
         run: |
-          # The binary is bytes, not text: read it as one byte-per-character string (28591) and look
-          # for the variable's name in it. A `Select-String -Encoding Byte` is not a thing PowerShell
-          # 5.1 has, and a step that cannot run is not a check.
-          $bytes = [IO.File]::ReadAllBytes('target\debug\atheer.exe')
+          $bytes = [IO.File]::ReadAllBytes('target\release\atheer.exe')
           $text = [Text.Encoding]::GetEncoding(28591).GetString($bytes)
           if ($text.Contains('ATHEER_DEMO_PLAN')) {
             throw 'ATHEER_DEMO_PLAN is in a build made without the feature'
           }
-          Write-Host "not in the default build ($($bytes.Length) bytes searched)"
-      - name: Build (release, for the plan card)
-        run: cargo build --release -p atheer-app --features demo-plan
-      - name: Card shots
-        shell: powershell
-        run: ./tools/card-shots.ps1 -Theme dark -Lang ar -Exe 'target\release\atheer.exe'
+          Write-Host "not in the build made without it ($($bytes.Length) bytes searched)"
       - name: Screenshots
         shell: powershell
         env:
@@ -108,7 +99,26 @@ jobs:
           THEME: ${{ inputs.theme || 'dark' }}
           SHOT_LANG: ${{ inputs.lang || 'ar' }}
           SHOT_KIND: ${{ inputs.shots || 'features' }}
-        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:SHOT_LANG -Shots $env:SHOT_KIND
+        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:SHOT_LANG -Shots $env:SHOT_KIND -Exe 'target\release\atheer.exe'
+      # The plan card is drawn by the same code a sentence goes through; the batch behind it is named
+      # by `ATHEER_DEMO_PLAN` instead of typed, because two of the five states cannot be typed at all
+      # (a ticked confirmation, and a model's two probabilities).
+      - name: Build (release, for the plan card)
+        run: cargo build --release -p atheer-app --features demo-plan
+      # A check nobody has seen fail is not a check: the same search, on a build that does carry the
+      # feature, has to find it.
+      - name: the check catches the feature when it is there
+        shell: powershell
+        run: |
+          $bytes = [IO.File]::ReadAllBytes('target\release\atheer.exe')
+          $text = [Text.Encoding]::GetEncoding(28591).GetString($bytes)
+          if (-not $text.Contains('ATHEER_DEMO_PLAN')) {
+            throw 'the search did not find the name in a build that has the feature, so it proves nothing'
+          }
+          Write-Host 'the search finds it when it is there'
+      - name: Card shots
+        shell: powershell
+        run: ./tools/card-shots.ps1 -Theme dark -Lang ar -Exe 'target\release\atheer.exe'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

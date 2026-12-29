@@ -8,6 +8,7 @@
 # It fails when a state draws no card at all: the card's own summary line has to be readable in the
 # window before the picture counts.
 
+#requires -Version 5.1
 param(
   [ValidateSet('light', 'dark')] [string] $Theme = 'dark',
   [ValidateSet('system', 'ar')] [string] $Lang = 'ar',

@@ -9,12 +9,16 @@ param(
   # pages a release note talks about: the drive's Properties, the folder's Properties, the
   # sidebar with a saved search in it, and the list's own menu.
   [ValidateSet('frame', 'features')] [string] $Shots = 'frame'
+  # The build to photograph: the debug one by default, a release one when a job has built that.
+  [string] $Exe = ''
 )
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
 New-Item -ItemType Directory -Force $out | Out-Null
 function Log($m) { Write-Host $m; Add-Content "$out\log.txt" $m }
-$exe = Join-Path (Join-Path (Join-Path $PWD 'target') 'debug') 'atheer.exe'
+if ([string]::IsNullOrWhiteSpace($Exe)) { $Exe = Join-Path 'target\debug' 'atheer.exe' }
+$exe = if ([System.IO.Path]::IsPathRooted($Exe)) { $Exe } else { Join-Path $PWD $Exe }
+if (-not (Test-Path $exe)) { throw "no build at $exe" }
 $build = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuild
 Log "OS build $build, theme $Theme, language $Lang"
 
