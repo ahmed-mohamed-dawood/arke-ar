@@ -19,6 +19,37 @@ use atheer_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
 use basit::tables::Slot;
 use basit::{Decision, Ir, Parser};
 
+/// Why the last sentence was not read, for the test that keeps the page's own examples readable:
+/// the reader answers `None` for six different reasons and a bare `None` says none of them.
+static WHY: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// The reason as it is written in the test's failure message.
+pub(crate) fn why_text(code: u8) -> &'static str {
+    match code {
+        1 => "compound: the sentence asks for more than one thing",
+        2 => "is_question: it was read as a question",
+        3 => "registry: a rule's command did not take it",
+        4 => "name_asked: a name was taken as something to open",
+        5 => "shelf: it was read as a sentence about the shelf",
+        6 => "parse: the parser made no plan of it",
+        7 => "plan: the plan's rows came back empty",
+        8 => "kind: a row is not a change to files",
+        9 => "folder: a folder was not asked for in words",
+        _ => "read: no reason recorded",
+    }
+}
+
+/// Says why this sentence is not a plan, and answers `None` as the reader does.
+fn no(code: u8) -> Option<Plan> {
+    WHY.store(code, std::sync::atomic::Ordering::Relaxed);
+    None
+}
+
+/// Why the last sentence read here was not a plan.
+pub(crate) fn why_last() -> &'static str {
+    why_text(WHY.load(std::sync::atomic::Ordering::Relaxed))
+}
+
 /// The reader the assistant asks first.
 pub(crate) struct Basit {
     parser: Parser,
@@ -43,7 +74,7 @@ impl LocalReader for Basit {
         // A question is not a change. Planning one turns the user's own words into a row with a
         // verb glued on, which is worse than saying nothing and letting the assistant answer.
         if atheer_smart_assist::local::is_question(text) {
-            return None;
+            return no(2);
         }
         // The sentences this reader knows: the shelf, a copy from a folder the user names, a
         // numbered rename, a folder, a move, a trash, the system's own verbs, a command and the
@@ -99,7 +130,7 @@ impl LocalReader for Basit {
         // The shelf is not a folder: a sentence about it that the rules above did not take is
         // left to the assistant, never read as "make a folder called the shelf".
         if mentions_the_shelf(text) {
-            return None;
+            return no(5);
         }
         let names = context_names(folder);
         let decision = self.parser.parse_with(text, &names, &[]);
@@ -108,25 +139,25 @@ impl LocalReader for Basit {
             Decision::Plan(steps) => steps.iter().collect(),
             // A question is the assistant's to answer in words, and a request for something
             // outside the app is not a change to files.
-            Decision::Question(..) | Decision::Out(..) => return None,
+            Decision::Question(..) | Decision::Out(..) => return no(6),
         };
         let mut items = Vec::new();
         for ir in steps {
             // Only a change to files is this reader's work: a command, a tool and a menu are the
             // app's own, and they stay on the assistant's path.
             if ir.exec_kind.as_deref() != Some("plan") {
-                return None;
+                return no(8);
             }
             // A folder is only made when the sentence asks for one in words the user typed.
             if ir.exec_id.as_deref() == Some("create_folder")
                 && !folder_is_asked_for(text, named(ir))
             {
-                return None;
+                return no(9);
             }
             items.extend(items_for(ir, folder)?);
         }
         if items.is_empty() {
-            return None;
+            return no(7);
         }
         // A move with nowhere to go is not a plan: the card would read "move to" and then the
         // file, with the destination missing.
@@ -408,6 +439,22 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
 
 #[cfg(test)]
 mod tests {
+    /// The page's own examples have to be sentences this reader understands: the note under the
+    /// field names them, so a reader that answers «مش فاهم» to them teaches the user a sentence it
+    /// cannot read. When this fails, the message names which of the reader's six answers it was.
+    #[test]
+    fn the_pages_own_examples_are_read() {
+        let folder = std::env::temp_dir();
+        for said in ["انقل الصور", "اعمل فولدر جديد"] {
+            let plan = crate::basit::read(said, &folder, 0);
+            assert!(
+                plan.is_some(),
+                "«{said}» is one of the page's own examples and the reader answered: {}",
+                super::why_last()
+            );
+        }
+    }
+
     use super::{folder_is_asked_for, mentions_the_shelf};
 
     #[test]

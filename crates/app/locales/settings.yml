@@ -1917,19 +1917,19 @@ basit.title:
   ar: "بسيط"
 basit.what:
   en: "Atheer's own reader: a sentence about the open folder, carried out on this PC. No key, no account, no network — and every change is shown as a card before it runs."
-  ar: "قارئ أثير نفسه: جملة عن الفولدر المفتوح بتتنفّذ على الجهاز ده. من غير مفتاح ولا حساب ولا شبكة — وكل تغيير بيتعرض في كارت قبل ما يتنفّذ."
+  ar: "قارئ أثير الخاص: بتكتب جملة عن الفولدر المفتوح، وبتتنفّذ على الجهاز ده. من غير مفتاح ولا حساب ولا إنترنت — وكل تغيير بيظهر في كارت قبل ما يتنفّذ."
 basit.ask:
   en: "A sentence"
-  ar: "جملة"
+  ar: "اكتب جملة"
 basit.ask_note:
   en: "About the open folder, in your own words: \"انقل الصور\"، \"اعمل فولدر جديد\". Nothing runs before you tick it."
-  ar: "عن الفولدر المفتوح بكلامك: \"انقل الصور\"، \"اعمل فولدر جديد\". مفيش حاجة بتتنفّذ قبل ما تختارها."
+  ar: "عن الفولدر المفتوح، بكلامك: «انقل الصور» أو «اعمل فولدر جديد». مفيش حاجة بتتنفّذ قبل ما تعلّم عليها."
 basit.ask_placeholder:
   en: "Say what you want done…"
   ar: "اكتب اللي عايزه…"
 basit.understand:
   en: "Read it"
-  ar: "اقراها"
+  ar: "افهمها"
 basit.not_understood:
   en: "I don't understand this sentence: %{said}"
   ar: "مش فاهم الجملة دي: %{said}"
@@ -1953,10 +1953,10 @@ basit.unsupported:
   ar: "مش مدعوم لسه: %{what}"
 basit.mode:
   en: "How far it may go"
-  ar: "لحد فين"
+  ar: "حدود التنفيذ"
 basit.mode_note:
   en: "Reading only: it answers and plans nothing. Safe actions: every change waits for your ticks on its card."
-  ar: "قراءة بس: بيرد ومابيخطّطش أي تغيير. أفعال آمنة: كل تغيير بيستنى اختيارك في كارته."
+  ar: "قراءة بس: بيرد ومابيعملش أي تغيير. أفعال آمنة: كل تغيير بيستنى ما تعلّم عليه في كارته."
 basit.mode_read_only:
   en: "Reading only"
   ar: "قراءة بس"
@@ -1974,13 +1974,13 @@ basit.quick_apply_note:
   ar: "متقدّم، ومقفول افتراضيًا: من غيره الاختيار الأخير فوق مش بيتعرض خالص."
 basit.no_trash:
   en: "Never offer the bin"
-  ar: "متعرضش السلة خالص"
+  ar: "مايلمسش سلة المحذوفات خالص"
 basit.no_trash_note:
   en: "A sentence that would put something in the bin is refused, and nothing else changes."
-  ar: "أي جملة بتحط حاجة في السلة بترفض، ومفيش أي حاجة تانية بتتغيّر."
+  ar: "أي جملة بتحط حاجة في سلة المحذوفات بترفض، ومفيش أي حاجة تانية بتتغيّر."
 basit.quick_look:
   en: "May read a file's contents"
-  ar: "يجوز يقرا محتوى الملفات"
+  ar: "يقرا محتوى الملفات"
 basit.quick_look_note:
   en: "Its own words, or a small picture of it, to answer with. On this PC only — nothing is sent anywhere."
   ar: "نصّه أو صورة مصغّرة منه، عشان يرد بيها. على الجهاز ده بس — مفيش حاجة بتتبعت لأي مكان."
