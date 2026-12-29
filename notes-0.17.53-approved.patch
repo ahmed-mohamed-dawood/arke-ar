@@ -1,0 +1,42 @@
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index 88311d1e..fc0ee4f8 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -2,10 +2,12 @@
+ 
+ ## 0.17.53 (2026-12-29)
+ 
+-- صفحة «الثيمات» بالتلاتين ثيم اللي أثير بتيجي بيهم: اختار واحد والشباك كله بياخده، ودوسة واحدة بترجّعك لأصلي أثير.
+-- أيقونات الدوك بترجع تكبر تحت الماوس، ومقدار التكبير بقى إعداد لوحده.
+-- صفحة «حول» بتقرا نوتس النسخة اللي انت عليها فعلًا، والهيرو بيتعكس صح في العربي.
+-- غطاء الشريط الجانبي بقى ماشي مع عتامة خلفية النافذة، فالشريط والقايمة جنبه مابقوش مختلفين.
++- صفحة الثيمات: الشرح اتكتب من جديد، و«شفاف» و«بلا زجاج» بقوا بيتطبقوا فعلًا.
++- تكبير الدوك: الأيقونة اللي تحت المؤشر هي اللي بتكبر، والقوة بقت إعداد.
++- صفحة «حول»: الصورة والكلام بقوا في مكانهم في العربي.
++- الشريط الجانبي: عتامته بقت ماشية مع عتامة النص الوسطاني.
++- قائمة ابدأ: بقت مظبوطة في العربي — الحرف في أول السطر والاسم في آخره.
++- الدوك: النافذة اللي مش بتدي لقطة بقت بتعرض أيقونة البرنامج بدل مربع أسود.
+ 
+ ## 0.17.52 (2026-12-29)
+ 
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index ccffcce5..087aafbe 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -2,10 +2,12 @@
+ 
+ ## 0.17.53 (2026-12-29)
+ 
+-- A Themes page with the thirty themes Atheer ships: pick one and the whole window takes it, and one click goes back to Atheer's own.
+-- The dock's icons grow under the pointer again, and how far they grow is a setting of its own.
+-- The About page reads the real notes for the version you are on, and its hero mirrors in Arabic.
+-- The sidebar's shade follows the window's background opacity, so the bar and the list beside it no longer disagree.
++- Themes page: rewritten from scratch, and "Transparent" and "No glass" now actually take effect.
++- Dock magnification: the icon under the pointer is the one that grows, and the strength is now a setting.
++- About page: the photo and the text now sit where they belong in Arabic.
++- Sidebar: its opacity now follows the middle column's.
++- Start menu: fixed in Arabic, with the letter at the start of the row and the name at the end.
++- Dock: a window that returns no snapshot now shows the app's icon instead of a black square.
+ 
+ ## 0.17.52 (2026-12-29)
+ 
