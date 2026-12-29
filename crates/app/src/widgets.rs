@@ -663,6 +663,40 @@ fn collect_shortcuts(dir: &Path, depth: usize, out: &mut Vec<(String, PathBuf)>)
     }
 }
 
+/// The pictures of the applications, by the shortcut they belong to, read off the UI thread: the
+/// shortcut's own icon, the shell's picture of the program, or the program's resource, and never
+/// the icon Windows draws for every shortcut (`dock::system::is_generic` drops that one).
+#[cfg(windows)]
+fn app_pictures(
+    shortcuts: &[(SharedString, PathBuf)],
+    px: u32,
+) -> Vec<(PathBuf, std::sync::Arc<gpui::RenderImage>)> {
+    use crate::shell::Shell as _;
+    let shell = crate::platform::SystemShell;
+    let mut found = Vec::new();
+    for (_, shortcut) in shortcuts {
+        let Some((target, _)) = shell.shortcut_target(shortcut) else {
+            continue;
+        };
+        let Some(picture) = atheer_platform::dock::system::icon(&target, None, px)
+            .filter(|picture| !atheer_platform::dock::system::is_generic(picture, &target, px))
+            .and_then(crate::media::to_render_image)
+        else {
+            continue;
+        };
+        found.push((shortcut.clone(), picture));
+    }
+    found
+}
+
+#[cfg(not(windows))]
+fn app_pictures(
+    _shortcuts: &[(SharedString, PathBuf)],
+    _px: u32,
+) -> Vec<(PathBuf, std::sync::Arc<gpui::RenderImage>)> {
+    Vec::new()
+}
+
 /// Starts an application, as a double click on its shortcut would.
 fn launch(path: &Path) {
     #[cfg(windows)]
@@ -799,6 +833,9 @@ struct WidgetView {
     note_heard: Option<gpui::Subscription>,
     /// The applications a launchpad lists, the box it is searched with, and what was typed.
     apps: Vec<(SharedString, PathBuf)>,
+    /// The applications' own pictures, by their shortcut, and the task that read them.
+    app_pictures: HashMap<PathBuf, std::sync::Arc<gpui::RenderImage>>,
+    app_pictures_read: Option<gpui::Task<()>>,
     search: Option<gpui::Entity<crate::text_input::TextInput>>,
     search_heard: Option<gpui::Subscription>,
     query: String,
@@ -857,6 +894,8 @@ impl WidgetView {
             } else {
                 None
             },
+            app_pictures: HashMap::new(),
+            app_pictures_read: None,
             search_heard: None,
             query: String::new(),
             window: None,
@@ -1092,6 +1131,7 @@ impl WidgetView {
     fn app_tile(
         name: SharedString,
         path: PathBuf,
+        picture: Option<std::sync::Arc<gpui::RenderImage>>,
         side: Pixels,
         width: Pixels,
         cx: &mut Context<Self>,
@@ -1105,10 +1145,12 @@ impl WidgetView {
             .h(side + theme::scaled_px(20.))
             .overflow_hidden()
             .id(SharedString::from(format!("app-{name}")))
-            .child(crate::file_icons::icon(
-                Look::of(kind_for_extension("lnk"), "lnk"),
-                side,
-            ))
+            // The program's own picture where the shell gives one, and the drawn shortcut
+            // otherwise (a program with no icon of its own, or a machine whose shell refused).
+            .child(match picture {
+                Some(picture) => gpui::img(picture).size(side).into_any_element(),
+                None => crate::file_icons::icon(Look::of(kind_for_extension("lnk"), "lnk"), side),
+            })
             .child(
                 div()
                     .w_full()
@@ -1147,7 +1189,14 @@ impl WidgetView {
             if !self.expanded && cells.len() >= PREVIEW {
                 break;
             }
-            cells.push(Self::app_tile(name.clone(), path.clone(), side, width, cx));
+            cells.push(Self::app_tile(
+                name.clone(),
+                path.clone(),
+                self.app_pictures.get(path).cloned(),
+                side,
+                width,
+                cx,
+            ));
         }
         let mut body = div().flex().flex_col().size_full().gap(theme::s_8());
         if self.expanded
@@ -1451,6 +1500,27 @@ impl Render for WidgetView {
         }
         if self.cfg.kind == WidgetKind::Status {
             start_sampler();
+        }
+        // The applications' pictures come through the shell, so they are read off the UI thread
+        // and drawn when they land.
+        if self.app_pictures_read.is_none()
+            && self.cfg.kind == WidgetKind::Launchpad
+            && !self.apps.is_empty()
+        {
+            let shortcuts = self.apps.clone();
+            self.app_pictures_read = Some(cx.spawn(async move |this, cx| {
+                let (tx, rx) = flume::bounded(1);
+                crate::platform::spawn_thread("widget-apps", move || {
+                    let found = app_pictures(&shortcuts, 64);
+                    let _ = tx.send(found);
+                });
+                if let Ok(found) = rx.recv_async().await {
+                    let _ = this.update(cx, |this, cx| {
+                        this.app_pictures = found.into_iter().collect();
+                        cx.notify();
+                    });
+                }
+            }));
         }
         // What is typed in the launchpad's box narrows the applications drawn.
         if self.search_heard.is_none()
