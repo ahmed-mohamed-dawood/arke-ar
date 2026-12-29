@@ -308,6 +308,7 @@ impl Hams {
         let to = anchor.seat();
         self.anchor = Some(anchor);
         self.hidden = anchor.id == "dock.hams";
+        log::info!("hams: asked for {} from {from:?} to {to:?}", anchor.id);
         if !self.travels(cx) {
             // No flight: he is beside the element at once, and only the bubble fades in.
             self.at = to;
@@ -328,6 +329,7 @@ impl Hams {
         cx.spawn_in(window, async move |this, cx| {
             cx.background_executor().timer(landed).await;
             this.update_in(cx, |hams, window, cx| {
+                log::info!("hams: landing, phase {:?}", hams.phase);
                 if hams.phase == Phase::Flying {
                     hams.phase = Phase::Explaining;
                     hams.fit(window, cx);
@@ -679,6 +681,12 @@ impl Hams {
         if parts == self.region {
             return;
         }
+        log::info!(
+            "hams: region {} parts (said {}) for place {:?}",
+            parts.len(),
+            said.len(),
+            self.place
+        );
         if atheer_platform::dock::hit::set_region(self.hwnd, &parts) {
             self.region = parts;
         }
@@ -697,7 +705,10 @@ impl Hams {
     /// The box of what he is saying, in device pixels: the bubble beside him, or the story's card
     /// on the About page. `None` when he is saying nothing.
     fn saying(&self) -> Option<Rect> {
-        let screen = self.screen()?;
+        let Some(screen) = self.screen() else {
+            log::info!("hams: no screen to work the box out from");
+            return None;
+        };
         let scale = if screen.scale > 0.0 { screen.scale } else { 1.0 };
         if self.phase == Phase::Telling {
             let wide = whole(STORY_W * scale);
@@ -729,14 +740,24 @@ impl Hams {
 
     /// The bubble beside him, if one is open.
     fn bubble(&self, cx: &mut Context<Self>) -> Option<gpui::AnyElement> {
-        let anchor = self.anchor?;
-        let entry = guide::entry(anchor.id)?;
+        let Some(anchor) = self.anchor else {
+            log::info!("hams: no bubble, no anchor (phase {:?})", self.phase);
+            return None;
+        };
+        let Some(entry) = guide::entry(anchor.id) else {
+            log::info!("hams: no bubble, no entry for {}", anchor.id);
+            return None;
+        };
         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
         // The bubble stands in the box the region already has for it: one box worked out once, so
         // what is drawn and what takes the pointer are the same rectangle, and neither is cut.
-        let said = self.saying()?;
+        let Some(said) = self.saying() else {
+            log::info!("hams: no bubble, no box for {}", anchor.id);
+            return None;
+        };
         let left = px((said.left - self.place.left) as f32 / scale);
         let top = px((said.top - self.place.top) as f32 / scale);
+        log::info!("hams: bubble {} at {said:?}, drawn at {left:?} {top:?}", anchor.id);
         let line = |label: &'static str, body: gpui::SharedString| {
             div()
                 .flex()
