@@ -1722,17 +1722,32 @@ def hams_shots(exe, lang, theme="light"):
         h = hams_window(proc.pid, win.handle)
         log(f"hams window: {h.rectangle() if h is not None else 'none'}")
         grab_named(f"{lang}-hams-01-standing")
-        # the badge beside the refresh button
-        el, name = find(win, ["؟", "help", "مساعدة"])
+        # The «؟» badge is not in the accessibility tree (it is a div with a debug selector), so
+        # it is found by clicking around the control it sits beside and watching whether Hams
+        # moves: only the badge sends him flying.
+        el, name = find(win, ["تحديث (F5)", "Refresh (F5)", "تحديث", "Refresh"])
         if el is None:
-            raise RuntimeError("no «؟» badge found")
+            raise RuntimeError("no refresh button in the toolbar")
         r = el.rectangle()
-        log(f"badge {name!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
-        cx, cy = (r.left + r.right) // 2, (r.top + r.bottom) // 2
-        user32.SetCursorPos(cx, cy)
-        time.sleep(0.2)
-        user32.mouse_event(0x0002, 0, 0, 0, 0)
-        user32.mouse_event(0x0004, 0, 0, 0, 0)
+        log(f"refresh button {name!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
+        cy = (r.top + r.bottom) // 2
+        before = h.rectangle() if h is not None else None
+        clicked = None
+        for dx in (-14, -22, -8, 14, 22, 8):
+            x = int(r.left + dx) if dx < 0 else int(r.right + dx)
+            user32.SetCursorPos(x, cy)
+            time.sleep(0.15)
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(0.35)
+            h_now = hams_window(proc.pid, win.handle)
+            now = h_now.rectangle() if h_now is not None else None
+            if before is None or now is None or (now.left, now.top) != (before.left, before.top):
+                clicked = (x, cy, now)
+                break
+        log(f"badge click at {clicked}")
+        if clicked is None:
+            raise RuntimeError("no offset around the refresh button moved Hams")
         time.sleep(0.15)
         grab_named(f"{lang}-hams-02-midflight")
         time.sleep(0.9)
