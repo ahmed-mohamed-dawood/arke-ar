@@ -2065,6 +2065,72 @@ def themes_page_shots(exe, lang, theme="light", click="", reset=""):
         collect_log(profile)
 
 
+def start_menu_shots(exe, lang, theme="light"):
+    """Open the Start menu from the dock's Start cell and photograph it, whole screen and the
+    menu's own window. English has to come out pixel for pixel as it was."""
+    profile = fresh_profile(theme, lang, width=1200)
+    for app_dir in ("Mova", "Atheer"):
+        p = profile / "Roaming" / app_dir / "settings.json"
+        if p.exists():
+            data = json.loads(p.read_text(encoding="utf-8"))
+            data["dock_on"] = True
+            p.write_text(json.dumps(data), encoding="utf-8")
+    proc = launch(exe, None, theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        time.sleep(8)
+        screen_w, screen_h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+        dock = None
+        for w in windows_of(proc.pid):
+            try:
+                if w.handle == win.handle:
+                    continue
+                r = w.rectangle()
+                log(f"window ({r.left},{r.top})-({r.right},{r.bottom}) {r.right - r.left}x{r.bottom - r.top}")
+                if 40 <= (r.bottom - r.top) <= 240 and (r.right - r.left) >= 200 and dock is None:
+                    dock = r
+            except Exception:
+                continue
+        if dock is None:
+            raise RuntimeError("no dock window")
+        pad = 36
+        box = (max(0, dock.left - pad), max(0, dock.top - pad),
+               min(screen_w, dock.right + pad), min(screen_h, dock.bottom + pad))
+        probe = OUT / f"{lang}-startmenu-dock.png"
+        ImageGrab.grab(bbox=box).save(probe)
+        centres = dock_icon_centers(probe, (dock.left, dock.top, dock.right, dock.bottom), (box[0], box[1]))
+        log(f"icon centres: {centres}")
+        if not centres:
+            raise RuntimeError("no icons in the dock")
+        # The Start cell is the launcher at the far end of the row.
+        x, wide = centres[-1]
+        y = (dock.top + dock.bottom) // 2
+        log(f"clicking the last cell at ({x},{y})")
+        click_at(x, y)
+        time.sleep(1.8)
+        ImageGrab.grab().save(OUT / f"{lang}-startmenu-screen.png")
+        log(f"shot {lang}-startmenu-screen.png (whole screen)")
+        for w in windows_of(proc.pid):
+            try:
+                r = w.rectangle()
+                log(f"after the click: ({r.left},{r.top})-({r.right},{r.bottom}) "
+                    f"{r.right - r.left}x{r.bottom - r.top}")
+                if (r.right - r.left) > 300 and (r.bottom - r.top) > 200:
+                    ImageGrab.grab(bbox=(max(0, r.left - 10), max(0, r.top - 10),
+                                         min(screen_w, r.right + 10), min(screen_h, r.bottom + 10))
+                                   ).save(OUT / f"{lang}-startmenu-window.png")
+                    log(f"shot {lang}-startmenu-window.png at ({r.left},{r.top})")
+            except Exception:
+                continue
+        chord("esc")
+        return f"{len(centres)} dock cells, clicked the last"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def hams_window(pid, main_handle):
     for w in windows_of(pid):
         try:
@@ -2225,6 +2291,7 @@ def main():
     parser.add_argument("--hams-log", action="store_true")
     parser.add_argument("--sidebar-shade", default="")
     parser.add_argument("--themes-page", action="store_true")
+    parser.add_argument("--start-menu", action="store_true")
     parser.add_argument("--themes-click", default="")
     parser.add_argument("--themes-reset", default="")
     parser.add_argument("--about-sizes", default="")
@@ -2244,6 +2311,8 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.start_menu:
+            step(f"start menu {lang}", start_menu_shots, str(exe), lang, theme)
         if args.themes_page:
             step(f"themes page {lang}", themes_page_shots, str(exe), lang, theme,
                  args.themes_click, args.themes_reset)
