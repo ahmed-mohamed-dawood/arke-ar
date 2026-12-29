@@ -194,6 +194,14 @@ def activate(el):
     return f"mouse at {x},{y}"
 
 
+def widget(kind, x, y, w, h):
+    """One desktop widget as the settings file keeps it."""
+    return {
+        "kind": kind, "enabled": True, "folder": "", "look": "glass", "opacity": 88,
+        "open": "hover", "hover_ms": 150, "x": x, "y": y, "w": w, "h": h,
+    }
+
+
 def fresh_profile(theme, lang):
     """A profile of its own, so nothing of a real one is read or written.
 
@@ -214,6 +222,19 @@ def fresh_profile(theme, lang):
             "open_folders_in_arke": False, "open_folders_in_atheer": False,
             "welcome_seen": True, "theme": theme, "language": lang,
             "window": {"x": 20, "y": 20, "width": width, "height": height, "maximized": False},
+            # Every desktop widget, in two columns down the left of the screen, so the shots
+            # show what the desktop looks like with them on it. A kind that is not drawn yet is
+            # listed and simply never opens.
+            "widgets": [
+                widget("desk_box", 60, 60, 248, 216),
+                widget("capsule", 60, 300, 232, 64),
+                widget("panel", 340, 60, 240, 160),
+                widget("status", 340, 240, 268, 180),
+                widget("recent", 340, 440, 268, 216),
+                widget("notes", 640, 60, 268, 216),
+                widget("tabs", 640, 300, 268, 232),
+                widget("launchpad", 640, 552, 280, 200),
+            ],
         }
         (roaming / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
     (base / "Local").mkdir(parents=True, exist_ok=True)

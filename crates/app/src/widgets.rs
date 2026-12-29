@@ -84,7 +84,7 @@ impl WidgetKind {
     pub(crate) fn ready(self) -> bool {
         matches!(
             self,
-            Self::DeskBox | Self::Capsule | Self::Panel | Self::Status | Self::Recent
+            Self::DeskBox | Self::Capsule | Self::Panel | Self::Status | Self::Recent | Self::Tabs
         )
     }
 
@@ -186,6 +186,9 @@ pub(crate) struct WidgetCfg {
     pub(crate) enabled: bool,
     /// The folder it shows; empty is the desktop's own folder.
     pub(crate) folder: String,
+    /// The folders a tabs widget holds, in the order its tabs are drawn; empty is the usual ones.
+    #[serde(default)]
+    pub(crate) folders: Vec<String>,
     pub(crate) look: WidgetLook,
     /// How solid the plate is, in percent (the rest shows the blur behind it).
     pub(crate) opacity: u8,
@@ -207,6 +210,7 @@ impl WidgetCfg {
             kind,
             enabled: true,
             folder: String::new(),
+            folders: Vec::new(),
             look: WidgetLook::default(),
             opacity: 88,
             open: WidgetOpen::default(),
@@ -593,6 +597,23 @@ const WEEKDAYS: [&str; 7] = [
     "widgets.day_sat",
 ];
 
+/// The folders a tabs widget holds: its own, then the usual ones the profile has.
+fn tab_folders(cfg: &WidgetCfg) -> Vec<PathBuf> {
+    if !cfg.folders.is_empty() {
+        return cfg.folders.iter().map(PathBuf::from).collect();
+    }
+    let mut folders = vec![cfg.dir()];
+    if let Some(home) = std::env::var_os("USERPROFILE").map(PathBuf::from) {
+        for name in ["Downloads", "Documents", "Pictures"] {
+            let dir = home.join(name);
+            if dir.is_dir() && !folders.contains(&dir) {
+                folders.push(dir);
+            }
+        }
+    }
+    folders
+}
+
 /// The files worked on in the last week, newest first, from the desktop and the usual folders.
 fn recent_files(limit: usize) -> Vec<Entry> {
     let mut roots = Vec::new();
@@ -665,6 +686,9 @@ struct WidgetView {
     ticker: Option<gpui::Task<()>>,
     clock: Clock,
     machine: Machine,
+    /// The folders of a tabs widget, and the one whose items are drawn.
+    tabs: Vec<PathBuf>,
+    active: usize,
     window: Option<AnyWindowHandle>,
 }
 
@@ -682,6 +706,8 @@ impl WidgetView {
             ticker: None,
             clock: now_local(),
             machine: machine(),
+            tabs: tab_folders(&cfg),
+            active: 0,
             window: None,
         }
     }
@@ -763,6 +789,14 @@ impl WidgetView {
             WidgetKind::Panel => return t!("widgets.kind_panel").into(),
             WidgetKind::Status => return t!("widgets.kind_status").into(),
             WidgetKind::Recent => return t!("widgets.kind_recent").into(),
+            WidgetKind::Tabs => {
+                return self
+                    .tabs
+                    .get(self.active)
+                    .and_then(|dir| dir.file_name())
+                    .map(|name| SharedString::from(name.to_string_lossy().into_owned()))
+                    .unwrap_or_else(|| t!("widgets.kind_tabs").into());
+            }
             _ => {}
         }
         if self.cfg.folder.is_empty() {
@@ -879,6 +913,82 @@ impl WidgetView {
             .w_full()
             .children(cells)
             .into_any_element()
+    }
+
+    /// The folders as tabs, the chosen one drawn as a row of its own.
+    fn tabs_body(&self, cx: &mut Context<Self>) -> AnyElement {
+        let mut chips = Vec::with_capacity(self.tabs.len());
+        for (index, dir) in self.tabs.iter().enumerate() {
+            let name = dir
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| dir.to_string_lossy().into_owned());
+            let chosen = index == self.active;
+            chips.push(
+                div()
+                    .id(SharedString::from(format!("widget-tab-{index}")))
+                    .flex_none()
+                    .px(theme::s_8())
+                    .py(theme::s_4())
+                    .rounded(theme::R_FULL)
+                    .text_size(theme::fs_11())
+                    .text_color(if chosen {
+                        theme::text()
+                    } else {
+                        theme::text_muted()
+                    })
+                    .when(chosen, |this| this.bg(theme::line().opacity(0.7)))
+                    .child(SharedString::from(name))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |this, _: &MouseDownEvent, _, cx| {
+                            this.pick_tab(index, cx);
+                        }),
+                    )
+                    .into_any_element(),
+            );
+        }
+        let side = theme::scaled_px(34.);
+        let width = theme::scaled_px(84.);
+        let mut cells = Vec::with_capacity(self.entries.len());
+        for entry in &self.entries {
+            cells.push(Self::tile(entry, side, width));
+        }
+        div()
+            .flex()
+            .flex_col()
+            .size_full()
+            .gap(theme::s_8())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(theme::s_4())
+                    .w_full()
+                    .overflow_hidden()
+                    .children(chips),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(theme::s_8())
+                    .w_full()
+                    .children(cells),
+            )
+            .into_any_element()
+    }
+
+    /// Shows the folder of the tab that was picked.
+    fn pick_tab(&mut self, index: usize, cx: &mut Context<Self>) {
+        let Some(dir) = self.tabs.get(index).cloned() else {
+            return;
+        };
+        self.active = index;
+        let (entries, total) = read_entries(&dir, GRID_MAX);
+        self.entries = entries;
+        self.total = total;
+        cx.notify();
     }
 
     /// The panel: the time, and the date under it.
@@ -1080,6 +1190,7 @@ impl Render for WidgetView {
             WidgetKind::Panel => self.panel(),
             WidgetKind::Status => self.status(),
             WidgetKind::Recent => self.recent(),
+            WidgetKind::Tabs => self.tabs_body(cx),
             WidgetKind::Capsule if !self.expanded => self.capsule(),
             _ if self.expanded => self.grid(),
             _ => self.preview(),
