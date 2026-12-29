@@ -2074,6 +2074,7 @@ def start_menu_shots(exe, lang, theme="light"):
         if p.exists():
             data = json.loads(p.read_text(encoding="utf-8"))
             data["dock_on"] = True
+            data["dock_start"] = True
             p.write_text(json.dumps(data), encoding="utf-8")
     proc = launch(exe, None, theme, lang, profile)
     try:
@@ -2104,8 +2105,8 @@ def start_menu_shots(exe, lang, theme="light"):
         log(f"icon centres: {centres}")
         if not centres:
             raise RuntimeError("no icons in the dock")
-        # The Start cell is the launcher at the far end of the row.
-        x, wide = centres[-1]
+        # The Start button is first in the row: at its right end in Arabic, its left end in English.
+        x, wide = centres[-1] if lang == "ar" else centres[0]
         y = (dock.top + dock.bottom) // 2
         log(f"clicking the last cell at ({x},{y})")
         click_at(x, y)
