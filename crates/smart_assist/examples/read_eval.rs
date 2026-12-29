@@ -1,3 +1,7 @@
+// The tool's own progress goes to stderr, and the workspace denies that everywhere else: a
+// measurement run says what it is doing without touching the table it writes to stdout.
+#![allow(clippy::print_stderr)]
+
 //! `read_eval`: why the local reader made no plan of a sentence.
 //!
 //! `route_full` (in `atheer-app`, on Windows) counts how many sentences the reader turned into a

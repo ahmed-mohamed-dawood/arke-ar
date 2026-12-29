@@ -184,7 +184,7 @@ fn digits(word: &str) -> Option<usize> {
             '\u{0660}'..='\u{0669}' => char::from_u32(ch as u32 - 0x0660 + '0' as u32).unwrap_or(ch),
             other => other,
         })
-        .filter(|ch| ch.is_ascii_digit())
+        .filter(char::is_ascii_digit)
         .collect();
     if ascii.is_empty() || ascii.len() != word.chars().filter(|ch| ch.is_ascii_digit() || ('\u{0660}'..='\u{0669}').contains(ch)).count() {
         return None;
