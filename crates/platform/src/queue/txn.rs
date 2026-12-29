@@ -13,7 +13,7 @@
 //!    deletes it can only be reached once the copy is known to be the source's.
 //!
 //! A [`Journal`] writes each step down as it is taken, so an operation cut off by a crash is
-//! finished, or undone, the next time Mova starts ([`Journal::recover`]): a copy that was written
+//! finished, or undone, the next time Atheer starts ([`Journal::recover`]): a copy that was written
 //! but never checked is checked then, and one that never reached its target leaves the original
 //! where it was.
 

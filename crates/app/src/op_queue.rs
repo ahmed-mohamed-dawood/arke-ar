@@ -321,7 +321,7 @@ struct State {
     /// outlive the window that set it.
     owners: Vec<(u64, Hold)>,
     /// Which waiting job starts next: the class a job is of (what a person asked for before what
-    /// Mova does on its own), its priority, the order it came in, and any reordering. The claims
+    /// Atheer does on its own), its priority, the order it came in, and any reordering. The claims
     /// above decide what is in the way of what; this decides the line.
     scheduler: Scheduler,
 }

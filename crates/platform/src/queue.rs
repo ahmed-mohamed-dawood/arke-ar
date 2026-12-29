@@ -8,7 +8,7 @@
 //! are handed here and started by the queue, never by themselves, so there is one place that
 //! decides what runs now and what waits. It decides by, in order:
 //!
-//! - **Class.** A job a person asked for ([`Class::User`]) goes before anything Mova does on its
+//! - **Class.** A job a person asked for ([`Class::User`]) goes before anything Atheer does on its
 //!   own ([`Class::Background`]): a scan, a thumbnail pass or a sync never stands in front of the
 //!   copy the user just asked for.
 //! - **Priority.** Within a class, the higher [`JobSpec::priority`] first.
@@ -52,10 +52,10 @@ impl Id {
     }
 }
 
-/// Who asked for a job. A person's operation goes before anything Mova does by itself.
+/// Who asked for a job. A person's operation goes before anything Atheer does by itself.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Class {
-    /// Something Mova does on its own: a scan, a thumbnail pass, a sync.
+    /// Something Atheer does on its own: a scan, a thumbnail pass, a sync.
     Background,
     /// Something a person asked for, and is waiting for.
     #[default]
@@ -153,7 +153,7 @@ impl JobSpec {
         }
     }
 
-    /// Something Mova does on its own: it goes behind everything a person asked for.
+    /// Something Atheer does on its own: it goes behind everything a person asked for.
     #[must_use]
     pub fn background(mut self) -> Self {
         self.class = Class::Background;

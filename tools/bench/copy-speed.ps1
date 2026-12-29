@@ -1,5 +1,5 @@
 <#
-  How fast this machine copies, three ways, on one drive: the drive itself, robocopy, and Mova's
+  How fast this machine copies, three ways, on one drive: the drive itself, robocopy, and Atheer's
   engine. Run in PowerShell 7 as a normal user:
 
     pwsh -File tools/bench/copy-speed.ps1 -Drive D:
@@ -13,9 +13,9 @@
   1. the drive's own write and read speed: the ceiling. A copy can't beat it, and a copy at 60% of
      it is a copy with room left, while one at 95% is done.
   2. robocopy over the same tree: the reference program.
-  3. Mova's engine over the same tree: ours.
+  3. Atheer's engine over the same tree: ours.
 
-  Mova's number comes from `cargo test -p atheer-platform copy_speed -- --ignored`, which runs the
+  Atheer's number comes from `cargo test -p atheer-platform copy_speed -- --ignored`, which runs the
   real copy engine on the real drive. Without a Rust toolchain that line says so instead of a
   number.
 #>
@@ -126,7 +126,7 @@ try {
   Rate "robocopy" $bytes $sw.Elapsed.TotalSeconds $files
   Say ""
 
-  # ── 4. Mova's engine ───────────────────────────────────────────────────────────────────────
+  # ── 4. Atheer's engine ───────────────────────────────────────────────────────────────────────
   $cargo = Get-Command cargo -ErrorAction SilentlyContinue
   if (-not $cargo) {
     Say "mova copy: no cargo on this machine, so the engine was not measured (run this where the source builds)"
