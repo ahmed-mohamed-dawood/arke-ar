@@ -156,23 +156,34 @@ function CardRect($needle) {
   $line = $null
   foreach ($e in $all) { if ($e.Current.Name -eq $needle) { $line = $e; break } }
   if (-not $line) { return $null }
-  $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
-  $node = $line
-  for ($i = 0; $i -lt 8; $i++) {
-    $node = $walker.GetParent($node)
-    if (-not $node) { break }
-    $r = $node.Current.BoundingRectangle
-    Log ("ancestor {0}: {1} {2}x{3} at {4},{5}" -f $i, $node.Current.ControlType.ProgrammaticName, [int]$r.Width, [int]$r.Height, [int]$r.X, [int]$r.Y)
-    if ($r.Width -ge 300 -and $r.Height -ge 60 -and $r.Height -le 700) { return $r }
+  # The card has no node of its own: walking up from the line went line -> the page group
+  # (1192x900) -> the window, so nothing in the chain was the card. The card is found the other way
+  # round: the smallest element in the tree that holds the line and is big enough to be a card.
+  $lr = $line.Current.BoundingRectangle
+  $best = $null; $bestArea = [double]::MaxValue
+  foreach ($e in $all) {
+    $r = $e.Current.BoundingRectangle
+    if ($r.Width -lt 300 -or $r.Height -lt 60 -or $r.Height -gt 700) { continue }
+    if ($r.Left -gt $lr.Left -or $r.Top -gt $lr.Top -or $r.Right -lt $lr.Right -or $r.Bottom -lt $lr.Bottom) { continue }
+    $area = $r.Width * $r.Height
+    if ($area -lt $bestArea) {
+      $bestArea = $area; $best = $r
+      Log ("card candidate: {0} {1}x{2} at {3},{4}" -f $e.Current.ControlType.ProgrammaticName, [int]$r.Width, [int]$r.Height, [int]$r.X, [int]$r.Y)
+    }
   }
-  return $null
+  return $best
 }
 
 function ShotCard($name, $needle) {
   $script:window = FindWindow
   if ($script:window -eq [IntPtr]::Zero) { throw "$name : no Atheer window with a size" }
   $r = CardRect $needle
-  if (-not $r) { throw "$name : the card's own rectangle is not in the tree" }
+  if (-not $r) {
+    # The whole window is still a picture of this state, and the window is what the next step reads
+    # the card's line out of: a missing crop is said in the log, not turned into a lost state.
+    Log "$name : no card rectangle in the tree; the whole window is the picture of this state"
+    return
+  }
   $pad = 10
   $x = [int]$r.X - $pad; $y = [int]$r.Y - $pad
   $w = [int]$r.Width + 2 * $pad; $h = [int]$r.Height + 2 * $pad
