@@ -2535,3 +2535,6 @@ widgets.status_mem:
 widgets.status_disk:
   en: Disk free
   ar: "مساحة فاضية"
+widgets.note_placeholder:
+  en: "Write here. It is saved as you type."
+  ar: "اكتب هنا. بيتحفظ أول ما تكتب."

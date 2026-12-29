@@ -84,7 +84,13 @@ impl WidgetKind {
     pub(crate) fn ready(self) -> bool {
         matches!(
             self,
-            Self::DeskBox | Self::Capsule | Self::Panel | Self::Status | Self::Recent | Self::Tabs
+            Self::DeskBox
+                | Self::Capsule
+                | Self::Panel
+                | Self::Status
+                | Self::Recent
+                | Self::Tabs
+                | Self::Notes
         )
     }
 
@@ -343,7 +349,13 @@ fn open_one(cx: &mut App, cfg: WidgetCfg) -> Option<AnyWindowHandle> {
     let opened = cx.open_window(options, move |window, cx| {
         #[cfg(windows)]
         if let Some(handle) = crate::shell::window_ref(window) {
-            desk::adopt(handle.raw());
+            // The note is typed in, so its window keeps the keyboard: it is still off the
+            // taskbar and at the bottom, but not one the clicks pass through.
+            if cfg.kind == WidgetKind::Notes {
+                desk::adopt_typing(handle.raw());
+            } else {
+                desk::adopt(handle.raw());
+            }
         }
         let view = cx.new(|cx| WidgetView::new(cfg, cx));
         view.update(cx, |view, _| view.window = Some(window.window_handle()));
@@ -597,6 +609,12 @@ const WEEKDAYS: [&str; 7] = [
     "widgets.day_sat",
 ];
 
+/// The file a quick note is kept in: plain text, in the app's roaming folder, so it survives the
+/// machine and a settings file that is thrown away.
+fn note_file() -> PathBuf {
+    crate::paths::roaming_file("widget-note.txt")
+}
+
 /// The folders a tabs widget holds: its own, then the usual ones the profile has.
 fn tab_folders(cfg: &WidgetCfg) -> Vec<PathBuf> {
     if !cfg.folders.is_empty() {
@@ -689,6 +707,9 @@ struct WidgetView {
     /// The folders of a tabs widget, and the one whose items are drawn.
     tabs: Vec<PathBuf>,
     active: usize,
+    /// The box the quick note is typed in, and what keeps its changes heard.
+    note: Option<gpui::Entity<crate::text_input::TextInput>>,
+    note_heard: Option<gpui::Subscription>,
     window: Option<AnyWindowHandle>,
 }
 
@@ -708,6 +729,23 @@ impl WidgetView {
             machine: machine(),
             tabs: tab_folders(&cfg),
             active: 0,
+            note: if cfg.kind == WidgetKind::Notes {
+                let saved = std::fs::read_to_string(note_file()).unwrap_or_default();
+                Some(cx.new(|cx| {
+                    let mut input = crate::text_input::TextInput::new(
+                        t!("widgets.note_placeholder").to_string(),
+                        cx,
+                    );
+                    input.set_wrap(Some(20), cx);
+                    if !saved.is_empty() {
+                        input.set_text(saved, cx);
+                    }
+                    input
+                }))
+            } else {
+                None
+            },
+            note_heard: None,
             window: None,
         }
     }
@@ -777,6 +815,11 @@ impl WidgetView {
 
     /// A click on the widget.
     fn clicked(&mut self, _: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // The note is typed in: a click on it puts the keyboard there, as a note on paper would.
+        if let Some(input) = self.note.clone() {
+            let focus = input.read(cx).focus_handle(cx);
+            window.focus(&focus, cx);
+        }
         if self.cfg.open == WidgetOpen::Click {
             let open = !self.expanded;
             self.set_open(open, window, cx);
@@ -913,6 +956,30 @@ impl WidgetView {
             .w_full()
             .children(cells)
             .into_any_element()
+    }
+
+    /// The quick note: the box, filling the widget.
+    fn note_body(&self) -> AnyElement {
+        match self.note.clone() {
+            Some(input) => div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .child(input)
+                .into_any_element(),
+            None => div().into_any_element(),
+        }
+    }
+
+    /// Saves the note as it is typed.
+    fn save_note(&mut self, cx: &mut Context<Self>) {
+        let Some(input) = self.note.clone() else {
+            return;
+        };
+        let text = input.read(cx).text().to_string();
+        if let Err(err) = std::fs::write(note_file(), text) {
+            log::warn!("cannot save the widget's note: {err:#}");
+        }
     }
 
     /// The folders as tabs, the chosen one drawn as a row of its own.
@@ -1168,6 +1235,20 @@ impl Render for WidgetView {
         if self.cfg.kind == WidgetKind::Status {
             start_sampler();
         }
+        // The note is saved as it is typed, so nothing is lost when the widget closes.
+        if self.note_heard.is_none()
+            && let Some(input) = self.note.clone()
+        {
+            self.note_heard = Some(cx.subscribe_in(
+                &input,
+                window,
+                |this, _, event: &crate::text_input::InputEvent, _, cx| {
+                    if matches!(event, crate::text_input::InputEvent::Changed) {
+                        this.save_note(cx);
+                    }
+                },
+            ));
+        }
         // The clock and the numbers change while the widget is open: one timer redraws it, and
         // stops with the window.
         if self.ticker.is_none() && matches!(self.cfg.kind, WidgetKind::Panel | WidgetKind::Status)
@@ -1191,6 +1272,7 @@ impl Render for WidgetView {
             WidgetKind::Status => self.status(),
             WidgetKind::Recent => self.recent(),
             WidgetKind::Tabs => self.tabs_body(cx),
+            WidgetKind::Notes => self.note_body(),
             WidgetKind::Capsule if !self.expanded => self.capsule(),
             _ if self.expanded => self.grid(),
             _ => self.preview(),
@@ -1484,6 +1566,30 @@ mod desk {
         GWL_EXSTYLE, GetWindowLongPtrW, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
         SetWindowLongPtrW, SetWindowPos, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     };
+
+    /// The same for a widget the user types in: off the taskbar and at the bottom of the
+    /// z-order, but the keyboard still reaches it when it is clicked.
+    pub(super) fn adopt_typing(raw: isize) {
+        let hwnd = HWND(raw as *mut core::ffi::c_void);
+        // SAFETY: `raw` is the window handle GPUI just made for this widget, alive for as long as
+        // the window is.
+        unsafe {
+            let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            let wanted = style | (WS_EX_TOOLWINDOW.0 as isize);
+            if wanted != style {
+                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, wanted);
+            }
+            let _ = SetWindowPos(
+                hwnd,
+                Some(HWND_BOTTOM),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            );
+        }
+    }
 
     /// Keeps a widget's window off the taskbar, out of the way of the keyboard, and at the
     /// bottom of the z-order: on the desktop, under the windows the user works in.
