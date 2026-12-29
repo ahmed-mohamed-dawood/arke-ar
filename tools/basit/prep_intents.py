@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import random
+import re
 import subprocess
 import sys
 
@@ -57,13 +58,19 @@ INSTRUCTION_MARKERS = (
     "موصى بها", "سطر تغطي", "إضافة اختيارية", "ملحق", "القسم", "الهدف:", "الإجمالي",
 )
 
+# A drive letter is a path, not a heading: `D:` and `E:\\Videos` are how a person names a place,
+# and three real commands in the corpus were thrown away as "instructions" for carrying one.
+DRIVE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]):(?=[\\/]|\s|$)")
+
 
 def is_instruction(sentence):
     """True for a line that talks about the pack rather than being a command in it."""
     if any(marker in sentence for marker in INSTRUCTION_MARKERS):
         return True
+    # The drive letters come out first: what is left is read for the heading shapes.
+    said = DRIVE.sub(lambda match: " " + match.group(1) + " ", sentence).rstrip()
     # "…:" with a number in it is a heading or a tally, never something a person says to a machine.
-    return sentence.rstrip().endswith(":") or (":" in sentence and any(ch.isdigit() for ch in sentence))
+    return said.endswith(":") or (":" in said and any(ch.isdigit() for ch in said))
 
 
 def fold(sentences, rules_bin):
@@ -109,16 +116,22 @@ def main():
     folded = fold([sentence for sentence, _ in rows], args.rules_bin)
 
     report = {"read": len(rows), "empty": 0, "unknown_label": {}, "conflicts": 0, "duplicates": 0,
-              "not_a_sentence": 0}
+              "not_a_sentence": 0, "dropped_by_cap": 0, "kept": 0}
+    # Every row that does not reach the training file is counted under the reason it did not: the
+    # total has to add up, or a row left the corpus without anyone deciding that.
     kept = {}
-    for (sentence, labels), text in zip(rows, folded):
+    dropped = []
+    for number, ((sentence, labels), text) in enumerate(zip(rows, folded), 1):
         if not text:
             report["empty"] += 1
+            dropped.append({"line": number, "why": "empty", "label": labels[0], "text": sentence})
             continue
         if is_instruction(sentence):
             # A pack can carry notes about itself — an appendix line, a "recommended addition".
             # It looks like a sentence to a tokeniser and would be learned as a command.
             report["not_a_sentence"] += 1
+            dropped.append({"line": number, "why": "not_a_sentence", "label": labels[0],
+                            "text": sentence})
             continue
         mapped = sorted({alias.get(label.lower()) for label in labels} - {None})
         for label in labels:
@@ -129,8 +142,15 @@ def main():
         if len(mapped) > 1:
             # One sentence, two intents: the model would learn a coin toss.
             report["conflicts"] += 1
+            dropped.append({"line": number, "why": "conflict", "label": "/".join(mapped),
+                            "text": sentence})
             continue
-        kept.setdefault(text, set()).add(mapped[0])
+        if text in kept:
+            report["duplicates"] += 1
+            dropped.append({"line": number, "why": "duplicate", "label": mapped[0],
+                            "text": sentence})
+            continue
+        kept[text] = {mapped[0]}
 
     # A row whose label is not in the list is a row this corpus and this list disagree about, and
     # dropping it quietly is how a model ends up trained on less than the corpus says it was. The
@@ -142,18 +162,7 @@ def main():
             f"in {args.labels}: {named}. Nothing was written."
         )
 
-    pairs = []
-    for text, labels in kept.items():
-        if len(labels) > 1:
-            report["conflicts"] += 1
-            continue
-        pairs.append((next(iter(labels)), text))
-    # Every row that folded into a sentence already counted is a duplicate, whether its labels
-    # agreed with the first or not (a disagreement is counted as a conflict above).
-    report["duplicates"] = max(
-        0,
-        report["read"] - report["empty"] - report["conflicts"] - len(kept),
-    )
+    pairs = [(next(iter(labels)), text) for text, labels in kept.items()]
 
     by_intent = {}
     for label, text in pairs:
@@ -177,6 +186,24 @@ def main():
     report["kept"] = len(balanced)
     report["per_intent"] = {label: min(len(texts), args.cap) for label, texts in sorted(by_intent.items())}
     report["dropped_by_cap"] = sum(max(0, len(texts) - args.cap) for texts in by_intent.values())
+    for label, texts in by_intent.items():
+        for text in texts[args.cap:]:
+            dropped.append({"line": 0, "why": "cap", "label": label, "text": text})
+    # The accounting is closed here: what was read is what was kept plus what was dropped, and
+    # every dropped row is in the file with its reason.
+    report["dropped"] = len(dropped)
+    report["dropped_by_reason"] = {
+        why: sum(1 for row in dropped if row["why"] == why)
+        for why in ("empty", "not_a_sentence", "conflict", "duplicate", "cap")
+    }
+    if report["read"] != report["kept"] + report["dropped"]:
+        raise SystemExit(
+            f"the accounting does not close: read {report['read']}, kept {report['kept']}, "
+            f"dropped {report['dropped']}"
+        )
+    with open(os.path.join(args.out, "dropped.jsonl"), "w", encoding="utf-8") as handle:
+        for row in dropped:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
     with open(os.path.join(args.out, "report.json"), "w", encoding="utf-8") as handle:
         json.dump(report, handle, ensure_ascii=False, indent=2, sort_keys=True)
     print(json.dumps({k: v for k, v in report.items() if k != "per_intent"}, ensure_ascii=False))
