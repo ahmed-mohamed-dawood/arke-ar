@@ -283,3 +283,23 @@
 {"text": "فين الصور يسطا", "label": "reveal", "origin": "owner_message"}
 {"text": "غير اسم الخزوق ده ل +18 بلعحرف اكتب علامه جمع ثم رقم 18", "label": "rename", "origin": "owner_message"}
 {"text": "شيل الصور بتاعه المشاريع خالص يسطا طالما مبوظه السايت", "label": "__ask__", "origin": "owner_message"}
+{"text": "رجعلي الحركة اللي ألغيتها", "label": "redo", "origin": "added_0_17_54"}
+{"text": "اعيد اللي لغيته", "label": "redo", "origin": "added_0_17_54"}
+{"text": "إعادة العملية الأخيرة", "label": "redo", "origin": "added_0_17_54"}
+{"text": "نفذ تاني اللي تراجعت عنه", "label": "redo", "origin": "added_0_17_54"}
+{"text": "كرر العملية اللي اتلغت", "label": "redo", "origin": "added_0_17_54"}
+{"text": "redo", "label": "redo", "origin": "added_0_17_54"}
+{"text": "ctrl+y", "label": "redo", "origin": "added_0_17_54"}
+{"text": "ctrl+shift+z", "label": "redo", "origin": "added_0_17_54"}
+{"text": "كنترول واي", "label": "redo", "origin": "added_0_17_54"}
+{"text": "اعمل ريدو تاني", "label": "redo", "origin": "added_0_17_54"}
+{"text": "الصق هنا", "label": "paste", "origin": "added_0_17_54"}
+{"text": "الزق اللي نسخته في الفولدر ده", "label": "paste", "origin": "added_0_17_54"}
+{"text": "حط اللي في الكليبورد هنا", "label": "paste", "origin": "added_0_17_54"}
+{"text": "الصق الصور في مجلد المشروع", "label": "paste", "origin": "added_0_17_54"}
+{"text": "لزق الملفات اللي خدتها", "label": "paste", "origin": "added_0_17_54"}
+{"text": "paste", "label": "paste", "origin": "added_0_17_54"}
+{"text": "ctrl+v", "label": "paste", "origin": "added_0_17_54"}
+{"text": "كنترول في", "label": "paste", "origin": "added_0_17_54"}
+{"text": "الصقهم جوه الفولدر الجديد", "label": "paste", "origin": "added_0_17_54"}
+{"text": "لزق الملف في الديسكتوب", "label": "paste", "origin": "added_0_17_54"}
