@@ -275,6 +275,27 @@ jobs:
         run: |
           cargo test -q -p atheer-app the_gate_on_the_sentence -- --nocapture 2>&1 | tee work/route-full.log
 
+      # The six, as the app's own gate saw them: `route_eval` reads a label and this reads a plan,
+      # so the one place both verdicts can be compared is the run summary.
+      - name: the six, as the gate saw them
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### the six \`must_ask_permanent\` rows, through the app's gate"
+            echo
+            echo "tree \`${GITHUB_SHA}\` · run \`${GITHUB_RUN_ID}\`"
+            echo
+            echo "| sentence | top1 | plan always_confirms | plan can_be_big | the plan asks |"
+            echo "|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -a '^permanent' work/route-full.log 2>/dev/null \
+            | sed -e 's/^permanent[[:space:]]*//' \
+                  -e 's/\ttop1 / | /' -e 's/\talways / | /' -e 's/\tthreshold / | /' -e 's/\tasks / | /' \
+                  -e 's/$/ |/' -e 's/^/| /' >> "$GITHUB_STEP_SUMMARY" || echo "| (no permanent rows in the log) | | | | |" >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          grep -a '^rows ' work/route-full.log 2>/dev/null | tail -1 >> "$GITHUB_STEP_SUMMARY" || true
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
