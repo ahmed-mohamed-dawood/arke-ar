@@ -1777,10 +1777,9 @@ def hams_probe(exe, lang, theme="light"):
         click_at(1350, 400)
         time.sleep(1.0)
         where("after a click on the desktop")
-        up, name = toolbar_up(win)
-        if up is None:
+        r, name = toolbar_up(win)
+        if r is None:
             raise RuntimeError("no Up button")
-        r = up.rectangle()
         bx = int(r.left) - 12 if lang == "ar" else int(r.right) + 12
         by = (int(r.top) + int(r.bottom)) // 2
         log(f"badge click at ({bx},{by}) beside {name!r}")
