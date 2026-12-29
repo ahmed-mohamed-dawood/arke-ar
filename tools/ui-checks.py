@@ -1502,7 +1502,22 @@ def basit_only(exe, lang, theme="light"):
         user32.mouse_event(0x0004, 0, 0, 0, 0)
         time.sleep(0.6)
         if not typed:
+            # Two probes, so the answer says where the fault is: ASCII through the keyboard, then
+            # Arabic by code point. If neither lands, the field is not taking synthetic keys at all;
+            # if ASCII lands and Arabic does not, the app's own input path is the thing to look at.
+            type_text("abc")
+            time.sleep(0.8)
+            try:
+                log(f"after ASCII: value {box.get_value()!r}")
+            except Exception as exc:
+                log(f"after ASCII: value unreadable ({exc})")
+            shot(f"{lang}-basit-02b-ascii", win)
             type_text("نضف التنزيلات")
+            time.sleep(0.8)
+            try:
+                log(f"after Arabic: value {box.get_value()!r}")
+            except Exception as exc:
+                log(f"after Arabic: value unreadable ({exc})")
         time.sleep(1.0)
         away(win)
         time.sleep(0.4)
