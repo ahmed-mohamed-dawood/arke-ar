@@ -25,16 +25,17 @@ from pathlib import Path
 from PIL import ImageGrab
 from pywinauto import Desktop
 
-# The runner's console is cp1252 and an Arabic name in the log would end the step with a
-# UnicodeEncodeError; write it as UTF-8 instead.
+OUT = Path("shots")
+LOGF = None
+FAILED = []
+
+
+# The runner's console is cp1252, and an Arabic control name in the log would end the step with a
+# UnicodeEncodeError. Write UTF-8, and fall back to escapes if even that is refused.
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 except Exception:
     pass
-
-OUT = Path("shots")
-LOGF = None
-FAILED = []
 
 
 def log(msg):
@@ -42,7 +43,6 @@ def log(msg):
     try:
         print(line, flush=True)
     except Exception:
-        # Belt and braces: a console that still refuses the text must not end the step.
         print(line.encode("ascii", "backslashreplace").decode("ascii"), flush=True)
     if LOGF:
         LOGF.write(line + "\n")
@@ -195,7 +195,7 @@ def activate(el):
     return f"mouse at {x},{y}"
 
 
-def fresh_profile(theme, lang):
+def fresh_profile(theme, lang, width=None):
     """A profile of its own, so nothing of a real one is read or written.
 
     Written for both the old and the new name of the app's folder: a rename of the crate must not
@@ -204,10 +204,11 @@ def fresh_profile(theme, lang):
     # The window is asked for at a size a person would use, but never bigger than the screen the
     # runner has: a window that hangs off it is cropped, with black where it is not.
     screen_w, screen_h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
-    width, height = min(1160, max(640, screen_w - 60)), min(740, max(480, screen_h - 110))
+    width = width or min(1160, max(640, screen_w - 60))
+    height = min(740, max(480, screen_h - 110))
     base = Path(os.environ.get("RUNNER_TEMP", ".")) / "atheer-shots-profile"
     shutil.rmtree(base, ignore_errors=True)
-    for app_dir in ("Arke", "arke", "Mova", "Atheer"):
+    for app_dir in ("Mova", "Atheer"):
         roaming = base / "Roaming" / app_dir
         roaming.mkdir(parents=True, exist_ok=True)
         settings = {
@@ -290,31 +291,26 @@ SETTINGS_PAGES = [
 
 
 def away(win):
-    """Take the pointer off the settings navigation, so the names it shows on hover go away."""
+    """Park the pointer in the window's bottom-left corner.
+
+    In a narrow window the settings categories are a flyout that opens on hover and covers the
+    page; the middle of the window is inside it, so the corner is where it closes.
+    """
     try:
         r = win.rectangle()
-        user32.SetCursorPos((r.left + r.right) // 2, (r.top + r.bottom) // 2)
+        user32.SetCursorPos(r.left + 40, r.bottom - 40)
+        time.sleep(0.3)
+        user32.SetCursorPos(r.left + 30, r.bottom - 60)
     except Exception:
         pass
 
 
-def dismiss_welcome(win, tag):
-    """The first-run page, if this build shows one: "Start right away" leaves it."""
-    el, name = find(win, ["Start right away", "ابدأ على طول", "ابدأ على طول."])
-    if el is None:
-        return "no welcome page"
-    how = activate(el)
-    time.sleep(3)
-    shot(f"{tag}-00-welcome", win)
-    return f"{name!r} via {how}"
-
-
-def settings_tour(win, tag):
+def settings_tour(win, tag, pages=None):
     """Ctrl+, then every category we came for, by name out of the accessibility tree."""
     open_settings(win)
     shot(f"{tag}-03-settings", win)
     dump(win, f"{tag}-settings")
-    for index, (page, names) in enumerate(SETTINGS_PAGES, start=4):
+    for index, (page, names) in enumerate(pages or SETTINGS_PAGES, start=4):
         def one(page=page, names=names, index=index):
             el, name = find(win, names)
             if el is None:
@@ -325,6 +321,15 @@ def settings_tour(win, tag):
             time.sleep(1.5)
             shot(f"{tag}-{index:02d}-{page}", win)
             dump(win, f"{tag}-{page}")
+            # The About page keeps its cards below the fold; scroll once so the page's own text
+            # (the version, the attribution line) is in the picture too.
+            chord("end")
+            time.sleep(1.5)
+            away(win)
+            time.sleep(0.5)
+            shot(f"{tag}-{index:02d}-{page}-scrolled", win)
+            chord("home")
+            time.sleep(0.8)
             return f"{name!r} via {how}"
         step(f"settings/{page}", one)
 
@@ -350,9 +355,9 @@ def dock_tour(win, tag, lang):
     step("dock", one)
 
 
-def tour(exe, lang, theme):
-    tag = f"{lang}-{theme}"
-    profile = fresh_profile(theme, lang)
+def tour(exe, lang, theme, narrow=False):
+    tag = f"{lang}-{theme}" + ("-narrow" if narrow else "")
+    profile = fresh_profile(theme, lang, width=860 if narrow else None)
     proc = launch(exe, r"C:\Windows", theme, lang, profile)
     try:
         win = window_of(proc.pid)
@@ -361,7 +366,6 @@ def tour(exe, lang, theme):
         log(f"window {win.window_text()!r} rect={win.rectangle()}")
         win.set_focus()
         time.sleep(4)
-        step("welcome", dismiss_welcome, win, tag)
         shot(f"{tag}-01-window", win)
         shot(f"{tag}-02-desktop")
         dump(win, f"{tag}-main")
@@ -374,7 +378,11 @@ def tour(exe, lang, theme):
             dump(win, f"{tag}-settled")
             return "waited 45s"
         step("settled", settled)
-        settings_tour(win, tag)
+        # A narrow window is where a two-column page has to become one column, so that run keeps
+        # to the About page instead of the whole tour.
+        settings_tour(win, tag, pages=[("about", SETTINGS_PAGES[2][1])] if narrow else None)
+        if narrow:
+            return
         dock_tour(win, tag, lang)
         # Home: the app with no folder.
         proc.kill()
@@ -414,6 +422,7 @@ def main():
     for lang in args.langs.split(","):
         for theme in args.themes.split(","):
             step(f"tour {lang}/{theme}", tour, str(exe), lang, theme)
+        step(f"tour {lang}/narrow", tour, str(exe), lang, "light", True)
     log(f"done: {len(list(OUT.glob('*.png')))} png, failed steps: {FAILED or 'none'}")
     return 1 if (args.strict and FAILED) else 0
 
