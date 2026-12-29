@@ -1990,7 +1990,12 @@ def hams_log(exe, lang, theme="light"):
         by = (int(r.top) + int(r.bottom)) // 2
         log(f"badge click at ({bx},{by}) beside {name!r}")
         click_at(bx, by)
-        time.sleep(1.5)
+        # The first look is a fifth of a second after the click: a bubble that is drawn and then
+        # taken away again is caught here and missed by the shot that waits.
+        time.sleep(0.2)
+        ImageGrab.grab().save(OUT / f"{lang}-hamslog-early.png")
+        log(f"shot {lang}-hamslog-early.png (0.2 s after the click)")
+        time.sleep(1.3)
         ImageGrab.grab().save(OUT / f"{lang}-hamslog-screen.png")
         log(f"shot {lang}-hamslog-screen.png (whole screen)")
         h = hams_window(proc.pid, win.handle)
