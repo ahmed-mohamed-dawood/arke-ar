@@ -1389,6 +1389,96 @@ def dock_only(exe, lang, theme="light"):
         collect_log(profile)
 
 
+
+def basit_only(exe, lang, theme="light"):
+    """بسيط's page: the sentence box on the first screen, a sentence typed into it, and the card
+    it comes back with. Then Hams, opened by a double click."""
+    profile = fresh_profile(theme, lang, width=1200)
+    proc = launch(exe, str(CHECK_DIR), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(4)
+        name = settings_page(win, ["بسيط", "Basit"])
+        away(win)
+        time.sleep(0.6)
+        shot(f"{lang}-basit-01-first-screen", win)
+        dump(win, f"{lang}-basit-01-first-screen", max_depth=20)
+
+        def box_here():
+            for el in win.descendants():
+                try:
+                    info = el.element_info
+                    if info.control_type in ("Edit", "Document") and el.is_enabled():
+                        n = (info.name or "")
+                        if "ابحث عن إعداد" in n or "Find a setting" in n:
+                            continue
+                        r = el.rectangle()
+                        if r.right - r.left > 100:
+                            return el
+                except Exception:
+                    continue
+            return None
+
+        box = box_here()
+        if box is None:
+            raise RuntimeError(f"{name!r}: no sentence box on the first screen")
+        r = box.rectangle()
+        log(f"sentence box on the first screen at ({r.left},{r.top})-({r.right},{r.bottom})")
+        type_into(win, box, "نضف التنزيلات")
+        time.sleep(1.0)
+        away(win)
+        time.sleep(0.4)
+        shot(f"{lang}-basit-02-typed", win)
+        dump(win, f"{lang}-basit-02-typed", max_depth=20)
+        el, how = find(win, ["افهم", "Understand"])
+        if el is not None:
+            activate(el)
+            time.sleep(2.5)
+        away(win)
+        time.sleep(0.5)
+        shot(f"{lang}-basit-03-card", win)
+        dump(win, f"{lang}-basit-03-card", max_depth=20)
+        # a sentence it does not know
+        type_into(win, box, "قشطة بلدي طايرة فوق السطوح")
+        time.sleep(1.0)
+        el, how = find(win, ["افهم", "Understand"])
+        if el is not None:
+            activate(el)
+            time.sleep(2.5)
+        away(win)
+        time.sleep(0.5)
+        shot(f"{lang}-basit-04-unknown", win)
+        dump(win, f"{lang}-basit-04-unknown", max_depth=20)
+
+        # Hams, double clicked: the page opens on the box.
+        for w in windows_of(proc.pid):
+            try:
+                if w.handle == win.handle:
+                    continue
+                hr = w.rectangle()
+                if hr.right - hr.left < 10:
+                    continue
+                cx, cy = (hr.left + hr.right) // 2, (hr.top + hr.bottom) // 2
+                for _ in range(2):
+                    user32.SetCursorPos(cx, cy)
+                    user32.mouse_event(0x0002, 0, 0, 0, 0)
+                    user32.mouse_event(0x0004, 0, 0, 0, 0)
+                    time.sleep(0.12)
+                break
+            except Exception:
+                continue
+        time.sleep(3.0)
+        shot(f"{lang}-basit-05-hams-doubleclick", win)
+        dump(win, f"{lang}-basit-05-hams-doubleclick", max_depth=20)
+        return f"{name!r}: box found, two sentences typed"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", required=True, help="the atheer.exe to run")
@@ -1397,6 +1487,7 @@ def main():
     parser.add_argument("--recon", action="store_true")
     parser.add_argument("--checks", action="store_true")
     parser.add_argument("--dock-only", action="store_true")
+    parser.add_argument("--basit-only", action="store_true")
     parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
     parser.add_argument("--strict", action="store_true")
@@ -1414,6 +1505,8 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.basit_only:
+            step(f"basit {lang}", basit_only, str(exe), lang, theme)
         if args.dock_only:
             step(f"dock {lang}", dock_only, str(exe), lang, theme)
         if args.recon:
