@@ -136,9 +136,79 @@ pub fn same_app(pin: &AppKey, window: &AppKey) -> bool {
 }
 
 /// Whether two paths name the same program: the same text, ignoring case (`C:\a\B.exe` and
-/// `c:\A\b.exe` are one program on Windows). Pure.
+/// `c:\A\b.exe` are one program on Windows), or the same program once each is put in the one
+/// shape the two sides can meet in ([`comparable`]).
 pub fn same_program(a: &std::path::Path, b: &std::path::Path) -> bool {
-    a.as_os_str().eq_ignore_ascii_case(b.as_os_str())
+    if a.as_os_str().eq_ignore_ascii_case(b.as_os_str()) {
+        return true;
+    }
+    comparable(a).as_os_str().eq_ignore_ascii_case(comparable(b).as_os_str())
+}
+
+/// A path in the shape two sides of a comparison meet in: without the `\\?\` (or `\\?\UNC\`)
+/// prefix the system's own long-path calls answer with, and with an 8.3 name (`PROGRA~1`) widened
+/// to the long one.
+///
+/// The two sides come from different calls — a shortcut's `GetPath` and a window's own image name —
+/// and each answers in its own shape, so a pinned app whose program is `C:\Program Files\…` and
+/// whose window says `C:\PROGRA~1\…` were two apps and neither was ever marked as running. The
+/// widening is asked of the system once per path and remembered: this runs on every refresh, and a
+/// path is not worth a disk read sixty times a second.
+fn comparable(path: &std::path::Path) -> std::borrow::Cow<'_, std::path::Path> {
+    use std::borrow::Cow;
+    let text = path.to_string_lossy();
+    let plain = if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        // a share: the prefix comes off and the two leading slashes go back on
+        Cow::Owned(std::path::PathBuf::from(format!(r"\\{rest}")))
+    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
+        Cow::Owned(std::path::PathBuf::from(rest))
+    } else {
+        Cow::Borrowed(path)
+    };
+    if !plain.to_string_lossy().contains('~') {
+        return plain;
+    }
+    match long_path(&plain) {
+        Some(long) => Cow::Owned(long),
+        None => plain,
+    }
+}
+
+/// The long form of a path with an 8.3 name in it, asked of the system once and kept. `None` when
+/// the system cannot widen it (the path is not there any more), and on a system that has no 8.3
+/// names to widen.
+#[cfg(windows)]
+fn long_path(path: &std::path::Path) -> Option<std::path::PathBuf> {
+    use std::collections::HashMap;
+    use std::sync::{LazyLock, Mutex};
+    use windows::core::PCWSTR;
+    use windows::Win32::Storage::FileSystem::GetLongPathNameW;
+
+    static KNOWN: LazyLock<Mutex<HashMap<std::path::PathBuf, std::path::PathBuf>>> =
+        LazyLock::new(Default::default);
+    let key = path.to_path_buf();
+    if let Some(long) = KNOWN.lock().ok().and_then(|known| known.get(&key).cloned()) {
+        return Some(long);
+    }
+    let short = atheer_core::wide(key.as_os_str());
+    let mut buf = vec![0u16; 32_768];
+    // SAFETY: a system call on a NUL-terminated path, writing into a buffer that is writable for
+    // its whole length. It answers the length it needs, or zero when it cannot widen the path.
+    let len = unsafe { GetLongPathNameW(PCWSTR(short.as_ptr()), buf.as_mut_slice()) } as usize;
+    if len == 0 || len > buf.len() {
+        return None;
+    }
+    let long = std::path::PathBuf::from(String::from_utf16_lossy(&buf[..len]));
+    if let Ok(mut known) = KNOWN.lock() {
+        known.insert(key, long.clone());
+    }
+    Some(long)
+}
+
+/// There are no 8.3 names to widen here: a path is what it says it is.
+#[cfg(not(windows))]
+fn long_path(_: &std::path::Path) -> Option<std::path::PathBuf> {
+    None
 }
 
 /// The row: the pins in their order, each with the windows of its app, then the apps with windows
@@ -430,6 +500,42 @@ mod tests {
             "its window can still be raised"
         );
         assert_eq!(click(&orphans[0], Some(7)), Click::Minimize);
+    }
+
+    /// The two shapes the system answers a program's path in are one program.
+    #[test]
+    fn a_long_path_prefix_is_not_another_program() {
+        assert!(same_program(
+            std::path::Path::new(r"\\?\C:\Program Files\App\app.exe"),
+            std::path::Path::new(r"C:\Program Files\App\app.exe"),
+        ));
+        assert!(same_program(
+            std::path::Path::new(r"\\?\UNC\server\share\app.exe"),
+            std::path::Path::new(r"\\server\share\app.exe"),
+        ));
+    }
+
+    /// An 8.3 name is the program it stands for, as the system widens it.
+    #[cfg(windows)]
+    #[test]
+    fn a_short_name_is_the_program_it_stands_for() {
+        assert!(same_program(
+            std::path::Path::new(r"C:\PROGRA~1"),
+            std::path::Path::new(r"C:\Program Files"),
+        ));
+    }
+
+    /// Two programs that are not one stay two, however the comparison is made.
+    #[test]
+    fn two_programs_are_still_two() {
+        assert!(!same_program(
+            std::path::Path::new(r"C:\Program Files\App\app.exe"),
+            std::path::Path::new(r"C:\Program Files\Other\app.exe"),
+        ));
+        assert!(!same_program(
+            std::path::Path::new(r"\\?\C:\Program Files\App\app.exe"),
+            std::path::Path::new(r"C:\Program Files\Other\app.exe"),
+        ));
     }
 
     fn key(aumid: Option<&str>, exe: Option<&str>) -> AppKey {
