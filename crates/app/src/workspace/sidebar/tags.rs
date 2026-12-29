@@ -16,6 +16,8 @@ use gpui::{
 use rust_i18n::t;
 
 use super::{Sidebar, SidebarAction, Workspace};
+use crate::explorer::drop_policy::Target as DropTarget;
+use crate::explorer::{Added, DropPlace, TakesDrops as _};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::layout::Item;
@@ -119,14 +121,22 @@ impl Sidebar {
                     this.open_sidebar_menu(e.position, right_menu.clone(), cx);
                 }),
             )
-            // Files let go on it get the tag, as sticking it on them does.
-            .on_drop(
-                self.on_window(move |this, dragged: &crate::explorer::DraggedFiles, _, cx| {
-                    this.tag_dropped(id_of, dragged, cx);
-                }),
-            )
+            // Files let go on it get the tag, as sticking it on them does: the drop policy's
+            // place, the same one the list of tags describes.
+            .drop_target(tag_place(id_of, self.workspace.clone()))
             .into_any_element()
     }
+}
+
+/// A tag's row as a place the drop policy knows: files let go there get the tag.
+fn tag_place(id: TagId, ws: gpui::WeakEntity<Workspace>) -> DropPlace {
+    DropPlace::new(DropTarget::Tag, Workspace::tab_target(&ws))
+        .key(format!("tag-row:{}", id.0))
+        .on_add(move |added, _, cx| {
+            if let Added::Tagged(paths) = added {
+                let _ = ws.update(cx, |ws, cx| ws.tag_dropped(id, &paths, cx));
+            }
+        })
 }
 
 impl Workspace {
@@ -134,15 +144,14 @@ impl Workspace {
     pub(in crate::workspace) fn tag_dropped(
         &mut self,
         id: TagId,
-        dragged: &crate::explorer::DraggedFiles,
+        paths: &[std::path::PathBuf],
         cx: &mut Context<Self>,
     ) {
-        let paths = dragged.paths(cx);
         if paths.is_empty() {
             return;
         }
         if let Some(store) = crate::tags::TagStore::try_global(cx) {
-            store.update(cx, |store, cx| store.stick(&paths, true, cx));
+            store.update(cx, |store, cx| store.stick(paths, true, cx));
         }
     }
 
