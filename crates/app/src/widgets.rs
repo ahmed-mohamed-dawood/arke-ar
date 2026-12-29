@@ -583,11 +583,9 @@ struct Clock {
 fn now_local() -> Clock {
     #[cfg(windows)]
     {
-        use windows::Win32::Foundation::SYSTEMTIME;
         use windows::Win32::System::SystemInformation::GetLocalTime;
-        let mut time = SYSTEMTIME::default();
-        // SAFETY: the call writes into `time`, which is ours and outlives it.
-        unsafe { GetLocalTime(&raw mut time) };
+        // SAFETY: the call answers with the system's own time and touches nothing of ours.
+        let time = unsafe { GetLocalTime() };
         return Clock {
             hour: time.wHour,
             minute: time.wMinute,
@@ -809,6 +807,7 @@ struct WidgetView {
 
 impl WidgetView {
     fn new(cfg: WidgetCfg, cx: &mut Context<Self>) -> Self {
+        let kind = cfg.kind;
         let (entries, total) = read_entries(&cfg.dir(), GRID_MAX);
         Self {
             cfg,
@@ -823,7 +822,7 @@ impl WidgetView {
             machine: machine(),
             tabs: tab_folders(&cfg),
             active: 0,
-            note: if cfg.kind == WidgetKind::Notes {
+            note: if kind == WidgetKind::Notes {
                 let saved = note_file()
                     .and_then(|path| std::fs::read_to_string(path).ok())
                     .unwrap_or_default();
@@ -842,12 +841,12 @@ impl WidgetView {
                 None
             },
             note_heard: None,
-            apps: if cfg.kind == WidgetKind::Launchpad {
+            apps: if kind == WidgetKind::Launchpad {
                 start_apps(APPS_MAX)
             } else {
                 Vec::new()
             },
-            search: if cfg.kind == WidgetKind::Launchpad {
+            search: if kind == WidgetKind::Launchpad {
                 Some(cx.new(|cx| {
                     crate::text_input::TextInput::new(
                         t!("widgets.launchpad_search").to_string(),
