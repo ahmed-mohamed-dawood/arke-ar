@@ -1432,7 +1432,7 @@ fn closing_the_last_tab_closes_the_window(cx: &mut TestAppContext) {
     // A window whose last tab closes is no longer the default (#878: it stays on Home), so the
     // user asks for it, which is what this test is about (#98).
     cx.update(|_, cx| {
-        SettingsStore::global(cx).update(cx, |s, cx| {
+        crate::settings::SettingsStore::global(cx).update(cx, |s, cx| {
             s.update(
                 |st| st.last_tab = crate::settings::LastTabAction::CloseWindow,
                 cx,
