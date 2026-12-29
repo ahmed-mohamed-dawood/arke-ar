@@ -1,0 +1,55 @@
+diff --git a/.github/workflows/atheer-build.yml b/.github/workflows/atheer-build.yml
+index b1587c9a..c6fe827e 100644
+--- a/.github/workflows/atheer-build.yml
++++ b/.github/workflows/atheer-build.yml
+@@ -70,16 +70,26 @@ jobs:
+           $wanted = [version]$manifest.Matches[0].Groups[1].Value
+           $minimum = [version]'0.16.0'
+           $latest = $versions | Sort-Object -Descending | Select-Object -First 1
++          # A version the tags do not have yet is a release. The same version again is a rebuild
++          # of a release that already exists: it compiles and keeps its artifact, and takes no
++          # version of its own, because two pages with one tree is worse than no page. A run
++          # started by hand may publish it anyway, which is the way a hotfix on a version that is
++          # already out is built.
++          $by_hand = $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch'
+           if ($null -eq $latest -or $latest -lt $minimum) {
+             $version = if ($wanted -gt $minimum) { "$wanted" } else { '0.16.0' }
++            $publish = $true
+           } elseif ($wanted -gt $latest) {
+             # The tree is ahead of every tag: that is the release being built.
+             $version = '{0}.{1}.{2}' -f $wanted.Major, $wanted.Minor, $wanted.Build
++            $publish = $true
+           } else {
+-            $version = '{0}.{1}.{2}' -f $latest.Major, $latest.Minor, ($latest.Build + 1)
++            $version = '{0}.{1}.{2}' -f $wanted.Major, $wanted.Minor, $wanted.Build
++            $publish = $by_hand
+           }
+           "version=$version" >> $env:GITHUB_OUTPUT
+-          Write-Host "Selected stable version: $version"
++          "publish=$($publish.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
++          Write-Host "Selected stable version: $version (publish: $publish)"
+       - name: Build Atheer x64
+         env:
+           ATHEER_CHANNEL: stable
+@@ -161,7 +171,12 @@ jobs:
+           path: target/release/atheer.exe
+           if-no-files-found: error
+           retention-days: 14
++      # A release is published from the release line only, and only for a version no tag has yet
++      # (or from a run started by hand, for a hotfix). Any other ref still builds and uploads its
++      # artifact above, so a branch a feature is tried on answers "does this compile and pass",
++      # and takes no version number and no public page with it.
+       - name: Create and publish stable update release
++        if: (github.ref == 'refs/heads/feat/atheer-ar' || startsWith(github.ref, 'refs/tags/')) && steps.version.outputs.publish == 'true'
+         id: release
+         shell: pwsh
+         env:
+@@ -223,7 +238,7 @@ jobs:
+           "url=$($published.html_url)" >> $env:GITHUB_OUTPUT
+           Write-Host "Stable release: $($published.html_url)"
+       - name: Remove incomplete draft release
+-        if: failure() && steps.version.outputs.version != ''
++        if: failure() && (github.ref == 'refs/heads/feat/atheer-ar' || startsWith(github.ref, 'refs/tags/')) && steps.version.outputs.publish == 'true' && steps.version.outputs.version != ''
+         shell: pwsh
+         env:
+           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
