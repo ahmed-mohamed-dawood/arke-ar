@@ -1319,16 +1319,87 @@ def checks_tour(exe, lang, theme="light"):
         collect_log(profile)
 
 
+
+def switch_named(win, names):
+    """A switch, not the row it sits on: a Button carrying the row's name and a small rectangle."""
+    for el in win.descendants():
+        try:
+            info = el.element_info
+            if info.control_type != "Button":
+                continue
+            name = (info.name or "").strip()
+            if name not in names:
+                continue
+            r = el.rectangle()
+            if r.right - r.left <= 70 and r.bottom - r.top <= 60:
+                return el, name
+        except Exception:
+            continue
+    return None, None
+
+
+def dock_settings():
+    base = Path(os.environ.get("RUNNER_TEMP", ".")) / "atheer-shots-profile" / "Roaming"
+    for app_dir in ("Atheer", "Mova"):
+        f = base / app_dir / "settings.json"
+        if f.exists():
+            try:
+                data = json.loads(f.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            return {k: v for k, v in data.items() if "dock" in k.lower() or "taskbar" in k.lower()}
+    return {}
+
+
+def dock_only(exe, lang, theme="light"):
+    """The dock page's rows: they show, one of them can be switched, and it is still switched
+    after leaving the page and coming back."""
+    profile = fresh_profile(theme, lang, width=1200)
+    proc = launch(exe, str(CHECK_DIR), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(4)
+        name = settings_page(win, ["الدوك", "Dock"])
+        shot(f"{lang}-dock-01-page", win)
+        dump(win, f"{lang}-dock-01-page", max_depth=20)
+        before = dock_settings()
+        el, switch = switch_named(win, ["الدوك", "Dock"])
+        if el is None:
+            raise RuntimeError("no dock switch (a small Button carrying the row's name)")
+        activate(el)
+        time.sleep(2.5)
+        away(win)
+        time.sleep(0.5)
+        shot(f"{lang}-dock-02-switched", win)
+        dump(win, f"{lang}-dock-02-switched", max_depth=20)
+        after = dock_settings()
+        chord("esc")
+        time.sleep(1.5)
+        settings_page(win, ["الدوك", "Dock"])
+        shot(f"{lang}-dock-03-again", win)
+        dump(win, f"{lang}-dock-03-again", max_depth=20)
+        again = dock_settings()
+        log(f"dock_on before={before.get('dock_on')} after={after.get('dock_on')} again={again.get('dock_on')}")
+        return f"{name!r} switch={switch!r} dock_on {before.get('dock_on')} -> {after.get('dock_on')} -> {again.get('dock_on')}"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", required=True, help="the atheer.exe to run")
-    parser.add_argument("--langs", default="ar,en", help="comma separated languages, ar first")
-    parser.add_argument("--themes", default="light", help="comma separated themes")
-    parser.add_argument("--recon", action="store_true", help="dump everything the app shows")
-    parser.add_argument("--checks", action="store_true", help="the thirteen checks")
-    parser.add_argument("--about-sizes", default="", help="WxH,WxH")
+    parser.add_argument("--langs", default="ar,en")
+    parser.add_argument("--themes", default="light")
+    parser.add_argument("--recon", action="store_true")
+    parser.add_argument("--checks", action="store_true")
+    parser.add_argument("--dock-only", action="store_true")
+    parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
-    parser.add_argument("--strict", action="store_true", help="exit 1 when a step failed")
+    parser.add_argument("--strict", action="store_true")
     args = parser.parse_args()
 
     OUT.mkdir(exist_ok=True)
@@ -1343,6 +1414,8 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.dock_only:
+            step(f"dock {lang}", dock_only, str(exe), lang, theme)
         if args.recon:
             step(f"recon {lang}", recon, str(exe), lang, theme)
         if args.checks:
