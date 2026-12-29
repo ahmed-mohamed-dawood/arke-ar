@@ -41,6 +41,7 @@ Log ("exe written {0}, {1:N0} bytes" -f (Get-Item $exe).LastWriteTime, (Get-Item
 
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @'
 using System; using System.Runtime.InteropServices; using System.Text;
 public static class A {
@@ -85,7 +86,7 @@ New-Item -ItemType Directory -Force "$profileDir\Roaming\Atheer", "$profileDir\L
 $settingsJson = @"
 {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
  "open_folders_in_atheer":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang",
- "window":{"x":20,"y":20,"width":1240,"height":860,"maximized":false},
+ "window":{"x":10,"y":10,"width":1200,"height":760,"maximized":false},
  "sidebar_order":["home","favorites","recycle_bin","shelf","this_pc","network","smart_folders","tabs"]}
 "@
 [IO.File]::WriteAllText("$profileDir\Roaming\Atheer\settings.json", $settingsJson)
@@ -182,7 +183,36 @@ Key '{DOWN}'
 Key '{ENTER}'
 Start-Sleep 4
 Shot '03-about' $null
-Shot '03-about-hero' 360
+# The hero is the photograph and the card's top edge beside it: the picture's own rectangle is
+# measured, and the crop starts above it so the head and the edge are in one frame.
+function ShotHero($name) {
+  $script:window = FindWindow
+  if ($script:window -eq [IntPtr]::Zero) { throw "$name : no Atheer window with a size" }
+  $f = [A]::Frame($script:window)
+  $root = [System.Windows.Automation.AutomationElement]::FromHandle($script:window)
+  $images = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+    (New-Object System.Windows.Automation.PropertyCondition(
+      [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+      [System.Windows.Automation.ControlType]::Image)))
+  $best = $null; $area = 0
+  foreach ($e in $images) {
+    $r = $e.Current.BoundingRectangle
+    if ($r.Width * $r.Height -gt $area) { $area = $r.Width * $r.Height; $best = $r }
+  }
+  if (-not $best) { throw "$name : the photograph is not in the tree" }
+  $w = [int]($f.r - $f.l); $x = $f.l + 12
+  $cw = [int]($w * 0.72)
+  $y = [Math]::Max($f.t, [int]$best.Y - 70)
+  $ch = [Math]::Min([int]($best.Height + 110), $f.b - $y)
+  if ($cw -lt 400 -or $ch -lt 200) { throw "$name : $($cw)x$($ch) is too small to be the hero" }
+  $bmp = New-Object Drawing.Bitmap $cw, $ch; $g = [Drawing.Graphics]::FromImage($bmp)
+  $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size)
+  $bmp.Save("$out\$name.png"); $g.Dispose(); $bmp.Dispose()
+  Log "$name hero $x,$y ${cw}x${ch} (picture at $([int]$best.X),$([int]$best.Y) $([int]$best.Width)x$([int]($best.Height)))"
+  $shot = Get-Item "$out\$name.png"
+  if ($shot.Length -lt 15000) { throw "$name : $($shot.Length) bytes is too little to be the hero" }
+}
+ShotHero '03-about-hero'
 # The heading, and the author card's own labels: any one of them is on this page and nowhere else
 # in Settings. A heading that was renamed does not fail a shot of the right page.
 $wanted = if ($Lang -eq 'ar') {
