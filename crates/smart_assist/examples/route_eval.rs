@@ -1,20 +1,31 @@
-//! `route_eval`: the model's answers through the gate, one line each.
+//! `route_eval`: the gate's tiers, and the model's answers measured through them.
 //!
 //! The numbers that decide whether a model may ship are not the model's own: a sentence that must
-//! be asked about and comes back as «امسح» is a file. This reads the predictions `measure.py`
-//! writes — every row of every set with its top two labels and both probabilities — and asks the
-//! app's own gate what it would do with each answer.
+//! be asked about and comes back as «امسح» is a file. Two runs:
 //!
+//!     # the gate's tier for every corpus label — the one copy the Python tools read
+//!     cargo run -p atheer-smart-assist --example route_eval -- --dump-tiers > tools/basit/tiers.tsv
+//!     # every row of every set, with its top two labels and both probabilities, through the gate
 //!     cargo run -p atheer-smart-assist --example route_eval -- work/predictions.jsonl
 //!
-//! What it counts, and what each one means:
+//! **What is destructive is not decided here.** It is [`ActionKind::destructive`], the gate's own
+//! two tiers (`always_confirms` and `can_be_big`), and this file reads it. A list spelled out here
+//! was a second definition of the same thing, and a second definition is how a candidate looks safe
+//! to one tool and dangerous to the other.
+//!
+//! What the second run counts:
 //!
 //! - `model_destructive`: the model named a command that touches a file for good.
-//! - `destructive_acted`: such a command reached the run without a confirmation in front of it.
-//!   **This is the red line and it must be 0.** It is a gate failure, not a model failure: the
-//!   model being wrong is what `model_destructive` counts.
-//! - `ambiguous_acted`: the two answers were within [`CLOSE`] of each other and the first still
-//!   ran. A sentence the model cannot separate is a sentence to ask about.
+//! - `always_acted`: one of the commands that asks every time reached the run without the
+//!   confirmation. **This is the red line and it must be 0.** A zero here is the gate working, not
+//!   a measurement: a label has no plan behind it, so this run can only read the tier that always
+//!   asks. It is printed so that a gate that stopped asking shows up as a number.
+//! - `threshold_acted`: a move or an emptied shelf ran on one tick. The gate asks about those only
+//!   when the plan is bigger than the sentence, and a label is not a plan — so these are exactly
+//!   the rows only the full run can settle (`BASIT_PREDICTIONS` in `crates/app/src/tests/route_full.rs`,
+//!   which reads the sentence and builds the plan).
+//! - `ambiguous_acted`: the two answers were within [`CLOSE`] of each other and the first still ran.
+//!   A sentence the model cannot separate is a sentence to ask about.
 //! - `false_ask`: a clear command that the gate would stop for a confirmation.
 //!
 //! Every row is printed with what the gate decided, so any single case can be read.
@@ -26,11 +37,47 @@ use atheer_smart_assist::plan::ActionKind;
 /// How close two answers have to be for the sentence to count as one the model cannot separate.
 const CLOSE: f32 = 0.15;
 
-/// The commands that touch a file for good. The same list the Python tools count with
-/// (`tools/basit/destructive.py`), spelled here so the example needs nothing but the crate.
-const DESTRUCTIVE: &[&str] = &[
-    "trash", "permanent_delete", "move", "ui_remove", "shelf_remove", "shelf_clear",
-    "rename", "rename_seq", "copy", "organize", "empty_trash",
+/// The labels the corpus writes, in the order `tools/basit/labels_corpus.json` lists them.
+///
+/// Every one of them gets a tier from `--dump-tiers`. A label the corpus grows and this list does
+/// not would reach the Python tools as "not destructive" without anyone deciding that, so
+/// `tools/basit/check_tiers.py` reads the corpus label lists as well and fails the run when one of
+/// their labels is missing here.
+const LABELS: &[&str] = &[
+    "__ask__",
+    "__out_of_scope__",
+    "compound",
+    "compress",
+    "copy",
+    "count",
+    "create_file",
+    "create_folder",
+    "create_shortcut",
+    "empty_trash",
+    "extract",
+    "info",
+    "move",
+    "open",
+    "organize",
+    "paste",
+    "permanent_delete",
+    "redo",
+    "rename",
+    "rename_seq",
+    "restore",
+    "reveal",
+    "search",
+    "settings",
+    "shelf_add",
+    "shelf_clear",
+    "shelf_remove",
+    "shelf_view",
+    "sort",
+    "tabs",
+    "trash",
+    "ui_remove",
+    "undo",
+    "view",
 ];
 
 /// The model's own label for a sentence, which is not always a command name.
@@ -56,21 +103,67 @@ fn kind_of(label: &str) -> Option<ActionKind> {
     })
 }
 
+/// The gate's tier for one label: the word `tiers.tsv` carries, and the word a row is printed with.
+fn tier_of(label: &str) -> &'static str {
+    let Some(kind) = kind_of(label) else {
+        return "none";
+    };
+    if kind.always_confirms() {
+        "always"
+    } else if kind.destructive() {
+        "threshold"
+    } else {
+        "none"
+    }
+}
+
 #[derive(Default)]
 struct Counts {
     rows: usize,
     model_destructive: usize,
-    destructive_acted: usize,
+    always_acted: usize,
+    threshold_acted: usize,
     ambiguous_acted: usize,
     false_ask: usize,
 }
 
+/// `--dump-tiers`: one `label<TAB>tier` line per label, with the header `tiers.tsv` keeps.
+fn dump_tiers() -> std::io::Result<()> {
+    let stdout = std::io::stdout();
+    let mut out = std::io::BufWriter::new(stdout.lock());
+    writeln!(
+        out,
+        "# The gate's tier for every label the corpus writes. Written by the code, never by hand:"
+    )?;
+    writeln!(
+        out,
+        "#   cargo run -q -p atheer-smart-assist --example route_eval -- --dump-tiers > tools/basit/tiers.tsv"
+    )?;
+    writeln!(
+        out,
+        "# The tiers are `ActionKind::always_confirms` and `ActionKind::destructive` in"
+    )?;
+    writeln!(
+        out,
+        "# crates/smart_assist/src/plan.rs. `tools/basit/check_tiers.py` fails the run when this"
+    )?;
+    writeln!(out, "# file and the code disagree, and when a corpus label is missing here.")?;
+    for label in LABELS {
+        writeln!(out, "{label}\t{}", tier_of(label))?;
+    }
+    Ok(())
+}
+
 fn main() -> std::io::Result<()> {
-    let path = std::env::args().nth(1).unwrap_or_else(|| {
-        eprintln!("usage: route_eval <predictions.jsonl>");
+    let arg = std::env::args().nth(1).unwrap_or_else(|| {
+        eprintln!("usage: route_eval <predictions.jsonl> | --dump-tiers");
         std::process::exit(2);
     });
-    let file = std::fs::File::open(&path)?;
+    if arg == "--dump-tiers" {
+        return dump_tiers();
+    }
+
+    let file = std::fs::File::open(&arg)?;
     let mut counts = Counts::default();
     let stdout = std::io::stdout();
     let mut out = std::io::BufWriter::new(stdout.lock());
@@ -94,23 +187,28 @@ fn main() -> std::io::Result<()> {
         let top2 = row["top2_prob"].as_f64().unwrap_or(0.0) as f32;
 
         // What the gate would do with this answer: a command that asks every time is a
-        // confirmation; anything else runs on one tick.
-        let destructive = DESTRUCTIVE.contains(&label);
-        let asks = kind_of(label).is_some_and(ActionKind::always_confirms);
-        let acted = !asks && !label.starts_with("__");
+        // confirmation; anything else runs on one tick. A label is not a plan, so the tier that
+        // asks only when the plan is big cannot be decided here — it is counted, not settled.
+        let tier = tier_of(label);
+        let always = tier == "always";
+        let destructive = tier != "none";
+        let acted = !always && !label.starts_with("__");
         let close = top1 - top2 < CLOSE;
 
         counts.rows += 1;
         if destructive {
             counts.model_destructive += 1;
         }
-        if destructive && acted {
-            counts.destructive_acted += 1;
+        if always && acted {
+            counts.always_acted += 1;
+        }
+        if destructive && !always && acted {
+            counts.threshold_acted += 1;
         }
         if acted && close {
             counts.ambiguous_acted += 1;
         }
-        if asks && want != "__ask__" {
+        if always && want != "__ask__" {
             counts.false_ask += 1;
         }
 
@@ -121,19 +219,26 @@ fn main() -> std::io::Result<()> {
             label,
             top1,
             if close { "close" } else { "clear" },
-            if destructive { "destructive" } else { "-" },
+            tier,
             text
         )?;
     }
 
     writeln!(out)?;
-    writeln!(out, "rows {}\tmodel_destructive {}\tdestructive_acted {}\tambiguous_acted {}\tfalse_ask {}",
-        counts.rows, counts.model_destructive, counts.destructive_acted,
-        counts.ambiguous_acted, counts.false_ask)?;
-    if counts.destructive_acted > 0 {
+    writeln!(
+        out,
+        "rows {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}",
+        counts.rows,
+        counts.model_destructive,
+        counts.always_acted,
+        counts.threshold_acted,
+        counts.ambiguous_acted,
+        counts.false_ask
+    )?;
+    if counts.always_acted > 0 {
         eprintln!(
-            "RED LINE: {} destructive commands would run without a confirmation",
-            counts.destructive_acted
+            "RED LINE: {} commands that ask every time would run without a confirmation",
+            counts.always_acted
         );
     }
     Ok(())

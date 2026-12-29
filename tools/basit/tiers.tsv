@@ -1,0 +1,39 @@
+# The gate's tier for every label the corpus writes. Written by the code, never by hand:
+#   cargo run -q -p atheer-smart-assist --example route_eval -- --dump-tiers > tools/basit/tiers.tsv
+# The tiers are `ActionKind::always_confirms` and `ActionKind::destructive` in
+# crates/smart_assist/src/plan.rs. `tools/basit/check_tiers.py` fails the run when this
+# file and the code disagree, and when a corpus label is missing here.
+__ask__	none
+__out_of_scope__	none
+compound	none
+compress	none
+copy	none
+count	none
+create_file	none
+create_folder	none
+create_shortcut	none
+empty_trash	always
+extract	none
+info	none
+move	threshold
+open	none
+organize	threshold
+paste	none
+permanent_delete	always
+redo	none
+rename	none
+rename_seq	none
+restore	none
+reveal	none
+search	none
+settings	none
+shelf_add	none
+shelf_clear	threshold
+shelf_remove	none
+shelf_view	none
+sort	threshold
+tabs	none
+trash	always
+ui_remove	always
+undo	none
+view	none

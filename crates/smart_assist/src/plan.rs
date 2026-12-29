@@ -85,25 +85,46 @@ impl ActionKind {
         matches!(self, Self::MoveToTrash | Self::ShellVerb)
     }
 
+    /// Whether a plan of this command can be bigger than the sentence sounds, and so asks about
+    /// itself only when the batch is: a move that names one file and lands in another drive, or an
+    /// emptied shelf of three. The deciding is [`Plan::big_reason`]'s; this is the same set read
+    /// from the outside, so a tool that has no plan to look at cannot count a different set than
+    /// the gate does. A test holds the two together.
+    pub fn can_be_big(self) -> bool {
+        matches!(self, Self::ClearShelf | Self::MoveFile)
+    }
+
+    /// Whether this command touches a file for good: it asks every time, or it asks when the plan
+    /// is bigger than the sentence. **The one definition.** [`Plan::confirmation`] reads it, and so
+    /// does everything that measures a model (`route_eval --dump-tiers`, and through it the Python
+    /// tools): a second copy of this list is how a candidate looks safe to one tool and dangerous
+    /// to the other.
+    pub fn destructive(self) -> bool {
+        self.always_confirms() || self.can_be_big()
+    }
+
+    /// Every command, in the order they are written above.
+    pub const ALL: [Self; 13] = [
+        Self::CreateFolder,
+        Self::CreateFile,
+        Self::MoveFile,
+        Self::RenameFile,
+        Self::MoveToTrash,
+        Self::CopyFile,
+        Self::AddToShelf,
+        Self::RemoveFromShelf,
+        Self::ClearShelf,
+        Self::OpenFolder,
+        Self::GoBack,
+        Self::RunCommand,
+        Self::ShellVerb,
+    ];
+
     /// The command a tool argument names, or `None` for one that doesn't exist.
     pub fn parse(name: &str) -> Option<Self> {
-        [
-            Self::CreateFolder,
-            Self::CreateFile,
-            Self::MoveFile,
-            Self::RenameFile,
-            Self::MoveToTrash,
-            Self::CopyFile,
-            Self::AddToShelf,
-            Self::RemoveFromShelf,
-            Self::ClearShelf,
-            Self::OpenFolder,
-            Self::GoBack,
-            Self::RunCommand,
-            Self::ShellVerb,
-        ]
-        .into_iter()
-        .find(|kind| kind.as_str() == name)
+        Self::ALL
+            .into_iter()
+            .find(|kind| kind.as_str() == name)
     }
 }
 
@@ -652,6 +673,55 @@ mod tests {
     }
 
     const HERE: &str = r"C:\Users\ahmed\Downloads";
+
+    /// One set, and it is the gate's own: a rename is not destructive (the file is still there
+    /// under a new name), and a copy is not either (the original never moves).
+    #[test]
+    fn the_destructive_set_is_the_gates_two_tiers_and_nothing_else() {
+        let destructive: Vec<ActionKind> = ActionKind::ALL
+            .into_iter()
+            .filter(|kind| kind.destructive())
+            .collect();
+        assert_eq!(
+            destructive,
+            vec![
+                ActionKind::MoveFile,
+                ActionKind::MoveToTrash,
+                ActionKind::ClearShelf,
+                ActionKind::ShellVerb
+            ]
+        );
+        for kind in ActionKind::ALL {
+            assert!(
+                !(kind.always_confirms() && kind.can_be_big()),
+                "{kind} is in both tiers"
+            );
+        }
+    }
+
+    /// `can_be_big` is a claim about [`Plan::big_reason`], and this holds it to the claim: every
+    /// kind it names can make a plan ask, and no kind it leaves out ever does. The plan here is
+    /// built to be big for any command that could be (two rows, another drive, a shelf of five).
+    #[test]
+    fn can_be_big_is_what_big_reason_does() {
+        for kind in ActionKind::ALL {
+            let row = |name: &str| PlanItem {
+                action: Action {
+                    kind,
+                    path: PathBuf::from(format!(r"C:\Users\ahmed\Downloads\{name}.txt")),
+                    to: Some(PathBuf::from(r"D:\backup")),
+                    name: Some(name.to_string()),
+                },
+                selected: true,
+                clash: None,
+                refused: None,
+            };
+            let mut plan = plan_in(HERE, vec![row("a"), row("b")]);
+            plan.shelf_count = Some(5);
+            let asks = plan.items.iter().any(|item| plan.big_reason(item).is_some());
+            assert_eq!(asks, kind.can_be_big(), "{kind}");
+        }
+    }
 
     #[test]
     fn a_move_inside_the_folder_asks_nothing() {

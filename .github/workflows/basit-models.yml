@@ -63,6 +63,16 @@ jobs:
           mkdir -p work
           printf 'انقل الصور\n' | target/debug/rules | tee work/rules.sample
 
+      # One definition of destructive. The set the Python tools read is the code's own dump
+      # (`ActionKind::destructive`), so a run fails here rather than measuring with a set that
+      # drifted from the gate: a label nobody gave a tier to reaches `measure.py` as "not
+      # destructive" without anyone deciding that.
+      - name: one definition of destructive
+        run: |
+          set -euo pipefail
+          cargo run -q -p atheer-smart-assist --example route_eval -- --dump-tiers > work/tiers.tsv
+          python tools/basit/check_tiers.py work/tiers.tsv | tee work/tiers.log
+
       - name: Fetch the models
         env:
           OLD: ${{ inputs.old_model }}
@@ -155,8 +165,53 @@ jobs:
             work/route-eval.log
             work/models.sha256
             work/models.list
+            work/tiers.tsv
+            work/tiers.log
             work/models/report.json
             work/models/*.bin
             work/models/*.ftz
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The gate on the sentence, not on the label. `route_eval` cannot see a plan, so the tier that
+  # asks only when a plan is bigger than the sentence is counted there and settled here: every
+  # sentence goes through the reader the app itself uses (text -> Plan -> Plan::confirmation) on
+  # the predictions the job above wrote. `atheer-app` needs Windows, so this is the runner it
+  # builds on.
+  full-gate:
+    name: the gate on the sentence
+    needs: measure
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: full-gate
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: basit-models-${{ github.run_id }}
+          path: work
+
+      - name: the gate on the sentence
+        env:
+          BASIT_PREDICTIONS: work/predictions.jsonl
+        run: |
+          cargo test -q -p atheer-app the_gate_on_the_sentence -- --nocapture 2>&1 | tee work/route-full.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: basit-full-gate-${{ github.run_id }}
+          path: work/route-full.log
           if-no-files-found: warn
           retention-days: 14
