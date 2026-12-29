@@ -1684,6 +1684,76 @@ def dock_shots(exe, lang, theme="light"):
         collect_log(profile)
 
 
+
+def hams_window(pid, main_handle):
+    for w in windows_of(pid):
+        try:
+            if w.handle == main_handle:
+                continue
+            r = w.rectangle()
+            if r.right - r.left >= 8 and r.bottom - r.top >= 8:
+                return w
+        except Exception:
+            continue
+    return None
+
+
+def grab_named(name, margin=120):
+    screen_w, screen_h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+    img = ImageGrab.grab(bbox=(max(0, screen_w - 420), max(0, screen_h - 300), screen_w, screen_h))
+    path = OUT / f"{name}.png"
+    img.save(path)
+    log(f"shot {path.name} {img.size}")
+    return path
+
+
+def hams_shots(exe, lang, theme="light"):
+    """The corner he stands in, the «؟» beside the refresh button, and a click a few pixels to the
+    left of his body: the same script against a build with the bug and one without."""
+    profile = fresh_profile(theme, lang, width=1200)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(5)
+        h = hams_window(proc.pid, win.handle)
+        log(f"hams window: {h.rectangle() if h is not None else 'none'}")
+        grab_named(f"{lang}-hams-01-standing")
+        # the badge beside the refresh button
+        el, name = find(win, ["؟", "help", "مساعدة"])
+        if el is None:
+            raise RuntimeError("no «؟» badge found")
+        r = el.rectangle()
+        log(f"badge {name!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
+        cx, cy = (r.left + r.right) // 2, (r.top + r.bottom) // 2
+        user32.SetCursorPos(cx, cy)
+        time.sleep(0.2)
+        user32.mouse_event(0x0002, 0, 0, 0, 0)
+        user32.mouse_event(0x0004, 0, 0, 0, 0)
+        time.sleep(0.15)
+        grab_named(f"{lang}-hams-02-midflight")
+        time.sleep(0.9)
+        grab_named(f"{lang}-hams-03-arrived")
+        h2 = hams_window(proc.pid, win.handle)
+        if h2 is not None:
+            hr = h2.rectangle()
+            log(f"hams window after the flight: {hr}")
+            # five pixels to the left of his body, inside the old dead box
+            user32.SetCursorPos(int(hr.left) - 5, int((hr.top + hr.bottom) // 2))
+            time.sleep(0.2)
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(0.8)
+            grab_named(f"{lang}-hams-04-click-beside")
+        return "four shots"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", required=True)
@@ -1695,6 +1765,7 @@ def main():
     parser.add_argument("--basit-only", action="store_true")
     parser.add_argument("--undo-only", action="store_true")
     parser.add_argument("--dock-shots", action="store_true")
+    parser.add_argument("--hams-shots", action="store_true")
     parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
     parser.add_argument("--strict", action="store_true")
@@ -1712,6 +1783,8 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.hams_shots:
+            step(f"hams shots {lang}", hams_shots, str(exe), lang, theme)
         if args.dock_shots:
             step(f"dock shots {lang}", dock_shots, str(exe), lang, theme)
         if args.undo_only:
