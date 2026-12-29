@@ -1639,6 +1639,51 @@ def undo_only(exe, lang, theme="light"):
         collect_log(profile)
 
 
+
+def dock_shots(exe, lang, theme="light"):
+    """The taskbar as it is, and as it is with the dock running: the window is the bar now, so the
+    strip at the bottom of the screen is where the difference shows."""
+    profile = fresh_profile(theme, lang, width=1200)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(5)
+        screen_w, screen_h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+        bottom = (0, max(0, screen_h - 140), screen_w, screen_h)
+        ImageGrab.grab(bbox=bottom).save(OUT / f"{lang}-dock-bar-before.png")
+        log(f"shot {lang}-dock-bar-before.png {bottom}")
+        name = settings_page(win, ["الدوك", "Dock"])
+        el, switch = switch_named(win, ["الدوك", "Dock"])
+        if el is None:
+            raise RuntimeError("no dock switch")
+        activate(el)
+        time.sleep(3.0)
+        shot(f"{lang}-dock-on-settings", win)
+        chord("esc")
+        time.sleep(2.0)
+        win.set_focus()
+        time.sleep(1.0)
+        ImageGrab.grab(bbox=bottom).save(OUT / f"{lang}-dock-bar-after.png")
+        log(f"shot {lang}-dock-bar-after.png {bottom}")
+        ImageGrab.grab().save(OUT / f"{lang}-dock-desktop-after.png")
+        # and off again, so the machine is left as it was found
+        el, switch = switch_named(win, ["الدوك", "Dock"])
+        if el is None:
+            settings_page(win, ["الدوك", "Dock"])
+            el, switch = switch_named(win, ["الدوك", "Dock"])
+        if el is not None:
+            activate(el)
+            time.sleep(2.5)
+        return f"{name!r}: before and after shot"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", required=True)
@@ -1649,6 +1694,7 @@ def main():
     parser.add_argument("--dock-only", action="store_true")
     parser.add_argument("--basit-only", action="store_true")
     parser.add_argument("--undo-only", action="store_true")
+    parser.add_argument("--dock-shots", action="store_true")
     parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
     parser.add_argument("--strict", action="store_true")
@@ -1666,6 +1712,8 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.dock_shots:
+            step(f"dock shots {lang}", dock_shots, str(exe), lang, theme)
         if args.undo_only:
             step(f"undo {lang}", undo_only, str(exe), lang, theme)
         if args.basit_only:
