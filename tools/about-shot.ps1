@@ -161,8 +161,12 @@ Shot '00-folder' $null
 Key '^,'
 Start-Sleep 3
 Shot '01-settings' $null
-# The settings search takes the page's own name. It is pasted, not typed: SendKeys cannot type Arabic.
-$pageName = if ($Lang -eq 'ar') { 'حول' } else { 'about' }
+# The settings search is asked in English, in either language: a row's title is its locale key
+# (`settings.about`), and the search matches the key's own words plus the English translation — the
+# Arabic title is not in the index, so «حول» finds nothing at all ("لا توجد عناصر مطابقة" in
+# 02-search.png). The page still draws in the UI language; only the search box holds the word.
+# It is pasted, not typed: SendKeys cannot type Arabic.
+$pageName = 'about'
 Set-Clipboard -Value $pageName
 Key '{TAB}'
 Start-Sleep 1
@@ -174,7 +178,9 @@ Key '{ENTER}'
 Start-Sleep 4
 Shot '03-about' $null
 Shot '03-about-hero' 360
-$wanted = if ($Lang -eq 'ar') { @('حول والتحديثات', 'حول') } else { @('About and updates', 'About') }
+# The heading, and the author card's own labels: any one of them is on this page and nowhere else
+# in Settings. A heading that was renamed does not fail a shot of the right page.
+$wanted = if ($Lang -eq 'ar') { @('حول', 'المؤلف', 'الإصدار') } else { @('About', 'Author', 'Version') }
 if (-not (PageSays $wanted)) { throw 'the page on screen is not About: its heading is not in the window' }
 
 try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
