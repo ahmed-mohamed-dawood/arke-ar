@@ -1,0 +1,1794 @@
+diff --git a/crates/app/Cargo.toml b/crates/app/Cargo.toml
+index 752b306..9944d22 100644
+--- a/crates/app/Cargo.toml
++++ b/crates/app/Cargo.toml
+@@ -28,7 +28,7 @@ atheer-remote.workspace = true
+ atheer-ui.workspace = true
+ # The video host's protocol and loop; on Linux its frames' shared memory (#37)
+ atheer-video.workspace = true
+-# Smart Assist: the assistant's own crate, with no GPUI in it (`smart_assist.rs`)
++# Basit Reader: the local reading crate, with no GPUI in it and no network call (`basit_reader.rs`)
+ atheer-smart-assist.workspace = true
+ gpui.workspace = true
+ gpui_platform.workspace = true
+diff --git a/crates/app/locales/operations.yml b/crates/app/locales/operations.yml
+index 961080c..b064840 100644
+--- a/crates/app/locales/operations.yml
++++ b/crates/app/locales/operations.yml
+@@ -499,10 +499,6 @@ op.undo:
+ op.turn:
+   en: Convert
+   ar: "تحويل"
+-# The undo entry of a change the assistant made from a pattern it suggested.
+-op.smart_assist:
+-  en: "Suggested pattern"
+-  ar: "نمط مقترح"
+ toast.compressing:
+   en: "Compressing %{name}"
+   ar: "جارٍ ضغط %{name}"
+@@ -750,9 +746,6 @@ ops.center_title:
+ ops.center_running:
+   en: "File operations (%{count} running)"
+   ar: "عمليات الملفات (%{count} جارية)"
+-ops.explain_error:
+-  en: Explain this error
+-  ar: "اشرح الخطأ ده"
+ ops.center_clear:
+   en: "Clear finished"
+   ar: "مسح المنتهية"
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index c7cecea..625fb45 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2130,411 +2130,6 @@ settings.search_default_atheer:
+   en: Atheer's own files
+   ar: "ملفات أثير الخاصة"
+ 
+-# Basit (بسيط): the page, its groups and its rows. The engine is Basit; Smart Assist is
+-# what it used to be called.
+-smart.suggest_pattern:
+-  en: Suggest a pattern
+-  ar: "اقترح نمط"
+-smart.pattern_title:
+-  en: Suggested pattern
+-  ar: "نمط مقترح"
+-smart.pattern_asking:
+-  en: Asking for a pattern…
+-  ar: "بيسأل عن نمط…"
+-smart.pattern_needs_two:
+-  en: "Two files or more, please — %{count} is what the list has selected."
+-  ar: "محتاج ملفين على الأقل — المختار في القائمة %{count}."
+-smart.pattern_apply:
+-  en: Rename them
+-  ar: "سمّيهم كده"
+-smart.pattern_more:
+-  en: "and %{count} more"
+-  ar: "و%{count} كمان"
+-smart.title:
+-  en: Basit
+-  ar: "بسيط"
+-smart.group_mode:
+-  en: Safety and permissions
+-  ar: "الأمان والصلاحيات"
+-smart.group_privacy:
+-  en: Privacy and attachments
+-  ar: "الخصوصية وإرفاق الملفات"
+-smart.group_chat:
+-  en: Chat history
+-  ar: "سجل المحادثة"
+-smart.group_advanced:
+-  en: Advanced
+-  ar: "إعدادات متقدمة"
+-smart.key:
+-  en: Gemini API key
+-  ar: "مفتاح Gemini API"
+-smart.key_saved:
+-  en: Saved in Windows' vault. It is never written to a file.
+-  ar: "محفوظ في خزنة ويندوز. مش بيتكتب في أي ملف."
+-smart.key_missing:
+-  en: No key yet. Get one from Google AI Studio and paste it here.
+-  ar: "مفيش مفتاح لسه. هاته من Google AI Studio والزقه هنا."
+-smart.delete_key:
+-  en: Delete the key
+-  ar: "احذف المفتاح"
+-smart.test:
+-  en: Test the connection
+-  ar: "اختبر الاتصال"
+-smart.test_ok:
+-  en: Connected. The model is %{model}.
+-  ar: "اتصل. الموديل هو %{model}."
+-smart.test_no_model:
+-  en: The key works, but no chat model was found for it.
+-  ar: "المفتاح شغال، بس مفيش موديل محادثة متاح ليه."
+-smart.save_key:
+-  en: Save the key
+-  ar: "احفظ المفتاح"
+-smart.key_saved_now:
+-  en: The key is saved in Windows Credential Manager
+-  ar: "المفتاح اتحفظ في Windows Credential Manager"
+-smart.key_empty:
+-  en: Paste the key first
+-  ar: "الصق المفتاح الأول"
+-smart.key_failed:
+-  en: "The key couldn't be saved: %{error}"
+-  ar: "المفتاح ماتحفظش: %{error}"
+-smart.key_forgotten:
+-  en: The key was removed from Windows
+-  ar: "المفتاح اتشال من ويندوز"
+-smart.test_failed:
+-  en: "It didn't work: %{error}"
+-  ar: "مجابتش نتيجة: %{error}"
+-smart.mode:
+-  en: Permission mode
+-  ar: "وضع الصلاحيات"
+-smart.mode_note:
+-  en: What Basit may do with your files. Safe Actions is the default; nothing runs before you tick it.
+-  ar: "بسيط يقدر يعمل إيه في ملفاتك. الوضع الآمن هو الافتراضي؛ مفيش حاجة بتتنفذ قبل ما توافق."
+-smart.mode_chat:
+-  en: Chat only
+-  ar: "محادثة فقط"
+-smart.mode_read:
+-  en: Read-only
+-  ar: "قراءة فقط"
+-smart.mode_safe:
+-  en: Safe Actions
+-  ar: "إجراءات آمنة"
+-smart.mode_quick:
+-  en: Quick Apply (advanced)
+-  ar: "تنفيذ سريع (متقدم)"
+-smart.retry:
+-  en: "Try again"
+-  ar: "جرّب تاني"
+-smart.active_model:
+-  en: "Active: %{model}"
+-  ar: "الشغّال: %{model}"
+-smart.quick_ran:
+-  en: "Ran %{count} changes. One Undo puts them back."
+-  ar: "نفّذت %{count} تغيير. زرار تراجع واحد بيرجّعهم."
+-smart.quick_nothing:
+-  en: "Nothing in that batch could run: every item was refused or clashed."
+-  ar: "مفيش حاجة في الدفعة دي كانت تنفع تتنفذ: كل بند كان مرفوض أو متعارض."
+-smart.quick_apply:
+-  en: Allow Quick Apply
+-  ar: "اسمح بالتنفيذ السريع"
+-smart.quick_apply_note:
+-  en: The advanced mode, off by default. Permanent deletion and the ignore list stay blocked in it.
+-  ar: "الوضع المتقدم، مقفول افتراضيًا. الحذف النهائي والقائمة السوداء بيفضلوا محظورين فيه."
+-smart.no_trash:
+-  en: Never move to the recycle bin
+-  ar: "ممنوع النقل لسلة المحذوفات"
+-smart.no_trash_note:
+-  en: Basit may still propose it; the row is shown but cannot run.
+-  ar: "بسيط ممكن يقترحها، بس الصف بيظهر ومش بيتنفذ."
+-smart.attach:
+-  en: Sending the folder's file names
+-  ar: "إرسال أسماء ملفات المجلد"
+-smart.attach_note:
+-  en: Ask me every time (the default), or attach them with a badge saying how many were read.
+-  ar: "اسألني كل مرة (الافتراضي)، أو ارفقهم مع شارة بتقول اتقرأ كام ملف."
+-smart.attach_ask:
+-  en: Ask me first
+-  ar: "اسألني الأول"
+-smart.attach_auto:
+-  en: Attach automatically
+-  ar: "إرفاق تلقائي"
+-smart.quick_look:
+-  en: Read file contents in Quick Look
+-  ar: "قراءة محتوى الملفات في العرض السريع"
+-smart.quick_look_note:
+-  en: Off by default. Text and PDFs, or a shrunk picture, and only when you press the button.
+-  ar: "مقفول افتراضيًا. نصوص وPDF أو صورة مصغّرة، وبس لما تدوس الزرار."
+-smart.history:
+-  en: Chat history
+-  ar: "سجل المحادثة"
+-smart.history_note:
+-  en: In memory only (the default), or the last 50 messages, up to 256 KB.
+-  ar: "في الذاكرة فقط (الافتراضي)، أو آخر 50 رسالة بحد أقصى 256 كيلوبايت."
+-smart.history_memory:
+-  en: In memory only
+-  ar: "في الذاكرة فقط"
+-smart.history_keep:
+-  en: Keep the last 50 messages
+-  ar: "احفظ آخر 50 رسالة"
+-smart.model:
+-  en: Model
+-  ar: "الموديل"
+-smart.model_auto:
+-  en: "Auto"
+-  ar: "تلقائي"
+-smart.model_note:
+-  en: Automatic picks Flash, then Flash-Lite. Advanced lets you name one.
+-  ar: "التلقائي بيختار Flash وبعده Flash-Lite. المتقدم بيخليك تحدد واحد."
+-smart.rpm:
+-  en: Requests per minute
+-  ar: "الطلبات في الدقيقة"
+-smart.rpm_note:
+-  en: Function-calling rounds count too. The key's own quota is Google's to set.
+-  ar: "جولات استدعاء الأدوات بتتحسب كمان. حصة المفتاح بتحددها جوجل."
+-smart.timeout:
+-  en: How long to wait for an answer
+-  ar: "مدة الانتظار للرد"
+-smart.timeout_note:
+-  en: Seconds. A model that thinks before it speaks needs a longer wait than a page load.
+-  ar: "بالثواني. الموديل اللي بيفكر قبل ما يرد محتاج انتظار أطول من تحميل صفحة."
+-smart.key_placeholder:
+-  en: Paste the Gemini API key and press Enter
+-  ar: "الزق مفتاح Gemini API واضغط Enter"
+-smart.ask:
+-  en: Ask about this folder…
+-  ar: "اسأل عن المجلد ده…"
+-smart.chip_tidy:
+-  en: Tidy this folder
+-  ar: "رتّب المجلد ده"
+-smart.chip_big:
+-  en: Find the big files
+-  ar: "هاتلي الملفات الكبيرة"
+-smart.chip_shelf:
+-  en: Put the videos on the shelf
+-  ar: "جمّعلي الفيديوهات على الرف"
+-smart.card_ready:
+-  en: A batch is ready below. Tick what should run, then Apply.
+-  ar: "في دفعة جاهزة تحت. علّم على اللي عايزه يتنفذ وبعدين اضغط تطبيق."
+-smart.needs_key:
+-  en: Add your Gemini API key in Settings › Basit first.
+-  ar: "ضيف مفتاح Gemini API من الإعدادات › بسيط الأول."
+-smart.needs_consent:
+-  en: Basit would read the names of %{files} files in this folder. Allow it?
+-  ar: "بسيط محتاج يقرأ أسماء %{files} ملف في المجلد ده. توافق؟"
+-smart.wait:
+-  en: Google asked to wait %{seconds} seconds.
+-  ar: "جوجل طلبت استنى %{seconds} ثانية."
+-smart.wait_minutes:
+-  en: Google asked to wait about %{minutes} minutes.
+-  ar: "جوجل طلبت استنى حوالي %{minutes} دقيقة."
+-smart.wait_long:
+-  en: "Google is refusing requests right now (the limit for this key). Try again in a little while."
+-  ar: "جوجل رافضة الطلبات دلوقتي (حد الاستخدام بتاع المفتاح). جرّب تاني بعد شوية."
+-smart.select_all:
+-  en: Select all
+-  ar: "تحديد الكل"
+-smart.select_none:
+-  en: Clear
+-  ar: "إلغاء التحديد"
+-smart.apply:
+-  en: Apply
+-  ar: "تطبيق"
+-smart.on:
+-  en: "On"
+-  ar: "مفعّل"
+-smart.off:
+-  en: "Off"
+-  ar: "مقفول"
+-smart.allow:
+-  en: Allow
+-  ar: "سماح"
+-smart.refuse:
+-  en: Refuse
+-  ar: "رفض"
+-smart.allow_always:
+-  en: "Don't ask again"
+-  ar: "متسألنيش تاني"
+-smart.searching:
+-  en: Searching the index…
+-  ar: "بيدوّر في الفهرس…"
+-smart.cancel:
+-  en: Cancel
+-  ar: "إلغاء"
+-
+-smart.tag_chat:
+-  en: "Chat"
+-  ar: "محادثة"
+-smart.tag_read:
+-  en: "Read"
+-  ar: "قراءة"
+-smart.tag_safe:
+-  en: "Safe"
+-  ar: "آمن"
+-smart.tag_quick:
+-  en: "Quick"
+-  ar: "سريع"
+-smart.open_settings:
+-  en: "Basit settings"
+-  ar: "إعدادات بسيط"
+-smart.close:
+-  en: "Close Basit"
+-  ar: "اقفل بسيط"
+-smart.copy:
+-  en: "Copy the answer"
+-  ar: "انسخ الرد"
+-smart.thinking:
+-  en: "Thinking…"
+-  ar: "بيفكر…"
+-smart.empty_title:
+-  en: "What should we do in this folder?"
+-  ar: "إيه اللي نعمله في المجلد ده؟"
+-smart.empty_body:
+-  en: "Ask about the files here, or let me tidy them, name them and put them on the shelf."
+-  ar: "اسألني عن الملفات اللي هنا، أو خليني أرتّبها وأسمّيها وأجمّعها على الرف."
+-smart.sug_pattern:
+-  en: "Name the selection by a pattern"
+-  ar: "سمّي المحدد بنمط"
+-smart.sug_pattern_hint:
+-  en: "%{count} files picked"
+-  ar: "%{count} ملف محدد"
+-smart.sug_shelf:
+-  en: "Put the videos on the shelf"
+-  ar: "جمّع الفيديوهات على الرف"
+-smart.sug_shelf_hint:
+-  en: "%{count} videos"
+-  ar: "%{count} فيديو"
+-smart.sug_big:
+-  en: "Find the big files"
+-  ar: "هاتلي الملفات الكبيرة"
+-smart.sug_big_hint:
+-  en: "%{count} files over 10 MB"
+-  ar: "%{count} ملف أكبر من ١٠ ميجا"
+-smart.sug_images:
+-  en: "Sort the pictures by year"
+-  ar: "رتّب الصور بالسنة"
+-smart.sug_images_hint:
+-  en: "%{count} pictures"
+-  ar: "%{count} صورة"
+-smart.sug_tidy:
+-  en: "Tidy this folder"
+-  ar: "رتّب المجلد ده"
+-smart.sug_tidy_hint:
+-  en: "%{count} items, grouped by kind and date"
+-  ar: "%{count} عنصر، مجموعات بالنوع والتاريخ"
+-smart.sug_empty:
+-  en: "This folder is empty"
+-  ar: "المجلد ده فاضي"
+-smart.sug_empty_hint:
+-  en: "Ask me about anything else"
+-  ar: "اسألني عن أي حاجة تانية"
+-smart.plan_ready:
+-  en: "%{count} changes ready"
+-  ar: "%{count} تغييرات جاهزة"
+-smart.plan_ticked:
+-  en: "%{ticked} of %{total} ticked"
+-  ar: "%{ticked} من %{total} معلّم"
+-smart.op_folder:
+-  en: "New folder"
+-  ar: "مجلد جديد"
+-smart.op_file:
+-  en: "New file"
+-  ar: "ملف جديد"
+-smart.op_move_to:
+-  en: "Move to %{to}"
+-  ar: "نقل إلى %{to}"
+-smart.op_rename_to:
+-  en: "Rename to %{name}"
+-  ar: "تسمية إلى %{name}"
+-smart.op_trash:
+-  en: "Move to the recycle bin"
+-  ar: "نقل لسلة المحذوفات"
+-smart.op_copy_to:
+-  en: "Copy to %{to}"
+-  ar: "نسخ إلى %{to}"
+-smart.op_shelf:
+-  en: "Put on the shelf"
+-  ar: "إضافة للرف"
+-smart.op_off_shelf:
+-  en: "Take off the shelf"
+-  ar: "شيل من الرف"
+-smart.op_empty_shelf:
+-  en: "Empty the shelf"
+-  ar: "فضّي الرف"
+-smart.op_open_folder:
+-  en: "Open the folder"
+-  ar: "افتح الفولدر"
+-smart.op_back:
+-  en: "Go back"
+-  ar: "رجوع"
+-smart.op_command:
+-  en: "Run the command"
+-  ar: "تشغيل الأمر"
+-smart.op_verb:
+-  en: "%{verb}"
+-  ar: "%{verb}"
+-smart.mode_line:
+-  en: "Mode: %{mode}"
+-  ar: "الوضع: %{mode}"
+-smart.consent_title:
+-  en: "Reading the folder's file names"
+-  ar: "قراءة أسماء الملفات"
+-smart.context_files:
+-  en: "%{folder} · %{files} items"
+-  ar: "%{folder} · %{files} ملف"
+-smart.context_selected:
+-  en: " · %{count} picked"
+-  ar: " · محدد %{count}"
+-smart.context_auto:
+-  en: " · names sent automatically"
+-  ar: " · بيقرأ الأسماء تلقائيًا"
+-smart.send:
+-  en: "Send"
+-  ar: "إرسال"
+-smart.hint_send:
+-  en: " to send"
+-  ar: " للإرسال"
+-smart.thinking_files:
+-  en: "Looking through your files…"
+-  ar: "بيدور في ملفاتك…"
+-smart.thinking_answer:
+-  en: "Writing the answer…"
+-  ar: "بيجهّز الرد…"
+-smart.thinking_elapsed:
+-  en: "%{seconds}s"
+-  ar: "%{seconds} ث"
+-smart.stop:
+-  en: "Stop"
+-  ar: "إيقاف"
+-smart.stopped:
+-  en: "Stopped waiting. An answer that arrives later is dropped."
+-  ar: "وقفت الانتظار. لو الرد وصل بعد كده هيتجاهل."
+-smart.offline:
+-  en: "Work without the internet"
+-  ar: "اشتغل بدون إنترنت"
+-smart.offline_note:
+-  en: "Nothing is sent to Google. The assistant answers that it is set to work without it."
+-  ar: "مفيش أي حاجة بتتبعت لجوجل. المساعد بيرد إنه مظبوط على وضع بدون إنترنت."
+-smart.offline_badge:
+-  en: "No internet"
+-  ar: "بدون إنترنت"
+-smart.offline_line:
+-  en: "This question needs the internet. Questions about this folder are answered without it. The switch is under Settings › Basit › Advanced."
+-  ar: "السؤال ده محتاج إنترنت. الأسئلة عن الفولدر ده أنا برد عليها من غير نت. المفتاح في الإعدادات › بسيط › إعدادات متقدمة."
+-smart.offline_off:
+-  en: "Turn it off and ask again"
+-  ar: "اقفله واسأل تاني"
+-smart.timed_out:
+-  en: "No answer came back in time. The message can be sent again."
+-  ar: "الرد ماوصلش في الوقت المسموح. ابعت تاني."
+-smart.key_block_title:
+-  en: "Basit needs a key first"
+-  ar: "بسيط محتاج مفتاح الأول"
+-smart.key_block_body:
+-  en: "Basit asks Google Gemini, with a key of your own. The free tier is enough for a folder's questions; the key stays on this PC."
+-  ar: "بسيط بيسأل جوجل Gemini بمفتاحك إنت. الخطة المجانية كفاية لأسئلة المجلد، والمفتاح بيفضل على الجهاز ده."
+-smart.key_block_open:
+-  en: "Add the key"
+-  ar: "ضيف المفتاح"
+ settings.group_sync:
+   en: "Scheduled sync"
+   ar: "المزامنة المجدولة"
+diff --git a/crates/app/src/explorer.rs b/crates/app/src/explorer.rs
+index 74aff4b..06d7376 100644
+--- a/crates/app/src/explorer.rs
++++ b/crates/app/src/explorer.rs
+@@ -1143,9 +1143,6 @@ pub(crate) struct Explorer {
+     /// instead ([`ExplorerEvent::LockedNav`]), and its own back and forward are off. Set by the
+     /// workspace.
+     pub(crate) locked: bool,
+-    /// Smart Assist, when it is open beside this pane: the panel's own element, drawn in a column
+-    /// of its own next to the list (`view.rs`, `render_assistant_dock`).
+-    pub(crate) assistant: Option<Entity<crate::workspace::assistant_page::AssistantPage>>,
+     pub(crate) sort: SortSpec,
+     /// Per-folder view memory as this tab sees it (`explorer/folder_view.rs`).
+     folder_view: folder_view::State,
+@@ -1655,7 +1652,6 @@ impl Explorer {
+             page: None,
+             global_nav: None,
+             locked: false,
+-            assistant: None,
+             sort: defaults.0,
+             // A benchmark measures a fixed view, never one saved by the user
+             folder_view: folder_view::State::new(
+diff --git a/crates/app/src/explorer/op_view.rs b/crates/app/src/explorer/op_view.rs
+index 38b329c..99eaaa0 100644
+--- a/crates/app/src/explorer/op_view.rs
++++ b/crates/app/src/explorer/op_view.rs
+@@ -23,10 +23,8 @@ use crate::a11y::A11yExt as _;
+ use crate::assets::Icon;
+ use crate::op_center::{JobState, OpCenter, TitleParts};
+ use crate::shell::OpProgress;
+-use crate::smart_assist::SmartAssist;
+ use crate::theme;
+ use crate::workspace::TooltipBelowExt as _;
+-use atheer_smart_assist::error_explain::Explanation;
+ 
+ /// As wide as the toasts, so a running job's status line fits beside its Cancel button.
+ fn panel_w() -> gpui::Pixels {
+@@ -607,12 +605,7 @@ fn job_row(ix: usize, mut row: Row, cx: &mut Context<Explorer>) -> AnyElement {
+                 )
+                 .when_some(failures, |d, list| {
+                     d.child(failures_toggle(ix, job, &list, cx))
+-                        .child(explain_button(ix, job, &list, cx))
+                         .when(list.open, |d| d.child(failures_list(job, &list)))
+-                        .when_some(
+-                            SmartAssist::global(cx).explanation(job as u64),
+-                            |d, lines| d.child(explanation_lines(lines)),
+-                        )
+                 })
+                 .when(running, |d| {
+                     d.child(
+@@ -675,61 +668,6 @@ fn failures_toggle(
+     .into_any_element()
+ }
+ 
+-/// "Explain this error": two lines back for the system's own message, asked for on a background
+-/// thread so a slow answer never holds the window. Only the message itself goes, tagged as data by
+-/// the crate; nothing else from the queue goes with it.
+-fn explain_button(
+-    ix: usize,
+-    job: usize,
+-    list: &crate::shell::FailureList,
+-    cx: &mut Context<Explorer>,
+-) -> AnyElement {
+-    let label = t!("ops.explain_error").into_owned();
+-    let error = list.lines.join("\n");
+-    text_button(
+-        ("op-center-explain", job),
+-        label.clone(),
+-        !error.is_empty(),
+-        cx.listener(move |_, _: &ClickEvent, _, cx| {
+-            let handle = SmartAssist::global(cx).handle();
+-            let error = error.clone();
+-            cx.spawn(async move |this, cx| {
+-                let explained = cx
+-                    .background_executor()
+-                    .spawn(async move { crate::smart_assist::explain_on(&handle, &error) })
+-                    .await;
+-                let lines = explained.unwrap_or_else(|why| Explanation {
+-                    cause: why,
+-                    fix: String::new(),
+-                });
+-                let _ = this.update(cx, |_, cx| {
+-                    SmartAssist::global(cx).set_explanation(job as u64, lines);
+-                    cx.notify();
+-                });
+-            })
+-            .detach();
+-        }),
+-    )
+-    .debug_selector(move || format!("op-center-explain-{ix}"))
+-    .a11y_button(label)
+-    .self_start()
+-    .into_any_element()
+-}
+-
+-/// What went wrong and what to do about it, under the failed row's list.
+-fn explanation_lines(lines: Explanation) -> AnyElement {
+-    div()
+-        .id("op-center-explanation")
+-        .flex()
+-        .flex_col()
+-        .gap(theme::s_2())
+-        .text_size(theme::fs_12())
+-        .text_color(theme::text_muted())
+-        .child(lines.cause)
+-        .when(!lines.fix.is_empty(), |d| d.child(lines.fix))
+-        .into_any_element()
+-}
+-
+ /// Every failed item of a row, name and reason each; it scrolls when the list is long.
+ fn failures_list(job: usize, list: &crate::shell::FailureList) -> AnyElement {
+     div()
+diff --git a/crates/app/src/explorer/view.rs b/crates/app/src/explorer/view.rs
+index 355492b..726daa3 100644
+--- a/crates/app/src/explorer/view.rs
++++ b/crates/app/src/explorer/view.rs
+@@ -391,7 +391,6 @@ impl Render for Explorer {
+                                     // its divider and details with it.
+                                     .children(self.render_status_row(window, cx)),
+                             )
+-                            .children(self.render_assistant_dock(cx))
+                             .children(self.render_preview_appearing(window, cx)),
+                     )
+                     .children((self.pane.split && self.pane.active).then(active_outline))
+@@ -406,22 +405,6 @@ impl Render for Explorer {
+ }
+ 
+ impl Explorer {
+-    /// Smart Assist beside the list, in a column of its own: the same edge the preview pane
+-    /// takes, so the assistant is next to the work instead of over it.
+-    fn render_assistant_dock(&self, _cx: &mut Context<Self>) -> Option<AnyElement> {
+-        let page = self.assistant.clone()?;
+-        Some(
+-            div()
+-                .debug_selector(|| "assistant-dock".to_owned())
+-                .flex_none()
+-                .h_full()
+-                .w(theme::width_for_text(360.))
+-                .border_l_1()
+-                .border_color(theme::divider())
+-                .child(page.clone())
+-                .into_any_element(),
+-        )
+-    }
+ }
+ 
+ impl Explorer {
+diff --git a/crates/app/src/hams/window.rs b/crates/app/src/hams/window.rs
+index bdf68ca..71fe1b4 100755
+--- a/crates/app/src/hams/window.rs
++++ b/crates/app/src/hams/window.rs
+@@ -816,11 +816,6 @@ impl Render for Hams {
+                 if !event.standard_click() {
+                     return;
+                 }
+-                // The first click answers him, the second one asks for بسيط.
+-                if event.click_count() >= 2 {
+-                    crate::workspace::open_assistant(cx);
+-                    return;
+-                }
+                 this.poke(cx);
+             }))
+             .on_mouse_down(
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 0483383..af5acd5 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -197,7 +197,6 @@ mod shelf;
+ mod shell;
+ #[cfg(windows)]
+ mod shell_host;
+-mod smart_assist;
+ mod smart_folders;
+ mod spring;
+ mod startup_wait;
+@@ -725,17 +724,6 @@ fn app_main(mut args: Args) {
+             },
+             cx,
+         );
+-        // Smart Assist: an empty assistant in the globals, and where its files go. Nothing is
+-        // read and no socket is opened here — the panel or its settings page does that on first
+-        // use (`SmartAssist::ready`), which is the spec's lazy start.
+-        smart_assist::SmartAssist::init(
+-            cx,
+-            if bench.is_some() {
+-                None
+-            } else {
+-                paths::roaming_root()
+-            },
+-        );
+         // The shelf, next to the settings file; benchmarks keep it in memory only
+         shelf::ShelfStore::init(
+             if bench.is_some() {
+diff --git a/crates/app/src/platform/http.rs b/crates/app/src/platform/http.rs
+index 4bd5dbf..8fa1eef 100644
+--- a/crates/app/src/platform/http.rs
++++ b/crates/app/src/platform/http.rs
+@@ -15,7 +15,7 @@ pub(super) fn user_agent() -> String {
+ 
+ // Where Atheer isn't ported: every request fails.
+ #[cfg(not(windows))]
+-pub(crate) use super::port::http::{get_resumed_via, get_text, get_text_via, post_json};
++pub(crate) use super::port::http::{get_resumed_via, get_text, get_text_via};
+ 
+ /// GETs `url` and returns the body as text.
+ #[cfg(windows)]
+@@ -23,44 +23,6 @@ pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError>
+     super::windows::http::get_text(&user_agent(), url, headers)
+ }
+ 
+-/// POSTs a JSON body and returns the status and the reply as text: Smart Assist's calls, whose
+-/// 404 and 429 the caller reads to pick the next model.
+-#[cfg(windows)]
+-pub(crate) fn post_json(
+-    url: &str,
+-    headers: &[&str],
+-    body: &str,
+-    timeout_ms: i32,
+-) -> Result<(u16, String), HttpError> {
+-    super::windows::http::post_json(&user_agent(), url, headers, body, timeout_ms)
+-}
+-
+-/// POSTs a JSON body and hands the reply over as it arrives: Smart Assist's streamed turn.
+-#[cfg(windows)]
+-pub(crate) fn post_json_stream(
+-    url: &str,
+-    headers: &[&str],
+-    body: &str,
+-    timeout_ms: i32,
+-    on_chunk: &mut dyn FnMut(&str),
+-) -> Result<(u16, String), HttpError> {
+-    super::windows::http::post_json_stream(&user_agent(), url, headers, body, timeout_ms, on_chunk)
+-}
+-
+-/// Where Atheer isn't ported: every request fails.
+-#[cfg(not(windows))]
+-pub(crate) fn post_json_stream(
+-    _url: &str,
+-    _headers: &[&str],
+-    _body: &str,
+-    _timeout_ms: i32,
+-    _on_chunk: &mut dyn FnMut(&str),
+-) -> Result<(u16, String), HttpError> {
+-    Err(HttpError::System(
+-        "HTTP is not supported on this system yet".to_owned(),
+-    ))
+-}
+-
+ /// GETs `url` and returns the status and the body, so a 403 is read as Google's own message
+ /// rather than as a dead network.
+ #[cfg(windows)]
+diff --git a/crates/app/src/platform/linux/http.rs b/crates/app/src/platform/linux/http.rs
+index fbae97e..fb72ba4 100644
+--- a/crates/app/src/platform/linux/http.rs
++++ b/crates/app/src/platform/linux/http.rs
+@@ -8,34 +8,6 @@
+ 
+ use crate::platform::http::{HttpError, user_agent};
+ 
+-/// POSTs `body` to `url`: the status and the reply as text (Smart Assist's calls).
+-pub(crate) fn post_json(
+-    url: &str,
+-    headers: &[&str],
+-    body: &str,
+-    timeout_ms: i32,
+-) -> Result<(u16, String), HttpError> {
+-    atheer_platform::linux::http::post_json(&user_agent(), url, headers, body, timeout_ms)
+-}
+-
+-/// POSTs `body` to `url` and hands the reply over as it arrives.
+-pub(crate) fn post_json_stream(
+-    url: &str,
+-    headers: &[&str],
+-    body: &str,
+-    timeout_ms: i32,
+-    on_chunk: &mut dyn FnMut(&str),
+-) -> Result<(u16, String), HttpError> {
+-    atheer_platform::linux::http::post_json_stream(
+-        &user_agent(),
+-        url,
+-        headers,
+-        body,
+-        timeout_ms,
+-        on_chunk,
+-    )
+-}
+-
+ /// GETs `url` and returns the body as text.
+ pub(crate) fn get_text(url: &str, headers: &[&str]) -> Result<String, HttpError> {
+     atheer_platform::linux::http::get_text(&user_agent(), url, headers)
+diff --git a/crates/app/src/platform/unported.rs b/crates/app/src/platform/unported.rs
+index 541ff50..1d9b7b4 100644
+--- a/crates/app/src/platform/unported.rs
++++ b/crates/app/src/platform/unported.rs
+@@ -297,32 +297,11 @@ pub(crate) mod http {
+         HttpError::System("HTTP is not supported on this system yet".to_owned())
+     }
+ 
+-    /// POSTs `body` to `url` as it arrives: fails, see the module.
+-    pub(crate) fn post_json_stream(
+-        _url: &str,
+-        _headers: &[&str],
+-        _body: &str,
+-        _timeout_ms: i32,
+-        _on_chunk: &mut dyn FnMut(&str),
+-    ) -> Result<(u16, String), HttpError> {
+-        Err(unsupported())
+-    }
+-
+     /// GETs `url` as text: fails, see the module.
+     pub(crate) fn get_text(_url: &str, _headers: &[&str]) -> Result<String, HttpError> {
+         Err(unsupported())
+     }
+ 
+-    /// POSTs `body` to `url`: fails, see the module.
+-    pub(crate) fn post_json(
+-        _url: &str,
+-        _headers: &[&str],
+-        _body: &str,
+-        _timeout_ms: i32,
+-    ) -> Result<(u16, String), HttpError> {
+-        Err(unsupported())
+-    }
+-
+     /// GETs `url` as text through `proxy`: fails, see the module.
+     pub(crate) fn get_text_via(
+         _url: &str,
+diff --git a/crates/app/src/smart_assist.rs b/crates/app/src/smart_assist.rs
+deleted file mode 100644
+index c9d7d4a..0000000
+--- a/crates/app/src/smart_assist.rs
++++ /dev/null
+@@ -1,946 +0,0 @@
+-// Copyright (C) 2026 Koimsurai
+-// SPDX-License-Identifier: AGPL-3.0-only
+-// Additional terms under section 7 of the license: see NOTICE.
+-
+-//! Smart Assist in the app: the state the screens share, the transport it sends through, the host
+-//! it reads the disk through, and the hop from a ticked plan into Atheer's own operations queue.
+-//!
+-//! The rules are all in `atheer-smart-assist`; this module is the thin binding the spec asks for:
+-//! it holds one [`Assist`] for the window, loads it the first time something asks for it (never at
+-//! startup), and hands the crate what only the app knows — the folder the user is looking at, the
+-//! index's search, the shelf, and the queue that runs a batch with one Undo.
+-
+-use std::cell::{Cell, RefCell};
+-use std::path::PathBuf;
+-use std::sync::Arc;
+-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+-
+-use gpui::{App, Global};
+-use serde_json::Value;
+-
+-use atheer_smart_assist::assist::{Assist, Ctx, Outcome, Step};
+-use atheer_smart_assist::error_explain::Explanation;
+-use atheer_smart_assist::host::Host;
+-use atheer_smart_assist::http::{Reply, Transport, TransportError, TransportKind};
+-use atheer_smart_assist::plan::{ActionKind, Plan, PlanItem};
+-use atheer_smart_assist::secret::KeyStore;
+-use atheer_smart_assist::settings::{Lang, Settings};
+-
+-use crate::platform::http::HttpError;
+-
+-use atheer_platform::types::{FileOp, PutBack, Undo};
+-
+-/// The one assistant a window has.
+-pub(crate) struct SmartAssist {
+-    /// Built on first use: opening Settings › Smart Assist or the panel. Nothing here reads a
+-    /// cache or opens a socket at startup.
+-    /// Behind a lock, so the network call can run on a background thread while the window keeps
+-    /// drawing: the panel clones the handle and takes the assistant there.
+-    assist: Arc<parking_lot::Mutex<Option<Assist>>>,
+-    /// Where `sa_settings.json` and `sa_model_cache.json` live.
+-    dir: RefCell<Option<PathBuf>>,
+-    /// The last plan the model proposed, waiting for the card's ticks.
+-    plan: RefCell<Option<Plan>>,
+-    /// The last "explain this error": which job it is about, and the two lines that came back.
+-    explain: RefCell<Option<(u64, Explanation)>>,
+-    /// Whether a turn is out on the network right now. The assistant is taken out of its slot
+-    /// while one is, so nothing may build a second one behind it.
+-    busy: Cell<bool>,
+-    /// What the window was last shown. A turn has the assistant out of its slot, and the window
+-    /// draws on the main thread: these are what it reads then, instead of waiting for a network
+-    /// answer to finish.
+-    seen: RefCell<Settings>,
+-    /// The chain's names, as the settings page's picker shows them: the last copy read, because
+-    /// the page draws while a turn may hold the assistant.
+-    models_seen: RefCell<Vec<String>>,
+-    key_seen: Cell<bool>,
+-    model_seen: RefCell<Option<String>>,
+-    /// The wait the settings page writes, where the transport reads it.
+-    timeout_ms: Arc<AtomicU32>,
+-    /// The "no internet" switch, where the transport reads it.
+-    offline: Arc<AtomicBool>,
+-    /// Bumped for every piece of a streamed answer that arrives. The panel's watchdog reads it:
+-    /// a reply that is being written is not silence, and must not be thrown away as one.
+-    progress: Arc<AtomicU64>,
+-    /// What the transport's last call did, for the error line.
+-    last: Arc<parking_lot::Mutex<Option<String>>>,
+-    /// The window's cancel button, where the crate reads it between attempts.
+-    cancel: Arc<AtomicBool>,
+-}
+-
+-impl Global for SmartAssist {}
+-
+-/// What the settings page last said about the key — "saved in Windows", or why not. It lives here
+-/// because the buttons get an `App`, not the page (`Page.panel` is a reference, not an entity).
+-pub(crate) struct Said(pub(crate) RefCell<Option<String>>);
+-
+-impl Global for Said {}
+-
+-impl SmartAssist {
+-    /// The window's assistant, made empty. Nothing is read until [`Self::ready`] is asked for.
+-    pub(crate) fn new() -> Self {
+-        Self {
+-            assist: Arc::new(parking_lot::Mutex::new(None)),
+-            dir: RefCell::new(None),
+-            plan: RefCell::new(None),
+-            explain: RefCell::new(None),
+-            busy: Cell::new(false),
+-            seen: RefCell::new(Settings::default()),
+-            models_seen: RefCell::new(Vec::new()),
+-            key_seen: Cell::new(false),
+-            model_seen: RefCell::new(None),
+-            timeout_ms: Arc::new(AtomicU32::new(45_000)),
+-            offline: Arc::new(AtomicBool::new(false)),
+-            progress: Arc::new(AtomicU64::new(0)),
+-            last: Arc::new(parking_lot::Mutex::new(None)),
+-            cancel: Arc::new(AtomicBool::new(false)),
+-        }
+-    }
+-
+-    /// Puts the assistant in the app's globals, once per app, with the folder its two files live
+-    /// in. Nothing is read here: the settings, the cache and the kept chat wait for
+-    /// [`Self::ready`], so opening Atheer never touches the disk for this feature.
+-    pub(crate) fn init(cx: &mut App, dir: Option<PathBuf>) {
+-        if !cx.has_global::<Self>() {
+-            let assist = Self::new();
+-            *assist.dir.borrow_mut() = dir;
+-            cx.set_global(assist);
+-        }
+-    }
+-
+-    pub(crate) fn global(cx: &App) -> &Self {
+-        cx.global::<Self>()
+-    }
+-
+-    /// The assistant itself, for a background thread: the panel takes it there so a slow answer
+-    /// never holds the window.
+-    pub(crate) fn handle(&self) -> Arc<parking_lot::Mutex<Option<Assist>>> {
+-        Arc::clone(&self.assist)
+-    }
+-
+-    /// The assistant, built the first time something asks for it: the panel opening, its settings
+-    /// page, or "explain this error". Every other method answers with defaults until then, and
+-    /// nothing is read at startup.
+-    pub(crate) fn ready(&self) {
+-        // A turn has the assistant out of its slot. Building another one now would read the
+-        // settings, the key and the kept chat again on the main thread, and then throw the
+-        // running conversation away when it put the new one back.
+-        if self.busy.get() {
+-            return;
+-        }
+-        let built = self.assist.lock().is_some();
+-        if built {
+-            return;
+-        }
+-        let Some(dir) = self.dir.borrow().clone() else {
+-            return;
+-        };
+-        // The real parts, not `Assist::new`'s session-only ones: the key goes to Windows'
+-        // Credential Manager and the calls go through Atheer's own HTTPS.
+-        let mut assist = Assist::with_parts(
+-            spoken(atheer_smart_assist::cache::load_settings(&dir)),
+-            key_store(),
+-            Arc::new(AppTransport {
+-                offline: Arc::clone(&self.offline),
+-                progress: Arc::clone(&self.progress),
+-                timeout_ms: Arc::clone(&self.timeout_ms),
+-                last: Arc::clone(&self.last),
+-            }),
+-        );
+-        assist.set_cancel(Arc::clone(&self.cancel));
+-        // The local reader is asked before any model, every time.
+-        assist.set_local(crate::basit_reader::Basit::embedded());
+-        self.remember_timeout(assist.settings());
+-        self.remember_offline(assist.settings());
+-        assist.attach_dir(dir);
+-        // The kept chat comes back with the settings that asked for it.
+-        assist.restore_history();
+-        *self.assist.lock() = Some(assist);
+-    }
+-
+-    /// Says something on the Smart Assist settings page, and redraws it.
+-    pub(crate) fn say(cx: &mut App, text: String) {
+-        if !cx.has_global::<Said>() {
+-            cx.set_global(Said(RefCell::new(None)));
+-        }
+-        *cx.global::<Said>().0.borrow_mut() = Some(text);
+-        cx.refresh_windows();
+-    }
+-
+-    /// The last thing said there, if anything has been.
+-    pub(crate) fn said(cx: &App) -> Option<String> {
+-        cx.try_global::<Said>()
+-            .and_then(|said| said.0.borrow().clone())
+-    }
+-
+-    /// The settings, as the page draws them. A copy: the page edits through [`Self::change`].
+-    /// This is called while the window draws, so it never waits: a turn holds the assistant for
+-    /// as long as the network takes, and waiting for it here froze the whole window.
+-    pub(crate) fn settings(&self) -> Settings {
+-        let Some(slot) = self.assist.try_lock() else {
+-            return self.seen.borrow().clone();
+-        };
+-        let Some(assist) = slot.as_ref() else {
+-            return self.seen.borrow().clone();
+-        };
+-        let settings = assist.settings().clone();
+-        drop(slot);
+-        *self.seen.borrow_mut() = settings.clone();
+-        settings
+-    }
+-
+-    /// Whether the assistant is set to work without the internet. The settings row reads it
+-    /// here, from the same atomic the transport does, rather than from the copy the window took
+-    /// before the turn: a row drawn mid-turn shows what the assistant will actually do, and a
+-    /// click on it is never measured against a state that has moved.
+-    pub(crate) fn offline(&self) -> bool {
+-        self.offline.load(Ordering::Relaxed)
+-    }
+-
+-    /// The models the chain would try, for the picker. Never waits: a turn holds the assistant
+-    /// for as long as the network takes, and the page draws while it does.
+-    pub(crate) fn models(&self) -> Vec<String> {
+-        let Some(slot) = self.assist.try_lock() else {
+-            return self.models_seen.borrow().clone();
+-        };
+-        let Some(assist) = slot.as_ref() else {
+-            return self.models_seen.borrow().clone();
+-        };
+-        let names = assist.models();
+-        drop(slot);
+-        *self.models_seen.borrow_mut() = names.clone();
+-        names
+-    }
+-
+-    /// How many pieces of a streamed answer have arrived so far. It only ever goes up: the panel
+-    /// compares it with the last number it saw, so a change means the reply is still being
+-    /// written, however long the whole of it takes.
+-    pub(crate) fn progress(&self) -> u64 {
+-        self.progress.load(Ordering::Relaxed)
+-    }
+-
+-    /// Changes the settings and writes them next to the cache.
+-    pub(crate) fn change(&self, f: impl FnOnce(&mut Settings)) {
+-        let mut slot = self.assist.lock();
+-        let Some(assist) = slot.as_mut() else { return };
+-        let mut settings = assist.settings().clone();
+-        f(&mut settings);
+-        let settings = spoken(settings);
+-        self.remember_timeout(&settings);
+-        self.remember_offline(&settings);
+-        assist.set_settings(settings);
+-    }
+-
+-    /// The key, as the page shows it: saved or not.
+-    /// The model the crate will try first, once it has a list of them: the settings page's status
+-    /// line, and what makes a report like "no answer" diagnosable.
+-    pub(crate) fn active_model(&self) -> Option<String> {
+-        let Some(slot) = self.assist.try_lock() else {
+-            return self.model_seen.borrow().clone();
+-        };
+-        let Some(assist) = slot.as_ref() else {
+-            return self.model_seen.borrow().clone();
+-        };
+-        let model = assist.active_model().map(str::to_owned);
+-        drop(slot);
+-        *self.model_seen.borrow_mut() = model.clone();
+-        model
+-    }
+-
+-    pub(crate) fn has_key(&self) -> bool {
+-        let Some(slot) = self.assist.try_lock() else {
+-            return self.key_seen.get();
+-        };
+-        let Some(assist) = slot.as_ref() else {
+-            return self.key_seen.get();
+-        };
+-        let has = assist.has_key();
+-        drop(slot);
+-        self.key_seen.set(has);
+-        has
+-    }
+-
+-    pub(crate) fn save_key(&self, key: &str) -> Result<(), String> {
+-        let mut slot = self.assist.lock();
+-        let Some(assist) = slot.as_mut() else {
+-            return Err("the assistant isn't ready yet".to_owned());
+-        };
+-        assist.save_key(key)
+-    }
+-
+-    pub(crate) fn delete_key(&self) -> Result<(), String> {
+-        let mut slot = self.assist.lock();
+-        let Some(assist) = slot.as_mut() else {
+-            return Err("the assistant isn't ready yet".to_owned());
+-        };
+-        assist.delete_key()
+-    }
+-
+-    /// Starts a message. The panel feeds it what the app found until it is answered.
+-    pub(crate) fn begin(&self, text: &str, ctx: &Ctx, host: &dyn Host) -> Step {
+-        // Taken out of the slot, not locked inside it: a turn waits on the network, and the
+-        // window draws on the main thread. Holding the lock across that wait is what froze the
+-        // whole window in 0.17.8 — every reader on the main thread waited with it.
+-        // A new message is a new intent: whatever the last cancel button set is done with.
+-        self.cancel.store(false, Ordering::Relaxed);
+-        let Some(mut assist) = self.assist.lock().take() else {
+-            return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
+-        };
+-        self.busy.set(true);
+-        let step = self.with_last_attempt(assist.begin(text, ctx, host));
+-        *self.assist.lock() = Some(assist);
+-        self.busy.set(false);
+-        if let Step::Done(answer) = &step
+-            && let Some(plan) = &answer.plan
+-        {
+-            *self.plan.borrow_mut() = Some(plan.clone());
+-        }
+-        step
+-    }
+-
+-    /// The app's answer to a step's ask.
+-    pub(crate) fn feed(&self, result: serde_json::Value, host: &dyn Host) -> Step {
+-        // As in [`Self::begin`]: out of the slot for the length of the call.
+-        let Some(mut assist) = self.assist.lock().take() else {
+-            return Step::Failed(Outcome::Error("the assistant isn't ready yet".to_owned()));
+-        };
+-        self.busy.set(true);
+-        let step = self.with_last_attempt(assist.feed(result, host));
+-        *self.assist.lock() = Some(assist);
+-        self.busy.set(false);
+-        if let Step::Done(answer) = &step
+-            && let Some(plan) = &answer.plan
+-        {
+-            *self.plan.borrow_mut() = Some(plan.clone());
+-        }
+-        step
+-    }
+-
+-    /// What the transport's last call did, if anything has been asked yet. Never waits.
+-    pub(crate) fn last_attempt(&self) -> Option<String> {
+-        let slot = self.last.try_lock();
+-        let held = slot.as_ref()?;
+-        held.as_ref().cloned()
+-    }
+-
+-    /// The window's error line says what the last call did, so a report like "it just failed" can
+-    /// be read without opening a log file.
+-    fn with_last_attempt(&self, step: Step) -> Step {
+-        match step {
+-            Step::Failed(Outcome::Error(said)) => {
+-                let said = match self.last_attempt() {
+-                    Some(last) => format!("{said} · آخر محاولة: {last}"),
+-                    None => said,
+-                };
+-                Step::Failed(Outcome::Error(said))
+-            }
+-            other => other,
+-        }
+-    }
+-
+-    /// Puts the "no internet" switch where the transport reads it.
+-    fn remember_offline(&self, settings: &Settings) {
+-        self.offline.store(settings.offline, Ordering::Relaxed);
+-    }
+-
+-    /// Puts the settings' wait where the transport reads it.
+-    fn remember_timeout(&self, settings: &Settings) {
+-        self.timeout_ms
+-            .store(settings.timeout_s.saturating_mul(1000), Ordering::Relaxed);
+-    }
+-
+-    /// The window's cancel button. The call already on the wire cannot be interrupted (the HTTP
+-    /// stack is inside a blocking read), but nothing is started after it: no retry, no next
+-    /// model, no next round, and the answer that lands is dropped by the panel's generation.
+-    /// Never waits, so a click cannot freeze the window.
+-    pub(crate) fn cancel_turn(&self) {
+-        self.cancel.store(true, Ordering::Relaxed);
+-    }
+-
+-    /// Stops waiting out a quota window: the next message goes out as soon as it is asked for.
+-    /// A click on the window's thread never waits for a turn that is out on the network.
+-    pub(crate) fn cancel_wait(&self) {
+-        let Some(mut slot) = self.assist.try_lock() else {
+-            return;
+-        };
+-        if let Some(assist) = slot.as_mut() {
+-            assist.cancel_wait();
+-        }
+-    }
+-
+-    /// "Explain this error": what the queue's own message means, and what to do that is safe.
+-    pub(crate) fn set_explanation(&self, job: u64, explanation: Explanation) {
+-        *self.explain.borrow_mut() = Some((job, explanation));
+-    }
+-
+-    /// The explanation for this job, if the model has given one.
+-    pub(crate) fn explanation(&self, job: u64) -> Option<Explanation> {
+-        self.explain
+-            .borrow()
+-            .as_ref()
+-            .filter(|(about, _)| *about == job)
+-            .map(|(_, lines)| lines.clone())
+-    }
+-
+-    /// Hands the card the plan the answer carried. The panel's steps come back on a thread that
+-    /// holds the assistant itself, so this is the one place the window can file them: a plan left
+-    /// in the answer alone is a note promising a card that never comes.
+-    pub(crate) fn set_plan(&self, plan: Plan) {
+-        *self.plan.borrow_mut() = Some(plan);
+-    }
+-
+-    /// The plan the card is showing.
+-    pub(crate) fn plan(&self) -> Option<Plan> {
+-        self.plan.borrow().clone()
+-    }
+-
+-    /// Ticks or unticks one row of the card.
+-    pub(crate) fn tick(&self, at: usize, on: bool) {
+-        if let Some(plan) = self.plan.borrow_mut().as_mut()
+-            && let Some(item) = plan.items.get_mut(at)
+-            && item.refused.is_none()
+-        {
+-            item.selected = on;
+-        }
+-    }
+-
+-    /// The card's "select all" / "clear".
+-    pub(crate) fn tick_all(&self, on: bool) {
+-        if let Some(plan) = self.plan.borrow_mut().as_mut() {
+-            plan.select_all(on);
+-        }
+-    }
+-
+-    /// The card's clash choice.
+-    pub(crate) fn settle_clashes(&self, number: bool, host: &dyn Host) {
+-        if let Some(plan) = self.plan.borrow_mut().as_mut() {
+-            plan.resolve(
+-                if number {
+-                    atheer_smart_assist::plan::OnClash::Number
+-                } else {
+-                    atheer_smart_assist::plan::OnClash::Skip
+-                },
+-                |path| host.exists(path),
+-            );
+-        }
+-    }
+-
+-    pub(crate) fn forget_plan(&self) {
+-        *self.plan.borrow_mut() = None;
+-    }
+-
+-    /// The mode the conversation is in, as the line above the box says it. `None` when the user
+-    /// has not chosen one: the layer reads each message on its own.
+-    pub(crate) fn say_label(&self) -> Option<String> {
+-        let slot = self.assist.try_lock()?;
+-        let assist = slot.as_ref()?;
+-        let say = assist.say()?;
+-        let lang = if rust_i18n::locale().to_string() == "en" {
+-            Lang::En
+-        } else {
+-            Lang::Ar
+-        };
+-        Some(say.label(lang).to_owned())
+-    }
+-
+-    /// The plan the card is showing, taken out so the caller can build its batch without
+-    /// holding a borrow of the global while it uses the `App`.
+-    pub(crate) fn take_plan(&self) -> Option<Plan> {
+-        self.plan.borrow_mut().take()
+-    }
+-}
+-
+-/// "Test the connection and find the model", on whichever thread the caller is on: the settings
+-/// page runs it on a background one, so a slow network never holds the window.
+-pub(crate) fn test_connection_on(
+-    handle: &Arc<parking_lot::Mutex<Option<Assist>>>,
+-) -> Result<Vec<String>, String> {
+-    let mut slot = handle.lock();
+-    let Some(assist) = slot.as_mut() else {
+-        return Err("the assistant isn't ready yet".to_owned());
+-    };
+-    assist.test_connection().map_err(|err| err.to_string())
+-}
+-
+-/// "Explain this error", on whichever thread the caller is on: the queue's button calls it on a
+-/// background one, so the window keeps drawing while the model answers.
+-pub(crate) fn explain_on(
+-    handle: &Arc<parking_lot::Mutex<Option<Assist>>>,
+-    error: &str,
+-) -> Result<Explanation, String> {
+-    let mut slot = handle.lock();
+-    let Some(assist) = slot.as_mut() else {
+-        return Err("the assistant isn't ready yet".to_owned());
+-    };
+-    assist.explain_error(error)
+-}
+-
+-/// "Suggest a pattern" for Batch Rename, on whichever thread the caller is on: the picked names
+-/// go out, the pattern comes back, and the names it makes of the whole selection come back with
+-/// it. The crate compiled and ran the pattern over them before this returned.
+-pub(crate) fn suggest_pattern_on(
+-    handle: &Arc<parking_lot::Mutex<Option<Assist>>>,
+-    samples: &[String],
+-    names: &[String],
+-) -> Result<(String, String, Vec<String>), String> {
+-    let mut slot = handle.lock();
+-    let Some(assist) = slot.as_mut() else {
+-        return Err("the assistant isn't ready yet".to_owned());
+-    };
+-    let suggestion = assist.suggest_regex(samples)?;
+-    let renumbered = atheer_smart_assist::regex_samples::renumber(&suggestion, names)?;
+-    Ok((suggestion.pattern, suggestion.note, renumbered))
+-}
+-
+-/// Turns a plan's ticked rows into the operations the queue runs, and records one Undo for the
+-/// whole batch. The steps are returned rather than run here: running them is the explorer's job
+-/// (it owns the queue, the progress and the failure dialogs).
+-pub(crate) fn batch_ops(
+-    cx: &mut App,
+-    mut plan: Plan,
+-    exists: impl Fn(&std::path::Path) -> bool,
+-) -> Vec<FileOp> {
+-    plan.resolve(atheer_smart_assist::plan::OnClash::Skip, &exists);
+-    let mut steps = Vec::new();
+-    let mut put_back = Vec::new();
+-    let mut created = Vec::new();
+-    // The shelf is not a change to any file: the rows that only put things on it are done here,
+-    // and the rest go through the queue as one batch.
+-    let shelved: Vec<(std::path::PathBuf, bool)> = plan
+-        .runnable()
+-        .into_iter()
+-        .filter(|item| item.action.kind == ActionKind::AddToShelf)
+-        .map(|item| (item.action.path.clone(), false))
+-        .collect();
+-    let taken_off: Vec<std::path::PathBuf> = plan
+-        .runnable()
+-        .into_iter()
+-        .filter(|item| item.action.kind == ActionKind::RemoveFromShelf)
+-        .map(|item| item.action.path.clone())
+-        .collect();
+-    // A shell verb is the system's own: print, share, compress, open with. It runs here, on the
+-    // path the row names, and it is not a file operation this app queues.
+-    let verbs: Vec<(std::path::PathBuf, String)> = plan
+-        .runnable()
+-        .into_iter()
+-        .filter(|item| item.action.kind == ActionKind::ShellVerb)
+-        .filter_map(|item| {
+-            item.action
+-                .name
+-                .clone()
+-                .map(|verb| (item.action.path.clone(), verb))
+-        })
+-        .collect();
+-    for (path, verb) in verbs {
+-        run_shell_verb(&path, &verb);
+-    }
+-    let emptied = plan
+-        .runnable()
+-        .into_iter()
+-        .any(|item| item.action.kind == ActionKind::ClearShelf);
+-    if !shelved.is_empty() || !taken_off.is_empty() || emptied {
+-        let shelf = crate::shelf::ShelfStore::global(cx);
+-        shelf.update(cx, |shelf, cx| {
+-            if emptied {
+-                shelf.clear(cx);
+-            }
+-            if !shelved.is_empty() {
+-                shelf.add(shelved, cx);
+-            }
+-            for path in taken_off {
+-                shelf.remove(&path, cx);
+-            }
+-        });
+-    }
+-    for item in plan.runnable() {
+-        if matches!(
+-            item.action.kind,
+-            ActionKind::AddToShelf
+-                | ActionKind::RemoveFromShelf
+-                | ActionKind::ClearShelf
+-                | ActionKind::ShellVerb
+-        ) {
+-            continue;
+-        }
+-        if let Some((op, undo)) = to_op(item) {
+-            match undo {
+-                Some(BatchUndo::PutBack(item)) => put_back.push(item),
+-                Some(BatchUndo::Remove(path)) => created.push(path),
+-                // A recycle is undone from the Recycle Bin itself, which Atheer already does.
+-                None => {}
+-            }
+-            steps.push(op);
+-        }
+-    }
+-    if steps.is_empty() {
+-        return steps;
+-    }
+-    let undo = if put_back.is_empty() {
+-        Undo::Remove(created)
+-    } else {
+-        Undo::PutBack(put_back)
+-    };
+-    crate::explorer::ops::UndoHistory::push(cx, "op.smart_assist", undo, None, true);
+-    steps
+-}
+-
+-/// The system's verb, where the system has one: print, share, compress, extract, open with. The
+-/// call is Windows-only, so the other platforms take the row and do nothing with it.
+-fn run_shell_verb(path: &std::path::Path, verb: &str) {
+-    #[cfg(windows)]
+-    {
+-        let _ = crate::platform::sys::run_shell_verb(path.to_path_buf(), verb.to_owned());
+-    }
+-    #[cfg(not(windows))]
+-    {
+-        let _ = (path, verb);
+-    }
+-}
+-
+-/// What undoing one step means, before the batch's entry is built.
+-enum BatchUndo {
+-    PutBack(PutBack),
+-    Remove(PathBuf),
+-}
+-
+-/// One plan row as the queue's operation, with what undoing it means.
+-fn to_op(item: &PlanItem) -> Option<(FileOp, Option<BatchUndo>)> {
+-    let action = &item.action;
+-    let name = |path: &std::path::Path| {
+-        path.file_name()
+-            .map(|name| name.to_string_lossy().into_owned())
+-            .unwrap_or_default()
+-    };
+-    let parent = |path: &std::path::Path| path.parent().map(std::path::Path::to_path_buf);
+-    match action.kind {
+-        ActionKind::CreateFolder => {
+-            let parent = parent(&action.path)?;
+-            Some((
+-                FileOp::NewFolder {
+-                    parent,
+-                    name: name(&action.path),
+-                },
+-                Some(BatchUndo::Remove(action.path.clone())),
+-            ))
+-        }
+-        ActionKind::CreateFile => {
+-            let parent = parent(&action.path)?;
+-            Some((
+-                FileOp::NewFile {
+-                    parent,
+-                    name: name(&action.path),
+-                },
+-                Some(BatchUndo::Remove(action.path.clone())),
+-            ))
+-        }
+-        ActionKind::MoveFile => {
+-            let dest = action.to.clone()?;
+-            let from = action.path.clone();
+-            let back = PutBack {
+-                now: from.to_string_lossy().into_owned(),
+-                parent: parent(&from)?,
+-                name: name(&from),
+-            };
+-            Some((
+-                FileOp::Move {
+-                    sources: vec![from],
+-                    dest,
+-                },
+-                Some(BatchUndo::PutBack(back)),
+-            ))
+-        }
+-        ActionKind::RenameFile => {
+-            let new_name = action.name.clone()?;
+-            let back = PutBack {
+-                now: action.path.to_string_lossy().into_owned(),
+-                parent: parent(&action.path)?,
+-                name: name(&action.path),
+-            };
+-            Some((
+-                FileOp::Rename {
+-                    path: action.path.clone(),
+-                    new_name,
+-                },
+-                Some(BatchUndo::PutBack(back)),
+-            ))
+-        }
+-        // A recycle is undone from the Recycle Bin itself, which Atheer already does; the batch
+-        // entry here covers the rest of the steps.
+-        ActionKind::MoveToTrash => Some((
+-            FileOp::Delete {
+-                paths: vec![action.path.clone()],
+-                recycle: true,
+-            },
+-            None,
+-        )),
+-        ActionKind::CopyFile => {
+-            let dest = action.to.clone()?;
+-            let copy = dest.join(name(&action.path));
+-            Some((
+-                FileOp::Copy {
+-                    sources: vec![action.path.clone()],
+-                    dest,
+-                },
+-                // Undoing a copy is taking the copy away: the original never moved.
+-                Some(BatchUndo::Remove(copy)),
+-            ))
+-        }
+-        // Handled before the queue is built: the shelf is not a file operation, and a folder that
+-        // is opened is navigation.
+-        ActionKind::AddToShelf
+-        | ActionKind::RemoveFromShelf
+-        | ActionKind::ClearShelf
+-        | ActionKind::OpenFolder
+-        | ActionKind::ShellVerb
+-        | ActionKind::GoBack
+-        | ActionKind::RunCommand => None,
+-    }
+-}
+-
+-/// The headers as the system's HTTP call wants them: one `Name: value` line each. It takes whole
+-/// lines — a bare name and a bare value on their own are not headers, and Windows answers that
+-/// with "the parameter is incorrect" before anything leaves the machine.
+-fn header_lines(headers: &[(&str, &str)]) -> Vec<String> {
+-    headers
+-        .iter()
+-        .map(|(name, value)| format!("{name}: {}", value.trim()))
+-        .collect()
+-}
+-
+-/// Where the key is kept: Windows' Credential Manager (DPAPI-sealed, per user), or the session's
+-/// own store where there is no vault — there the key lasts as long as Atheer runs.
+-/// The crate writes its own sentences (a refused key, a spent quota, a name Google doesn't have):
+-/// it is told which language the app is showing so those arrive in it.
+-fn spoken(mut settings: Settings) -> Settings {
+-    settings.lang = if rust_i18n::locale().to_string() == "en" {
+-        Lang::En
+-    } else {
+-        Lang::Ar
+-    };
+-    settings
+-}
+-
+-fn key_store() -> Box<dyn KeyStore> {
+-    #[cfg(windows)]
+-    {
+-        Box::new(atheer_smart_assist::secret::WindowsVault::new())
+-    }
+-    #[cfg(not(windows))]
+-    {
+-        Box::new(atheer_smart_assist::secret::MemoryStore::new())
+-    }
+-}
+-
+-/// The app's HTTPS, as the crate wants it.
+-///
+-/// Atheer's own HTTPS: a GET for the model list, a POST for a turn, both through
+-/// `platform::http` so Windows' certificate store and proxy settings apply.
+-pub(crate) struct AppTransport {
+-    /// The "no internet" switch: nothing leaves this PC while it is on.
+-    offline: Arc<AtomicBool>,
+-    /// The panel's sign that the answer is still coming, one step per piece received.
+-    progress: Arc<AtomicU64>,
+-    /// The wait the settings page writes, in milliseconds. The transport is built once and the
+-    /// number changes under it, so it is read on every call.
+-    timeout_ms: Arc<AtomicU32>,
+-    /// What the last call did: the status, how long it took and the model. The window shows it
+-    /// under a failure, so a report like "it just failed" can be read without opening a log file.
+-    /// No key, no header, no body.
+-    last: Arc<parking_lot::Mutex<Option<String>>>,
+-}
+-
+-/// The model a call was for, taken from the URL it went to.
+-fn model_in(url: &str) -> &str {
+-    url.rsplit_once("/models/")
+-        .map_or("", |(_, rest)| rest)
+-        .split(':')
+-        .next()
+-        .unwrap_or("")
+-}
+-
+-/// The model, for a log line that has to say which one failed even when the address is
+-/// redacted on its way to whoever reads the log. `-` for a call that names no model.
+-fn model_label(url: &str) -> &str {
+-    let model = model_in(url);
+-    if model.is_empty() { "-" } else { model }
+-}
+-
+-/// The URL as it may be written down: no query string, which is where a key would ride if one
+-/// ever did. The key itself travels in a header and never reaches a log line.
+-fn shown_url(url: &str) -> &str {
+-    url.split('?').next().unwrap_or(url)
+-}
+-
+-/// The first words of a reply on one line: Google's own reason, capped so a log line stays a log
+-/// line. The request's body never goes to a log, and the key travels in a header.
+-fn head_of(text: &str) -> String {
+-    let flat: String = text
+-        .chars()
+-        .map(|c| if c.is_control() { ' ' } else { c })
+-        .take(200)
+-        .collect();
+-    flat.trim().to_owned()
+-}
+-
+-/// Which kind of failure an HTTP error is. The user is told a different thing for each, because
+-/// the thing to do about it is different: check the connection, wait longer, fix the key, or
+-/// report the app. The system's own code decides it for a system failure, since that code is the
+-/// only thing that tells a short wait from a dead line.
+-fn kind_of(err: &HttpError) -> TransportKind {
+-    match err {
+-        // Something answered, and it wasn't Google: a proxy's 407, a captive portal's page.
+-        HttpError::Status(_) => TransportKind::Refused,
+-        // Nothing to do with the network: the URL was wrong, the HTTP stack wasn't there, or the
+-        // system wouldn't take the request.
+-        HttpError::NotHttps { .. }
+-        | HttpError::BadUrl { .. }
+-        | HttpError::Write(_)
+-        | HttpError::NotText(_)
+-        | HttpError::Stopped => TransportKind::Local,
+-        // A model answers in one piece at the end, so 12002 is the wait running out on an answer
+-        // that was still coming, not a dead line. The rest of WinHTTP's own codes are the
+-        // network's (no such host, can't connect, TLS); the ones left over are the request the
+-        // app built (87 is a parameter WinHTTP wouldn't take).
+-        HttpError::System(_) => match err.code() {
+-            Some(12002) => TransportKind::Slow,
+-            Some(12007 | 12029 | 12037 | 12038 | 12044 | 12045 | 12057 | 12169 | 12175) => {
+-                TransportKind::Network
+-            }
+-            Some(_) => TransportKind::Local,
+-            // Nothing to read a code from: the network is the one worth assuming, because it is
+-            // the one the user can do something about.
+-            None => TransportKind::Network,
+-        },
+-    }
+-}
+-
+-/// A failed call: written down by its reason and how long it waited, and handed to the crate as
+-/// the kind of failure it is. The log line holds the address without its query string, the
+-/// elapsed time and the system's own words: no key, no header, no request body.
+-fn failed(verb: &str, url: &str, err: HttpError, began: std::time::Instant) -> TransportError {
+-    log::warn!(
+-        "smart assist: {verb} model={} {} failed after {} ms: {err}",
+-        model_label(url),
+-        shown_url(url),
+-        began.elapsed().as_millis()
+-    );
+-    TransportError::of(kind_of(&err), err.to_string())
+-}
+-
+-impl Transport for AppTransport {
+-    fn get(&self, url: &str, headers: &[(&str, &str)]) -> Result<Reply, TransportError> {
+-        if self.offline.load(Ordering::Relaxed) {
+-            return Err(offline_error());
+-        }
+-        let lines = header_lines(headers);
+-        let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+-        let began = std::time::Instant::now();
+-        let (status, body) = crate::platform::http::get_text_with_status(url, &flat)
+-            .map_err(|err| failed("GET", url, err, began))?;
+-        // The URL carries no key (it goes in a header), so it is safe to write down; the status
+-        // is what tells a 403 from a dead network, and the time says whether the wait was long.
+-        log::info!(
+-            "smart assist: GET model={} {} -> {status} in {} ms",
+-            model_label(url),
+-            shown_url(url),
+-            began.elapsed().as_millis()
+-        );
+-        Ok(Reply::new(status, body))
+-    }
+-
+-    fn post_json(
+-        &self,
+-        url: &str,
+-        headers: &[(&str, &str)],
+-        body: &str,
+-    ) -> Result<Reply, TransportError> {
+-        if self.offline.load(Ordering::Relaxed) {
+-            return Err(offline_error());
+-        }
+-        let lines = header_lines(headers);
+-        let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+-        let began = std::time::Instant::now();
+-        // A wait of zero means "no timeout" to the HTTP stack: the settings page never writes
+-        // one, and this keeps a hand-edited file from turning a message into a call that never
+-        // ends.
+-        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed))
+-            .unwrap_or(45_000)
+-            .max(15_000);
+-        let (status, text) = crate::platform::http::post_json(url, &flat, body, wait)
+-            .map_err(|err| failed("POST", url, err, began))?;
+-        // The status, how long the answer took and Google's own first words: a refused request,
+-        // a slow answer and a dead line all read the same in the panel, and this is the line that
+-        // tells them apart.
+-        log::info!(
+-            "smart assist: POST model={} {} -> {status} in {} ms: {}",
+-            model_label(url),
+-            shown_url(url),
+-            began.elapsed().as_millis(),
+-            head_of(&text)
+-        );
+-        self.note(url, status, began.elapsed().as_millis(), &text);
+-        Ok(Reply::new(status, text))
+-    }
+-
+-    fn post_json_stream(
+-        &self,
+-        url: &str,
+-        headers: &[(&str, &str)],
+-        body: &str,
+-        on_chunk: &mut dyn FnMut(&str),
+-    ) -> Result<Reply, TransportError> {
+-        if self.offline.load(Ordering::Relaxed) {
+-            return Err(offline_error());
+-        }
+-        let lines = header_lines(headers);
+-        let flat: Vec<&str> = lines.iter().map(String::as_str).collect();
+-        let began = std::time::Instant::now();
+-        // A wait of zero means "no timeout" to the HTTP stack: the settings page never writes
+-        // one, and this keeps a hand-edited file from turning a message into a call that never
+-        // ends.
+-        let wait = i32::try_from(self.timeout_ms.load(Ordering::Relaxed))
+-            .unwrap_or(45_000)
+-            .max(15_000);
+-        // Every piece that arrives is written down before it goes on: this is what tells the
+-        // panel the reply is still being written, so its watchdog measures silence rather than
+-        // the length of an answer.
+-        let progress = Arc::clone(&self.progress);
+-        let mut ticks = |chunk: &str| {
+-            progress.fetch_add(1, Ordering::Relaxed);
+-            on_chunk(chunk);
+-        };
+-        let (status, text) =
+-            crate::platform::http::post_json_stream(url, &flat, body, wait, &mut ticks)
+-                .map_err(|err| failed("POST", url, err, began))?;
+-        log::info!(
+-            "smart assist: POST (stream) model={} {} -> {status} in {} ms: {}",
+-            model_label(url),
+-            shown_url(url),
+-            began.elapsed().as_millis(),
+-            head_of(&text)
+-        );
+-        self.note(url, status, began.elapsed().as_millis(), &text);
+-        Ok(Reply::new(status, text))
+-    }
+-}
+-
+-/// What a call answers while the "no internet" switch is on: the app's own refusal, said plainly,
+-/// and never a network failure, because the network was never tried.
+-fn offline_error() -> TransportError {
+-    TransportError::of(
+-        TransportKind::Local,
+-        "the assistant is set to work without the internet",
+-    )
+-}
+-
+-impl AppTransport {
+-    /// Writes down what the last call did, for the window's error line.
+-    fn note(&self, url: &str, status: u16, ms: u128, text: &str) {
+-        let line = format!(
+-            "{status} في {ms} مللي · الموديل {} · {}",
+-            model_in(url),
+-            head_of(text)
+-        );
+-        *self.last.lock() = Some(line);
+-    }
+-}
+diff --git a/crates/app/src/tests.rs b/crates/app/src/tests.rs
+index c912ddd..6b767be 100644
+--- a/crates/app/src/tests.rs
++++ b/crates/app/src/tests.rs
+@@ -3020,11 +3020,6 @@ fn setup_workspace_services(
+     cx.executor().allow_parking();
+     cx.update(|cx| {
+         crate::commands::init(&crate::settings::SettingsStore::global(cx), cx);
+-        // The assistant the window's own startup installs (lib.rs), with no folder of its own:
+-        // nothing is read and no socket is opened until something asks for it. The settings
+-        // pages read it while they draw (`SmartAssist::global`), so a window without it panics
+-        // on the first settings page.
+-        crate::smart_assist::SmartAssist::init(cx, None);
+     });
+     cx.add_window_view(move |window, cx| {
+         Workspace::new(
+diff --git a/crates/app/src/tests/source_checks.rs b/crates/app/src/tests/source_checks.rs
+index 38d4a71..1d61915 100644
+--- a/crates/app/src/tests/source_checks.rs
++++ b/crates/app/src/tests/source_checks.rs
+@@ -2100,14 +2100,6 @@ const NOT_DRAWN: &[(&str, &str)] = &[
+         "shelf.rs ShelfUndo",
+         "the clear-all offer: set and removed in the shelf's own handlers (clear_shelf_all, put_back_on_shelf, clear_shelf_all_asked), each of which calls cx.notify() on the workspace that draws it",
+     ),
+-    (
+-        "smart_assist.rs SmartAssist",
+-        "the assistant's state is changed in place through its own Mutex, Cell and RefCell (change, set_explanation, say), never through cx.set_global, so a view following it could not be told; the page that writes it refreshes (say calls cx.refresh_windows())",
+-    ),
+-    (
+-        "smart_assist.rs Said",
+-        "set through smart_assist::say, which writes a RefCell and then calls cx.refresh_windows(); the write itself cannot notify, and does not need to",
+-    ),
+     (
+         "workspace/shelf_view/card.rs ShelfClearAsked",
+         "a clear-all press waiting for its second: set and removed in the shelf card's own handlers, each of which calls cx.notify() on the workspace that draws it",
+diff --git a/crates/app/src/workspace.rs b/crates/app/src/workspace.rs
+index 76c3913..ad18f6c 100644
+--- a/crates/app/src/workspace.rs
++++ b/crates/app/src/workspace.rs
+@@ -31,7 +31,6 @@ use crate::settings::{SettingsStore, TabLayout};
+ use crate::theme::{self, UiFont as _};
+ 
+ mod arrange;
+-pub(crate) mod assistant_page;
+ mod dialogs;
+ mod drag_watch;
+ mod edit_layout;
+@@ -978,13 +977,3 @@ impl Focusable for Workspace {
+     }
+ }
+ 
+-/// Opens the assistant beside the list, the way the sidebar's own button does, for the callers
+-/// that are not the workspace itself: the companion's double click is one of them.
+-pub(crate) fn open_assistant(cx: &mut App) {
+-    let Some(window) = crate::app_windows::last_window(cx) else {
+-        return;
+-    };
+-    let _ = window.update(cx, |workspace, window, cx| {
+-        workspace.show_assistant(window, cx);
+-    });
+-}
