@@ -9,6 +9,13 @@ the pristine package, so an upgrade re-applies them and a check catches an edit 
 
 ## fasttext-pure-rs
 
+**A fork of someone else's library**, not Atheer's code: [`fasttext-pure-rs`
+0.1.0](https://crates.io/crates/fasttext-pure-rs) by Jeremy Thomerson
+(<https://github.com/silvermine/fasttext-pure-rs>), MIT licensed, `LICENSE` kept beside the copy
+unchanged. It reads Facebook's [fastText](https://fasttext.cc/) model format in pure Rust, which
+is why it is here: no C++ library rides along in the exe. What follows is what Atheer changed in
+it, and nothing else in the package was touched:
+
 `third_party/fasttext-pure-rs` is the 0.1.0 package with two changes, both in its reader:
 
 1. **`dictionary.rs`, `add_word_ngrams`.** Facebook keeps a line's word hashes in a
