@@ -14,6 +14,11 @@ It also prints what the gate does with each answer, which is what the user feels
 name different labels but ask, act or reject the same way have not disagreed about anything a
 person sees. `--dump` writes the reference answers so a later run can be compared without the C++
 library installed.
+
+`--unquantised` runs the whole comparison again on the model before quantisation (the `.bin` next
+to the `.ftz`). The two runs together name the cause: a delta that is there in the `.bin` as well
+is the arithmetic or the softmax; one that appears only in the `.ftz` is quantisation — `qnorm`, the
+per-row scale, or the cutoff.
 """
 import argparse
 import json
@@ -68,11 +73,24 @@ def main():
     parser.add_argument("--predict-bin", default="target/debug/predict")
     parser.add_argument("--k", type=int, default=3)
     parser.add_argument("--dump", help="write the reference answers here as JSON")
+    parser.add_argument(
+        "--unquantised",
+        help="the same model before quantisation (.bin), compared the same way",
+    )
     args = parser.parse_args()
 
     sentences = [line.rstrip("\n") for line in open(args.sentences, encoding="utf-8") if line.strip()]
-    cpp = reference(args.model, sentences, args.k)
-    rust = ours(args.predict_bin, args.model, sentences)
+    # Each run keeps the exit code it had: a label disagreement fails, whatever the gate says.
+    failed = compare(args.model, args, sentences, "ftz")
+    if args.unquantised:
+        # The same model before quantisation: what the delta is when quantisation is out of it.
+        failed = compare(args.unquantised, args, sentences, "bin") or failed
+    return failed
+
+
+def compare(model_path, args, sentences, tag):
+    cpp = reference(model_path, sentences, args.k)
+    rust = ours(args.predict_bin, model_path, sentences)
     if len(cpp) != len(rust):
         raise SystemExit(f"line counts differ: {len(cpp)} reference, {len(rust)} ours")
 
@@ -114,6 +132,7 @@ def main():
             sum_gap[1] = max(sum_gap[1], abs(got[0]["prob_sum"] - 1.0))
 
     report = {
+        "model": tag,
         "sentences": len(cpp),
         "top1_agreement": round(agree / max(1, len(cpp)), 4),
         "decision_agreement": round(same_decision / max(1, len(cpp)), 4),
@@ -131,7 +150,9 @@ def main():
     for row in decision_differs[:10]:
         print("  GATE", json.dumps(row, ensure_ascii=False))
     if args.dump:
-        json.dump(cpp, open(args.dump, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        # One file per model: the two runs are compared on their own.
+        dump = args.dump if tag == "ftz" else f"{args.dump}.{tag}"
+        json.dump(cpp, open(dump, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return 0 if not disagree else 1
 
 
