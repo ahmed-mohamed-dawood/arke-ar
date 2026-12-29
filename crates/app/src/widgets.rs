@@ -24,10 +24,10 @@ use std::time::Duration;
 use atheer_core::file_look::Look;
 use atheer_core::filetype::{FileKind, kind_for_extension};
 use gpui::{
-    AnyElement, AnyWindowHandle, App, AppContext, Bounds, Context, Global, InteractiveElement,
-    MouseButton, MouseDownEvent, Pixels, Render, SharedString, StatefulInteractiveElement as _,
-    Window, WindowBackgroundAppearance, WindowBounds, WindowDecorations, WindowKind, WindowOptions,
-    div, point, prelude::*, px, size,
+    AnyElement, AnyWindowHandle, App, AppContext, Bounds, Context, Focusable as _, Global,
+    InteractiveElement, MouseButton, MouseDownEvent, Pixels, Render, SharedString,
+    StatefulInteractiveElement as _, Window, WindowBackgroundAppearance, WindowBounds,
+    WindowDecorations, WindowKind, WindowOptions, div, point, prelude::*, px, size,
 };
 use rust_i18n::t;
 use serde::{Deserialize, Serialize};
@@ -700,7 +700,7 @@ fn launch(path: &Path) {
 
 /// The file a quick note is kept in: plain text, in the app's roaming folder, so it survives the
 /// machine and a settings file that is thrown away.
-fn note_file() -> PathBuf {
+fn note_file() -> Option<PathBuf> {
     crate::paths::roaming_file("widget-note.txt")
 }
 
@@ -808,7 +808,7 @@ struct WidgetView {
 }
 
 impl WidgetView {
-    fn new(cfg: WidgetCfg, _cx: &mut Context<Self>) -> Self {
+    fn new(cfg: WidgetCfg, cx: &mut Context<Self>) -> Self {
         let (entries, total) = read_entries(&cfg.dir(), GRID_MAX);
         Self {
             cfg,
@@ -824,7 +824,9 @@ impl WidgetView {
             tabs: tab_folders(&cfg),
             active: 0,
             note: if cfg.kind == WidgetKind::Notes {
-                let saved = std::fs::read_to_string(note_file()).unwrap_or_default();
+                let saved = note_file()
+                    .and_then(|path| std::fs::read_to_string(path).ok())
+                    .unwrap_or_default();
                 Some(cx.new(|cx| {
                     let mut input = crate::text_input::TextInput::new(
                         t!("widgets.note_placeholder").to_string(),
@@ -1175,7 +1177,10 @@ impl WidgetView {
             return;
         };
         let text = input.read(cx).text().to_string();
-        if let Err(err) = std::fs::write(note_file(), text) {
+        let Some(path) = note_file() else {
+            return;
+        };
+        if let Err(err) = std::fs::write(path, text) {
             log::warn!("cannot save the widget's note: {err:#}");
         }
     }
