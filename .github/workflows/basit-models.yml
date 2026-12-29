@@ -7,7 +7,14 @@ name: basit models
 # models › Run workflow). The models are not in the tree — a `.ftz` is a trained artefact, not
 # source — so each run is told where to fetch them, and a run that is told nothing fails instead
 # of measuring an empty folder.
+# `workflow_dispatch` only appears once the file is on the default branch, so a branch that adds
+# it cannot be run by hand yet. A push that touches the tooling runs it instead, which is exactly
+# when it is worth running.
 on:
+  push:
+    paths:
+      - "tools/basit/**"
+      - ".github/workflows/basit-models.yml"
   workflow_dispatch:
     inputs:
       old_model:
