@@ -1,0 +1,504 @@
+diff --git a/crates/app/src/workspace/settings_panel/about.rs b/crates/app/src/workspace/settings_panel/about.rs
+index 2b8159d..7f63d77 100644
+--- a/crates/app/src/workspace/settings_panel/about.rs
++++ b/crates/app/src/workspace/settings_panel/about.rs
+@@ -30,25 +30,25 @@ use crate::theme;
+ /// so the Arabic page (photo on the left) uses the original and the English page (photo on the right)
+ /// uses the mirror. Dark takes the grayscale of the same frame; the grey is baked into the file, not
+ /// filtered at draw time.
+-static AUTHOR_AR: LazyLock<Arc<Image>> = LazyLock::new(|| {
+-    png(include_bytes!("../../../assets/brand/atheer-author-ar.png"))
+-});
++static AUTHOR_AR: LazyLock<Arc<Image>> =
++    LazyLock::new(|| png(include_bytes!("../../../assets/brand/atheer-author-ar.png")));
+ static AUTHOR_AR_BW: LazyLock<Arc<Image>> = LazyLock::new(|| {
+-    png(include_bytes!("../../../assets/brand/atheer-author-ar-bw.png"))
+-});
+-static AUTHOR_EN: LazyLock<Arc<Image>> = LazyLock::new(|| {
+-    png(include_bytes!("../../../assets/brand/atheer-author-en.png"))
++    png(include_bytes!(
++        "../../../assets/brand/atheer-author-ar-bw.png"
++    ))
+ });
++static AUTHOR_EN: LazyLock<Arc<Image>> =
++    LazyLock::new(|| png(include_bytes!("../../../assets/brand/atheer-author-en.png")));
+ static AUTHOR_EN_BW: LazyLock<Arc<Image>> = LazyLock::new(|| {
+-    png(include_bytes!("../../../assets/brand/atheer-author-en-bw.png"))
++    png(include_bytes!(
++        "../../../assets/brand/atheer-author-en-bw.png"
++    ))
+ });
+ /// Atheer's mark, rendered from its own SVG (the one in the design) at 2x.
+-static GLOW: LazyLock<Arc<Image>> = LazyLock::new(|| png(include_bytes!(
+-    "../../../assets/brand/atheer-glow.png"
+-)));
+-static MARK: LazyLock<Arc<Image>> = LazyLock::new(|| png(include_bytes!(
+-    "../../../assets/brand/atheer-96.png"
+-)));
++static GLOW: LazyLock<Arc<Image>> =
++    LazyLock::new(|| png(include_bytes!("../../../assets/brand/atheer-glow.png")));
++static MARK: LazyLock<Arc<Image>> =
++    LazyLock::new(|| png(include_bytes!("../../../assets/brand/atheer-96.png")));
+ 
+ fn png(bytes: &'static [u8]) -> Arc<Image> {
+     Arc::new(Image::from_bytes(ImageFormat::Png, bytes.to_vec()))
+@@ -65,8 +65,8 @@ fn card_r() -> gpui::Pixels {
+     theme::scaled_px(16.)
+ }
+ 
+-/// The hero: the mark, the name, the tagline, the three pills, the two buttons, and the author's
+-/// portrait on the card's left edge with the name written over its lower half.
++/// The hero: the mark, the name, the tagline, the three pills, the two buttons, the author's own
++/// lines under them, and the portrait beside it.
+ /// Whether the page is too narrow for the two halves to stand side by side. The settings page is
+ /// the window minus its sidebar and its own margins, and at 1024 the halves have about 780 px
+ /// between them: the portrait's half alone is 430, so the text beside it is clipped mid-sentence.
+@@ -127,6 +127,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         .child(
+             div()
+                 .flex()
++                .flex_wrap()
+                 .items_center()
+                 .gap(theme::s_8())
+                 .child(pill(
+@@ -148,6 +149,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         .child(
+             div()
+                 .flex()
++                .flex_wrap()
+                 .items_center()
+                 .gap(theme::s_12())
+                 .child(primary_button(
+@@ -173,53 +175,74 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         // panel repaints when it changes (`SettingsPanel::new` watches the global).
+         .child(update_line(cx));
+ 
+-    // The photo half: the cut-out, its glow, and the name written over it in four layers. The head
+-    // stands above the card's top edge — the card does not clip, so nothing has to be cut for it.
++    // The author's own lines, under the identity and in its gutter: written over the cut-out they
++    // were unreadable, and as a fixed-width column beside it they took the room the identity
++    // needed and pushed it out of the card. They are two short pairs that wrap onto a second line
++    // when the card is narrow, so they are never wider than the column they sit in.
++    let pair = |first: AnyElement, second: AnyElement| {
++        div()
++            .min_w_0()
++            .flex()
++            .flex_col()
++            .items_start()
++            .gap(theme::scaled_px(2.))
++            .child(first)
++            .child(second)
++    };
++    let first = pair(
++        div()
++            .text_size(theme::scaled_px(20.))
++            .font_weight(theme::FW_STRONG)
++            .text_color(theme::text())
++            .child(readable(t!("settings.about_author").into_owned()))
++            .into_any_element(),
++        div()
++            .text_size(theme::scaled_px(13.))
++            .text_color(theme::text_muted())
++            .child(readable(t!("settings.about_role").into_owned()))
++            .into_any_element(),
++    );
++    let second = pair(
++        div()
++            .text_size(theme::scaled_px(12.))
++            .text_color(theme::text_muted())
++            .child(readable(t!("settings.about_author_line").into_owned()))
++            .into_any_element(),
++        div()
++            .text_size(theme::scaled_px(12.))
++            .text_color(theme::text_subtle())
++            .child(readable(t!("settings.about_author_meta").into_owned()))
++            .into_any_element(),
++    );
++    // The name and the role always; the experience and the handle where the card is wide enough to
++    // hold them on the same line. In the narrow column they cost a whole row of the page for two
++    // lines nobody has to scroll to find (the About foot names him again).
+     let author = div()
+-        .absolute()
+-        .left(theme::scaled_px(18.))
+-        .right(theme::scaled_px(18.))
+-        .bottom(theme::scaled_px(14.))
++        .w_full()
++        .min_w_0()
++        .flex()
++        .flex_wrap()
++        .items_start()
++        .gap(theme::s_24())
++        .px(theme::scaled_px(28.))
++        .child(first)
++        .when(!narrow, |d| d.child(second));
++
++    // The identity and the author's lines are one column, and it is the column that takes the free
++    // room beside the portrait — never a fixed width, so nothing is squeezed out of the card.
++    let mut text = div()
+         .min_w_0()
+         .flex()
+         .flex_col()
+-        .items_end()
+-        .gap(theme::scaled_px(2.))
+-        .child(
+-            div()
+-                .text_size(theme::scaled_px(22.))
+-                .font_weight(theme::FW_STRONG)
+-                .text_color(theme::text())
+-                .child(readable(t!("settings.about_author").into_owned())),
+-        )
+-        .child(
+-            div()
+-                .text_size(theme::scaled_px(14.))
+-                .text_color(theme::text_muted())
+-                .child(readable(t!("settings.about_role").into_owned())),
+-        )
+-        .child(
+-            div()
+-                .text_size(theme::scaled_px(12.))
+-                .text_color(theme::text_muted())
+-                .child(readable(t!("settings.about_author_line").into_owned())),
+-        )
+-        .child(
+-            div()
+-                .text_size(theme::scaled_px(12.))
+-                .text_color(theme::text_subtle())
+-                .child(readable(t!("settings.about_author_meta").into_owned())),
+-        );
++        .justify_center()
++        .gap(theme::s_12())
++        .child(identity)
++        .child(author);
++    text = if narrow { text.w_full() } else { text.flex_1() };
+ 
+-    // In a column the identity is the whole card and the portrait sits under it at its own size:
+-    // a wrapper told to fill a column has no height to fill, and the picture stretched to it was a
+-    // head cut off by the card's edge. 200 px, whole, with no name written over it — the name is
+-    // already above it in the identity block.
+-    let identity = if narrow {
+-        identity
+-    } else {
+-        identity.flex_1().h_full()
+-    };
++    // In a column the portrait sits under the text at its own size: a wrapper told to fill a
++    // column has no height to fill, and the picture stretched to it was a head cut off by the
++    // card's edge. 200 px, whole.
+     let portrait = div()
+         .relative()
+         .flex_none()
+@@ -229,9 +252,10 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         .w_full()
+         .h(theme::scaled_px(200.))
+         .child(
++            // Same rule as the wide card's: the light's edge lands on the card's foot.
+             div()
+                 .absolute()
+-                .bottom(theme::scaled_px(-24.))
++                .bottom(theme::scaled_px(160.))
+                 .child(glow(theme::scaled_px(320.), 0.6)),
+         )
+         .child(
+@@ -242,7 +266,8 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+                 (false, false) => AUTHOR_EN.clone(),
+             })
+             .h(theme::scaled_px(200.))
+-            .flex_none(),
++            .flex_none()
++            .debug_selector(|| "about-photo".to_owned()),
+         );
+ 
+     // The portrait's half is exactly the card's height, not "as tall as the row turns out": the
+@@ -258,27 +283,40 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         .items_end()
+         .justify_center()
+         .child(
++            // The light is drawn around this point, half its size each way, so standing the point
++            // half the light's own height above the card's foot puts the light's edge exactly on
++            // it: the glow covers the card and stops, instead of washing the cards below.
+             div()
+                 .absolute()
+-                .bottom(theme::scaled_px(-40.))
++                .bottom(theme::scaled_px(215.))
+                 .child(glow(theme::scaled_px(430.), 0.75)),
+         )
+         .child(
+-            img(match (rtl, theme::is_dark()) {
+-                (true, true) => AUTHOR_AR_BW.clone(),
+-                (true, false) => AUTHOR_AR.clone(),
+-                (false, true) => AUTHOR_EN_BW.clone(),
+-                (false, false) => AUTHOR_EN.clone(),
+-            })
+-            .h(theme::scaled_px(262.))
+-            .flex_none(),
+-        )
+-        .child(author);
++            // The picture sits on the card's own edge and on its foot: anchored here rather than
++            // centred, so its hair is the thing that leaves the card (up) and nothing leaves it
++            // sideways.
++            div()
++                .absolute()
++                .bottom(gpui::px(0.))
++                .when(rtl, |d| d.left(gpui::px(0.)))
++                .when(!rtl, |d| d.right(gpui::px(0.)))
++                .child(
++                    img(match (rtl, theme::is_dark()) {
++                        (true, true) => AUTHOR_AR_BW.clone(),
++                        (true, false) => AUTHOR_AR.clone(),
++                        (false, true) => AUTHOR_EN_BW.clone(),
++                        (false, false) => AUTHOR_EN.clone(),
++                    })
++                    .h(theme::scaled_px(262.))
++                    .flex_none()
++                    .debug_selector(|| "about-photo".to_owned()),
++                ),
++        );
+ 
+     // A narrow window gets one column: the name and the buttons first, then the portrait under
+     // them at its own size, and the card is as tall as what it holds. The wide card keeps its two
+     // halves.
+-    let mut card = div()
++    let card = div()
+         .debug_selector(|| "about-hero".to_owned())
+         .relative()
+         .w_full()
+@@ -287,21 +325,29 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         .border_1()
+         .border_color(theme::line())
+         .flex();
+-    card = if narrow {
++    let card = if narrow {
++        // No padding at the bottom: the portrait's foot is the card's foot here too, exactly as it
++        // is in the wide row. The text keeps its own inset, and the gap above the picture does the
++        // rest.
+         card.flex_col()
+             .items_start()
+             .gap(theme::s_16())
+-            .p(theme::s_16())
+-            .child(identity)
++            .px(theme::s_16())
++            .pt(theme::s_16())
++            .pb(gpui::px(0.))
++            .child(text)
+             .child(portrait)
+     } else {
+-        card = card.h(hero_h()).flex_row().items_center();
+-        // The Atheer half comes first in the reading order and the photo second; a right-to-left
+-        // layout mirrors that, which is exactly the mirror the page is asked for.
++        // The text column comes first in the reading order and the photo second; a right-to-left
++        // layout mirrors that, which is exactly the mirror the page is asked for. The card is as
++        // tall as the text needs (never less than the drawn height), and the portrait sits on its
++        // bottom edge: if the text ever takes one line more, the card grows under the photo
++        // instead of the text spilling past its border.
++        let row = card.h(hero_h()).flex_row().items_end();
+         if rtl {
+-            card.child(photo).child(identity)
++            row.child(photo).child(text)
+         } else {
+-            card.child(identity).child(photo)
++            row.child(text).child(photo)
+         }
+     };
+     card.into_any_element()
+@@ -315,11 +361,7 @@ fn glow(size: gpui::Pixels, strength: f32) -> AnyElement {
+         .absolute()
+         .top(theme::scaled_px(-f32::from(size) / 2.0))
+         .left(theme::scaled_px(-f32::from(size) / 2.0))
+-        .child(
+-            img(GLOW.clone())
+-                .size(size)
+-                .opacity(strength),
+-        )
++        .child(img(GLOW.clone()).size(size).opacity(strength))
+         .into_any_element()
+ }
+ 
+@@ -351,13 +393,38 @@ pub(super) fn footer(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement
+     div()
+         .debug_selector(|| "about-footer".to_owned())
+         .w_full()
++        .min_w_0()
+         .pt(theme::s_12())
+         .pb(theme::s_4())
+         .flex()
++        .flex_wrap()
++        .items_center()
+         .justify_center()
+-        .text_size(theme::fs_12())
+-        .text_color(theme::text_muted())
+-        .child(readable(t!("settings.about_credit").into_owned()))
++        .gap(theme::s_8())
++        // His own hand beside the words, at the shape it was drawn in; a page whose picture has
++        // not come yet keeps the words alone (`brand::supplied` says so with `None`).
++        .when_some(
++            crate::brand::supplied(
++                crate::brand::SIGNATURE,
++                crate::brand::SIGNATURE_ASPECT,
++                theme::scaled_px(22.),
++            ),
++            |d, signature| {
++                d.child(
++                    div()
++                        .debug_selector(|| "about-signature".to_owned())
++                        .flex_none()
++                        .child(signature),
++                )
++            },
++        )
++        .child(
++            div()
++                .min_w_0()
++                .text_size(theme::fs_12())
++                .text_color(theme::text_muted())
++                .child(readable(t!("settings.about_credit").into_owned())),
++        )
+         .into_any_element()
+ }
+ 
+@@ -644,17 +711,13 @@ fn updates_card(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+         )
+         .child(update_progress(cx))
+         .child(div().flex_1())
+-        .child(
+-            div()
+-                .flex()
+-                .child(text_button(
+-                    "about-reopen-welcome",
+-                    t!("settings.about_reopen").into_owned(),
+-                    cx.listener(|_, _: &ClickEvent, window, cx| {
+-                        super::super::welcome::open_guide(window.focused(cx), window, cx);
+-                    }),
+-                )),
+-        )
++        .child(div().flex().child(text_button(
++            "about-reopen-welcome",
++            t!("settings.about_reopen").into_owned(),
++            cx.listener(|_, _: &ClickEvent, window, cx| {
++                super::super::welcome::open_guide(window.focused(cx), window, cx);
++            }),
++        )))
+         .child(
+             div()
+                 .text_size(theme::fs_12())
+@@ -670,23 +733,24 @@ fn source_card() -> AnyElement {
+     frame("about-source")
+         .child(card_title("▣", t!("settings.about_source").into_owned()))
+         .child(
++            // The pill and the line beside it: the line takes what is left and wraps onto its own
++            // row when the card is too narrow for both. In English the sentence is longer than the
++            // room the pill leaves, and without this it ran past the card's padding to the edge.
+             div()
+                 .flex()
++                .flex_wrap()
+                 .items_center()
+                 .gap(theme::s_8())
+-                .child(pill(
+-                    "AGPL-3.0".to_owned(),
+-                    theme::text(),
+-                    theme::line(),
+-                ))
++                .child(pill("AGPL-3.0".to_owned(), theme::text(), theme::line()))
+                 .child(
+                     div()
++                        .min_w_0()
++                        .flex_1()
+                         .text_size(theme::fs_12())
+                         .text_color(theme::text_muted())
+                         .child(readable(t!("settings.about_built_on").into_owned())),
+                 ),
+         )
+-        .child(preview())
+         .child(div().flex_1())
+         .child(
+             div()
+@@ -729,91 +793,6 @@ fn link_row(
+         .into_any_element()
+ }
+ 
+-/// A small drawing of the app: a window with a sidebar and four tiles, one of them lit. It is
+-/// drawn, not a screenshot, so it follows the theme and stays sharp at any scale.
+-fn preview() -> AnyElement {
+-    let tile = |lit: bool| {
+-        div()
+-            .flex_1()
+-            .h(theme::scaled_px(26.))
+-            .rounded(theme::scaled_px(5.))
+-            .border_1()
+-            .border_color(if lit { theme::accent_default() } else { theme::line() })
+-            .bg(theme::surface())
+-    };
+-    div()
+-        .w_full()
+-        .h(theme::scaled_px(118.))
+-        .rounded(theme::scaled_px(9.))
+-        .border_1()
+-        .border_color(theme::line())
+-        .bg(theme::surface())
+-        .overflow_hidden()
+-        .flex()
+-        .flex_col()
+-        .child(
+-            div()
+-                .h(theme::scaled_px(18.))
+-                .flex_none()
+-                .border_b_1()
+-                .border_color(theme::line())
+-                .flex()
+-                .items_center()
+-                .gap(theme::scaled_px(3.))
+-                .px(theme::s_8())
+-                .child(dot())
+-                .child(dot())
+-                .child(dot()),
+-        )
+-        .child(
+-            div()
+-                .flex_1()
+-                .flex()
+-                .gap(theme::s_8())
+-                .p(theme::s_8())
+-                .child(
+-                    div()
+-                        .w(theme::scaled_px(44.))
+-                        .flex_none()
+-                        .flex()
+-                        .flex_col()
+-                        .gap(theme::scaled_px(5.))
+-                        .child(bar(70.))
+-                        .child(bar(100.))
+-                        .child(bar(85.)),
+-                )
+-                .child(
+-                    div()
+-                        .flex_1()
+-                        .flex()
+-                        .flex_wrap()
+-                        .gap(theme::scaled_px(6.))
+-                        .child(div().w(theme::scaled_px(96.)).child(tile(true)))
+-                        .child(div().w(theme::scaled_px(96.)).child(tile(false)))
+-                        .child(div().w(theme::scaled_px(96.)).child(tile(false)))
+-                        .child(div().w(theme::scaled_px(96.)).child(tile(false))),
+-                ),
+-        )
+-        .into_any_element()
+-}
+-
+-fn dot() -> AnyElement {
+-    div()
+-        .size(theme::scaled_px(4.))
+-        .rounded(theme::scaled_px(2.))
+-        .bg(theme::text_subtle())
+-        .into_any_element()
+-}
+-
+-fn bar(_pct: f32) -> AnyElement {
+-    div()
+-        .h(theme::scaled_px(4.))
+-        .w_full()
+-        .rounded(theme::scaled_px(2.))
+-        .bg(theme::line_strong())
+-        .into_any_element()
+-}
+-
+ /// The version line: the version, the channel and the commit, from the build.
+ #[expect(dead_code, reason = "kept for the search index's row text")]
+ fn version_line() -> SharedString {
