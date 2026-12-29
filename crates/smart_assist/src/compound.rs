@@ -174,7 +174,8 @@ pub fn read(text: &str, folder: &Path) -> Option<Plan> {
     Some(Plan {
         summary,
         items,
-        choices: Vec::new(),
+        folder: Some(folder.to_path_buf()),
+        ..Plan::default()
     })
 }
 

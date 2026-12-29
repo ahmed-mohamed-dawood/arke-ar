@@ -67,7 +67,9 @@ impl LocalReader for Basit {
                     return Some(Plan {
                         summary: format!("فتح {}", path.display()),
                         items: vec![row(kind, path, None, name)],
-                        choices: Vec::new(),
+                        folder: Some(folder.to_path_buf()),
+                        shelf_count: Some(host.shelf_count()),
+                        ..Plan::default()
                     });
                 }
                 many => {
@@ -92,6 +94,9 @@ impl LocalReader for Basit {
                         summary: format!("{many} نتيجة — اختار واحد"),
                         items,
                         choices: found,
+                        folder: Some(folder.to_path_buf()),
+                        shelf_count: Some(host.shelf_count()),
+                        ..Plan::default()
                     });
                 }
             }
@@ -139,8 +144,12 @@ impl LocalReader for Basit {
         Some(Plan {
             summary: String::new(),
             items,
-
-            choices: Vec::new(),})
+            // The folder the sentence was read in and what the shelf holds: the card's second step
+            // reads both, and a sentence read here always knows them.
+            folder: Some(folder.to_path_buf()),
+            shelf_count: Some(host.shelf_count()),
+            ..Plan::default()
+        })
     }
 }
 
