@@ -903,7 +903,7 @@ impl Dock {
         // after the room above the taskbar cut it), the width the row needs against the width the
         // capsule got, how many icons the row holds, and whether the clock is one of its slots.
         log::debug!(
-            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} full {} glass {:?} window {:?} icons {} clock {} clock_text {:?} side {} slots {:?}",
+            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} full {} glass {:?} window {:?} icons {} running {} windows {} clock {} clock_text {:?} side {} slots {:?}",
             screen.work,
             screen.monitor,
             floor,
@@ -922,6 +922,12 @@ impl Dock {
             place.glass,
             place.window,
             self.items.len(),
+            // Whether the running apps were read and matched: an item whose app has a window
+            // counts here, and the windows themselves are added up beside it. Both zero with apps
+            // open on the screen means the row was built without them (`merge`), not that the dock
+            // drew them wrong.
+            self.items.iter().filter(|item| item.is_running()).count(),
+            self.items.iter().map(|item| item.windows.len()).sum::<usize>(),
             self.look.order.contains(&crate::settings::DockSlot::Clock),
             self.clock,
             self.icon_side(),
