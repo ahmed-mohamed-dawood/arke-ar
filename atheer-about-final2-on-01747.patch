@@ -1,0 +1,167 @@
+diff --git a/crates/app/src/workspace/settings_panel/about.rs b/crates/app/src/workspace/settings_panel/about.rs
+index 0dc8cd0e..7f63d776 100644
+--- a/crates/app/src/workspace/settings_panel/about.rs
++++ b/crates/app/src/workspace/settings_panel/about.rs
+@@ -191,13 +191,13 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+     };
+     let first = pair(
+         div()
+-            .text_size(theme::scaled_px(22.))
++            .text_size(theme::scaled_px(20.))
+             .font_weight(theme::FW_STRONG)
+             .text_color(theme::text())
+             .child(readable(t!("settings.about_author").into_owned()))
+             .into_any_element(),
+         div()
+-            .text_size(theme::scaled_px(14.))
++            .text_size(theme::scaled_px(13.))
+             .text_color(theme::text_muted())
+             .child(readable(t!("settings.about_role").into_owned()))
+             .into_any_element(),
+@@ -214,9 +214,9 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+             .child(readable(t!("settings.about_author_meta").into_owned()))
+             .into_any_element(),
+     );
+-    // The name and the role always; the experience and the handle where the card is wide enough
+-    // to hold them on the same line. In the narrow column they cost a whole row of the page for
+-    // two lines nobody has to scroll to find (the About foot names him again).
++    // The name and the role always; the experience and the handle where the card is wide enough to
++    // hold them on the same line. In the narrow column they cost a whole row of the page for two
++    // lines nobody has to scroll to find (the About foot names him again).
+     let author = div()
+         .w_full()
+         .min_w_0()
+@@ -252,9 +252,10 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         .w_full()
+         .h(theme::scaled_px(200.))
+         .child(
++            // Same rule as the wide card's: the light's edge lands on the card's foot.
+             div()
+                 .absolute()
+-                .bottom(theme::scaled_px(-24.))
++                .bottom(theme::scaled_px(160.))
+                 .child(glow(theme::scaled_px(320.), 0.6)),
+         )
+         .child(
+@@ -265,7 +266,8 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+                 (false, false) => AUTHOR_EN.clone(),
+             })
+             .h(theme::scaled_px(200.))
+-            .flex_none(),
++            .flex_none()
++            .debug_selector(|| "about-photo".to_owned()),
+         );
+ 
+     // The portrait's half is exactly the card's height, not "as tall as the row turns out": the
+@@ -281,20 +283,34 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         .items_end()
+         .justify_center()
+         .child(
++            // The light is drawn around this point, half its size each way, so standing the point
++            // half the light's own height above the card's foot puts the light's edge exactly on
++            // it: the glow covers the card and stops, instead of washing the cards below.
+             div()
+                 .absolute()
+-                .bottom(theme::scaled_px(-40.))
++                .bottom(theme::scaled_px(215.))
+                 .child(glow(theme::scaled_px(430.), 0.75)),
+         )
+         .child(
+-            img(match (rtl, theme::is_dark()) {
+-                (true, true) => AUTHOR_AR_BW.clone(),
+-                (true, false) => AUTHOR_AR.clone(),
+-                (false, true) => AUTHOR_EN_BW.clone(),
+-                (false, false) => AUTHOR_EN.clone(),
+-            })
+-            .h(theme::scaled_px(262.))
+-            .flex_none(),
++            // The picture sits on the card's own edge and on its foot: anchored here rather than
++            // centred, so its hair is the thing that leaves the card (up) and nothing leaves it
++            // sideways.
++            div()
++                .absolute()
++                .bottom(gpui::px(0.))
++                .when(rtl, |d| d.left(gpui::px(0.)))
++                .when(!rtl, |d| d.right(gpui::px(0.)))
++                .child(
++                    img(match (rtl, theme::is_dark()) {
++                        (true, true) => AUTHOR_AR_BW.clone(),
++                        (true, false) => AUTHOR_AR.clone(),
++                        (false, true) => AUTHOR_EN_BW.clone(),
++                        (false, false) => AUTHOR_EN.clone(),
++                    })
++                    .h(theme::scaled_px(262.))
++                    .flex_none()
++                    .debug_selector(|| "about-photo".to_owned()),
++                ),
+         );
+ 
+     // A narrow window gets one column: the name and the buttons first, then the portrait under
+@@ -310,10 +326,15 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         .border_color(theme::line())
+         .flex();
+     let card = if narrow {
++        // No padding at the bottom: the portrait's foot is the card's foot here too, exactly as it
++        // is in the wide row. The text keeps its own inset, and the gap above the picture does the
++        // rest.
+         card.flex_col()
+             .items_start()
+             .gap(theme::s_16())
+-            .p(theme::s_16())
++            .px(theme::s_16())
++            .pt(theme::s_16())
++            .pb(gpui::px(0.))
+             .child(text)
+             .child(portrait)
+     } else {
+@@ -322,7 +343,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         // tall as the text needs (never less than the drawn height), and the portrait sits on its
+         // bottom edge: if the text ever takes one line more, the card grows under the photo
+         // instead of the text spilling past its border.
+-        let row = card.min_h(hero_h()).flex_row().items_end();
++        let row = card.h(hero_h()).flex_row().items_end();
+         if rtl {
+             row.child(photo).child(text)
+         } else {
+@@ -372,13 +393,38 @@ pub(super) fn footer(_: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement
+     div()
+         .debug_selector(|| "about-footer".to_owned())
+         .w_full()
++        .min_w_0()
+         .pt(theme::s_12())
+         .pb(theme::s_4())
+         .flex()
++        .flex_wrap()
++        .items_center()
+         .justify_center()
+-        .text_size(theme::fs_12())
+-        .text_color(theme::text_muted())
+-        .child(readable(t!("settings.about_credit").into_owned()))
++        .gap(theme::s_8())
++        // His own hand beside the words, at the shape it was drawn in; a page whose picture has
++        // not come yet keeps the words alone (`brand::supplied` says so with `None`).
++        .when_some(
++            crate::brand::supplied(
++                crate::brand::SIGNATURE,
++                crate::brand::SIGNATURE_ASPECT,
++                theme::scaled_px(22.),
++            ),
++            |d, signature| {
++                d.child(
++                    div()
++                        .debug_selector(|| "about-signature".to_owned())
++                        .flex_none()
++                        .child(signature),
++                )
++            },
++        )
++        .child(
++            div()
++                .min_w_0()
++                .text_size(theme::fs_12())
++                .text_color(theme::text_muted())
++                .child(readable(t!("settings.about_credit").into_owned())),
++        )
+         .into_any_element()
+ }
+ 
