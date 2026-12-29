@@ -1,0 +1,93 @@
+diff --git a/crates/app/src/op_queue.rs b/crates/app/src/op_queue.rs
+index 25136c19..2c3e78d7 100644
+--- a/crates/app/src/op_queue.rs
++++ b/crates/app/src/op_queue.rs
+@@ -321,7 +321,7 @@ struct State {
+     /// outlive the window that set it.
+     owners: Vec<(u64, Hold)>,
+     /// Which waiting job starts next: the class a job is of (what a person asked for before what
+-    /// Mova does on its own), its priority, the order it came in, and any reordering. The claims
++    /// Atheer does on its own), its priority, the order it came in, and any reordering. The claims
+     /// above decide what is in the way of what; this decides the line.
+     scheduler: Scheduler,
+ }
+diff --git a/crates/platform/src/queue.rs b/crates/platform/src/queue.rs
+index cfc9e67f..68fe47dc 100644
+--- a/crates/platform/src/queue.rs
++++ b/crates/platform/src/queue.rs
+@@ -8,7 +8,7 @@
+ //! are handed here and started by the queue, never by themselves, so there is one place that
+ //! decides what runs now and what waits. It decides by, in order:
+ //!
+-//! - **Class.** A job a person asked for ([`Class::User`]) goes before anything Mova does on its
++//! - **Class.** A job a person asked for ([`Class::User`]) goes before anything Atheer does on its
+ //!   own ([`Class::Background`]): a scan, a thumbnail pass or a sync never stands in front of the
+ //!   copy the user just asked for.
+ //! - **Priority.** Within a class, the higher [`JobSpec::priority`] first.
+@@ -52,10 +52,10 @@ impl Id {
+     }
+ }
+ 
+-/// Who asked for a job. A person's operation goes before anything Mova does by itself.
++/// Who asked for a job. A person's operation goes before anything Atheer does by itself.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+ pub enum Class {
+-    /// Something Mova does on its own: a scan, a thumbnail pass, a sync.
++    /// Something Atheer does on its own: a scan, a thumbnail pass, a sync.
+     Background,
+     /// Something a person asked for, and is waiting for.
+     #[default]
+@@ -153,7 +153,7 @@ impl JobSpec {
+         }
+     }
+ 
+-    /// Something Mova does on its own: it goes behind everything a person asked for.
++    /// Something Atheer does on its own: it goes behind everything a person asked for.
+     #[must_use]
+     pub fn background(mut self) -> Self {
+         self.class = Class::Background;
+diff --git a/crates/platform/src/queue/txn.rs b/crates/platform/src/queue/txn.rs
+index 028daf08..a69fe5f6 100644
+--- a/crates/platform/src/queue/txn.rs
++++ b/crates/platform/src/queue/txn.rs
+@@ -13,7 +13,7 @@
+ //!    deletes it can only be reached once the copy is known to be the source's.
+ //!
+ //! A [`Journal`] writes each step down as it is taken, so an operation cut off by a crash is
+-//! finished, or undone, the next time Mova starts ([`Journal::recover`]): a copy that was written
++//! finished, or undone, the next time Atheer starts ([`Journal::recover`]): a copy that was written
+ //! but never checked is checked then, and one that never reached its target leaves the original
+ //! where it was.
+ 
+diff --git a/tools/bench/copy-speed.ps1 b/tools/bench/copy-speed.ps1
+index 586928e8..950cc61f 100644
+--- a/tools/bench/copy-speed.ps1
++++ b/tools/bench/copy-speed.ps1
+@@ -1,5 +1,5 @@
+ <#
+-  How fast this machine copies, three ways, on one drive: the drive itself, robocopy, and Mova's
++  How fast this machine copies, three ways, on one drive: the drive itself, robocopy, and Atheer's
+   engine. Run in PowerShell 7 as a normal user:
+ 
+     pwsh -File tools/bench/copy-speed.ps1 -Drive D:
+@@ -13,9 +13,9 @@
+   1. the drive's own write and read speed: the ceiling. A copy can't beat it, and a copy at 60% of
+      it is a copy with room left, while one at 95% is done.
+   2. robocopy over the same tree: the reference program.
+-  3. Mova's engine over the same tree: ours.
++  3. Atheer's engine over the same tree: ours.
+ 
+-  Mova's number comes from `cargo test -p atheer-platform copy_speed -- --ignored`, which runs the
++  Atheer's number comes from `cargo test -p atheer-platform copy_speed -- --ignored`, which runs the
+   real copy engine on the real drive. Without a Rust toolchain that line says so instead of a
+   number.
+ #>
+@@ -126,7 +126,7 @@ try {
+   Rate "robocopy" $bytes $sw.Elapsed.TotalSeconds $files
+   Say ""
+ 
+-  # ── 4. Mova's engine ───────────────────────────────────────────────────────────────────────
++  # ── 4. Atheer's engine ───────────────────────────────────────────────────────────────────────
+   $cargo = Get-Command cargo -ErrorAction SilentlyContinue
+   if (-not $cargo) {
+     Say "mova copy: no cargo on this machine, so the engine was not measured (run this where the source builds)"
