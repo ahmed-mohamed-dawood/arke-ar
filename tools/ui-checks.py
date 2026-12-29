@@ -15,6 +15,7 @@ import argparse
 import ctypes
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -2309,6 +2310,98 @@ def hams_shots(exe, lang, theme="light"):
         collect_log(profile)
 
 
+def set_display_scale(pct):
+    """Ask Windows for this display scale before the app starts, and say what it answered.
+
+    Windows keeps the scale in the user's profile and a runner starts at 100 %. The value is
+    written and broadcast, then read back, so a run that could not move it says so instead of
+    showing a 100 % picture under a 125 % name."""
+    import winreg
+    target = int(round(96 * pct / 100.0))
+    try:
+        key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\Desktop", 0,
+                             winreg.KEY_SET_VALUE)
+        winreg.SetValueEx(key, "LogPixels", 0, winreg.REG_DWORD, target)
+        winreg.SetValueEx(key, "Win8DpiScaling", 0, winreg.REG_DWORD, 1)
+        winreg.CloseKey(key)
+        subprocess.run(["rundll32.exe", "user32.dll,UpdatePerUserSystemParameters"],
+                       timeout=40, capture_output=True)
+        user32.SendMessageTimeoutW(0xFFFF, 0x001A, 0, "PerMonitorSettings", 2, 5000,
+                                   ctypes.byref(ctypes.c_size_t()))
+    except Exception as err:
+        log(f"scale {pct}%: could not be written: {err}")
+    time.sleep(2)
+    dpi = 0
+    try:
+        dpi = user32.GetDpiForSystem()
+    except Exception as err:
+        log(f"scale {pct}%: GetDpiForSystem failed: {err}")
+    log(f"scale asked {pct}% (LogPixels {target}) -> the system reports {dpi} dpi"
+        f" = {round(dpi * 100 / 96) if dpi else '?'}%")
+    return dpi
+
+
+def dock_corner_shots(exe, lang, theme="light", pct=125):
+    """The dock's own window and its four corners, enlarged, at one display scale.
+
+    The window is measured, not assumed: the same bar at 100 % and at 125 % is a different size,
+    so the numbers say whether the scale took effect. The corners are the four places a band of
+    the window's own backdrop would show if the window were still larger than the glass."""
+    dpi = set_display_scale(pct)
+    profile = fresh_profile(theme, lang, width=1200)
+    for app_dir in ("Mova", "Atheer"):
+        p = profile / "Roaming" / app_dir / "settings.json"
+        if p.exists():
+            data = json.loads(p.read_text(encoding="utf-8"))
+            data["dock_on"] = True
+            p.write_text(json.dumps(data), encoding="utf-8")
+    proc = launch(exe, None, theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        time.sleep(9)
+        dock = None
+        for w in windows_of(proc.pid):
+            try:
+                if w.handle == win.handle:
+                    continue
+                r = w.rectangle()
+                log(f"window ({r.left},{r.top})-({r.right},{r.bottom}) "
+                    f"{r.right - r.left}x{r.bottom - r.top}")
+                if 40 <= (r.bottom - r.top) <= 300 and (r.right - r.left) >= 200 and dock is None:
+                    dock = r
+            except Exception:
+                continue
+        if dock is None:
+            raise RuntimeError("no dock window")
+        log(f"dock ({dock.left},{dock.top})-({dock.right},{dock.bottom}) "
+            f"{dock.right - dock.left}x{dock.bottom - dock.top} at {pct}%")
+        ImageGrab.grab().save(OUT / f"{lang}-corner{pct}-screen.png")
+        log(f"shot {lang}-corner{pct}-screen.png (whole screen)")
+        side, zoom = 28, 8
+        tiles = []
+        for cx, cy in ((dock.left, dock.top), (dock.right, dock.top),
+                       (dock.left, dock.bottom), (dock.right, dock.bottom)):
+            x0 = max(0, cx - side // 2)
+            y0 = max(0, cy - side // 2)
+            tiles.append(ImageGrab.grab(bbox=(x0, y0, x0 + side, y0 + side))
+                         .resize((side * zoom, side * zoom), Image.NEAREST))
+        gap = 12
+        sheet = Image.new("RGB", (side * zoom * 2 + gap, side * zoom * 2 + gap), (255, 0, 255))
+        sheet.paste(tiles[0], (0, 0))
+        sheet.paste(tiles[1], (side * zoom + gap, 0))
+        sheet.paste(tiles[2], (0, side * zoom + gap))
+        sheet.paste(tiles[3], (side * zoom + gap, side * zoom + gap))
+        sheet.save(OUT / f"{lang}-corner{pct}-zoom.png")
+        log(f"shot {lang}-corner{pct}-zoom.png (four corners at {zoom}x, top-left top-right / bottom-left bottom-right)")
+        return (f"corner {pct}%: dock {dock.right - dock.left}x{dock.bottom - dock.top}, "
+                f"system {dpi} dpi")
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", required=True)
@@ -2321,6 +2414,7 @@ def main():
     parser.add_argument("--undo-only", action="store_true")
     parser.add_argument("--dock-shots", action="store_true")
     parser.add_argument("--dock-magnify", default="")
+    parser.add_argument("--dock-corner", default="")
     parser.add_argument("--hams-shots", action="store_true")
     parser.add_argument("--hams-probe", action="store_true")
     parser.add_argument("--hams-accept", action="store_true")
@@ -2342,6 +2436,11 @@ def main():
     user32.SetProcessDPIAware()
     exe = Path(args.exe).resolve()
     log(f"exe {exe} exists={exe.exists()} size={exe.stat().st_size if exe.exists() else 0}")
+    try:
+        wv = sys.getwindowsversion()
+        log(f"os: Windows {wv.major}.{wv.minor} build {wv.build} | {platform.platform()}")
+    except Exception as err:
+        log(f"os: could not be read: {err}")
     if not exe.exists():
         log("FAILED: no exe to run")
         return 1
@@ -2369,6 +2468,9 @@ def main():
         if args.dock_magnify:
             for val in args.dock_magnify.split(","):
                 step(f"dock magnify {lang} {val}", dock_magnify_shots, str(exe), lang, theme, int(val))
+        if args.dock_corner:
+            for val in args.dock_corner.split(","):
+                step(f"dock corner {lang} {val}", dock_corner_shots, str(exe), lang, theme, int(val))
         if args.dock_shots:
             step(f"dock shots {lang}", dock_shots, str(exe), lang, theme)
         if args.undo_only:
