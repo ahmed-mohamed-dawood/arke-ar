@@ -101,6 +101,11 @@ jobs:
       # of the wrong page is caught by the log rather than trusted by the picture.
       # Both sizes the page is judged at: the one the reference was drawn for, and the wider one the
       # cards sit in a row at. One script, two runs, and the size is in every file name.
+      # A script with an Arabic literal outside a comment is read as ANSI by PowerShell 5.1 and types
+      # mojibake: this is the check that stops that before a run spends twenty minutes on a build.
+      - name: no non-ASCII in the scripts
+        shell: powershell
+        run: ./tools/check-ps1-ascii.ps1
       - name: About shot 1200x760
         shell: powershell
         run: ./tools/about-shot.ps1 -Theme dark -Lang ar -Width 1200 -Height 760 -Exe 'target\release\atheer.exe'
