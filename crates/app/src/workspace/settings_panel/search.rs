@@ -282,8 +282,35 @@ fn flash_color(t: f32) -> gpui::Rgba {
 }
 
 /// The rows matching `query`: every word of it is in the row's title, second line or extra words,
-/// in the UI language or in English (`english`). Rows whose title has every word come first;
+/// in Arabic or in English ([`findable`]). Rows whose title has every word come first;
 /// otherwise the order of `rows` is kept. A row shown twice on a page counts once.
+/// What one string can be found by, lowercased: the string itself, its text in Arabic and in
+/// English when it is one of Atheer's keys (`settings.about`) rather than words, and the English
+/// text of the words when the UI is not English.
+///
+/// A page or a row whose title is its key used to be findable by the key's English words and by
+/// nothing else: in an Arabic UI, «حول» matched no row at all, and the About page could not be
+/// reached from the box a person searches in.
+fn findable(text: &str) -> Vec<String> {
+    let mut out = vec![text.to_lowercase()];
+    let backend = crate::_rust_i18n_backend();
+    for locale in ["ar", "en"] {
+        let Some(shown) = backend.translate(locale, text) else {
+            continue;
+        };
+        let shown = shown.to_lowercase();
+        if !out.contains(&shown) {
+            out.push(shown);
+        }
+    }
+    for en in english(text) {
+        if !out.contains(&en) {
+            out.push(en);
+        }
+    }
+    out
+}
+
 fn matches(rows: &[Row], query: &str, english: &dyn Fn(&str) -> Vec<String>) -> Vec<Row> {
     let query = query.to_lowercase();
     let words: Vec<&str> = query.split_whitespace().collect();
@@ -291,14 +318,7 @@ fn matches(rows: &[Row], query: &str, english: &dyn Fn(&str) -> Vec<String>) -> 
         return Vec::new();
     }
     let has_all = |text: &str| words.iter().all(|w| text.contains(w));
-    let texts = |text: &str| {
-        let mut out = text.to_lowercase();
-        for en in english(text) {
-            out.push('\n');
-            out.push_str(&en);
-        }
-        out
-    };
+    let texts = |text: &str| findable(text).join("\n");
     let mut seen = std::collections::HashSet::new();
     let mut found: Vec<(bool, Row)> = Vec::new();
     for row in rows {
@@ -686,6 +706,31 @@ impl SettingsPanel {
 
 #[cfg(test)]
 mod tests {
+
+    fn about_page() -> Vec<Row> {
+        vec![Row {
+            page: 0,
+            title: "settings.about".into(),
+            desc: None,
+            keywords: &[],
+            whole_page: true,
+        }]
+    }
+
+    /// The About page is registered by its key, and it has to be found by what the page says — in
+    /// an Arabic UI as well as an English one. It used to be found by `about` only: «حول» was in no
+    /// index, so the settings search said "لا توجد عناصر مطابقة" for the page's own name.
+    #[test]
+    fn a_page_registered_by_its_key_is_found_in_arabic_and_in_english() {
+        rust_i18n::set_locale("ar");
+        for query in ["حول", "about"] {
+            let hits = matches(&about_page(), query, &english);
+            assert_eq!(hits.len(), 1, "«{query}» did not find the About page");
+        }
+        rust_i18n::set_locale("en");
+        let hits = matches(&about_page(), "about", &english);
+        assert_eq!(hits.len(), 1, "«about» did not find the About page in English");
+    }
     use super::*;
 
     fn row(page: usize, title: &str, desc: Option<&str>) -> Row {
@@ -792,3 +837,4 @@ mod tests {
         assert!(flash_color(1.).a.abs() < f32::EPSILON);
     }
 }
+
