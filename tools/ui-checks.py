@@ -1967,6 +1967,52 @@ def sidebar_shade_shots(exe, lang, theme="light", opacity=100):
         collect_log(profile)
 
 
+def hams_log(exe, lang, theme="light"):
+    """Click the «؟» beside Up, wait 1.5 s, and hand back every line the app wrote about him since
+    the click, with one whole-screen shot. No tree walking: the bubble is a div, it is not there."""
+    profile = fresh_profile(theme, lang, width=1200)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(5)
+        user32.SetCursorPos(600, 300)
+        time.sleep(0.6)
+        before = app_log_text(profile)
+        r, name = toolbar_up(win)
+        if r is None:
+            raise RuntimeError("no Up button")
+        bx = int(r.left) - 12 if lang == "ar" else int(r.right) + 12
+        by = (int(r.top) + int(r.bottom)) // 2
+        log(f"badge click at ({bx},{by}) beside {name!r}")
+        click_at(bx, by)
+        time.sleep(1.5)
+        ImageGrab.grab().save(OUT / f"{lang}-hamslog-screen.png")
+        log(f"shot {lang}-hamslog-screen.png (whole screen)")
+        h = hams_window(proc.pid, win.handle)
+        if h is not None:
+            hr = h.rectangle()
+            log(f"hams window: ({hr.left},{hr.top})-({hr.right},{hr.bottom})")
+        after = app_log_text(profile)
+        fresh = after[len(before):] if after.startswith(before) else after
+        lines = fresh.splitlines()
+        log(f"app log lines after the click: {len(lines)}")
+        his = [ln for ln in lines if "hams:" in ln.casefold()]
+        log(f"lines with 'hams:': {len(his)}")
+        for ln in his:
+            log(f"  HAMS {ln}")
+        for ln in lines:
+            if "hams:" not in ln.casefold() and "ERROR" in ln:
+                log(f"  OTHER {ln[:200]}")
+        return f"{len(his)} hams lines of {len(lines)}"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def hams_window(pid, main_handle):
     for w in windows_of(pid):
         try:
@@ -2124,6 +2170,7 @@ def main():
     parser.add_argument("--hams-shots", action="store_true")
     parser.add_argument("--hams-probe", action="store_true")
     parser.add_argument("--hams-accept", action="store_true")
+    parser.add_argument("--hams-log", action="store_true")
     parser.add_argument("--sidebar-shade", default="")
     parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
@@ -2145,6 +2192,8 @@ def main():
         if args.sidebar_shade:
             for val in args.sidebar_shade.split(","):
                 step(f"sidebar shade {lang} {val}", sidebar_shade_shots, str(exe), lang, theme, int(val))
+        if args.hams_log:
+            step(f"hams log {lang}", hams_log, str(exe), lang, theme)
         if args.hams_accept:
             step(f"hams accept {lang}", hams_accept, str(exe), lang, theme)
         if args.hams_probe:
