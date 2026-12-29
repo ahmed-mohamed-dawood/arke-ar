@@ -86,11 +86,56 @@ pub(crate) fn follow_motion(store: &gpui::Entity<settings::SettingsStore>, cx: &
 /// a thread of its own (this one may not touch the filesystem), and one that has gone or no longer
 /// reads leaves Atheer's own palette in place rather than half of a theme.
 pub(crate) fn follow_theme(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
-    read_theme(store.read(cx).settings.theme_file.clone(), cx);
-    cx.observe(store, |store, cx| {
-        read_theme(store.read(cx).settings.theme_file.clone(), cx);
-    })
-    .detach();
+    follow_theme_now(store, cx);
+    cx.observe(store, |store, cx| follow_theme_now(&store, cx))
+        .detach();
+}
+
+/// The theme the settings name, from the start and on every change: a theme file when one is set,
+/// else one of the themes Atheer ships, else Atheer's own palette.
+fn follow_theme_now(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
+    let (file, choice) = {
+        let read = store.read(cx);
+        (
+            read.settings.theme_file.clone(),
+            read.settings.theme_choice.clone(),
+        )
+    };
+    if file.is_some() {
+        read_theme(file, cx);
+    } else {
+        apply_theme_choice(choice.as_deref(), cx);
+    }
+}
+
+/// The id of the theme the interface is drawn with now, so a change of any other setting does not
+/// repaint every window for a palette that is already on.
+static APPLIED_THEME: parking_lot::RwLock<Option<String>> = parking_lot::RwLock::new(None);
+
+/// Puts one of the shipped themes on (`theme_catalog`), or Atheer's own palette for `None`. Called
+/// by the Themes page through the settings, so the choice outlives the window.
+pub(crate) fn apply_theme_choice(id: Option<&str>, cx: &mut App) {
+    let wanted = id.map(str::to_owned);
+    {
+        let mut applied = APPLIED_THEME.write();
+        if *applied == wanted {
+            return;
+        }
+        *applied = wanted.clone();
+    }
+    match wanted.as_deref().and_then(crate::theme_catalog::find) {
+        Some(theme) => {
+            log::info!("theme: {:?} applied", theme.id);
+            theme::apply_theme(theme);
+        }
+        None => {
+            if wanted.is_some() {
+                log::warn!("theme: {:?} is not in the catalogue", wanted);
+            }
+            theme::clear_theme();
+        }
+    }
+    cx.refresh_windows();
 }
 
 /// Reads the theme the settings name off this thread and applies it here when it lands.

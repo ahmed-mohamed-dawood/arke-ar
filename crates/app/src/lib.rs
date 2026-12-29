@@ -208,6 +208,8 @@ mod startup_wait;
 mod system_look;
 mod tags;
 mod texts;
+/// The themes Atheer ships (`themes/atheer-themes.json`), read for the Themes page.
+mod theme_catalog;
 #[cfg(windows)]
 mod thumb_host;
 /// Where video thumbnails aren't ported: there is no host process, so a video has no picture of

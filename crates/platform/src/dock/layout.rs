@@ -9,11 +9,11 @@
 //!
 //! The numbers are rustyfiles' own, so that the port stays comparable with it: the glass is
 //! [`MIDDLE_HEIGHT`] design pixels tall, [`MARGIN_BOTTOM`] above the work area's bottom edge (and
-//! so above the taskbar), and centred on the work area. The WINDOW is larger than the glass on
-//! its sides: [`EDGE_MARGIN`] all around and [`MIDDLE_RESERVE`] more on the left and the right.
-//! Nothing is kept above the glass: no icon grows out of the bar, and the preview has a window of
-//! its own, so the blur behind the bar covers the bar and nothing above it. What is outside the
-//! glass is transparent and lets the pointer through, see [`super::hit`].
+//! so above the taskbar), and centred on the work area. The WINDOW is the glass itself: no margin
+//! on any side. It used to be the glass grown by [`EDGE_MARGIN`] and [`MIDDLE_RESERVE`], and that
+//! margin was a band of the window's own acrylic around the bar on all four sides, because Windows
+//! 10 fills the whole window with a backdrop and ignores the region doing it. The region is the
+//! glass and the pointer follows it, see [`super::hit`].
 
 /// A rectangle in device pixels, in screen coordinates. `right` and `bottom` are exclusive, as
 /// Windows' own `RECT` has them.
@@ -394,36 +394,20 @@ impl Placement {
     }
 }
 
-/// The window for this glass: [`EDGE_MARGIN`] on every side and [`MIDDLE_RESERVE`] more on the left
-/// and the right, all cut to `monitor` (a margin that would reach into the next monitor, or off the
-/// screen, holds nothing that could be seen). The glass stays exactly where [`island`] put it, so
-/// only the window grows. Nothing is kept above it: no icon grows out of the bar any more, and the
-/// preview that used to need the room has a window of its own, so the window is the bar's height
-/// and the blur behind it covers the bar and nothing above it. Pure.
+/// The window for this glass: the glass itself, with no margin at all.
+///
+/// It used to be the glass grown by [`EDGE_MARGIN`] on every side and [`MIDDLE_RESERVE`] more on
+/// the left and the right, for a pointer that had room to cross the edge and for a middle cell
+/// with space beside it. Neither is needed now: the region is the glass and the pointer follows
+/// it, and no icon grows out of the bar. What the margin did keep was a band of the window's own
+/// acrylic around the bar on all four sides, because Windows 10 fills the whole window with a
+/// backdrop and ignores the region doing it — a blurred frame standing off the glass, which is the
+/// ugliest thing on the screen. With the window equal to the glass the backdrop can only be the
+/// bar, on either Windows. The `monitor` argument stays for the signature and for a later shape
+/// that keeps room beside the bar again. Pure.
 pub fn placement(glass: Rect, monitor: Rect, scale: f32) -> Placement {
-    let edge = px(EDGE_MARGIN, scale);
-    let reserve = px(MIDDLE_RESERVE, scale);
-    Placement {
-        window: inflate_within(glass, edge + reserve, edge + reserve, edge, edge, monitor),
-        glass,
-    }
-}
-
-/// Grows `glass` by these margins and keeps it inside `monitor`. Pure.
-fn inflate_within(
-    glass: Rect,
-    left: i32,
-    right: i32,
-    top: i32,
-    bottom: i32,
-    monitor: Rect,
-) -> Rect {
-    Rect {
-        left: (glass.left - left).max(monitor.left.min(glass.left)),
-        top: (glass.top - top).max(monitor.top.min(glass.top)),
-        right: (glass.right + right).min(monitor.right.max(glass.right)),
-        bottom: (glass.bottom + bottom).min(monitor.bottom.max(glass.bottom)),
-    }
+    let _ = (monitor, scale);
+    Placement { window: glass, glass }
 }
 
 #[cfg(test)]
@@ -741,24 +725,27 @@ mod tests {
     }
 
     #[test]
-    fn the_window_holds_the_glass_and_its_own_margin() {
+    fn the_window_is_the_glass_and_holds_no_margin() {
         let glass = island(WORK, 1.0, 720.0);
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.0);
         assert_eq!(place.glass, glass);
-        assert_eq!(place.margins(), [44, 4, 44, 4]);
-        assert!(place.window.covers(&glass));
-        // the glass's own coordinates inside the window
-        assert_eq!(place.glass_in_window(), [44.0, 4.0, 720.0, 72.0]);
+        // No margin: the window's backdrop is the window, and a margin was a band of acrylic
+        // standing off the bar on all four sides (Windows 10 fills the window and ignores the
+        // region doing it).
+        assert_eq!(place.margins(), [0, 0, 0, 0]);
+        assert_eq!(place.window, glass);
+        assert_eq!(place.glass_in_window(), [0.0, 0.0, 720.0, 72.0]);
     }
 
     #[test]
     fn a_window_never_reaches_into_the_next_monitor() {
-        // a dock whose left side stands on the screen's edge keeps only the margin that is on it
+        // a dock standing on the screen's edge: the window is the glass, so it ends where the
+        // glass does and there is no margin to keep off the next monitor
         let glass = Rect::from_xywh(0, 100, 720, 72);
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.0);
         assert_eq!(place.window.left, 0, "no room to the left of the screen");
-        assert_eq!(place.margins()[0], 0);
-        assert_eq!(place.window.right, 720 + 44);
+        assert_eq!(place.window.right, 720);
+        assert_eq!(place.margins(), [0, 0, 0, 0]);
     }
 
     #[test]
@@ -774,32 +761,27 @@ mod tests {
         assert_eq!(glass.left + glass.right, WORK.right);
         // 150 %: the window around it grows with the glass, and no margin loses a pixel
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.25);
-        // 44 / 4 / 44 / 4 at 125 %: nothing is kept above the bar any more (no icon grows out of
-        // it and the preview has a window of its own, `placement`), so the top is the edge margin
-        // like the bottom, not the 34 px of headroom this line used to expect.
-        assert_eq!(place.margins(), [55, 5, 55, 5], "44 / 4 / 44 / 4 at 125 %");
+        // no margin at any scale: the window is the glass, so the scale moves the glass alone
+        assert_eq!(place.margins(), [0, 0, 0, 0], "no margin at 125 %");
+        assert_eq!(place.window, place.glass);
         let glass = island(WORK, 1.5, 720.0);
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.5);
-        assert_eq!(place.margins(), [66, 6, 66, 6], "44 / 4 / 44 / 4 at 150 %");
-        assert!(place.window.covers(&place.glass));
+        assert_eq!(place.margins(), [0, 0, 0, 0], "no margin at 150 %");
+        assert_eq!(place.window, place.glass);
     }
 
     #[test]
     fn a_screen_too_short_for_the_window_keeps_the_window_on_it() {
-        // a work area 80 px tall cannot hold a 72 px glass and 34 px of headroom above it: the
-        // headroom gives way, not the glass, and the window never leaves the monitor
+        // the window is the glass, so a short work area leaves the window exactly on the glass:
+        // there is no headroom above the bar to give way any more
         let work = Rect::from_xywh(0, 0, 800, 80);
         let monitor = Rect::from_xywh(0, 0, 800, 80);
         let glass = island(work, 1.0, 720.0);
         assert_eq!(glass, Rect::from_xywh(40, 4, 720, 72));
         let place = placement(glass, monitor, 1.0);
-        assert!(
-            place.window.covers(&glass),
-            "the glass is whole: {:?}",
-            place.window
-        );
-        assert_eq!(place.window.top, 0, "no headroom left above it");
-        assert_eq!(place.window.bottom, 80);
+        assert_eq!(place.window, glass, "the window is the glass, on the monitor");
+        assert_eq!(place.window.top, 4);
+        assert_eq!(place.window.bottom, 76);
         // and a glass that does not fit at all is cut to the work area, never negative
         let tiny = island(Rect::from_xywh(0, 0, 10, 40), 1.0, 720.0);
         assert_eq!(tiny.width(), 10);

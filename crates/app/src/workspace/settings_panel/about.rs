@@ -54,12 +54,13 @@ fn png(bytes: &'static [u8]) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Png, bytes.to_vec()))
 }
 
-// Hero card: 241 px tall at 100%, as the design measured it.
+// Hero card: 280 px tall at 100%: the design's 241 left the portrait small and a band of the card
+// empty under the text, so the room the three cards below did not need went to the hero.
 fn hero_h() -> gpui::Pixels {
-    theme::scaled_px(241.)
+    theme::scaled_px(280.)
 }
 fn card_h() -> gpui::Pixels {
-    theme::scaled_px(311.)
+    theme::scaled_px(285.)
 }
 fn card_r() -> gpui::Pixels {
     theme::scaled_px(16.)
@@ -101,7 +102,16 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                     div()
                         .relative()
                         .flex_none()
-                        .child(glow(theme::scaled_px(150.), 0.55))
+                        // The light is placed by its own corner, half its size each way, so the
+                        // point it is drawn around has to be the mark's middle: half the mark
+                        // along, not its corner, where the light hung off the icon's top left.
+                        .child(
+                            div()
+                                .absolute()
+                                .left(theme::scaled_px(31.))
+                                .top(theme::scaled_px(31.))
+                                .child(glow(theme::scaled_px(150.), 0.55)),
+                        )
                         .child(img(MARK.clone()).size(theme::scaled_px(62.))),
                 )
                 .child(
@@ -288,6 +298,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
             // it: the glow covers the card and stops, instead of washing the cards below.
             div()
                 .absolute()
+                .left(theme::scaled_px(215.))
                 .bottom(theme::scaled_px(215.))
                 .child(glow(theme::scaled_px(430.), 0.75)),
         )
@@ -307,7 +318,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                         (false, true) => AUTHOR_EN_BW.clone(),
                         (false, false) => AUTHOR_EN.clone(),
                     })
-                    .h(theme::scaled_px(262.))
+                    .h(theme::scaled_px(300.))
                     .flex_none()
                     .debug_selector(|| "about-photo".to_owned()),
                 ),
@@ -343,12 +354,15 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
         // tall as the text needs (never less than the drawn height), and the portrait sits on its
         // bottom edge: if the text ever takes one line more, the card grows under the photo
         // instead of the text spilling past its border.
-        let row = card.h(hero_h()).flex_row().items_end();
-        if rtl {
-            row.child(photo).child(text)
-        } else {
-            row.child(text).child(photo)
-        }
+        // The text is written first and the portrait second: the layout puts them right to left
+        // when the interface is Arabic, so the text is on the right and the portrait on the left
+        // there, and the other way round in English. Swapping them here as well mirrored the
+        // Arabic page twice, which put the portrait back on the right.
+        card.h(hero_h())
+            .flex_row()
+            .items_end()
+            .child(text)
+            .child(photo)
     };
     card.into_any_element()
 }
@@ -466,7 +480,8 @@ fn card_title(icon: &'static str, title: impl Into<String>) -> AnyElement {
         .into_any_element()
 }
 
-fn item(glyph: &'static str, title: impl Into<String>, sub: impl Into<String>) -> AnyElement {
+/// One line of this version's notes: a bullet in the glyph column, and the sentence beside it.
+fn note_line(text: String) -> AnyElement {
     div()
         .flex()
         .gap(theme::s_8())
@@ -476,26 +491,14 @@ fn item(glyph: &'static str, title: impl Into<String>, sub: impl Into<String>) -
                 .w(theme::scaled_px(22.))
                 .text_size(theme::fs_12())
                 .text_color(theme::text_subtle())
-                .child(readable(glyph.to_owned())),
+                .child(readable("•".to_owned())),
         )
         .child(
             div()
-                .flex()
-                .flex_col()
-                .gap(theme::scaled_px(2.))
-                .child(
-                    div()
-                        .text_size(theme::fs_13())
-                        .font_weight(theme::FW_STRONG)
-                        .text_color(theme::text())
-                        .child(readable(title.into())),
-                )
-                .child(
-                    div()
-                        .text_size(theme::fs_12())
-                        .text_color(theme::text_muted())
-                        .child(readable(sub.into())),
-                ),
+                .min_w_0()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(readable(text)),
         )
         .into_any_element()
 }
@@ -539,6 +542,27 @@ fn primary_button(
 /// "What changed in Atheer": the three lines of this version's work, and the link to the whole
 /// list (What's New).
 fn changes_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
+    // The three lines are this version's own, read from the notes built into the exe
+    // (`crates/app/assets/notes/atheer.md` and `atheer.ar.md`, the same file What's new reads and
+    // the update's notes come from). They used to be three fixed sentences in the locale, so the
+    // card said what Atheer is for instead of what this build changed.
+    let release = crate::whats_new::available(
+        crate::build_info::VERSION,
+        crate::whats_new::notes_lang(),
+    );
+    let mut lines: Vec<String> = release
+        .blocks
+        .iter()
+        .filter_map(|block| match block {
+            crate::whats_new::Block::Item(text) => Some(crate::whats_new::plain(text)),
+            _ => None,
+        })
+        .take(3)
+        .collect();
+    if lines.is_empty() {
+        // A version the notes have not been written up for yet: name it rather than say nothing.
+        lines.push(format!("v{}", crate::build_info::VERSION));
+    }
     frame("about-changes")
         .child(card_title("✦", t!("settings.about_changed").into_owned()))
         .child(
@@ -546,21 +570,7 @@ fn changes_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
                 .flex()
                 .flex_col()
                 .gap(theme::s_12())
-                .child(item(
-                    "Aa",
-                    t!("settings.about_c1").into_owned(),
-                    t!("settings.about_c1s").into_owned(),
-                ))
-                .child(item(
-                    "▤",
-                    t!("settings.about_c2").into_owned(),
-                    t!("settings.about_c2s").into_owned(),
-                ))
-                .child(item(
-                    "ϟ",
-                    t!("settings.about_c3").into_owned(),
-                    t!("settings.about_c3s").into_owned(),
-                )),
+                .children(lines.into_iter().map(note_line)),
         )
         .child(div().flex_1())
         // "See all" opens the page it promises: this version and the ones before, the same page

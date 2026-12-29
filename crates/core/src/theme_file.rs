@@ -294,6 +294,30 @@ impl Default for Motion {
 pub fn read(text: &str) -> Result<Read, ReadError> {
     let theme: Theme =
         serde_json::from_str(text).map_err(|err| ReadError::Malformed(err.to_string()))?;
+    normalize(theme)
+}
+
+/// The catalogue the site publishes as one file (`themes/atheer-themes.json`): every theme in it,
+/// read as a theme file is read, so the page shows what the site would have shown. A theme the
+/// reader refuses is left out and the rest still load — one bad entry in a shipped file must not
+/// empty the page. Pure.
+pub fn read_catalog(text: &str) -> Result<Vec<Read>, ReadError> {
+    #[derive(Deserialize)]
+    struct Catalogue {
+        #[serde(default)]
+        themes: Vec<Theme>,
+    }
+    let catalogue: Catalogue =
+        serde_json::from_str(text).map_err(|err| ReadError::Malformed(err.to_string()))?;
+    Ok(catalogue
+        .themes
+        .into_iter()
+        .filter_map(|theme| normalize(theme).ok())
+        .collect())
+}
+
+/// A parsed theme with the site's defaults and limits applied. Pure.
+fn normalize(theme: Theme) -> Result<Read, ReadError> {
     let mut warnings = Vec::new();
     let mut theme = theme;
 

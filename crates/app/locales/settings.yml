@@ -134,6 +134,15 @@ settings.theme_pure_black:
 settings.pure_black_note:
   en: "Leaves out the window background and tint"
   ar: بيستغنى عن خلفية النافذة والتدرّج
+settings.themes_title:
+  en: "Themes"
+  ar: "الثيمات"
+settings.themes_desc:
+  en: "The thirty themes Atheer ships. Pick one and the whole window takes its colours, its corners and its surface at once."
+  ar: "التلاتين ثيم اللي أثير بتيجي بيهم. اختار واحد والشباك كله بياخد ألوانه وزواياه وسطحه في نفس اللحظة."
+settings.themes_reset:
+  en: "Back to Atheer's own"
+  ar: "رجوع لأصلي أثير"
 settings.theme_file:
   en: "Theme file"
   ar: "ملف السمة"
@@ -1089,8 +1098,8 @@ settings.about_c3s:
   en: "Substantial fixes and faster paths"
   ar: "إصلاحات جوهرية ومسارات أسرع"
 settings.about_see_all:
-  en: "See everything Atheer can do"
-  ar: "عرض جميع مميزات أثير"
+  en: "See all changes"
+  ar: "عرض كل التغييرات"
 settings.about_updates:
   en: "Updates & Diagnostics"
   ar: "التحديثات والتشخيص"
@@ -1121,9 +1130,6 @@ settings.about_source_code:
 settings.about_licenses:
   en: "Licenses"
   ar: "التراخيص"
-settings.themes_desc:
-  en: "A theme is one look. The window and the dock each keep their own, so choosing one here never changes the other. Give a look to the window, to the dock, or to both."
-  ar: "الثيم شكل واحد. النافذة والدوك كل واحد بيحتفظ بثيمه، فاختيار حاجة هنا عمره ما بيغيّر التانية. دّي الشكل للنافذة، أو للدوك، أو للاتنين."
 settings.themes_dark:
   en: "Dark"
   ar: "داكن"
@@ -1179,8 +1185,20 @@ settings.dock_magnify:
   en: "Grow under the pointer"
   ar: "تكبير الأيقونة تحت المؤشر"
 settings.dock_magnify_desc:
-  en: "How much an icon grows while the pointer is on it, as a share of the app's own motion (25%): 100% as everywhere else in Atheer, 0% no growth."
-  ar: "قد إيه الأيقونة بتكبر والمؤشر عليها، نسبة لحركة البرنامج نفسها (٢٥٪): ١٠٠٪ زي باقي أثير، ٠٪ من غير تكبير خالص."
+  en: "How strongly an icon grows while the pointer is on it. The icon under the pointer is the biggest, the ones beside it grow less, and past one icon either side nothing moves. Off leaves the halo alone."
+  ar: "قوة تكبير الأيقونة والمؤشر عليها. الأيقونة اللي تحت المؤشر هي الأكبر، واللي جنبها بتكبر أقل، وأبعد من أيقونة على كل جنب مفيش حاجة بتتحرك. «مقفول» بيسيب الهالة بس."
+settings.dock_magnify_off:
+  en: "Off"
+  ar: "مقفول"
+settings.dock_magnify_100:
+  en: "Light"
+  ar: "خفيف"
+settings.dock_magnify_150:
+  en: "Clear"
+  ar: "واضح"
+settings.dock_magnify_200:
+  en: "Full"
+  ar: "كامل"
 settings.dock_full:
   en: "Fill the screen"
   ar: "يملأ الشاشة"

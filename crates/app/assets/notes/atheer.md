@@ -1,8 +1,17 @@
 # What's new in Atheer
 
+## 0.17.53 (2026-12-29)
+
+- Themes page: rewritten from scratch, and "Transparent" and "No glass" now actually take effect.
+- Dock magnification: the icon under the pointer is the one that grows, and the strength is now a setting.
+- About page: the photo and the text now sit where they belong in Arabic.
+- Sidebar: its opacity now follows the middle column's.
+- Start menu: fixed in Arabic, with the letter at the start of the row and the name at the end.
+- Dock: a window that returns no snapshot now shows the app's icon instead of a black square.
+
 ## 0.17.52 (2026-12-29)
 
-- The About page's copyright line reads the same in Arabic and in English, and the owner's name is no longer repeated in it.
+- The copyright line on the About page now reads the same in Arabic and in English.
 
 ## 0.17.51 (2026-12-29)
 

@@ -64,6 +64,7 @@ mod sorting;
 mod startup;
 mod sync_jobs;
 mod tabs_sidebar;
+mod themes;
 mod thumbs;
 mod tiles;
 
