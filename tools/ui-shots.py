@@ -487,6 +487,22 @@ def widgets_tour(exe, tag, theme, lang, profile):
             user32.SetCursorPos(180, 180)
             time.sleep(4)
             shot(f"{tag}-10-widgets-open")
+            # The downloads emptied and the app started again, so the tabs widget is photographed
+            # with nothing in it: a pane with no line in it says nothing about the widget.
+            proc.kill()
+            time.sleep(3)
+            for item in (Path.home() / "Downloads").glob("*"):
+                try:
+                    item.unlink()
+                except Exception:
+                    log(f"could not remove {item}")
+            proc = launch(exe, None, theme, lang, profile, extra=["--background"])
+            time.sleep(18)
+            minimize_console()
+            clear_the_desk(proc.pid)
+            user32.SetCursorPos(4, 4)
+            time.sleep(2)
+            shot(f"{tag}-11-widgets-empty")
         finally:
             proc.kill()
             subprocess.run(["taskkill", "/F", "/IM", "atheer.exe"], capture_output=True)

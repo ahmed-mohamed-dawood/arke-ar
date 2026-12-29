@@ -37,6 +37,10 @@ use crate::theme;
 
 /// Icons drawn in the collapsed 2×2 preview.
 const PREVIEW: usize = 4;
+/// How many characters of a name a tile shows before the ellipsis: one line of a file's name,
+/// and two of an application's, which are cut at the first line to stay the same height.
+const NAME_CHARS: usize = 14;
+const APP_NAME_CHARS: usize = 30;
 /// Applications a launchpad lists.
 const APPS_MAX: usize = 48;
 /// Items read for the opened grid; the rest of the folder is reached by opening it.
@@ -774,6 +778,19 @@ fn note_file() -> Option<PathBuf> {
     crate::paths::roaming_file("widget-note.txt")
 }
 
+/// A name cut to `max` characters, with the ellipsis where the cut is: the beginning is always
+/// kept, whatever the interface's direction. Left to the layout's own truncation, a Latin name in
+/// an Arabic window lost its first letter and showed the ellipsis at the wrong end, so the name
+/// read as something it is not.
+fn fitted(name: &str, max: usize) -> SharedString {
+    let mut chars = name.chars();
+    let head: String = chars.by_ref().take(max.saturating_sub(1)).collect();
+    if chars.next().is_none() {
+        return SharedString::from(name.to_owned());
+    }
+    SharedString::from(format!("{}…", head.trim_end()))
+}
+
 /// The user's downloads, where a tabs widget starts: the folders beside the desktop, not the
 /// desktop itself.
 fn downloads_folder() -> Option<PathBuf> {
@@ -1165,8 +1182,7 @@ impl WidgetView {
                     .overflow_hidden()
                     .text_size(theme::fs_11())
                     .text_color(theme::text_muted())
-                    .truncate()
-                    .child(entry.name.clone()),
+                    .child(fitted(&entry.name, NAME_CHARS)),
             )
             .into_any_element()
     }
@@ -1260,7 +1276,7 @@ impl WidgetView {
                     .overflow_hidden()
                     .text_size(theme::fs_11())
                     .text_color(theme::text_muted())
-                    .child(name),
+                    .child(fitted(&name, APP_NAME_CHARS)),
             )
             .on_mouse_down(
                 MouseButton::Left,
