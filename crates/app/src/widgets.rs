@@ -220,16 +220,7 @@ impl WidgetCfg {
         Self {
             kind,
             enabled: true,
-            // The desktop already has the glass box: a tabs widget that opened on the same
-            // folder showed the same files twice the first time the app ran, which reads as a
-            // mistake rather than a widget.
-            folder: if kind == WidgetKind::Tabs {
-                downloads_folder()
-                    .map(|dir| dir.to_string_lossy().into_owned())
-                    .unwrap_or_default()
-            } else {
-                String::new()
-            },
+            folder: String::new(),
             folders: Vec::new(),
             look: WidgetLook::default(),
             opacity: 88,
@@ -242,9 +233,16 @@ impl WidgetCfg {
         }
     }
 
-    /// The folder it shows, or the desktop's when it was not given one.
+    /// The folder it shows, or the one its kind starts on when it was not given one: the desktop,
+    /// but the downloads for the tabs, whose first run beside the glass box showed the same files
+    /// twice.
     pub(crate) fn dir(&self) -> PathBuf {
         if self.folder.is_empty() {
+            if self.kind == WidgetKind::Tabs
+                && let Some(downloads) = downloads_folder()
+            {
+                return downloads;
+            }
             desktop_folder()
         } else {
             PathBuf::from(&self.folder)
