@@ -4,7 +4,6 @@
 
 - Basit's page asks before a change that cannot be undone: the Recycle Bin and a shell verb ask every time; a move asks when it is more than one file, another drive, outside the folder, or a place Windows lives in; and emptying a shelf of three or more.
 - Settings search finds a row by its Arabic text.
-- Under the hood: Basit's rules are a tool in the repo, the label list is one source with an "ask" class, the corpus goes through the program's own rules before training, no row is dropped without being counted in report.json (a label the list does not know stops the run), training is softmax only, and the measurement writes small classes, typos and franco apart. The model itself is not in this release.
 
 ## 0.17.53 (2026-12-29)
 
@@ -30,9 +29,6 @@
 
 ### About
 - The About page is built again: the picture, the hero and the signature sit where they belong at every window width.
-
-### Under the hood
-- Internal fixes with nothing new to look at: the keyboard lives in its own layer, dropping on the tag rows and the sidebar goes through the one drop policy, and Atheer's own environment variables are left alone.
 
 ## 0.17.47 (2026-12-29)
 
