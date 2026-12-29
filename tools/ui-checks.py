@@ -1798,6 +1798,102 @@ def hams_probe(exe, lang, theme="light"):
         collect_log(profile)
 
 
+def app_log_text(profile):
+    """What the app itself has written so far, or an empty string when it has written nothing."""
+    for name in ("atheer.log", "arke.log"):
+        for app_dir in ("Atheer", "Mova"):
+            path = profile / "Local" / app_dir / name
+            if path.exists():
+                try:
+                    return path.read_text(encoding="utf-8", errors="replace")
+                except Exception:
+                    continue
+    return ""
+
+
+def hams_accept(exe, lang, theme="light"):
+    """The five things Ahmed set as acceptance for the bounds patch: a clean log after the badge
+    click, his window at the monitor rather than 48 px in the corner, him visible mid flight, the
+    bubble in the accessibility tree a second later, and a way back to his corner."""
+    profile = fresh_profile(theme, lang, width=1200)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(5)
+
+        def where(tag):
+            h = hams_window(proc.pid, win.handle)
+            if h is None:
+                log(f"{tag}: no hams window")
+                return None
+            r = h.rectangle()
+            visible = user32.IsWindowVisible(h.handle)
+            log(f"{tag}: ({r.left},{r.top})-({r.right},{r.bottom}) "
+                f"{r.right - r.left}x{r.bottom - r.top} visible={visible}")
+            return (r.left, r.top, r.right, r.bottom)
+
+        user32.SetCursorPos(600, 300)
+        time.sleep(0.6)
+        where("before the click")
+        before = app_log_text(profile)
+        r, name = toolbar_up(win)
+        if r is None:
+            raise RuntimeError("no Up button")
+        bx = int(r.left) - 12 if lang == "ar" else int(r.right) + 12
+        by = (int(r.top) + int(r.bottom)) // 2
+        log(f"badge click at ({bx},{by}) beside {name!r}")
+        click_at(bx, by)
+        time.sleep(0.15)
+        where("150ms after the click")
+        ImageGrab.grab().save(OUT / f"{lang}-accept-02-flight-150ms.png")
+        time.sleep(0.85)
+        where("1s after the click")
+        ImageGrab.grab().save(OUT / f"{lang}-accept-03-bubble-1s.png")
+        after = app_log_text(profile)
+        fresh = after[len(before):] if after.startswith(before) else after
+        bad = [ln for ln in fresh.splitlines() if "RefCell already borrowed" in ln]
+        log(f"new app log lines after the click: {len(fresh.splitlines())}, "
+            f"of them 'RefCell already borrowed': {len(bad)}")
+        for ln in fresh.splitlines()[-14:]:
+            log(f"  app: {ln[:220]}")
+        bubble = []
+        try:
+            for el in win.descendants():
+                aid = el.element_info.automation_id or ""
+                if "hams" in aid.casefold():
+                    bubble.append(f"{aid} {el.element_info.rectangle}")
+        except Exception as exc:
+            log(f"walking the tree failed: {exc}")
+        log(f"hams elements in the tree: {bubble if bubble else 'none'}")
+        # Back to his corner: the bubble's own button if it is there, Escape otherwise.
+        ok = None
+        try:
+            for el in win.descendants():
+                aid = el.element_info.automation_id or ""
+                if aid == "hams-ok":
+                    ok = el
+                    break
+        except Exception:
+            pass
+        if ok is not None:
+            log("clicking hams-ok")
+            activate(ok)
+        else:
+            log("no hams-ok element, sending Escape")
+            chord("esc")
+        time.sleep(1.2)
+        where("after dismissing")
+        ImageGrab.grab().save(OUT / f"{lang}-accept-04-after-dismiss.png")
+        return f"{len(bad)} borrow errors after the click, {len(bubble)} hams elements in the tree"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def hams_window(pid, main_handle):
     for w in windows_of(pid):
         try:
@@ -1954,6 +2050,7 @@ def main():
     parser.add_argument("--dock-magnify", default="")
     parser.add_argument("--hams-shots", action="store_true")
     parser.add_argument("--hams-probe", action="store_true")
+    parser.add_argument("--hams-accept", action="store_true")
     parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
     parser.add_argument("--strict", action="store_true")
@@ -1971,6 +2068,8 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.hams_accept:
+            step(f"hams accept {lang}", hams_accept, str(exe), lang, theme)
         if args.hams_probe:
             step(f"hams probe {lang}", hams_probe, str(exe), lang, theme)
         if args.hams_shots:
