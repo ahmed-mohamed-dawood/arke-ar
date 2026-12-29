@@ -549,7 +549,7 @@ dependencies = [
 
 [[package]]
 name = "atheer-app"
-version = "0.17.48"
+version = "0.17.49"
 dependencies = [
  "accesskit",
  "atheer-core",
@@ -645,7 +645,7 @@ dependencies = [
 
 [[package]]
 name = "atheer-indexd"
-version = "0.17.48"
+version = "0.17.49"
 dependencies = [
  "atheer-core",
  "env_logger",
@@ -725,7 +725,7 @@ dependencies = [
 
 [[package]]
 name = "atheer-smart-assist"
-version = "0.17.48"
+version = "0.17.49"
 dependencies = [
  "log",
  "parking_lot",
