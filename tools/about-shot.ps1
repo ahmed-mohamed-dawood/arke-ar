@@ -90,8 +90,25 @@ Start-Sleep 6
 Log "consoles minimized: $([A]::HideConsoles())"
 Start-Sleep 1
 
+# The handle found at launch is not the one that holds the settings page: opening Settings makes
+# the window again, and a stale handle measures 0x0 and screenshots nothing. Every step asks for
+# the window again, and a step that cannot find one stops the script instead of saving a blank.
+function FindWindow {
+  for ($i = 0; $i -lt 40; $i++) {
+    $h = [A]::WindowOf([uint32]$script:proc.Id)
+    if ($h -ne [IntPtr]::Zero) {
+      $r = [A]::Frame($h)
+      if (($r.r - $r.l) -gt 0 -and ($r.b - $r.t) -gt 0) { return $h }
+    }
+    Start-Sleep -Milliseconds 500
+  }
+  return [IntPtr]::Zero
+}
+
 function Shot($name, $cropTop) {
-  $f = [A]::Frame($window); $pad = 16
+  $script:window = FindWindow
+  if ($script:window -eq [IntPtr]::Zero) { throw "$name : no Atheer window with a size" }
+  $f = [A]::Frame($script:window); $pad = 16
   $w = $f.r - $f.l + 2 * $pad; $h = $f.b - $f.t + 2 * $pad
   $bmp = New-Object Drawing.Bitmap $w, $h; $g = [Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen($f.l - $pad, $f.t - $pad, 0, 0, $bmp.Size)
@@ -103,11 +120,34 @@ function Shot($name, $cropTop) {
   } else { $bmp.Save("$out\$name.png") }
   Log "$name window $($f.l),$($f.t)-$($f.r),$($f.b) size $($f.r - $f.l)x$($f.b - $f.t)"
   $g.Dispose(); $bmp.Dispose()
+  # A picture that is too small, or a file that is too light, is not a screenshot of a page: it is
+  # the shape of a window that was not there. It stops the run rather than being attached as proof.
+  $shot = Get-Item "$out\$name.png"
+  if ($w -lt 400 -or $h -lt 300) { throw "$name : $($w)x$($h) is too small to be a page" }
+  if ($shot.Length -lt 20000) { throw "$name : $($shot.Length) bytes is too little to be a page" }
+}
+
+# What the window says it is, read from the accessibility tree: the page's own heading. A shot of
+# the wrong page looks like a page, so the proof is the text, not the picture.
+function PageSays($needles) {
+  Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+  $root = [System.Windows.Automation.AutomationElement]::FromHandle($script:window)
+  if ($null -eq $root) { return $false }
+  $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+    [System.Windows.Automation.Condition]::TrueCondition)
+  foreach ($el in $all) {
+    $name = $el.Current.Name
+    if ([string]::IsNullOrWhiteSpace($name)) { continue }
+    foreach ($needle in $needles) { if ($name.Contains($needle)) { Log "page says: $name"; return $true } }
+  }
+  return $false
 }
 
 function Key($k) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 1200 }
 
-[A]::SetForegroundWindow($window) | Out-Null; Start-Sleep 2
+$script:window = FindWindow
+if ($script:window -eq [IntPtr]::Zero) { throw 'no Atheer window at launch' }
+[A]::SetForegroundWindow($script:window) | Out-Null; Start-Sleep 2
 Shot '00-folder' $null
 # Settings, the way the shortcut opens it.
 Key '^,'
@@ -126,7 +166,9 @@ Key '{ENTER}'
 Start-Sleep 4
 Shot '03-about' $null
 Shot '03-about-hero' 360
+$wanted = if ($Lang -eq 'ar') { @('حول والتحديثات', 'حول') } else { @('About and updates', 'About') }
+if (-not (PageSays $wanted)) { throw 'the page on screen is not About: its heading is not in the window' }
 
 try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
 Copy-Item "$profileDir\Local\Atheer\atheer.log" $out -ErrorAction SilentlyContinue
-Log 'done: 03-about.png is the page; 03-about-hero.png is its top 360 px'
+Log 'done: 03-about.png is the page, and its heading was read from the window; 03-about-hero.png is its top 360 px'
