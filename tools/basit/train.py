@@ -72,7 +72,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--work", default="work")
     parser.add_argument("--golden", default="tools/basit/golden_eval.jsonl")
-    parser.add_argument("--labels", default="tools/basit/labels.json")
+    parser.add_argument("--labels", default="tools/basit/labels_corpus.json")
     parser.add_argument("--out", default="work/models")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--bucket", type=int, default=200_000)
