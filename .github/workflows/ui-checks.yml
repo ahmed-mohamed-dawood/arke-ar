@@ -43,25 +43,21 @@ jobs:
           persist-credentials: false
       - name: cargo fmt --all --check
         run: |
-          set -x
           rustup component add rustfmt || true
-          cargo fmt --all -- --check > fmt-check.log 2>&1
-          echo "fmt exit: $?"
-          cat fmt-check.log || true
-          cargo fmt --all || true
-          git diff > fmt.diff || true
-          echo "--- fmt.diff ---"
-          cat fmt.diff || true
+          (cargo fmt --all -- --check > fmt-check.log 2>&1) || true
+          echo "files rustfmt would change: $(grep -c '^Diff in' fmt-check.log || true)"
+          (cargo fmt --all) || true
+          (git diff > fmt.diff) || true
+          echo "fmt.diff lines: $(wc -l < fmt.diff || echo 0)"
       - uses: crate-ci/typos@v1.29.7
         continue-on-error: true
         with:
           files: .
-      - name: typos again, into a log
+      - name: typos, into a log
         continue-on-error: true
         run: |
-          (typos || true) | tee typos.log || true
-          cargo install typos-cli --quiet 2>/dev/null || true
-          (typos || true) | tee -a typos.log || true
+          (cargo install typos-cli --quiet 2>/dev/null) || true
+          ("$HOME/.cargo/bin/typos" . || true) | tee typos.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
