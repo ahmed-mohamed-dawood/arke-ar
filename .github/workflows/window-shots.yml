@@ -66,7 +66,7 @@ jobs:
   shots:
     name: window shots (Server 2022)
     runs-on: windows-2022
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,12 +77,18 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build
         run: cargo build -p atheer-app
+      # The About page is photographed from a release build: that is the binary a person runs, and a
+      # debug build cannot draw the page at all (GPUI's `hover()` is a `debug_assert!`, and one div
+      # here takes a hover style twice, so a debug build aborts). The rest of the shots stay on the
+      # debug build, which is the faster one.
+      - name: Build (release, for the About page)
+        run: cargo build --release -p atheer-app
       # The About page with the new photograph: the search box, then the page, then a crop of the
-      # hero. The script says in about-log.txt which page it reached, so a shot of the wrong page
-      # is caught by the log rather than trusted by the picture.
+      # hero. The script says in about-log.txt which page it reached and which exe it ran, so a shot
+      # of the wrong page is caught by the log rather than trusted by the picture.
       - name: About shot
         shell: powershell
-        run: ./tools/about-shot.ps1 -Theme dark -Lang ar
+        run: ./tools/about-shot.ps1 -Theme dark -Lang ar -Exe 'target\release\atheer.exe'
       - name: Screenshots
         shell: powershell
         env:

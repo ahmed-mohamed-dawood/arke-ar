@@ -16,15 +16,23 @@
 # page not being About — look at 03-about.png and the log says which step the shots are from.
 param(
   [ValidateSet('light', 'dark')] [string] $Theme = 'dark',
-  [ValidateSet('system', 'ar')] [string] $Lang = 'ar'
+  [ValidateSet('system', 'ar')] [string] $Lang = 'ar',
+  # The build to photograph. The About page is shipped in a release build, and a debug build dies on
+  # it: GPUI's `hover()` is a `debug_assert!`, and one div on this page gets a hover style twice, so
+  # a debug build aborts on the page a release build draws. Default is the debug build, for a quick
+  # look; the workflow passes the release one, because that is the binary a person runs.
+  [string] $Exe = ''
 )
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
 New-Item -ItemType Directory -Force $out | Out-Null
 function Log($m) { Write-Host $m; Add-Content "$out\about-log.txt" $m }
-$exe = Join-Path (Join-Path (Join-Path $PWD 'target') 'debug') 'atheer.exe'
+if ([string]::IsNullOrWhiteSpace($Exe)) { $Exe = Join-Path 'target\debug' 'atheer.exe' }
+$exe = if ([System.IO.Path]::IsPathRooted($Exe)) { $Exe } else { Join-Path $PWD $Exe }
+if (-not (Test-Path $exe)) { throw "no build at $exe" }
 $build = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuild
-Log "OS build $build, theme $Theme, language $Lang"
+Log "OS build $build, theme $Theme, language $Lang, exe $Exe"
+Log ("exe written {0}, {1:N0} bytes" -f (Get-Item $exe).LastWriteTime, (Get-Item $exe).Length)
 
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
