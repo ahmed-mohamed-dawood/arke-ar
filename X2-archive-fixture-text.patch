@@ -1,0 +1,110 @@
+diff --git a/crates/core/src/archive/tests/fixtures/aes.7z b/crates/core/src/archive/tests/fixtures/aes.7z
+index 8731290a1b21cd97a401b21e22f97777b43ddb87..3b6081e067b7bfee50a7b57b9a4e3daff0541ff9 100644
+GIT binary patch
+literal 294
+zcmV+>0ondHdc3bE8~_9XjVi3*000000000c000000001J>0Rz-9QX8uQ2nLHs7c~0
+z{Q85cjdr`SFDMd`-G`5GC>{(fx?H^W6(sf{Cs5C*MND5t#K@_ie#}M+gNSFe4IMbN
+z?5@Eka*8#Ugej0s#<rrpe!z{-F={V|>%5*>p_w1Z%iQ5)>|W|}5&7aU=G)7Ps{!E4
+z$nx4yYR;Xx;42VPp+-)n)DB_W>NvHsrrqb(4J3(wGtCV&UE@$~tgr5<_>|OIUP}u+
+z@c1ZW_&mxiOcxjI;a?`rhZ(gF$M4qHFDZVwmExoGQgW$EL4ckUr~h(NEwZ*QN9(7&
+s8x{-~25<ohZ~zAj0RRCc2Jr_03R4Hc8+XBZsc&`+VhRCD1cSo>082%N5&!@I
+
+literal 286
+zcmV+(0pb2Pdc3bE8~_B5%n<s}000000000k000000000Mc(Q2ExDV`ot!q?%bm~+z
+z4^}hY89#4y77QTV4*74#lI34>L%_E;$&!5!3ZMl1v$#7nGMU^k(aiCJ2;RxvAo9AQ
+z%he;7g6-^`%gte=$S<xl(aS5IY<ouXWwP7IP^bQ*Q6Fe4dN^;d<SMZ{p*m;Vuwag=
+z6G>aP)p_<4!eGs7Ek+Dkci#`$7<-l*Hjgsf;ERxYYP_d}n@XdGO;l!UPkIy|_|D*P
+zi?VCGv7LfO+^<oZ6eqZ#ez^?==VcGl%7HUbzH!Lz9L?X>Xzt|~24DdRZ~zAj0RRCc
+k2Jr_05>pTDPmli7`_3U~zU}*`%j9+pVhRB;(+m0l0JchlM*si-
+
+diff --git a/crates/core/src/archive/tests/fixtures/aes.zip b/crates/core/src/archive/tests/fixtures/aes.zip
+index 5cb18dff2df4e8e4daf0556edc647e56a3cb47a4..ef2d460aeaf9ed3c2dc548a5a0d995896411bbca 100644
+GIT binary patch
+literal 294
+zcmWIWW@a&FW@JcaP&J$z%K!uoK%C*kz`)AD&5)>9Qc=P<lbwNy!O@kOgJJPjo_k+9
+zqkiNbT)g{o&!)W%Jvz_Sl9y#@FuT?q=D6Es+Eb$TV$qYt3nIDyDumq_r1CeteK<2`
+zYJ_Uc<p;J#4mzRkPtr?zcK_mSnz??JhEDjL%S(T<GBQutW^(StE?3S;HOF&81E>63
+zcJt?tJncVTzozINV?MLaRd;o0k<4U^(g1HpCVOUF?$rl59|#m0mNbHBu<N-P6hLeS
+jMg|E6hVu7OUeoU~qSHt|4De=UgD7WYNCGm}fjA5R9%Nks
+
+literal 281
+zcmWIWW@a&FU}Q*UD0QreWdMR=Aa1Z@U|?n7W=Pa4sVHHb$<DyU;ONTC!5}?%qMr6P
+zH>X#BSHy~MKce@Fnb$%(u=IS+lOJB2H(q{mHa@Ax-6eeX#Lt!&4)R;<cyPdEo2d6I
+zw+f@3A1*VV&}G#>b(lZz!rhvQIWm9w*4nc!G@Z{LvG$PZ9N%K2`io8unw(d;w@sc~
+zEV|(Pr{`6g1uj1WycwD78E`pKALL>nPymw*5C?NXxr_`F3{6@$5>`~-WrWJZDI`w?
+Sc(byB#2JAw2}mylD*^zX3ruhT
+
+diff --git a/crates/core/src/archive/tests/fixtures/deflate64.zip b/crates/core/src/archive/tests/fixtures/deflate64.zip
+index 99ee5bc23b1c8050cd5b9e007dfff60ffc2227ec..4fb6b4575118b8154f18cc69402de0e1690e2257 100644
+GIT binary patch
+literal 285
+zcmWIWW@Zs(W?<lCP&J$zE79~oxR-%}A;XD*ffYz6>XlTKJUw-gw?RRGVMAyhQ+a{N
+zlx_)OxrX1;&ol1d4L>boxao@I>bu5$MRp&*ZJt_}dbdgb&jWV*9|!sCJ~UIA`Qtcy
+zfHxzPJu@yBs{q{$0tyXF8bLJJ{ag$RAT|Rdg9HOZ`THoZ>312?=>Tt5Hi#NVhHxNb
+I1Bk-_0Fbq1`~Uy|
+
+literal 271
+zcmWIWW@Zs(U|`^6D0QreRd%^4RS)Df*fB7$0_jA(l8Tb2Cj)sK6hs&fXz4e~_B0(h
+zvhgG1t@|7-JAUsi{wB3~*``Oi=ex9@%H2Pq+q-+3@{i~9>;L_v5>fx(KERui$({k1
+w8&!a=1OWvw33V|Sl*`B<!O*02BVk4LT}G%poC@$}Wdm^-fiN6MF9OQ|0Qy5~ZvX%Q
+
+diff --git a/crates/core/src/archive/tests/fixtures/lzma.zip b/crates/core/src/archive/tests/fixtures/lzma.zip
+index f0924361f5f8d7d4b3cfd4ff2f464085adf67030..321b8a1e76dd9d501dd12a6b3d5da335598579cb 100644
+GIT binary patch
+literal 243
+zcmWIWW@fQxW?<lBP&J$zE79~oIGKTgA;XD*ffYz6>XlTK2r#iS#4;oRxe9YR*@~As
+zZ;Af(jQvJt-&LO{vbX1~-nFxhp{UAr?V+y+8{}f%|LNN>=XJky!|jNL`+XH_+`@H*
+zrmr}aeP>>EPtzX_-nAYbAt7w%d=1q!nr9snTDs?W#sP)^Z$>72W?b%20a^_L3Jpsd
+rK{VJ^Tnq{zHUlGr1Or3)`zWvJcNx*?0B=?{h#E$Qa3G@%#9;sc_Zvw&
+
+literal 245
+zcmWIWW@fQxU}E57D0QreRd%^4mCC@t&|t^FzzU=j^-3yAq=3v=1_vNlVNPdSx>KHW
+zz4T}KL)xKB-?4r9tm0cxFHycoS^mp2se2pty_sZW^7+){|KFuTgkCRQ@aNV72CE|}
+z(%Sr!f?kITUv^C4G1WM;We?l;qP9D23l0XQhwT6VH?M&qz?+fDo&lFjRDhO)fC89=
+mx{C|SWn_?GXwtfou%h}dBUBzv1$eWvfjEpn7!IU6z%l?j2tpJ9
+
+diff --git a/crates/core/src/archive/tests/fixtures/zipcrypto.zip b/crates/core/src/archive/tests/fixtures/zipcrypto.zip
+index faa25984de4abd80248c3a34ac87f74c5101610f..2cfb3525614c62f3829ce71c4cf1cc836e59bbf7 100644
+GIT binary patch
+literal 256
+zcmWIWW@Zs#W@O-CP&J$zE79~oxPXCyA;XD*ffYz6>XlTKFtkSsM?7_^GL)b5VBIU<
+zD5iGBW0FhQ7JXrz9Q&%OL*S61mAZa=LAzsn%lRz_XI7s0KjC)M!}{*Wub&*Km?+e4
+z{HSEHOM>Jg@i{T9hE5;0vRziZDf#Eq;~(2iluefv-drBx*_Hk7wb{C<0;lFP+{y{?
+zW@NHw#^op#ptC?gp<ziQhz2{6i$MXzW?*EHU|=YJALTXuE+aY};LXYgQNzd(4rELQ
+GaTowLEK|q;
+
+literal 243
+zcmWIWW@Zs#U}WH6D0QreRd%^4mCV4v&|t^FzzU=j^-3yAOkXB{%sbd+b$Vg2;&#>*
+zS06B?3pL61@tIuU+8ZM+v)zqj>cT*q+xsq`y;u+}5<h7nyZAqwHA`}5WN>rd`nt61
+zQ{z{j=1;x*a#mK!-z;`I+GKsedCD$z$?GQ_=G$Grk{xKZCcvAK$({k1J5+!!0RaUt
+n33U}0l*`B<!O*02BVk4LT}G%poC@$}Wdm^-fiN6Mw}E8<<%mQG
+
+diff --git a/crates/core/src/archive/tests/fixtures/zstd-frames.zip b/crates/core/src/archive/tests/fixtures/zstd-frames.zip
+index d1b367db81a4e522c8d39794d7fa32eb0e52f887..638ff537312627e1f277c2e392f0f64758c11435 100644
+GIT binary patch
+literal 214
+zcmWIWW@gc4U|@&^VnqgtrU$}VKvsqm0|P6NPSh)@DACxe|2M%zA(oLrg~_obBQ>>1
+zp(r&mrC6aPBePf`DKR-)p)@Z!BQY;MHAPQ>k)evCHQb*pO#$AFOu7srIGqEOKmuUL
+T1$eWvfy5Yr&=^Sff)xM&oa!%g
+
+literal 210
+zcmWIWW@fQxU|@&^Vg?3fmzz>)K)S(>fq@lBC+d|{lxS?#|C`_-=gY{z!sJ+#ovKij
+znwV0oP?C{ZtdNwLoUKrrmz<H9m!6uUr@+YY;>X3+>SSmM@MdJPXTa?gkn<1#?63fD
+QRyL3jBM=$`=}xdb0GDqt>Hq)$
+
+diff --git a/crates/core/src/archive/tests/fixtures/zstd.zip b/crates/core/src/archive/tests/fixtures/zstd.zip
+index cf43109c8a839344112a298c12ab3b3d3cdd45c5..76d92435d535eb3852cd806f5f3c8f66788fae08 100644
+GIT binary patch
+literal 256
+zcmWIWW@gc4U|@&^VnqgtrU$~NKvsqm0|P6NPSh)@DACxe|2HASF_w`*g~_obBQ>>1
+zp(r&mrC6aPBePf`DKR-)p)@Z!BQY;MHAPQ>kwHr6)Vg^ADCPo<V&DW3Kmal~31+SW
+z10w@NfHxzPE`tbA9J?z(x)1>DCUh+zX=Do!$|HbGuyq06tZX1*CLl}$(k&nk0|442
+BC@cT~
+
+literal 253
+zcmWIWW@fQxU|@)4*yvUftL$=9$_U77uw!6g1=5LnB^4zaTlN1kMEEi?urN6mWv40>
+zr6#5nE0knp7AqtrCTA;@<|St&=B1~m=qWHVy!g}{?jL|+D9{`RP7nbEAVZT7hB7iR
+z1b8zt*)!mF0$3Z6XaK5(ItX10NCMdc5FZ2@7(;<1*t!63RyL3j6A-2W=|&KT0RRC1
+BFK_?=
+
+# end of patch
