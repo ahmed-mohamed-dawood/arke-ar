@@ -690,6 +690,28 @@ impl Hams {
             said.len(),
             self.place
         );
+        // Every piece, and the box the bubble asked for, in the window's own pixels: a bubble
+        // that is drawn and not seen is told apart from a region that does not hold it here.
+        let described: Vec<String> = parts
+            .iter()
+            .map(|part| match part {
+                atheer_platform::dock::hit::Part::Round(round) => format!(
+                    "round {},{}-{},{} r{}",
+                    round.rect.left, round.rect.top, round.rect.right, round.rect.bottom,
+                    round.radius
+                ),
+                atheer_platform::dock::hit::Part::Rect(rect) => format!(
+                    "rect {},{}-{},{}",
+                    rect.left, rect.top, rect.right, rect.bottom
+                ),
+            })
+            .collect();
+        log::info!(
+            "hams: region pieces [{}] own {:?} bubble asked {:?}",
+            described.join(" | "),
+            own,
+            said
+        );
         let took = atheer_platform::dock::hit::set_region(self.hwnd, &parts);
         log::info!("hams: region taken {took} ({} parts)", parts.len());
         if took {
