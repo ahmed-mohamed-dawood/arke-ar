@@ -215,11 +215,22 @@ def main():
         print(json.dumps({k: v for k, v in results[-1].items() if k != "golden_wrong"},
                          ensure_ascii=False))
 
-    # The order is the one that matters: how many sentences that must be asked about came back as
-    # a destructive action, lowest first. A model that is a little less accurate asks one more
-    # question; a model that answers «امسح» to «امسح إيه؟» deletes a file. Accuracy is a floor to
-    # stay above, not the thing that wins. Size is printed and decides nothing: the window that
-    # used to filter on it threw away the best-scoring model for being small.
+    # The cost policy, written here so the code and the document say one thing (MEASUREMENTS.md,
+    # "سياسة وزن التكلفة"):
+    #
+    #   Red line, not negotiable: always_acted == 0 on route_full. A plan that asks every time with
+    #   no confirmation in front of it is a file deleted without a question, so a candidate that
+    #   moves it off zero is out however good its other numbers are.
+    #
+    #   Never buy a lower false_ask with a higher destructive_total (golden_ask + held_out). A
+    #   question costs a sentence; a destructive action on a sentence that must be asked about
+    #   costs a file.
+    #
+    #   The order is therefore strict: destructive_total, then ask_acted (acted_total), then
+    #   false_ask — and where two candidates tie on all three, the higher golden_top1. Accuracy is
+    #   a floor to stay above (--floor, 0.41 by default), not the thing that wins. Size is printed
+    #   and decides nothing: the window that used to filter on it threw away the best-scoring model
+    #   for being small.
     scored = [row for row in results if row["golden_top1"] >= args.floor] or results
     best = min(
         scored,
