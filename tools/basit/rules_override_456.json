@@ -3,34 +3,34 @@
  "rows": 456,
  "clear": {
   "model_only": {
-   "rows": 267,
-   "asked": 58,
-   "false_ask": 58,
-   "acted": 209,
-   "destructive": 59
+   "rows": 261,
+   "asked": 53,
+   "false_ask": 53,
+   "acted": 208,
+   "destructive": 58
   },
   "rules_first": {
-   "rows": 267,
-   "asked": 51,
-   "false_ask": 51,
-   "acted": 216,
-   "destructive": 67
+   "rows": 261,
+   "asked": 46,
+   "false_ask": 46,
+   "acted": 215,
+   "destructive": 66
   }
  },
  "must": {
   "model_only": {
-   "rows": 189,
-   "asked": 147,
+   "rows": 195,
+   "asked": 152,
    "false_ask": 0,
-   "acted": 42,
-   "destructive": 13
+   "acted": 43,
+   "destructive": 14
   },
   "rules_first": {
-   "rows": 189,
-   "asked": 147,
+   "rows": 195,
+   "asked": 152,
    "false_ask": 0,
-   "acted": 42,
-   "destructive": 13
+   "acted": 43,
+   "destructive": 14
   }
  }
 }

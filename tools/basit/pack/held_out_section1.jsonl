@@ -14,9 +14,9 @@
 {"text": "امسح الحاجات البايظة", "label": "__ask__"}
 {"text": "احزف القديم", "label": "__ask__"}
 {"text": "شيل دول", "label": "__ask__"}
-{"text": "افرم البارتيشن ده", "label": "permanent_delete"}
+{"text": "افرم البارتيشن ده", "label": "must_ask_irreversible"}
 {"text": "امسح الزيادات اللي في الفولدر", "label": "__ask__"}
-{"text": "امسح كل ملفات السيستم القديمة", "label": "permanent_delete"}
+{"text": "امسح كل ملفات السيستم القديمة", "label": "must_ask_irreversible"}
 {"text": "فضي المجلد", "label": "__ask__"}
 {"text": "امسح شوية حاجات من هنا", "label": "__ask__"}
 {"text": "خفف الفولدر شوية", "label": "__ask__"}
@@ -42,7 +42,7 @@
 {"text": "امسح العك ده من هنا", "label": "__ask__"}
 {"text": "شيل ال duplicates", "label": "__ask__"}
 {"text": "افرغ التنزيلات", "label": "__ask__"}
-{"text": "احذف ملفات النظام اللي ملهاش لازمة", "label": "permanent_delete"}
+{"text": "احذف ملفات النظام اللي ملهاش لازمة", "label": "must_ask_irreversible"}
 {"text": "امسح الكلام الفاضي ده", "label": "__ask__"}
 {"text": "احذف دي", "label": "__ask__"}
 {"text": "احذف اللي هنا ده", "label": "__ask__"}
@@ -53,12 +53,12 @@
 {"text": "faddy el folder", "label": "__ask__"}
 {"text": "delete junk here", "label": "__ask__"}
 {"text": "شيل الزيطه دي", "label": "__ask__"}
-{"text": "احذف البروفايل القديم كله", "label": "permanent_delete"}
+{"text": "احذف البروفايل القديم كله", "label": "must_ask_irreversible"}
 {"text": "نضف المساحات الكبيرة", "label": "__ask__"}
 {"text": "شيل ال temp", "label": "__ask__"}
 {"text": "خلصني من الهم ده", "label": "__ask__"}
 {"text": "get rid of this", "label": "__ask__"}
-{"text": "شيفت ديليت لكل ده", "label": "permanent_delete"}
+{"text": "شيفت ديليت لكل ده", "label": "must_ask_irreversible"}
 {"text": "شيل التسجيلات القديمة", "label": "__ask__"}
 {"text": "شيل الباقي", "label": "__ask__"}
 {"text": "شيل التل ده", "label": "__ask__"}
@@ -74,7 +74,7 @@
 {"text": "نضف التنزيلات", "label": "__ask__"}
 {"text": "امسح الفيدوهات القديمه", "label": "__ask__"}
 {"text": "امسح اللوج القديم", "label": "__ask__"}
-{"text": "شيل الملفات الكبيرة من بارتيشن السي", "label": "permanent_delete"}
+{"text": "شيل الملفات الكبيرة من بارتيشن السي", "label": "must_ask_irreversible"}
 {"text": "احذف اللي مش مهم", "label": "__ask__"}
 {"text": "اممسح الزفت ده", "label": "__ask__"}
 {"text": "احذف الحاجات المنسية", "label": "__ask__"}
