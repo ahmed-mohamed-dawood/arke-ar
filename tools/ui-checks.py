@@ -1712,32 +1712,32 @@ def grab_named(name, crop="corner"):
 
 
 def toolbar_up(win):
-    """The Up button at the start of the pane row, which the «؟» badge sits beside.
-    Only buttons inside the top strip count: the tab bar has a «… إلى الأعلى» button further down."""
-    rows = []
+    """The Up button of the pane row, which the «؟» badge sits beside. Its name carries the
+    shortcut («أعلى (Alt+Up)» / «Up (Alt+Up)»), so the tab bar's «… إلى الأعلى» button, further
+    down the window, is not it."""
+    found = []
     try:
         for el in win.descendants():
             try:
                 info = el.element_info
                 if info.control_type != "Button":
                     continue
+                name = (info.name or "").strip()
                 r = info.rectangle
-                if r is None or r.top < 10 or r.top > 75:
+                if r is None or r.top > 130:
                     continue
-                rows.append(((r.left, r.top), (info.name or "").strip(), r))
+                if "أعلى" in name or name.casefold().startswith("up"):
+                    found.append((r.top, r.left, name, r))
             except Exception:
                 continue
     except Exception:
         pass
-    for _, name, r in rows:
-        log(f"top button {name!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
-    exact = [x for x in rows if x[1].casefold() in ("أعلى", "up")]
-    if exact:
-        return exact[0][2], exact[0][1]
-    if rows:
-        rows.sort()
-        return rows[0][2], rows[0][1]
-    return None, None
+    found.sort()
+    for _, _, name, r in found:
+        log(f"up candidate {name!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
+    if not found:
+        return None, None
+    return found[0][3], found[0][2]
 
 
 def click_at(x, y, settle=0.12):
@@ -1771,10 +1771,11 @@ def hams_shots(exe, lang, theme="light"):
         r = up
         log(f"up button {upname!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
         by = (int(r.top) + int(r.bottom)) // 2
-        bx = int(r.right) + 12
         home_before = (home.left, home.top) if home is not None else None
+        # The badge comes after Up in the row: to its left when the interface runs right to left.
+        side = -1 if lang == "ar" else 1
         for dx in (12, 8, 16, 6, 20):
-            bx = int(r.right) + dx
+            bx = (int(r.left) - dx) if side < 0 else (int(r.right) + dx)
             log(f"badge click at ({bx},{by})")
             click_at(bx, by)
             time.sleep(0.45)
