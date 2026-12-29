@@ -1922,6 +1922,51 @@ def hams_accept(exe, lang, theme="light"):
         collect_log(profile)
 
 
+def make_backdrop(path):
+    """A picture with strong colour on both halves, so a wash over it shows plainly."""
+    from PIL import ImageDraw
+    im = Image.new("RGB", (640, 400))
+    d = ImageDraw.Draw(im)
+    for x in range(640):
+        for y in range(0, 400, 1):
+            pass
+    for x in range(640):
+        t = x / 639.0
+        d.line([(x, 0), (x, 399)], fill=(int(255 * (1 - t)), int(60 + 120 * t), int(200 * t + 40)))
+    for i in range(0, 640, 40):
+        d.line([(i, 0), (i + 200, 399)], fill=(255, 255, 255), width=3)
+    im.save(path)
+
+
+def sidebar_shade_shots(exe, lang, theme="light", opacity=100):
+    """The window over a picture, at one opacity: the sidebar's column against the list beside it.
+    Run at 100 and at 35 on the build before the patch and on the build after it."""
+    profile = fresh_profile(theme, lang, width=1200)
+    pic = profile / "backdrop.png"
+    make_backdrop(pic)
+    for app_dir in ("Mova", "Atheer"):
+        p = profile / "Roaming" / app_dir / "settings.json"
+        if p.exists():
+            data = json.loads(p.read_text(encoding="utf-8"))
+            data["background_image"] = str(pic)
+            data["background_opacity"] = opacity
+            p.write_text(json.dumps(data), encoding="utf-8")
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(6)
+        shot(f"{lang}-shade-{opacity}", win)
+        log(f"shot {lang}-shade-{opacity}.png")
+        return f"opacity {opacity}"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def hams_window(pid, main_handle):
     for w in windows_of(pid):
         try:
@@ -2079,6 +2124,7 @@ def main():
     parser.add_argument("--hams-shots", action="store_true")
     parser.add_argument("--hams-probe", action="store_true")
     parser.add_argument("--hams-accept", action="store_true")
+    parser.add_argument("--sidebar-shade", default="")
     parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
     parser.add_argument("--strict", action="store_true")
@@ -2096,6 +2142,9 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.sidebar_shade:
+            for val in args.sidebar_shade.split(","):
+                step(f"sidebar shade {lang} {val}", sidebar_shade_shots, str(exe), lang, theme, int(val))
         if args.hams_accept:
             step(f"hams accept {lang}", hams_accept, str(exe), lang, theme)
         if args.hams_probe:
