@@ -8,7 +8,7 @@ param(
   # 'frame' is the window border pair the window-shots workflow compares. 'features' opens the
   # pages a release note talks about: the drive's Properties, the folder's Properties, the
   # sidebar with a saved search in it, and the list's own menu.
-  [ValidateSet('frame', 'features')] [string] $Shots = 'frame'
+  [ValidateSet('frame', 'features')] [string] $Shots = 'frame',
   # The build to photograph: the debug one by default, a release one when a job has built that.
   [string] $Exe = ''
 )
