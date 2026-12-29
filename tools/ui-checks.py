@@ -697,10 +697,11 @@ def recon(exe, lang, theme="light"):
                 found.append((w, title))
             return found
         step("windows", other_windows)
-        for index, (w, title) in enumerate(windows_of(proc.pid)):
+        for index, w in enumerate(windows_of(proc.pid)):
             try:
                 if w.handle == win.handle:
                     continue
+                title = w.window_text()
                 slug = re.sub(r"[^A-Za-z0-9]+", "-", title).strip("-").lower() or f"win{index}"
                 window_shot(f"{lang}-recon-01-window-{slug}", w)
                 dump(w, f"{lang}-recon-01-window-{slug}")
@@ -842,10 +843,15 @@ def recon(exe, lang, theme="light"):
 
 # ---------------------------------------------------------------- the thirteen checks
 
-def grab(name, rect):
-    """The screen where a window says it is: a transparent pop-up (Hams) does not photograph
-    through PrintWindow, but it is on the screen like anything else."""
-    img = ImageGrab.grab(bbox=(int(rect.left), int(rect.top), int(rect.right), int(rect.bottom)))
+def grab(name, rect, margin=60):
+    """The screen where a window says it is, with a margin around it: Hams is a 32x40 transparent
+    pop-up, and what he says is drawn beside him, outside his own rectangle."""
+    screen_w, screen_h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+    left = max(0, int(rect.left) - margin)
+    top = max(0, int(rect.top) - margin)
+    right = min(screen_w, int(rect.right) + margin)
+    bottom = min(screen_h, int(rect.bottom) + margin)
+    img = ImageGrab.grab(bbox=(left, top, right, bottom))
     path = OUT / f"{name}.png"
     img.save(path)
     log(f"shot {path.name} {img.size} {describe(img)}")
@@ -960,7 +966,7 @@ def checks_tour(exe, lang, theme="light"):
                         if w.handle == win.handle:
                             continue
                         r = w.rectangle()
-                        if r.right - r.left > 40 and r.bottom - r.top > 40:
+                        if r.right - r.left > 10 and r.bottom - r.top > 10:
                             return w
                     except Exception:
                         continue
