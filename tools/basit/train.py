@@ -39,6 +39,7 @@ SUBWORD_GRID = [
     {"wordNgrams": 2, "minn": 3, "maxn": 6, "dim": 100, "epoch": 25},
 ]
 
+# Kept for the report only: a size that was a filter once, and chose the worst of three models.
 MIN_MB, MAX_MB = 1.0, 5.0
 
 
@@ -156,16 +157,16 @@ def main():
             "acted_on": acted,
             "ask_cases": len(ask),
             "golden_wrong": wrong[:10],
-            "fits": MIN_MB <= size_mb <= MAX_MB,
+            "size_mb": round(size_mb, 2),
         })
         print(json.dumps({k: v for k, v in results[-1].items() if k != "golden_wrong"},
                          ensure_ascii=False))
 
-    fitting = [row for row in results if row["fits"]]
-    best = max(
-        fitting or results,
-        key=lambda row: (-row["acted_on"], row["golden_top1"], -row["ftz_MB"]),
-    )
+    # Size is a fact about a model, not a measure of it: the window that used to be here kept the
+    # best-scoring model out for being 0.14 MB and the second best for being 6.04 MB, and chose the
+    # worst of the three. Every candidate is in the running; the size is printed beside it and the
+    # choice is made on what the model does.
+    best = max(results, key=lambda row: (-row["acted_on"], row["golden_top1"]))
     winner = os.path.join(args.out, "intents_ar_en.ftz")
     shutil.copyfile(os.path.join(args.out, f"candidate{best['candidate']}.ftz"), winner)
     report = {
