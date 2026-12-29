@@ -584,7 +584,7 @@ fn now_local() -> Clock {
     #[cfg(windows)]
     {
         use windows::Win32::Foundation::SYSTEMTIME;
-        use windows::Win32::System::Time::GetLocalTime;
+        use windows::Win32::System::SystemInformation::GetLocalTime;
         let mut time = SYSTEMTIME::default();
         // SAFETY: the call writes into `time`, which is ours and outlives it.
         unsafe { GetLocalTime(&raw mut time) };
@@ -1335,7 +1335,7 @@ impl WidgetView {
                             .h_full()
                             .w(filled)
                             .rounded(theme::R_FULL)
-                            .bg(theme::accent()),
+                            .bg(theme::accent_default()),
                     ),
             )
             .into_any_element()
