@@ -2,7 +2,7 @@
 
 ## 0.17.52 (2026-12-29)
 
-- The copyright line on the About page now reads the same in Arabic and in English.
+- The About page's copyright line reads the same in Arabic and in English, and the owner's name is no longer repeated in it.
 
 ## 0.17.51 (2026-12-29)
 
