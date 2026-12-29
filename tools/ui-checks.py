@@ -1325,13 +1325,24 @@ def checks_tour(exe, lang, theme="light"):
             except Exception:
                 pass
             time.sleep(0.4)
+            # Through the field's own value first: a gpui text input takes it from accessibility
+            # even when the keyboard of a runner does not reach it.
+            typed = False
+            try:
+                box.set_edit_text("نضف التنزيلات")
+                time.sleep(0.6)
+                log(f"set_edit_text -> value now {box.get_value()!r}")
+                typed = True
+            except Exception as exc:
+                log(f"set_edit_text failed: {exc}")
             br = box.rectangle()
             user32.SetCursorPos((br.left + br.right) // 2, (br.top + br.bottom) // 2)
             time.sleep(0.3)
             user32.mouse_event(0x0002, 0, 0, 0, 0)
             user32.mouse_event(0x0004, 0, 0, 0, 0)
             time.sleep(0.6)
-            type_text("نضف التنزيلات")
+            if not typed:
+                type_text("نضف التنزيلات")
             time.sleep(2.5)
             away(win)
             shot(f"{lang}-chk13-sentence-known", win)
