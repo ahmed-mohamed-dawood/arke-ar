@@ -1,0 +1,73 @@
+diff --git a/crates/app/src/commands.rs b/crates/app/src/commands.rs
+index 7b6b081a..e868c83d 100644
+--- a/crates/app/src/commands.rs
++++ b/crates/app/src/commands.rs
+@@ -1028,23 +1028,9 @@ fn layout_chord_with(chord: &str, made: impl Fn(u32) -> Option<char>) -> Option<
+     Some(key.unparse(OS))
+ }
+ 
+-/// The character `vkey` makes on the current keyboard layout.
+-#[cfg(windows)]
+-fn layout_key(vkey: u32) -> Option<char> {
+-    use windows::Win32::UI::Input::KeyboardAndMouse::{MAPVK_VK_TO_CHAR, MapVirtualKeyW};
+-    // SAFETY: no pointers: the call only reads the layout.
+-    let data = unsafe { MapVirtualKeyW(vkey, MAPVK_VK_TO_CHAR) };
+-    if data == 0 {
+-        return None;
+-    }
+-    char::from_u32(data & 0xFFFF)
+-}
+-
+-/// Nothing to read the layout with off Windows: the keys are bound as written.
+-#[cfg(not(windows))]
+-const fn layout_key(_: u32) -> Option<char> {
+-    None
+-}
++/// The character a virtual key makes on the layout in use: read in `atheer-platform`, so that
++/// nothing outside it names `windows`.
++use atheer_platform::keyboard::layout_key;
+ 
+ /// Whether `binding` is one of the default keys of `command`, which new keys replace.
+ fn replaces(command: &Command, binding: &KeyBinding) -> bool {
+diff --git a/crates/platform/src/keyboard.rs b/crates/platform/src/keyboard.rs
+new file mode 100644
+index 00000000..263075da
+--- /dev/null
++++ b/crates/platform/src/keyboard.rs
+@@ -0,0 +1,24 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! What the keyboard layout in use makes of a virtual key: the app asks here, so that nothing
++//! outside this crate names `windows`.
++
++/// The character `vkey` makes on the layout the person is using, if it makes one.
++#[cfg(windows)]
++pub fn layout_key(vkey: u32) -> Option<char> {
++    use windows::Win32::UI::Input::KeyboardAndMouse::{MAPVK_VK_TO_CHAR, MapVirtualKeyW};
++    // SAFETY: no pointers: the call only reads the layout.
++    let data = unsafe { MapVirtualKeyW(vkey, MAPVK_VK_TO_CHAR) };
++    if data == 0 {
++        return None;
++    }
++    char::from_u32(data & 0xFFFF)
++}
++
++/// Nothing to read the layout with off Windows: the keys are bound as written.
++#[cfg(not(windows))]
++pub fn layout_key(_: u32) -> Option<char> {
++    None
++}
+diff --git a/crates/platform/src/lib.rs b/crates/platform/src/lib.rs
+index 715cc7a9..26d56cbd 100644
+--- a/crates/platform/src/lib.rs
++++ b/crates/platform/src/lib.rs
+@@ -33,6 +33,7 @@ pub mod error;
+ pub mod hotkey;
+ pub mod http;
+ pub mod icon_pack;
++pub mod keyboard;
+ #[cfg(target_os = "linux")]
+ pub mod linux;
+ pub mod locale;
