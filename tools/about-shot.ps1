@@ -162,6 +162,13 @@ function Key($k) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -M
 $script:window = FindWindow
 if ($script:window -eq [IntPtr]::Zero) { throw 'no Atheer window at launch' }
 [A]::SetForegroundWindow($script:window) | Out-Null; Start-Sleep 2
+# The page has two layouts and the wide one starts at 1100 px (about.rs). A window clamped to a
+# smaller screen draws the narrow one, and a picture of the narrow page is not the page that was
+# asked for: it stops the run instead of being attached as proof.
+$launchFrame = [A]::Frame($script:window)
+$launchWidth = $launchFrame.r - $launchFrame.l
+Log "window width $launchWidth (the wide layout starts at 1100)"
+if ($launchWidth -lt 1100) { throw "the window is $launchWidth wide: the page is drawing its narrow layout, not the one that was asked for" }
 Shot '00-folder' $null
 # Settings, the way the shortcut opens it.
 Key '^,'

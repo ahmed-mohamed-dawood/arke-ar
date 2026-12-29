@@ -77,6 +77,20 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build
         run: cargo build -p atheer-app
+      # The runner's screen is 1024x768, and a window wider than the screen is clamped to it: a 1240
+      # window came out 1030 wide and the About page drew its narrow layout, so the picture showed a
+      # page the batch was not made for. The screen is made big enough first, and the check below
+      # refuses the picture if the window still came out narrow.
+      - name: 1920x1080
+        shell: powershell
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 3
+          Add-Type -AssemblyName System.Windows.Forms
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "screen $($b.Width)x$($b.Height)"
+          if ($b.Width -lt 1280 -or $b.Height -lt 800) { throw "the screen is $($b.Width)x$($b.Height), too small for a 1200-wide window" }
+
       # The About page is photographed from a release build: that is the binary a person runs, and a
       # debug build cannot draw the page at all (GPUI's `hover()` is a `debug_assert!`, and one div
       # here takes a hover style twice, so a debug build aborts). The rest of the shots stay on the
