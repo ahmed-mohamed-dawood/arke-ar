@@ -51,6 +51,10 @@ const BUBBLE_GAP: f32 = 10.;
 const EDGE: f32 = 16.;
 /// The corner of his own square, in design pixels.
 const ROUND: f32 = 10.;
+/// The story's card on the About page: its width, and the tallest it is measured as when the
+/// window's region is worked out.
+const STORY_W: f32 = 420.;
+const STORY_H: f32 = 320.;
 
 /// What he is drawn as: one drawing, or a loop that turns from its own clock.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -229,6 +233,13 @@ pub(crate) struct Hams {
     /// The window's rectangle as it is, and as it was asked for (device pixels).
     place: Rect,
     wanted: Option<Rect>,
+    /// What of the window is his, as the shell last took it (device pixels, in the window's own
+    /// coordinates): the same region is not asked for twice.
+    region: Vec<atheer_platform::dock::hit::Part>,
+    /// Whether the window has been shown, so that it is shown once.
+    visible: bool,
+    /// Where he was drawn last, so a flight asks for the region again only when he moved.
+    drawn_at: Point<Pixels>,
     /// Whether the palette of the hidden mode is the one drawn.
     hidden: bool,
     /// The drawing he shows, or the loop he is turning.
@@ -256,6 +267,9 @@ impl Hams {
             step: 0,
             place: Rect::default(),
             wanted: None,
+            region: Vec::new(),
+            visible: false,
+            drawn_at: Point::default(),
             hidden: false,
             motion: Motion::Still(Pose::Idle),
             mood: Mood::Awake,
@@ -340,6 +354,7 @@ impl Hams {
     pub(crate) fn show(&mut self, pose: Pose, cx: &mut Context<Self>) {
         self.motion = Motion::Still(pose);
         cx.notify();
+        self.refresh(cx);
     }
 
     /// Turns a loop. The drawing changes two to seven times a second, so the ticker runs at the
@@ -347,6 +362,7 @@ impl Hams {
     pub(crate) fn play(&mut self, cycle: Cycle, cx: &mut Context<Self>) {
         self.motion = Motion::Loop(cycle, Instant::now());
         cx.notify();
+        self.refresh(cx);
         let step = cycle.period() / u32::from(cycle.drawings());
         cx.spawn(async move |this, cx| {
             loop {
@@ -522,16 +538,23 @@ impl Hams {
         } else {
             own
         };
-        if self.wanted.is_none() && want == self.place {
-            self.fit_view(window, cx);
-            return;
+        if want != self.place {
+            self.wanted = Some(want);
         }
-        self.wanted = Some(want);
+        // The region is worked out again even when the window does not move: the box he draws in
+        // at the same place is not the same box every time.
+        self.refresh(cx);
+        self.fit_view(window, cx);
+    }
+
+    /// Asks for the region to be worked out on the next turn of the loop, where nothing is
+    /// mid-borrow. A `SetWindowRgn` is answered on the spot, and this is called from a click, a
+    /// timer and a frame.
+    fn refresh(&mut self, cx: &mut Context<Self>) {
         let entity = cx.entity();
         cx.defer(move |cx| {
             entity.update(cx, |hams, cx| hams.apply(cx));
         });
-        self.fit_view(window, cx);
     }
 
     /// Tells GPUI the size of the window it draws in: the shell sizes it, and nothing else tells
@@ -551,63 +574,149 @@ impl Hams {
         window.defer(cx, move |window, _| window.resize(want));
     }
 
-    /// Puts the window where [`Self::fit`] decided, and makes its region what he and the bubble
+    /// Puts the window where [`Self::fit`] decided, and makes its region what he and what he says
     /// draw. Deferred out of the frame that measured them (`dock::apply_place`).
     fn apply(&mut self, cx: &mut Context<Self>) {
-        let Some(want) = self.wanted.take() else {
-            return;
-        };
         if self.hwnd == 0 {
-            self.wanted = Some(want);
             return;
         }
-        let placed = atheer_platform::dock::system::place(
-            self.hwnd,
-            atheer_platform::dock::layout::Rect::new(want.left, want.top, want.right, want.bottom),
-        );
-        if !placed {
-            // The shell did not take it: ask again on the next turn of the loop.
-            self.wanted = Some(want);
+        if let Some(want) = self.wanted.take() && want != self.place {
+            let placed = atheer_platform::dock::system::place(
+                self.hwnd,
+                atheer_platform::dock::layout::Rect::new(
+                    want.left,
+                    want.top,
+                    want.right,
+                    want.bottom,
+                ),
+            );
+            if !placed {
+                // The shell did not take it: ask again on the next turn of the loop.
+                self.wanted = Some(want);
+                return;
+            }
+            self.place = want;
+            cx.notify();
+        }
+        self.shape(cx);
+        if !self.visible {
+            self.visible = true;
+            atheer_platform::dock::system::set_visible(self.hwnd, true);
+        }
+    }
+
+    /// What he is drawn as: the flight's pose, the one he explains and tells the story in, or
+    /// whatever was asked for last.
+    fn shown(&self) -> art::What {
+        match self.phase {
+            Phase::Flying => art::What::Pose(if self.to.x >= self.from.x {
+                Pose::FlyR
+            } else {
+                Pose::FlyL
+            }),
+            Phase::Explaining => art::What::Pose(Pose::LookUp),
+            Phase::Telling => art::What::Pose(Pose::Happy),
+            Phase::Standing => match self.motion {
+                Motion::Loop(cycle, _) => art::What::Cycle(cycle),
+                Motion::Still(pose) if self.hidden => {
+                    art::What::Pose(if pose == Pose::Idle { Pose::Sly } else { pose })
+                }
+                Motion::Still(pose) => art::What::Pose(pose),
+            },
+        }
+    }
+
+    /// Makes the window's region what he and what he says draw: the box his own drawing covers
+    /// where he is now, and the box of the bubble or the story. The system shows nothing outside
+    /// the region and hit tests nothing outside it, so a region that does not follow him is a
+    /// character taken off the screen: while he travels the window is the whole monitor, and the
+    /// region is the only thing that says where in it he is.
+    fn shape(&mut self, cx: &mut Context<Self>) {
+        if self.hwnd == 0 {
             return;
         }
-        self.place = want;
         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
         let corner = self.now();
         let side = SIDE * scale;
-        let own = [
-            (f32::from(corner.x) - want.left as f32) / scale,
-            (f32::from(corner.y) - want.top as f32) / scale,
-            side / scale,
-            side / scale,
-        ];
-        let bubbles: Vec<[f32; 4]> = match self.screen() {
-            Some(screen) => self
-                .bubble_rect(
-                    &screen,
-                    Rect::new(
-                        whole(f32::from(corner.x)),
-                        whole(f32::from(corner.y)),
-                        whole(f32::from(corner.x)) + whole(side),
-                        whole(f32::from(corner.y)) + whole(side),
-                    ),
-                )
-                .map(|bubble| {
-                    [
-                        (bubble.left - want.left) as f32 / scale,
-                        (bubble.top - want.top) as f32 / scale,
-                        bubble.width() as f32 / scale,
-                        bubble.height() as f32 / scale,
-                    ]
-                })
-                .into_iter()
-                .collect(),
-            None => Vec::new(),
+        // The box his drawing takes of his square, so the room the drawing leaves around him is
+        // not a part of the window that answers a click.
+        let ink = art::ink(self.shown(), Palette::of(self.hidden), whole(side), cx);
+        let (left, top, wide, tall) = match ink {
+            Some(ink) => (
+                ink.left as f32,
+                ink.top as f32,
+                (ink.right - ink.left) as f32,
+                (ink.bottom - ink.top) as f32,
+            ),
+            None => (0., 0., side, side),
         };
-        let parts =
-            atheer_platform::dock::hit::parts(own, ROUND, &bubbles, want.width(), want.height());
-        atheer_platform::dock::hit::set_region(self.hwnd, &parts);
-        atheer_platform::dock::system::set_visible(self.hwnd, true);
-        cx.notify();
+        // A frame is drawn where he was a frame ago: the region is grown by how far he can have
+        // moved since, so the leading edge of a flight is not cut off by a region behind it.
+        let lead = if self.phase == Phase::Flying { self.lead() } else { 0. };
+        let own = [
+            f32::from(corner.x) - self.place.left as f32 + left - lead,
+            f32::from(corner.y) - self.place.top as f32 + top - lead,
+            wide + 2. * lead,
+            tall + 2. * lead,
+        ];
+        let said: Vec<[f32; 4]> = self
+            .saying()
+            .map(|said| {
+                [
+                    (said.left - self.place.left) as f32 - lead,
+                    (said.top - self.place.top) as f32 - lead,
+                    said.width() as f32 + 2. * lead,
+                    said.height() as f32 + 2. * lead,
+                ]
+            })
+            .into_iter()
+            .collect();
+        let parts = atheer_platform::dock::hit::parts(
+            own,
+            ROUND * scale,
+            &said,
+            self.place.width(),
+            self.place.height(),
+        );
+        if parts == self.region {
+            return;
+        }
+        if atheer_platform::dock::hit::set_region(self.hwnd, &parts) {
+            self.region = parts;
+        }
+    }
+
+    /// How far he can have moved in the time a frame takes, in device pixels: the flight's own
+    /// speed, eased the way the flight is, so a region worked out a frame late still holds him.
+    fn lead(&self) -> f32 {
+        let span = f32::from(self.to.x - self.from.x)
+            .abs()
+            .max(f32::from(self.to.y - self.from.y).abs());
+        // A frame is 16 ms of a 280 ms flight, and the easing moves him up to twice its average.
+        span / 8. + 2.
+    }
+
+    /// The box of what he is saying, in device pixels: the bubble beside him, or the story's card
+    /// on the About page. `None` when he is saying nothing.
+    fn saying(&self) -> Option<Rect> {
+        let screen = self.screen()?;
+        let scale = if screen.scale > 0.0 { screen.scale } else { 1.0 };
+        if self.phase == Phase::Telling {
+            let wide = whole(STORY_W * scale);
+            let tall = whole(STORY_H * scale);
+            let right = self.place.right - whole(EDGE * scale);
+            let bottom = self.place.bottom - whole((EDGE + SIDE) * scale);
+            return Some(Rect::new(right - wide, bottom - tall, right, bottom));
+        }
+        let corner = self.now();
+        let side = whole(SIDE * scale);
+        let own = Rect::new(
+            whole(f32::from(corner.x)),
+            whole(f32::from(corner.y)),
+            whole(f32::from(corner.x)) + side,
+            whole(f32::from(corner.y)) + side,
+        );
+        self.bubble_rect(&screen, own)
     }
 
     /// Where he is drawn in the window, in the window's own pixels.
@@ -625,12 +734,11 @@ impl Hams {
         let anchor = self.anchor?;
         let entry = guide::entry(anchor.id)?;
         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
-        let mine = self.local();
-        let right = mine.x + px(SIDE) + px(BUBBLE_GAP);
-        let left = mine.x - px(BUBBLE_W) - px(BUBBLE_GAP);
-        let side = if f32::from(left) >= 0. { left } else { right };
-        let wanted = (f32::from(anchor.rect.origin.y) - self.place.top as f32) / scale;
-        let top = px((wanted - BUBBLE_H / 3.).max(0.));
+        // The bubble stands in the box the region already has for it: one box worked out once, so
+        // what is drawn and what takes the pointer are the same rectangle, and neither is cut.
+        let said = self.saying()?;
+        let left = px((said.left - self.place.left) as f32 / scale);
+        let top = px((said.top - self.place.top) as f32 / scale);
         let line = |label: &'static str, body: gpui::SharedString| {
             div()
                 .flex()
@@ -648,7 +756,7 @@ impl Hams {
             div()
                 .id("hams-bubble")
                 .absolute()
-                .left(side)
+                .left(left)
                 .top(top)
                 .w(px(BUBBLE_W))
                 .flex()
@@ -766,6 +874,13 @@ impl Render for Hams {
         let corner = self.local();
         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
         let drawn = if self.phase == Phase::Flying {
+            // The region follows him while he travels. It is worked out from where he is, so a
+            // frame drawn where it no longer is would be a frame the system clips away.
+            let here = self.now();
+            if here != self.drawn_at {
+                self.drawn_at = here;
+                self.refresh(cx);
+            }
             let from = self.from;
             let to = self.to;
             let place = self.place;
@@ -789,16 +904,15 @@ impl Render for Hams {
                 )
                 .into_any_element()
         } else {
-            let showing = match (self.phase, self.motion) {
-                (Phase::Explaining, _) => art::still(Pose::LookUp, palette, px(SIDE)),
-                (Phase::Telling, _) => art::still(Pose::Happy, palette, px(SIDE)),
-                (_, Motion::Loop(cycle, since)) => {
-                    art::looping(cycle, since.elapsed(), palette, px(SIDE))
+            let showing = match self.shown() {
+                art::What::Cycle(cycle) => {
+                    let since = match self.motion {
+                        Motion::Loop(turning, since) if turning == cycle => since.elapsed(),
+                        _ => Duration::ZERO,
+                    };
+                    art::looping(cycle, since, palette, px(SIDE))
                 }
-                (_, Motion::Still(pose)) if self.hidden => {
-                    art::still(if pose == Pose::Idle { Pose::Sly } else { pose }, palette, px(SIDE))
-                }
-                (_, Motion::Still(pose)) => art::still(pose, palette, px(SIDE)),
+                art::What::Pose(pose) => art::still(pose, palette, px(SIDE)),
             };
             div()
                 .absolute()

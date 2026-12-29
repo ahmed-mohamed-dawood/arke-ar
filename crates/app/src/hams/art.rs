@@ -414,6 +414,115 @@ pub(crate) fn looping(
     picture(1_000 + index_cycle(cycle), step, cycle_svg(cycle, step), palette, side)
 }
 
+/// What he is drawn as, for the box it covers: one drawing, or a loop whose drawings share one
+/// box.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum What {
+    Pose(Pose),
+    Cycle(Cycle),
+}
+
+/// The box a drawing's own pixels take, in the picture's device pixels: the character, without
+/// the room the square he is drawn in leaves around him. His window is only as big as this box,
+/// so a click beside him is not a click on him and nothing of him is cut off.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Ink {
+    pub(crate) left: i32,
+    pub(crate) top: i32,
+    pub(crate) right: i32,
+    pub(crate) bottom: i32,
+}
+
+impl Ink {
+    /// The box around the pixels that are not transparent, read from the picture itself.
+    fn of(image: &RenderImage) -> Option<Self> {
+        let size = image.size(0);
+        let (width, height) = (size.width.0, size.height.0);
+        if width <= 0 || height <= 0 {
+            return None;
+        }
+        let bytes = image.as_bytes(0)?;
+        let (w, h) = (width as usize, height as usize);
+        if bytes.len() < w * h * 4 {
+            return None;
+        }
+        let (mut left, mut top, mut right, mut bottom) = (w, h, 0, 0);
+        for (i, pixel) in bytes.as_chunks::<4>().0.iter().enumerate().take(w * h) {
+            if pixel[3] == 0 {
+                continue;
+            }
+            let (x, y) = (i % w, i / w);
+            left = left.min(x);
+            top = top.min(y);
+            right = right.max(x);
+            bottom = bottom.max(y);
+        }
+        if right < left || bottom < top {
+            return None;
+        }
+        Some(Self {
+            left: left as i32,
+            top: top as i32,
+            right: right as i32 + 1,
+            bottom: bottom as i32 + 1,
+        })
+    }
+
+    /// The box holding both.
+    fn union(self, other: Self) -> Self {
+        Self {
+            left: self.left.min(other.left),
+            top: self.top.min(other.top),
+            right: self.right.max(other.right),
+            bottom: self.bottom.max(other.bottom),
+        }
+    }
+}
+
+/// The boxes already worked out, by drawing, step and size.
+#[derive(Default)]
+struct Inked(HashMap<Key, Option<Ink>>);
+
+impl Global for Inked {}
+
+/// The box `what` covers when it is drawn `px` pixels wide, in that picture's own pixels. The
+/// drawing is rendered once for the answer and the box kept: a loop is the box of all of its
+/// drawings together, so his window does not change size with every frame of it.
+pub(crate) fn ink(what: What, palette: Palette, px: i32, cx: &mut App) -> Option<Ink> {
+    let px = px.max(1);
+    let key = match what {
+        What::Pose(pose) => (index(pose), 0, px),
+        // A step past the last drawing is the last drawing, so `255` is a box no step of a loop
+        // asks for and the union below is kept under it.
+        What::Cycle(cycle) => (1_000 + index_cycle(cycle), u8::MAX, px),
+    };
+    if let Some(kept) = cx.default_global::<Inked>().0.get(&key) {
+        return *kept;
+    }
+    let hidden = palette == Palette::Shadow;
+    let renderer = cx.svg_renderer();
+    let boxed = match what {
+        What::Pose(pose) => ink_of(pose_svg(pose), hidden, px, &renderer),
+        What::Cycle(cycle) => {
+            let mut boxed: Option<Ink> = None;
+            for drawing in frames(cycle) {
+                if let Some(ink) = ink_of(drawing, hidden, px, &renderer) {
+                    boxed = Some(boxed.map_or(ink, |kept| kept.union(ink)));
+                }
+            }
+            boxed
+        }
+    };
+    cx.default_global::<Inked>().0.insert(key, boxed);
+    boxed
+}
+
+/// The box one drawing covers at `px`, rendered for the answer and dropped.
+fn ink_of(drawing: &str, hidden: bool, px: i32, renderer: &SvgRenderer) -> Option<Ink> {
+    let image = render(drawing, hidden, px, renderer)?;
+    Ink::of(&image)
+}
+
 fn picture(
     key: u16,
     step: u8,
