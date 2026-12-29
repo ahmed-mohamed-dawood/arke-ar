@@ -73,12 +73,12 @@ fn main() -> std::io::Result<()> {
         let top1 = row["top1_label"].as_str().unwrap_or("");
         rows += 1;
 
-        let (stage, exec) = if atheer_smart_assist::compound::read(text, folder).is_some() {
-            ("compound", String::new())
+        let (stage, exec) = if let Some(plan) = atheer_smart_assist::compound::read(text, folder) {
+            ("compound", planned(&plan))
         } else if atheer_smart_assist::local::is_question(text) {
             ("question", String::new())
-        } else if atheer_smart_assist::registry::read(text, folder, &Empty).is_some() {
-            ("registry", String::new())
+        } else if let Some(plan) = atheer_smart_assist::registry::read(text, folder, &Empty) {
+            ("registry", planned(&plan))
         } else if SHELF_WORDS.iter().any(|word| text.to_lowercase().contains(word)) {
             ("shelf", String::new())
         } else {
@@ -115,6 +115,43 @@ fn main() -> std::io::Result<()> {
     writeln!(out, "rows {rows}\t{summary}")?;
     eprintln!("rows {rows} (counted {total})\t{summary}");
     Ok(())
+}
+
+/// The rows a plan was made of, and whether the gate stops for a confirmation: the two facts that
+/// say whether a plan on a sentence that must be asked about can run on one tick.
+fn planned(plan: &atheer_smart_assist::plan::Plan) -> String {
+    let kinds = plan
+        .items
+        .iter()
+        .map(|item| item.action.kind.as_str())
+        .collect::<Vec<_>>()
+        .join("+");
+    let tier = plan
+        .items
+        .iter()
+        .map(|item| {
+            if item.action.kind.always_confirms() {
+                "always"
+            } else if item.action.kind.destructive() {
+                "threshold"
+            } else {
+                "none"
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("+");
+    // The path each row would touch: what a plan made of a sentence that asked for nothing would
+    // create, in the folder on screen.
+    let paths = plan
+        .items
+        .iter()
+        .map(|item| item.action.path.display().to_string())
+        .collect::<Vec<_>>()
+        .join("+");
+    format!(
+        "{kinds}|confirm={}|tier={tier}|{paths}",
+        if plan.confirmation().is_some() { "yes" } else { "no" }
+    )
 }
 
 /// Which gate the app's reader would stop at for one step the grammar read.

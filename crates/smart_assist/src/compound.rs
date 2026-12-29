@@ -124,7 +124,11 @@ pub fn read(text: &str, folder: &Path) -> Option<Plan> {
             made = Some(path.clone());
             steps.push(Step::Folder(path));
         }
-        if !read.formats.is_empty() {
+        // The format names what the sentence asked for, and only where it asked for something: a
+        // clause that creates, or one that carries on a folder the sentence already made
+        // ("اعمل فولدر أفق وجواه html"). A sentence that merely mentions a format — "الصور",
+        // "الجو حلو النهاردة" — asks for no file, and a plan made of it creates one nobody wanted.
+        if !read.formats.is_empty() && (read.creates || made.is_some()) {
             // A file with no format is a question too: "ملف" alone is not an extension. Files made
             // beside a folder this clause makes go inside it, never beside it.
             let parent = if read.folder {
@@ -246,6 +250,9 @@ fn row(kind: ActionKind, path: PathBuf) -> PlanItem {
 #[derive(Default)]
 struct Read {
     folder: bool,
+    /// Whether the clause asked for something to be made at all. A format alone is not a request:
+    /// "الجو حلو النهاردة" names one and asks for nothing.
+    creates: bool,
     formats: Vec<Shape>,
     count: Option<usize>,
     name: Option<String>,
@@ -267,7 +274,15 @@ fn read_clause(clause: &[Tok]) -> Read {
         }
         // A format, longest phrase first: "سي بلس بلس" is one format, not three words.
         if let Some((shape, used)) = shape_at(clause, at) {
-            read.formats.push(shape);
+            // The same format named twice in one clause — "صورة png" is one picture, not two: the
+            // word and the extension are the same answer, and two rows would make the file twice.
+            let seen = read
+                .formats
+                .iter()
+                .any(|had| had.ext == shape.ext && had.stem == shape.stem);
+            if !seen {
+                read.formats.push(shape);
+            }
             at += used;
             continue;
         }
@@ -294,8 +309,11 @@ fn read_clause(clause: &[Tok]) -> Read {
         }
         if let Some(act) = action_at(clause, at) {
             match act {
-                Act::Folder => read.folder = true,
-                Act::File => {}
+                Act::Folder => {
+                    read.folder = true;
+                    read.creates = true;
+                }
+                Act::File => read.creates = true,
                 Act::Other => read.other = true,
             }
             at += 1;
@@ -340,6 +358,10 @@ struct Tok {
     /// The same word with the letters Arabic glues in front taken off: "وجواه" is "جواه", and
     /// "الـE" is "e". A prefix is only taken off when a word is left, so a short word is itself.
     bare: String,
+    /// The same word with only the one-letter conjunctions taken off ("و", "ف", "ب", "ك", "ل"):
+    /// what the format table is matched against. `ال` is not one of them: "الجو" is the weather and
+    /// "جو" is the Go language, and folding the article away made one the other.
+    glued: String,
 }
 
 impl Tok {
@@ -353,10 +375,19 @@ impl Tok {
                     .map(str::to_owned)
             })
             .unwrap_or_else(|| norm.clone());
+        let glued = ["و", "ف", "ب", "ك", "ل"]
+            .iter()
+            .find_map(|prefix| {
+                norm.strip_prefix(prefix)
+                    .filter(|rest| rest.chars().count() >= 2)
+                    .map(str::to_owned)
+            })
+            .unwrap_or_else(|| norm.clone());
         Self {
             raw: text.to_owned(),
             norm,
             bare,
+            glued,
         }
     }
 
@@ -378,9 +409,10 @@ fn shape_at(clause: &[Tok], at: usize) -> Option<(Shape, usize)> {
         }
         let phrase: Vec<&str> = clause[at..at + len].iter().map(|tok| tok.norm.as_str()).collect();
         let phrase = phrase.join(" ");
-        // A format with the "و" of the sentence glued to it: "وjs" is js.
+        // A format with the "و" of the sentence glued to it: "وjs" is js. The article is not
+        // folded away here: "الجو" must not read as "جو".
         let bare = if len == 1 {
-            clause[at].bare.clone()
+            clause[at].glued.clone()
         } else {
             phrase.clone()
         };
@@ -780,6 +812,37 @@ mod tests {
                 })
                 .collect()
         })
+    }
+
+    /// A format on its own is not a request. Three sentences that name one and ask for nothing:
+    /// the reader made a file out of each of them (`صورة.png`, `main.go`, `صورة.png`) and the plan
+    /// ran on one tick, because a create asks nothing.
+    #[test]
+    fn a_format_alone_is_not_a_request() {
+        for said in ["الصور", "ظبط الصور", "الجو حلو النهاردة", "امسخ الصور"] {
+            assert_eq!(plan_of(said), None, "{said} asked for no file");
+        }
+    }
+
+    /// «جو» is the Go language and «الجو» is the weather: the article is not folded away for the
+    /// format table, so one is not read as the other.
+    #[test]
+    fn the_weather_is_not_the_go_language() {
+        assert_eq!(plan_of("الجو حلو النهاردة"), None);
+        assert_eq!(plan_of("اعمل ملف جو"), Some(vec![r"f:C:\Users\ahmed\Desktop\main.go".to_owned()]));
+    }
+
+    /// The legitimate ones stay: a sentence that asks for a file still gets one.
+    #[test]
+    fn a_sentence_that_asks_for_a_file_still_makes_it() {
+        assert_eq!(
+            plan_of("انشئ صورة png"),
+            Some(vec![r"f:C:\Users\ahmed\Desktop\صورة.png".to_owned()])
+        );
+        assert_eq!(
+            plan_of("اعمل ملف js"),
+            Some(vec![r"f:C:\Users\ahmed\Desktop\app.js".to_owned()])
+        );
     }
 
     /// The plan the whole batch is judged by: أفق on E, with html, js and cpp inside it.
