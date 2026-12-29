@@ -3,5 +3,6 @@
 /dist
 /dist-fast
 
-# The training run scratch: corpora, models and the dumps a run writes
-/work
+# The training run scratch: corpora, models and the dumps a run writes (`work/`, `work7/`, …)
+/work/
+/work*/
