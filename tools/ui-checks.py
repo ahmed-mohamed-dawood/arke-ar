@@ -1698,37 +1698,49 @@ def hams_window(pid, main_handle):
     return None
 
 
-def grab_named(name, margin=120):
+def grab_named(name, crop="corner"):
+    """A shot of the bottom right corner (where he stands) or of the whole screen (where he flies)."""
     screen_w, screen_h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
-    img = ImageGrab.grab(bbox=(max(0, screen_w - 420), max(0, screen_h - 300), screen_w, screen_h))
+    if crop == "full":
+        img = ImageGrab.grab(bbox=(0, 0, screen_w, screen_h))
+    else:
+        img = ImageGrab.grab(bbox=(max(0, screen_w - 420), max(0, screen_h - 300), screen_w, screen_h))
     path = OUT / f"{name}.png"
     img.save(path)
     log(f"shot {path.name} {img.size}")
     return path
 
 
-def screen_grab():
-    return ImageGrab.grab()
+def toolbar_up(win):
+    """The Up button that the «؟» badge sits beside, by name, else as the toolbar's first button."""
+    el, name = find(win, ["أعلى", "Up"])
+    if el is not None:
+        return el, name
+    try:
+        for el in win.descendants():
+            try:
+                info = el.element_info
+                if info.control_type == "Toolbar":
+                    kids = el.descendants(control_type="Button")
+                    if kids:
+                        return kids[0], (kids[0].element_info.name or "first toolbar button")
+            except Exception:
+                continue
+    except Exception:
+        pass
+    return None, None
 
 
-def changed_pixels(a, b, region=None, mask=None):
-    """How many pixels differ noticeably between two full-screen grabs, optionally inside `region`
-    and ignoring a `mask` box (where the pointer sits)."""
-    from PIL import ImageChops
-    b2 = b.copy()
-    if mask is not None:
-        b2.paste(a.crop(mask), mask)
-    if region is not None:
-        a = a.crop(region)
-        b2 = b2.crop(region)
-    d = ImageChops.difference(a.convert("RGB"), b2.convert("RGB")).convert("L")
-    hist = d.histogram()
-    return sum(hist[25:])
+def click_at(x, y, settle=0.12):
+    user32.SetCursorPos(int(x), int(y))
+    time.sleep(settle)
+    user32.mouse_event(0x0002, 0, 0, 0, 0)
+    user32.mouse_event(0x0004, 0, 0, 0, 0)
 
 
 def hams_shots(exe, lang, theme="light"):
-    """The corner he stands in, the «؟» beside the refresh button, and a click a few pixels to the
-    left of his body: the same script against a build with the bug and one without."""
+    """The four shots Ahmed asked for: standing, mid flight, the open bubble, and a click inside
+    his box but outside his body (the old build pokes him, the fixed one ignores it)."""
     profile = fresh_profile(theme, lang, width=1200)
     folder = prepare_folder()
     proc = launch(exe, str(folder), theme, lang, profile)
@@ -1738,66 +1750,56 @@ def hams_shots(exe, lang, theme="light"):
             raise RuntimeError("no window")
         win.set_focus()
         time.sleep(5)
-        h = hams_window(proc.pid, win.handle)
-        log(f"hams window: {h.rectangle() if h is not None else 'none'}")
-        grab_named(f"{lang}-hams-01-standing")
-        el, name = find(win, ["تحديث (F5)", "Refresh (F5)", "تحديث", "Refresh"])
-        if el is None:
-            raise RuntimeError("no refresh button in the toolbar")
-        r = el.rectangle()
-        log(f"refresh button {name!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
-        # Park the pointer away from the toolbar so the baseline has no hover state in it.
         user32.SetCursorPos(600, 400)
+        time.sleep(0.3)
+        h = hams_window(proc.pid, win.handle)
+        home = h.rectangle() if h is not None else None
+        log(f"hams window: {home} size {home.right - home.left}x{home.bottom - home.top}" if home else "hams window: none")
+        grab_named(f"{lang}-hams-01-standing")
+        up, upname = toolbar_up(win)
+        if up is None:
+            raise RuntimeError("no Up button in the pane row")
+        r = up.rectangle()
+        log(f"up button {upname!r} at ({r.left},{r.top})-({r.right},{r.bottom})")
+        bx, by = int(r.right) + 12, (int(r.top) + int(r.bottom)) // 2
+        log(f"badge click at ({bx},{by})")
+        click_at(bx, by)
         time.sleep(0.4)
-        base = screen_grab()
-        cy = (r.top + r.bottom) // 2
-        clicked = None
-        points = []
-        for x in range(int(r.left) - 40, int(r.right) + 41, 4):
-            points.append((x, cy))
-        for x in range(int(r.left) - 24, int(r.right) + 25, 8):
-            points.append((x, cy - 12))
-            points.append((x, cy + 12))
-        for (x, y) in points:
-            user32.SetCursorPos(x, y)
-            time.sleep(0.25)
-            user32.mouse_event(0x0002, 0, 0, 0, 0)
-            user32.mouse_event(0x0004, 0, 0, 0, 0)
-            time.sleep(0.6)
-            now = screen_grab()
-            mask = (max(0, x - 22), max(0, y - 22), x + 22, y + 22)
-            # Only the toolbar band can show him landing, so the clock and the rest of the
-            # screen cannot fake a hit.
-            band = (max(0, int(r.left) - 160), max(0, int(r.top) - 60),
-                    min(base.width, int(r.right) + 160), min(base.height, int(r.bottom) + 220))
-            changed = changed_pixels(base, now, band, mask)
-            if changed > 300:
-                h_now = hams_window(proc.pid, win.handle)
-                rect_now = h_now.rectangle() if h_now is not None else None
-                if rect_now is not None and (rect_now.left, rect_now.top) != (h.left, h.top):
-                    clicked = (x, y, changed, rect_now)
-                    break
-                log(f"screen changed at ({x},{y}) by {changed} but hams stayed at {rect_now}")
-            # Undo anything a stray click may have opened so the next probe starts clean.
-            user32.keybd_event(0x1B, 0, 0, 0)
-            user32.keybd_event(0x1B, 0, 2, 0)
-            time.sleep(0.15)
-        log(f"badge click at {clicked}")
-        if clicked is None:
-            raise RuntimeError("no point along the toolbar row changed the screen")
-        grab_named(f"{lang}-hams-02-midflight")
+        grab_named(f"{lang}-hams-02-midflight", crop="full")
         time.sleep(1.0)
-        grab_named(f"{lang}-hams-03-arrived")
+        grab_named(f"{lang}-hams-03-bubble", crop="full")
         h2 = hams_window(proc.pid, win.handle)
         if h2 is not None:
-            hr = h2.rectangle()
-            log(f"hams window after the flight: {hr}")
-            user32.SetCursorPos(int(hr.left) - 5, int((hr.top + hr.bottom) // 2))
-            time.sleep(0.2)
-            user32.mouse_event(0x0002, 0, 0, 0, 0)
-            user32.mouse_event(0x0004, 0, 0, 0, 0)
-            time.sleep(0.8)
-            grab_named(f"{lang}-hams-04-click-beside")
+            r2 = h2.rectangle()
+            log(f"hams window after the click: ({r2.left},{r2.top})-({r2.right},{r2.bottom})")
+        bubble = None
+        try:
+            for el in win.descendants():
+                aid = el.element_info.automation_id or ""
+                if aid in ("hams-bubble", "hams", "hams-ok"):
+                    bubble = f"{aid} {el.element_info.rectangle}"
+                    break
+        except Exception:
+            pass
+        log(f"bubble element: {bubble}")
+        # Close the bubble again so the box test starts from a standing Hams.
+        click_at(bx, by, settle=0.1)
+        time.sleep(0.8)
+        h3 = hams_window(proc.pid, win.handle)
+        home = h3.rectangle() if h3 is not None else home
+        if home is not None:
+            log(f"hams home ({home.left},{home.top})-({home.right},{home.bottom}) "
+                f"size {home.right - home.left}x{home.bottom - home.top}")
+            # Inside his box, three pixels from its left edge, below the top: outside his body.
+            px, py = int(home.left) + 3, int(home.top) + 24
+            log(f"box test click at ({px},{py})")
+            click_at(px, py)
+            time.sleep(0.9)
+            grab_named(f"{lang}-hams-04-box-test", crop="full")
+            h4 = hams_window(proc.pid, win.handle)
+            if h4 is not None:
+                r4 = h4.rectangle()
+                log(f"hams window after the box test: ({r4.left},{r4.top})-({r4.right},{r4.bottom})")
         return "four shots"
     finally:
         proc.kill()
