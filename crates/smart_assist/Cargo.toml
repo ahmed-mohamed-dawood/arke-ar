@@ -1,6 +1,6 @@
 [package]
 name = "atheer-smart-assist"
-description = "Smart Assist for Atheer: the user's own Gemini key, the local safety gate and the function-calling loop, with no GPUI in sight"
+description = "Basit Reader for Atheer: reading a question and a sentence that names files without a model, the plan a change becomes, the safety gate, with no GPUI in sight"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,8 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 # Kept out of the UI crates on purpose: nothing here draws, and nothing here knows what a window
-# is. `atheer-app` binds it (`src/smart_assist/`), supplies the HTTPS transport and the local work
-# (the index, the shelf, the operations queue), and owns the screens.
+# is. `atheer-app` binds it (`src/basit_reader.rs`), supplies the local work (the index, the shelf,
+# the operations queue), and owns the screens. Nothing here makes a network call.
 [lib]
 name = "atheer_smart_assist"
 path = "src/lib.rs"

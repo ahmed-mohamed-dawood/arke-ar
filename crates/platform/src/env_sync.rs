@@ -22,7 +22,7 @@ pub enum Change {
 /// the folders its temporary files are in, which it would look for in two places if they moved.
 fn left_alone(name: &str) -> bool {
     name.as_bytes()
-        .get(..5)
+        .get(..7)
         .is_some_and(|start| start.eq_ignore_ascii_case(b"ATHEER_"))
         || name.eq_ignore_ascii_case("TEMP")
         || name.eq_ignore_ascii_case("TMP")

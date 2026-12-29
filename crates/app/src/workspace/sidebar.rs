@@ -374,9 +374,6 @@ pub(super) struct SidebarProps {
     pub(super) recycle_open: bool,
     /// Settings is showing in the active tab: its button is marked, and clicking it closes it.
     pub(super) settings_open: bool,
-    /// Smart Assist's panel is showing in the active tab: its button is marked, and clicking it
-    /// closes it.
-    pub(super) assistant_open: bool,
     /// What's New is showing in the active tab: Back closes it.
     pub(super) whats_new_open: bool,
     /// The welcome page is showing in the active tab: Back closes it, changing nothing.
@@ -399,7 +396,6 @@ impl SidebarProps {
     pub(super) const fn page_shown(&self) -> bool {
         self.home_open
             || self.settings_open
-            || self.assistant_open
             || self.recycle_open
             || self.whats_new_open
             || self.welcome_open
@@ -1262,7 +1258,6 @@ impl Workspace {
             home_open: self.home_open(),
             recycle_open: self.recycle_open(),
             settings_open: self.settings_open(),
-            assistant_open: self.pages.assistant.is_some(),
             whats_new_open: self.whats_new_open(),
             welcome_open: self.welcome_open(),
             view: Some(self.active_view().clone()),

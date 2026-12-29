@@ -3020,11 +3020,6 @@ fn setup_workspace_services(
     cx.executor().allow_parking();
     cx.update(|cx| {
         crate::commands::init(&crate::settings::SettingsStore::global(cx), cx);
-        // The assistant the window's own startup installs (lib.rs), with no folder of its own:
-        // nothing is read and no socket is opened until something asks for it. The settings
-        // pages read it while they draw (`SmartAssist::global`), so a window without it panics
-        // on the first settings page.
-        crate::smart_assist::SmartAssist::init(cx, None);
     });
     cx.add_window_view(move |window, cx| {
         Workspace::new(
