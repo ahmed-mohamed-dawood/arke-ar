@@ -1,0 +1,151 @@
+name: ui shots
+
+# Builds Atheer from the branch this file is on, starts it on a real Windows runner and screenshots
+# what it draws: the file list, Home, Settings and its categories (Appearance, Tabs and windows,
+# About and updates) and the layout dock, in Arabic and English, light and dark.
+#
+# The driving is tools/ui-shots.py: the app's own shortcuts (Ctrl+, Ctrl+Shift+P), and UI Automation
+# by name for the settings categories - nothing is clicked at a guessed coordinate. Every run keeps
+# the PNGs, the accessibility tree it read, the app's log and shots/log.txt as its artifact.
+#
+# Run by hand (Actions > ui shots > Run workflow) on any branch once this file is on the default
+# branch; until then a push to a ci/ui-shots branch is what starts it.
+on:
+  workflow_dispatch:
+    inputs:
+      langs:
+        description: "comma separated languages to shoot"
+        default: "ar,en"
+      themes:
+        description: "comma separated themes"
+        default: "light,dark"
+      ref:
+        description: "branch, tag or commit to build and shoot (empty: the latest head of the default branch)"
+        default: ""
+      exe:
+        description: "an exe to run instead of building anything (path on the runner)"
+        default: ""
+  push:
+    branches:
+      - "ci/ui-shots"
+      - "ci/ui-shots/**"
+      - "feat/atheer-widgets"
+      - "feat/atheer-widgets-release"
+      - "feat/atheer-widgets-renamed"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
+  CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER: rust-lld
+
+jobs:
+  shots:
+    name: run Atheer and shoot the screen
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      # The latest head of the default branch unless a ref was asked for: these shots are of what
+      # the team is building now, not of whatever a side branch was cut from.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref_name }}
+          persist-credentials: false
+
+      - name: What is being shot
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "commit: $(git rev-parse HEAD)"
+          git log --oneline -1
+          grep -m1 '^version' Cargo.toml || true
+
+      # The same cache window-shots.yml fills, restored only: a run here never evicts it.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: window-shots
+          # Save from this branch only: a run here never evicts the window-shots cache.
+          save-if: ${{ github.ref == 'refs/heads/ci/ui-shots' }}
+
+      - name: Build
+        if: inputs.exe == ''
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # crates/app/build.rs points the linker's delay-load arguments at a binary by name. While
+          # the crate and binary are being renamed that name can be the old one, and cargo refuses
+          # the build ("invalid instruction `cargo:rustc-link-arg-bin`"). Point them at the binary
+          # this workflow runs instead, and say so in the log rather than hiding it.
+          $buildRs = 'crates\app\build.rs'
+          if (Test-Path $buildRs) {
+            $text = Get-Content $buildRs -Raw
+            $fixed = [regex]::Replace($text, 'rustc-link-arg-bin=[^=]+=', 'rustc-link-arg-bin=atheer=')
+            if ($fixed -ne $text) {
+              Write-Host "::warning file=$buildRs::build.rs named a binary that is not the one built; used atheer instead"
+              Set-Content -Path $buildRs -Value $fixed -NoNewline
+            }
+          }
+          # The binary is `atheer` today; --bin keeps working when the packages are renamed.
+          cargo build --bin atheer
+          if (-not (Test-Path target\debug\atheer.exe)) {
+            Write-Host "::warning::no target\debug\atheer.exe after cargo build --bin atheer; building the default members"
+            cargo build
+          }
+          Get-ChildItem target\debug\*.exe | ForEach-Object { "{0} {1} bytes" -f $_.FullName, $_.Length }
+
+      - name: Python for the driving
+        run: python -m pip install --quiet --disable-pip-version-check pywinauto pillow
+
+      # The runner's screen is 1024x768 by default, which is not the size anyone uses this app at.
+      - name: A screen big enough
+        shell: pwsh
+        run: |
+          try {
+            Set-DisplayResolution -Width 1920 -Height 1080 -ErrorAction Stop
+            "screen set to 1920x1080"
+          } catch {
+            "::warning::could not change the screen resolution ($_); shooting the default 1024x768"
+          }
+          Add-Type -AssemblyName System.Windows.Forms
+          "screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
+
+      - name: Run it and shoot every screen
+        shell: pwsh
+        env:
+          LANGS: ${{ inputs.langs || 'ar,en' }}
+          THEMES: ${{ inputs.themes || 'light,dark' }}
+          EXE: ${{ inputs.exe }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = $env:EXE
+          if (-not $exe) {
+            $exe = (Get-ChildItem target\debug\*.exe |
+              Where-Object { $_.Name -notmatch '^(build|deps)' } |
+              Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+          }
+          "exe: $exe"
+          python tools/ui-shots.py --exe $exe --langs $env:LANGS --themes $env:THEMES
+
+      - name: What came out
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          if (-not (Test-Path shots)) { "::warning::no shots directory"; exit 0 }
+          Get-ChildItem shots | Sort-Object Name |
+            ForEach-Object { "{0} {1} bytes" -f $_.Name, $_.Length }
+          if ($env:GITHUB_STEP_SUMMARY) {
+            "## ui shots" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+            Get-ChildItem shots -Filter *.png | Sort-Object Name | ForEach-Object {
+              "- {0} ({1:N0} bytes)" -f $_.Name, $_.Length
+            } | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-shots-${{ github.sha }}
+          path: shots
+          if-no-files-found: warn
+          retention-days: 14
