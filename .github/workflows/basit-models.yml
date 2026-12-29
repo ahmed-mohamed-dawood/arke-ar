@@ -89,9 +89,9 @@ jobs:
               *) cp "${CORPUS}" work/corpus.jsonl ;;
             esac
             python tools/basit/prep_intents.py --input work/corpus.jsonl \
-              --labels "${{ inputs.labels }}" --out work/
+              --labels "${{ inputs.labels || 'tools/basit/labels_corpus.json' }}" --out work/
             python tools/basit/train.py --work work/ \
-              --labels "${{ inputs.labels }}" --out work/models
+              --labels "${{ inputs.labels || 'tools/basit/labels_corpus.json' }}" --out work/models
           else
             echo "::error::neither new_model nor corpus_url was given: there is no candidate"
             exit 1
