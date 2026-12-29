@@ -53,7 +53,12 @@ def log(msg):
 user32 = ctypes.windll.user32
 VK = {"ctrl": 0x11, "shift": 0x10, "alt": 0x12, "enter": 0x0D, "comma": 0xBC,
       "esc": 0x1B, "tab": 0x09, "down": 0x28, "up": 0x26, "left": 0x25, "right": 0x27,
-      "space": 0x20, "p": 0x50, "end": 0x23, "home": 0x24, "pagedown": 0x22, "pageup": 0x21}
+      "space": 0x20, "end": 0x23, "home": 0x24, "pagedown": 0x22, "pageup": 0x21}
+# every letter and digit, so a chord never fails on one that was not in the list above
+for _c in "abcdefghijklmnopqrstuvwxyz":
+    VK.setdefault(_c, ord(_c.upper()))
+for _d in "0123456789":
+    VK.setdefault(_d, ord(_d))
 
 
 def chord(*names):
@@ -868,19 +873,24 @@ def menu_near(win, pointer, words):
 
 
 def settings_page(win, words):
-    """Open Settings and the page whose sidebar name matches, by the sidebar's own tree."""
+    """Open Settings and the page whose sidebar name matches.
+
+    The pages are the settings tab's own TabItems (`settings_pages`), not whatever text happens to
+    carry the name: a Text inside the row can be clicked without the tab ever being selected.
+    """
     open_settings(win)
     time.sleep(1.5)
-    el, name = find(win, words)
-    if el is None:
-        pages = settings_pages(win)
-        log(f"no page matching {words}; the sidebar has: " + " | ".join(n for n, _ in pages))
-        raise RuntimeError(f"no settings page named one of {words}")
-    activate(el)
-    time.sleep(2)
-    away(win)
-    time.sleep(0.5)
-    return name
+    pages = settings_pages(win)
+    for name, el in pages:
+        if any(w.casefold() in name.casefold() for w in words):
+            how = activate(el)
+            time.sleep(2.0)
+            away(win)
+            time.sleep(0.5)
+            log(f"settings page {name!r} via {how}")
+            return name
+    log(f"no page matching {words}; the sidebar has: " + " | ".join(n for n, _ in pages))
+    raise RuntimeError(f"no settings page named one of {words}")
 
 
 def type_into(win, el, text):
@@ -930,12 +940,17 @@ def checks_tour(exe, lang, theme="light"):
                 scroll_page(win, -16)
                 time.sleep(1.0)
                 out.append(f"{w}x{h}")
-            return ", ".join(out)
+            # What the page itself prints, so a set of shots can be quoted to its build.
+            texts = open(OUT / f"uia-{lang}-chk01-about-1440x900-top.txt", encoding="utf-8").read()
+            printed = re.findall(r"name='(\d+\.\d+\.\d+[^']*)'", texts)
+            commit = re.findall(r"name='([0-9a-f]{8})'", texts)
+            log(f"the page prints: version={printed[:3]} commit={commit[:3]}")
+            return ", ".join(out) + f" | printed {printed[:2]} {commit[:2]}"
         step("1 about narrow/wide", about)
 
         # 2 - What's new, opened from the About page's own link.
         def whats_new():
-            el, name = find(win, ["شوف كل", "See everything", "كل حاجة"])
+            el, name = find(win, ["عرض جميع", "See everything", "جميع مميزات"])
             if el is None:
                 raise RuntimeError("no 'see everything' link on the About page")
             activate(el)
@@ -1092,7 +1107,16 @@ def checks_tour(exe, lang, theme="light"):
             dump(win, f"{lang}-chk09-dock", max_depth=20)
             el, label = find(win, ["الساعة", "Clock"])
             if el is None:
-                return f"{name!r}: no clock row"
+                scroll_page(win, 8)
+                time.sleep(1.2)
+                away(win)
+                time.sleep(0.4)
+                shot(f"{lang}-chk09-dock-scrolled", win)
+                dump(win, f"{lang}-chk09-dock-scrolled", max_depth=20)
+                el, label = find(win, ["الساعة", "Clock"])
+            if el is None:
+                rows = [n for n in re.findall(r"name='([^']{4,60})'", open(OUT / f"uia-{lang}-chk09-dock-scrolled.txt", encoding="utf-8").read())]
+                return f"{name!r}: no clock row even after scrolling; rows: " + " | ".join(rows[:25])
             activate(el)
             time.sleep(1.5)
             shot(f"{lang}-chk09-dock-toggled", win)
@@ -1167,19 +1191,52 @@ def checks_tour(exe, lang, theme="light"):
         step("12 basit page", basit_page)
 
         # 13 - The sentence box: a sentence it knows, then one it does not.
-        def sentence():
-            box = None
+        def sentence_box():
+            """The page's own text box: the settings search field is not it."""
             for el in win.descendants():
                 try:
-                    if el.element_info.control_type in ("Edit", "Document") and el.is_enabled():
-                        r = el.rectangle()
-                        if r.right - r.left > 200:
-                            box = el
-                            break
+                    info = el.element_info
+                    if info.control_type in ("Edit", "Document") and el.is_enabled():
+                        name = (info.name or "")
+                        if "ابحث عن إعداد" in name or "Find a setting" in name:
+                            continue
+                        box = el.rectangle()
+                        if box.right - box.left > 120:
+                            return el
                 except Exception:
                     continue
+            return None
+
+        def sentence():
+            box = sentence_box()
             if box is None:
-                raise RuntimeError("no text box on the page")
+                # A double click on Hams is the other way in: it opens what he explains, the box
+                # included.
+                h = None
+                for w in windows_of(proc.pid):
+                    try:
+                        if w.handle == win.handle:
+                            continue
+                        r = w.rectangle()
+                        if r.right - r.left > 10:
+                            h = w
+                            break
+                    except Exception:
+                        continue
+                if h is not None:
+                    r = h.rectangle()
+                    cx, cy = (r.left + r.right) // 2, (r.top + r.bottom) // 2
+                    for _ in range(2):
+                        user32.SetCursorPos(cx, cy)
+                        user32.mouse_event(0x0002, 0, 0, 0, 0)
+                        user32.mouse_event(0x0004, 0, 0, 0, 0)
+                        time.sleep(0.12)
+                    time.sleep(2.5)
+                    shot(f"{lang}-chk13-hams-doubleclick", win)
+                    dump(win, f"{lang}-chk13-hams-doubleclick", max_depth=20)
+                    box = sentence_box()
+            if box is None:
+                raise RuntimeError("no text box on the page, and none after a double click on Hams")
             type_into(win, box, "نضف التنزيلات")
             time.sleep(2.5)
             away(win)
