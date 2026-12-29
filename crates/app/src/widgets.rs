@@ -1410,14 +1410,17 @@ impl WidgetView {
                     .overflow_hidden()
                     .children(chips),
             )
-            .child(
+            .child(if cells.is_empty() {
+                Self::empty()
+            } else {
                 div()
                     .flex()
                     .flex_wrap()
                     .gap(theme::s_8())
                     .w_full()
-                    .children(cells),
-            )
+                    .children(cells)
+                    .into_any_element()
+            })
             .into_any_element()
     }
 
