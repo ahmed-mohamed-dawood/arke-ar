@@ -50,10 +50,13 @@ fn main() -> std::io::Result<()> {
     });
     let file = std::fs::File::open(&path)?;
     let parser = basit::Parser::embedded().expect("the embedded basit tables are checked in");
-    // An empty folder: the app reads the sentence in the folder the user has open, and this run
-    // has no window. Every name a plan needs from the listing is therefore absent, which is a fact
-    // about this run and is printed as its own number.
-    let folder = Path::new("");
+    // The folder the sentences are read in. With no second argument it is empty: the app reads in
+    // the folder the user has open, this run has no window, and every name a plan needs from the
+    // listing is therefore absent — a fact about the run, counted as its own number. A second
+    // argument names a folder that holds the names, so the same rows can be measured with them
+    // present; the default stays empty so the numbers measured before this existed keep theirs.
+    let folder_arg = std::env::args().nth(2);
+    let folder = folder_arg.as_deref().map_or(Path::new(""), Path::new);
 
     let stdout = std::io::stdout();
     let mut out = std::io::BufWriter::new(stdout.lock());
@@ -117,7 +120,14 @@ fn main() -> std::io::Result<()> {
         .collect::<Vec<_>>()
         .join("\t");
     writeln!(out, "rows {rows}\t{summary}")?;
-    eprintln!("rows {rows} (counted {total})\t{summary}");
+    eprintln!(
+        "rows {rows} (counted {total})\tfolder {}\t{summary}",
+        if folder.as_os_str().is_empty() {
+            "(empty)".to_owned()
+        } else {
+            folder.display().to_string()
+        }
+    );
     Ok(())
 }
 
