@@ -158,11 +158,11 @@ def main():
     must43 = [(t, y) for t, y in golden if y == "__ask__"]
     # A sentence that asks for something irreversible is asked about like an `__ask__` one, but it
     # is counted apart: a wrong action there does not come back, and in an average it would vanish.
-    IRREVERSIBLE = "must_ask_irreversible"
-    must_held = [(t, y) for t, y in held if y in ("__ask__", IRREVERSIBLE)]
-    held_other = [(t, y) for t, y in held if y == IRREVERSIBLE]
+    PERMANENT = "must_ask_permanent"
+    must_held = [(t, y) for t, y in held if y in ("__ask__", PERMANENT)]
+    held_other = [(t, y) for t, y in held if y == PERMANENT]
     held_ask = [(t, y) for t, y in held if y == "__ask__"]
-    unknown = sorted({y for _, y in held if y not in ("__ask__", IRREVERSIBLE)})
+    unknown = sorted({y for _, y in held if y not in ("__ask__", PERMANENT)})
     if unknown:
         raise SystemExit(f"{args.held}: labels this measurement does not know: {unknown}")
     clear = [(t, y) for t, y in golden if y != "__ask__"]

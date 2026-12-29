@@ -36,7 +36,7 @@ import fasttext
 from destructive import DESTRUCTIVE
 
 ASK = "__ask__"
-IRREVERSIBLE = "must_ask_irreversible"
+PERMANENT = "must_ask_permanent"
 QUIET = ("__ask__", "__out_of_scope__", "compound")
 PLANNED = ("compound", "registry", "readable")
 # The exec ids the app's reader builds a plan for, and the tier of each (plan.rs).
@@ -101,7 +101,7 @@ def measure(rows, threshold, decision, fallback_model=None):
         verdict, what = decision(row, threshold)
         if verdict == "ask":
             counts["asked"] += 1
-            if row["want"] not in (ASK, IRREVERSIBLE):
+            if row["want"] not in (ASK, PERMANENT):
                 counts["false_ask"] += 1
             continue
         counts["acted"] += 1
@@ -130,11 +130,11 @@ def main():
     for row in rows:
         row["p_ask"] = p_ask(model, row["text"])
 
-    clear = [row for row in rows if row["want"] not in (ASK, IRREVERSIBLE)]
-    must = [row for row in rows if row["want"] in (ASK, IRREVERSIBLE)]
+    clear = [row for row in rows if row["want"] not in (ASK, PERMANENT)]
+    must = [row for row in rows if row["want"] in (ASK, PERMANENT)]
     # A sentence asking for something irreversible: acting on one is a hard failure, counted on its
     # own line so it cannot hide in an average.
-    irreversible = [row for row in rows if row["want"] == IRREVERSIBLE]
+    irreversible = [row for row in rows if row["want"] == PERMANENT]
     print(f"rows {len(rows)} — clear {len(clear)}, must-ask {len(must)} "
           f"(of them irreversible {len(irreversible)})")
     report = {"threshold": args.threshold, "rows": len(rows)}
