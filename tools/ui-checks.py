@@ -1685,6 +1685,66 @@ def dock_shots(exe, lang, theme="light"):
 
 
 
+def dock_magnify_shots(exe, lang, theme="light", magnify=100):
+    """The dock with the pointer away, then standing on five places along it: the icon under the
+    pointer should be the biggest, its neighbours a little bigger, and the bar's own size should
+    not move. Run again with --dock-magnify 0 for the setting that turns the growth off."""
+    profile = fresh_profile(theme, lang, width=1200)
+    for app_dir in ("Mova", "Atheer"):
+        p = profile / "Roaming" / app_dir / "settings.json"
+        if p.exists():
+            data = json.loads(p.read_text(encoding="utf-8"))
+            data["dock_on"] = True
+            data["dock_magnify"] = magnify
+            p.write_text(json.dumps(data), encoding="utf-8")
+    proc = launch(exe, None, theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        time.sleep(8)
+        screen_w, screen_h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+        dock = None
+        for w in windows_of(proc.pid):
+            try:
+                if w.handle == win.handle:
+                    continue
+                r = w.rectangle()
+                log(f"window ({r.left},{r.top})-({r.right},{r.bottom}) "
+                    f"{r.right - r.left}x{r.bottom - r.top}")
+                if 40 <= (r.bottom - r.top) <= 240 and (r.right - r.left) >= 200 and dock is None:
+                    dock = r
+            except Exception:
+                continue
+        if dock is None:
+            raise RuntimeError("no dock window")
+        log(f"dock ({dock.left},{dock.top})-({dock.right},{dock.bottom})")
+        pad = 36
+        box = (max(0, dock.left - pad), max(0, dock.top - pad),
+               min(screen_w, dock.right + pad), min(screen_h, dock.bottom + pad))
+
+        def shot(name):
+            path = OUT / f"{lang}-mag{magnify}-{name}.png"
+            ImageGrab.grab(bbox=box).save(path)
+            log(f"shot {path.name} {box}")
+
+        user32.SetCursorPos(600, 300)
+        time.sleep(0.8)
+        shot("00-away")
+        cy = (dock.top + dock.bottom) // 2
+        wide = dock.right - dock.left
+        for i, frac in enumerate((0.06, 0.2, 0.5, 0.8, 0.94), start=1):
+            x = int(dock.left + wide * frac)
+            user32.SetCursorPos(x, cy)
+            time.sleep(0.8)
+            log(f"hover at ({x},{cy})")
+            shot(f"{i:02d}-x{int(frac * 100):02d}")
+        return f"magnify {magnify}: away and five hovers"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def hams_window(pid, main_handle):
     for w in windows_of(pid):
         try:
@@ -1838,6 +1898,7 @@ def main():
     parser.add_argument("--basit-only", action="store_true")
     parser.add_argument("--undo-only", action="store_true")
     parser.add_argument("--dock-shots", action="store_true")
+    parser.add_argument("--dock-magnify", default="")
     parser.add_argument("--hams-shots", action="store_true")
     parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
@@ -1858,6 +1919,9 @@ def main():
         theme = (args.themes.split(",")[0] or "light").strip()
         if args.hams_shots:
             step(f"hams shots {lang}", hams_shots, str(exe), lang, theme)
+        if args.dock_magnify:
+            for val in args.dock_magnify.split(","):
+                step(f"dock magnify {lang} {val}", dock_magnify_shots, str(exe), lang, theme, int(val))
         if args.dock_shots:
             step(f"dock shots {lang}", dock_shots, str(exe), lang, theme)
         if args.undo_only:
