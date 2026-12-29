@@ -197,7 +197,6 @@ mod shelf;
 mod shell;
 #[cfg(windows)]
 mod shell_host;
-mod smart_assist;
 mod smart_folders;
 mod spring;
 mod startup_wait;
@@ -206,6 +205,21 @@ mod tags;
 mod texts;
 #[cfg(windows)]
 mod thumb_host;
+/// Where video thumbnails aren't ported: there is no host process, so a video has no picture of
+/// its own and falls back to its file icon. The signature is the Windows one's, so the caller and
+/// the type checker see the same function either way.
+#[cfg(not(windows))]
+mod thumb_host {
+    use atheer_core::thumbs::Thumbnail;
+    use std::path::Path;
+
+    pub(crate) fn video_thumbnail(
+        _path: &Path,
+        _max_side: u32,
+    ) -> Result<Option<Thumbnail>, ()> {
+        Ok(None)
+    }
+}
 mod touch_hold;
 mod tray;
 mod type_facts;
@@ -724,17 +738,6 @@ fn app_main(mut args: Args) {
                 saved_workspaces::default_path()
             },
             cx,
-        );
-        // Smart Assist: an empty assistant in the globals, and where its files go. Nothing is
-        // read and no socket is opened here — the panel or its settings page does that on first
-        // use (`SmartAssist::ready`), which is the spec's lazy start.
-        smart_assist::SmartAssist::init(
-            cx,
-            if bench.is_some() {
-                None
-            } else {
-                paths::roaming_root()
-            },
         );
         // The shelf, next to the settings file; benchmarks keep it in memory only
         shelf::ShelfStore::init(

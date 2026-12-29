@@ -67,6 +67,7 @@ pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
     false
 }
 pub fn minimize(hwnd: isize) {}
+pub fn close(hwnd: isize) {}
 pub fn running() -> Vec<Running> {
     Vec::new()
 }

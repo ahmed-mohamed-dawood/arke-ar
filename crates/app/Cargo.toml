@@ -28,7 +28,7 @@ atheer-remote.workspace = true
 atheer-ui.workspace = true
 # The video host's protocol and loop; on Linux its frames' shared memory (#37)
 atheer-video.workspace = true
-# Smart Assist: the assistant's own crate, with no GPUI in it (`smart_assist.rs`)
+# Basit Reader: the local reading crate, with no GPUI in it and no network call (`basit_reader.rs`)
 atheer-smart-assist.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true

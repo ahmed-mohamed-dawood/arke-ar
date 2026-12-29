@@ -946,6 +946,12 @@ const DROPS: &[(&str, usize, usize, &str)] = &[
         0,
         "a tab after the last one",
     ),
+    (
+        "workspace/sidebar/tags.rs",
+        0,
+        1,
+        "a tag's row: files let go on it get the tag",
+    ),
     ("workspace/sidebar/tiles.rs", 2, 0, "favorites reordered"),
     ("workspace/sidebar/tree.rs", 0, 1, "a folder in the tree"),
     (
@@ -2099,14 +2105,6 @@ const NOT_DRAWN: &[(&str, &str)] = &[
     ),    (
         "shelf.rs ShelfUndo",
         "the clear-all offer: set and removed in the shelf's own handlers (clear_shelf_all, put_back_on_shelf, clear_shelf_all_asked), each of which calls cx.notify() on the workspace that draws it",
-    ),
-    (
-        "smart_assist.rs SmartAssist",
-        "the assistant's state is changed in place through its own Mutex, Cell and RefCell (change, set_explanation, say), never through cx.set_global, so a view following it could not be told; the page that writes it refreshes (say calls cx.refresh_windows())",
-    ),
-    (
-        "smart_assist.rs Said",
-        "set through smart_assist::say, which writes a RefCell and then calls cx.refresh_windows(); the write itself cannot notify, and does not need to",
     ),
     (
         "workspace/shelf_view/card.rs ShelfClearAsked",
