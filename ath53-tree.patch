@@ -1,0 +1,1534 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index d8bb0198..fe63a83e 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -549,7 +549,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "atheer-app"
+-version = "0.17.52"
++version = "0.17.53"
+ dependencies = [
+  "accesskit",
+  "atheer-core",
+@@ -645,7 +645,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "atheer-indexd"
+-version = "0.17.52"
++version = "0.17.53"
+ dependencies = [
+  "atheer-core",
+  "env_logger",
+@@ -725,7 +725,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "atheer-smart-assist"
+-version = "0.17.52"
++version = "0.17.53"
+ dependencies = [
+  "log",
+  "parking_lot",
+diff --git a/Cargo.toml b/Cargo.toml
+index 4eee116e..e1154186 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -26,7 +26,7 @@ exclude = ["third_party"]
+ [workspace.package]
+ # Atheer's version. Only the crates that use it take it (`atheer-app` and `atheer-indexd`): a crate with a
+ # version is rebuilt, with everything that depends on it, each time the version changes.
+-version = "0.17.52"
++version = "0.17.53"
+ edition = "2024"
+ rust-version = "1.100"
+ license = "AGPL-3.0-only"
+diff --git a/crates/app/assets/notes/atheer.ar.md b/crates/app/assets/notes/atheer.ar.md
+index 1f733558..88311d1e 100644
+--- a/crates/app/assets/notes/atheer.ar.md
++++ b/crates/app/assets/notes/atheer.ar.md
+@@ -1,8 +1,15 @@
+ # ما الجديد في أثير
+ 
++## 0.17.53 (2026-12-29)
++
++- صفحة «الثيمات» بالتلاتين ثيم اللي أثير بتيجي بيهم: اختار واحد والشباك كله بياخده، ودوسة واحدة بترجّعك لأصلي أثير.
++- أيقونات الدوك بترجع تكبر تحت الماوس، ومقدار التكبير بقى إعداد لوحده.
++- صفحة «حول» بتقرا نوتس النسخة اللي انت عليها فعلًا، والهيرو بيتعكس صح في العربي.
++- غطاء الشريط الجانبي بقى ماشي مع عتامة خلفية النافذة، فالشريط والقايمة جنبه مابقوش مختلفين.
++
+ ## 0.17.52 (2026-12-29)
+ 
+-- صفحة «حول»: سطر الحقوق بقى واحد في العربي والإنجليزي، واسم صاحب البرنامج مش مكرر فيه.
++- سطر الحقوق في صفحة «حول» بقى واحد في العربي والإنجليزي.
+ 
+ ## 0.17.51 (2026-12-29)
+ 
+diff --git a/crates/app/assets/notes/atheer.md b/crates/app/assets/notes/atheer.md
+index a817df9b..ccffcce5 100644
+--- a/crates/app/assets/notes/atheer.md
++++ b/crates/app/assets/notes/atheer.md
+@@ -1,8 +1,15 @@
+ # What's new in Atheer
+ 
++## 0.17.53 (2026-12-29)
++
++- A Themes page with the thirty themes Atheer ships: pick one and the whole window takes it, and one click goes back to Atheer's own.
++- The dock's icons grow under the pointer again, and how far they grow is a setting of its own.
++- The About page reads the real notes for the version you are on, and its hero mirrors in Arabic.
++- The sidebar's shade follows the window's background opacity, so the bar and the list beside it no longer disagree.
++
+ ## 0.17.52 (2026-12-29)
+ 
+-- The About page's copyright line reads the same in Arabic and in English, and the owner's name is no longer repeated in it.
++- The copyright line on the About page now reads the same in Arabic and in English.
+ 
+ ## 0.17.51 (2026-12-29)
+ 
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index 2dfdebeb..2d288f12 100644
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -134,6 +134,15 @@ settings.theme_pure_black:
+ settings.pure_black_note:
+   en: "Leaves out the window background and tint"
+   ar: بيستغنى عن خلفية النافذة والتدرّج
++settings.themes_title:
++  en: "Themes"
++  ar: "الثيمات"
++settings.themes_desc:
++  en: "The thirty themes Atheer ships. Pick one and the whole window takes its colours, its corners and its surface at once."
++  ar: "التلاتين ثيم اللي أثير بتيجي بيهم. اختار واحد والشباك كله بياخد ألوانه وزواياه وسطحه في نفس اللحظة."
++settings.themes_reset:
++  en: "Back to Atheer's own"
++  ar: "رجوع لأصلي أثير"
+ settings.theme_file:
+   en: "Theme file"
+   ar: "ملف السمة"
+@@ -1089,8 +1098,8 @@ settings.about_c3s:
+   en: "Substantial fixes and faster paths"
+   ar: "إصلاحات جوهرية ومسارات أسرع"
+ settings.about_see_all:
+-  en: "See everything Atheer can do"
+-  ar: "عرض جميع مميزات أثير"
++  en: "See all changes"
++  ar: "عرض كل التغييرات"
+ settings.about_updates:
+   en: "Updates & Diagnostics"
+   ar: "التحديثات والتشخيص"
+@@ -1121,9 +1130,6 @@ settings.about_source_code:
+ settings.about_licenses:
+   en: "Licenses"
+   ar: "التراخيص"
+-settings.themes_desc:
+-  en: "A theme is one look. The window and the dock each keep their own, so choosing one here never changes the other. Give a look to the window, to the dock, or to both."
+-  ar: "الثيم شكل واحد. النافذة والدوك كل واحد بيحتفظ بثيمه، فاختيار حاجة هنا عمره ما بيغيّر التانية. دّي الشكل للنافذة، أو للدوك، أو للاتنين."
+ settings.themes_dark:
+   en: "Dark"
+   ar: "داكن"
+@@ -1179,8 +1185,20 @@ settings.dock_magnify:
+   en: "Grow under the pointer"
+   ar: "تكبير الأيقونة تحت المؤشر"
+ settings.dock_magnify_desc:
+-  en: "How much an icon grows while the pointer is on it, as a share of the app's own motion (25%): 100% as everywhere else in Atheer, 0% no growth."
+-  ar: "قد إيه الأيقونة بتكبر والمؤشر عليها، نسبة لحركة البرنامج نفسها (٢٥٪): ١٠٠٪ زي باقي أثير، ٠٪ من غير تكبير خالص."
++  en: "How strongly an icon grows while the pointer is on it. The icon under the pointer is the biggest, the ones beside it grow less, and past one icon either side nothing moves. Off leaves the halo alone."
++  ar: "قوة تكبير الأيقونة والمؤشر عليها. الأيقونة اللي تحت المؤشر هي الأكبر، واللي جنبها بتكبر أقل، وأبعد من أيقونة على كل جنب مفيش حاجة بتتحرك. «مقفول» بيسيب الهالة بس."
++settings.dock_magnify_off:
++  en: "Off"
++  ar: "مقفول"
++settings.dock_magnify_100:
++  en: "Light"
++  ar: "خفيف"
++settings.dock_magnify_150:
++  en: "Clear"
++  ar: "واضح"
++settings.dock_magnify_200:
++  en: "Full"
++  ar: "كامل"
+ settings.dock_full:
+   en: "Fill the screen"
+   ar: "يملأ الشاشة"
+diff --git a/crates/app/src/dock.rs b/crates/app/src/dock.rs
+index d524fc29..d737b24f 100644
+--- a/crates/app/src/dock.rs
++++ b/crates/app/src/dock.rs
+@@ -77,6 +77,13 @@ const PREVIEW_GAP: f32 = 8.0;
+ /// The mark under an open app's icon: how wide it is, how tall, and how far under the icon it
+ /// stands, design px. The dock says which apps are running the way the taskbar does, with a line
+ /// under the icon instead of a whole second row of labels.
++/// How far the pointer's growth reaches, in cells: the icon under the pointer is the biggest and
++/// the ones beside it take a part of it that fades to nothing this many icons away.
++const MAGNIFY_REACH: f32 = 2.5;
++/// How far the pointer's capsule stands off the icon: the ring's own edge, and the softer wash
++/// behind it. Both are inside the bar's padding, so the capsule never leaves the glass.
++const HALO_STAND: f32 = 5.0;
++const HALO_SOFT: f32 = 8.0;
+ const RUNNING_WIDTH: f32 = 12.0;
+ const RUNNING_HEIGHT: f32 = 3.0;
+ const RUNNING_GAP: f32 = 5.0;
+@@ -183,6 +190,11 @@ pub(crate) struct Dock {
+     /// when it is not on the dock: an icon's size is a function of this, not of which icon the
+     /// pointer happens to be over.
+     pointer: Option<f32>,
++    /// The cell the pointer is over: the icon there is drawn at the setting's full strength and
++    /// the ones beside it at a part of it. The whole cell, not the pixel: the curve is read from
++    /// this, so moving the pointer inside one icon changes nothing that has to be measured again,
++    /// and only crossing into the next icon does.
++    hovered: Option<usize>,
+     /// [`Self::pointer`] as the last frame was drawn with: the loop sleeps while they are equal,
+     /// so a still pointer costs nothing and a moving one is a frame per move.
+     painted_pointer: Option<f32>,
+@@ -310,17 +322,29 @@ pub(crate) fn menu_at(
+     ix: usize,
+     cx: &mut App,
+ ) -> Option<(Bounds<gpui::Pixels>, Vec<MenuChoice>)> {
+-    let handle = cx.default_global::<Open>().0?;
++    let Some(handle) = cx.default_global::<Open>().0 else {
++        log::warn!("dock menu: no dock window is open, so item {ix} has no list");
++        return None;
++    };
+     handle
+         .update(cx, |dock, window, _| {
+-            let item = dock.items.get(ix)?;
+-            let row = dock.row_items().iter().position(|slot| *slot == Some(ix))?;
++            let Some(item) = dock.items.get(ix) else {
++                log::warn!("dock menu: item {ix} is not in the row");
++                return None;
++            };
++            let Some(row) = dock.row_items().iter().position(|slot| *slot == Some(ix)) else {
++                log::warn!("dock menu: item {ix} stands in no row of the bar");
++                return None;
++            };
+             let sizes = if dock.look.full_width {
+                 vec![dock.icon_side(); dock.items.len()]
+             } else {
+                 dock.sizes()
+             };
+-            let screen = dock.screen()?;
++            let Some(screen) = dock.screen() else {
++                log::warn!("dock menu: the dock's window has no screen to place a list on");
++                return None;
++            };
+             let mut rows = vec![MenuChoice::Open];
+             if !item.windows.is_empty() {
+                 rows.push(MenuChoice::Hide);
+@@ -522,6 +546,7 @@ impl Dock {
+             swell: crate::motion::Swell::default(),
+             bar_key: "dock-bar".into(),
+             pointer: None,
++            hovered: None,
+             painted_pointer: None,
+             hovering: false,
+             arrived: HashMap::new(),
+@@ -595,6 +620,26 @@ impl Dock {
+     /// whole side once [`ARRIVE`] has passed, eased out on the way. An app that was in the
+     /// row before is drawn at its side at once, and so is everything when the system asks for no
+     /// motion.
++    /// How much bigger than its rest size the icon at `ix` is drawn: `1.0` for no growth, and the
++    /// setting's strength on the cell the pointer is over, fading by a cosine to nothing
++    /// [`MAGNIFY_REACH`] cells away. The setting at 100 % is exactly no growth.
++    ///
++    /// It is read from the cell the pointer is over, never from the pixel: the row's widths change
++    /// when the pointer crosses into another icon, and nowhere else, so a move inside one icon
++    /// costs no measuring and no window at all.
++    fn magnify_factor(&self, ix: usize) -> f32 {
++        let strength = self.look.magnify;
++        if !(strength > 1.0) {
++            return 1.0;
++        }
++        let Some(hovered) = self.hovered else {
++            return 1.0;
++        };
++        let cells = (ix as f32 - hovered as f32).abs();
++        let curve = layout::falloff(cells, MAGNIFY_REACH);
++        1.0 + (strength - 1.0) * curve
++    }
++
+     fn entrance(&self, ix: usize) -> f32 {
+         let Some(key) = self.key_at(ix) else {
+             return 1.0;
+@@ -870,7 +915,7 @@ impl Dock {
+         // after the room above the taskbar cut it), the width the row needs against the width the
+         // capsule got, how many icons the row holds, and whether the clock is one of its slots.
+         log::debug!(
+-            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} full {} glass {:?} window {:?} icons {} clock {} clock_text {:?} side {} slots {:?}",
++            "dock: work {:?} monitor {:?} floor {} scale {} place {:?} across {:?} gap {} height {} height_asked {} row {} width_asked {} full {} glass {:?} window {:?} icons {} running {} windows {} clock {} clock_text {:?} side {} slots {:?}",
+             screen.work,
+             screen.monitor,
+             floor,
+@@ -889,6 +934,12 @@ impl Dock {
+             place.glass,
+             place.window,
+             self.items.len(),
++            // Whether the running apps were read and matched: an item whose app has a window
++            // counts here, and the windows themselves are added up beside it. Both zero with apps
++            // open on the screen means the row was built without them (`merge`), not that the dock
++            // drew them wrong.
++            self.items.iter().filter(|item| item.is_running()).count(),
++            self.items.iter().map(|item| item.windows.len()).sum::<usize>(),
+             self.look.order.contains(&crate::settings::DockSlot::Clock),
+             self.clock,
+             self.icon_side(),
+@@ -1106,7 +1157,10 @@ impl Dock {
+                     // icons animating at once. `entrance` still draws the icon; it no longer
+                     // decides the layout.
+                     let side = self.icon_side();
+-                    sizes.extend((0..self.items.len()).map(|_| side));
++                    // The icon under the pointer is bigger, and the ones beside it take a part of
++                    // it: the row is laid out with those widths, so an icon pushes its neighbours
++                    // aside instead of standing over them.
++                    sizes.extend((0..self.items.len()).map(|ix| side * self.magnify_factor(ix)));
+                 }
+                 other => {
+                     if let Some(width) = item_width(*other) {
+@@ -1374,6 +1428,21 @@ impl Dock {
+             self.pointer = Some(pointer);
+             cx.notify();
+         }
++        // Which icon the pointer is over. The row is measured at the magnified widths, so a change
++        // here is a change to the row and the dock is placed again for it: once per icon crossed,
++        // and never for a move inside one.
++        let side = self.icon_side();
++        let step = side + layout::ICON_GAP;
++        let hovered = if step > 0.0 && !self.items.is_empty() {
++            let across = (pointer - layout::DOCK_PADDING).max(0.0);
++            Some(((across / step).floor() as usize).min(self.items.len() - 1))
++        } else {
++            None
++        };
++        if self.hovered != hovered {
++            self.hovered = hovered;
++            self.relayout(cx);
++        }
+     }
+ 
+     /// An icon was let go over the row: it takes the place of the cell nearest the pointer, and
+@@ -1782,7 +1851,7 @@ impl Dock {
+                 .showing
+                 .as_ref()
+                 .is_some_and(|showing| showing.window == Some(window));
+-            if wanted && let Some(picture) = shot.and_then(picture_of) {
++            if wanted && let Some(picture) = shot.and_then(shot_picture) {
+                 if let Some(showing) = self.showing.as_mut() {
+                     showing.shot = Some(picture);
+                     drew = true;
+@@ -2335,6 +2404,18 @@ fn backdrop_layer(look: &Look, radius: f32) -> Option<AnyElement> {
+     )
+ }
+ 
++/// A window's shot as a picture, or nothing when the capture came back one flat colour: the
++/// system would not draw that window for us (a hardware-rendered one draws black), and a black
++/// card is worse than none. The preview falls back to the program's icon, which it already draws
++/// when there is no shot at all. The shot is asked for once per preview (`show_preview`), so
++/// dropping one here asks for nothing again and no frame spends itself on it.
++fn shot_picture(thumbnail: atheer_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
++    if atheer_platform::dock::preview::is_blank(&thumbnail) {
++        return None;
++    }
++    picture_of(thumbnail)
++}
++
+ /// A picture GPUI can draw from what the platform layer read.
+ fn picture_of(thumbnail: atheer_core::thumbs::Thumbnail) -> Option<Arc<RenderImage>> {
+     // The same conversion every other picture in Atheer goes through: the bytes an icon or a shot
+@@ -2374,7 +2455,9 @@ impl Render for Dock {
+             // continuous there. A spring per icon (which is what was here) could not do that: it
+             // answered an event, so one icon popped and its neighbours never moved.
+             let entered = self.entrance(ix);
+-            let cell_side = side * entered;
++            // The width the row was measured at, growth and all, with the icon's own arrival on
++            // top of it: the cell is as wide as the row gave it, so nothing overlaps.
++            let cell_side = side * self.magnify_factor(ix) * entered;
+             let icon = cell_side;
+             // The icon under the pointer, and only that one: a rounded box the size of its cell, a
+             // signal-coloured hairline and an eight per cent wash of the same colour, the icon's
+@@ -2400,23 +2483,32 @@ impl Render for Dock {
+                 .items_end()
+                 .justify_center()
+                 .opacity(entered)
++                // The capsule round the icon under the pointer: it stands off the icon on every
++                // side, so it reads as a ring around it instead of a box the icon fills and hides.
++                // It is drawn at the icon's own size, growth and all, so the ring stays round the
++                // picture while the pointer magnifies it. The softer one behind is the shadow the
++                // thin edge sits in — a wash, because the renderer has no box shadow of its own.
+                 .children(halo.then(|| {
+                     div()
+                         .absolute()
+-                        .top_0()
+-                        .left_0()
+-                        .size_full()
+-                        .rounded(px(12.0))
++                        .w(px(icon + 2.0 * HALO_SOFT))
++                        .h(px(icon + 2.0 * HALO_SOFT))
++                        .bottom(px(-HALO_SOFT))
++                        .left(px((cell_side - icon) / 2.0 - HALO_SOFT))
++                        .rounded(px(12.0 + HALO_SOFT))
+                         .bg(theme::signal())
+-                        .opacity(0.08)
++                        .opacity(0.05)
+                 }))
+                 .children(halo.then(|| {
+                     div()
+                         .absolute()
+-                        .top_0()
+-                        .left_0()
+-                        .size_full()
+-                        .rounded(px(12.0))
++                        .w(px(icon + 2.0 * HALO_STAND))
++                        .h(px(icon + 2.0 * HALO_STAND))
++                        .bottom(px(-HALO_STAND))
++                        .left(px((cell_side - icon) / 2.0 - HALO_STAND))
++                        .rounded(px(12.0 + HALO_STAND))
++                        .bg(theme::signal())
++                        .opacity(0.08)
+                         .border_1()
+                         .border_color(theme::signal())
+                 }))
+diff --git a/crates/app/src/follow_settings.rs b/crates/app/src/follow_settings.rs
+index b47002ff..8bf00a83 100644
+--- a/crates/app/src/follow_settings.rs
++++ b/crates/app/src/follow_settings.rs
+@@ -86,11 +86,56 @@ pub(crate) fn follow_motion(store: &gpui::Entity<settings::SettingsStore>, cx: &
+ /// a thread of its own (this one may not touch the filesystem), and one that has gone or no longer
+ /// reads leaves Atheer's own palette in place rather than half of a theme.
+ pub(crate) fn follow_theme(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
+-    read_theme(store.read(cx).settings.theme_file.clone(), cx);
+-    cx.observe(store, |store, cx| {
+-        read_theme(store.read(cx).settings.theme_file.clone(), cx);
+-    })
+-    .detach();
++    follow_theme_now(store, cx);
++    cx.observe(store, |store, cx| follow_theme_now(&store, cx))
++        .detach();
++}
++
++/// The theme the settings name, from the start and on every change: a theme file when one is set,
++/// else one of the themes Atheer ships, else Atheer's own palette.
++fn follow_theme_now(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
++    let (file, choice) = {
++        let read = store.read(cx);
++        (
++            read.settings.theme_file.clone(),
++            read.settings.theme_choice.clone(),
++        )
++    };
++    if file.is_some() {
++        read_theme(file, cx);
++    } else {
++        apply_theme_choice(choice.as_deref(), cx);
++    }
++}
++
++/// The id of the theme the interface is drawn with now, so a change of any other setting does not
++/// repaint every window for a palette that is already on.
++static APPLIED_THEME: parking_lot::RwLock<Option<String>> = parking_lot::RwLock::new(None);
++
++/// Puts one of the shipped themes on (`theme_catalog`), or Atheer's own palette for `None`. Called
++/// by the Themes page through the settings, so the choice outlives the window.
++pub(crate) fn apply_theme_choice(id: Option<&str>, cx: &mut App) {
++    let wanted = id.map(str::to_owned);
++    {
++        let mut applied = APPLIED_THEME.write();
++        if *applied == wanted {
++            return;
++        }
++        *applied = wanted.clone();
++    }
++    match wanted.as_deref().and_then(crate::theme_catalog::find) {
++        Some(theme) => {
++            log::info!("theme: {:?} applied", theme.id);
++            theme::apply_theme(theme);
++        }
++        None => {
++            if wanted.is_some() {
++                log::warn!("theme: {:?} is not in the catalogue", wanted);
++            }
++            theme::clear_theme();
++        }
++    }
++    cx.refresh_windows();
+ }
+ 
+ /// Reads the theme the settings name off this thread and applies it here when it lands.
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index ce337619..819c33af 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -208,6 +208,8 @@ mod startup_wait;
+ mod system_look;
+ mod tags;
+ mod texts;
++/// The themes Atheer ships (`themes/atheer-themes.json`), read for the Themes page.
++mod theme_catalog;
+ #[cfg(windows)]
+ mod thumb_host;
+ /// Where video thumbnails aren't ported: there is no host process, so a video has no picture of
+diff --git a/crates/app/src/settings.rs b/crates/app/src/settings.rs
+index 57950830..7771a3d2 100644
+--- a/crates/app/src/settings.rs
++++ b/crates/app/src/settings.rs
+@@ -1657,6 +1657,10 @@ pub(crate) struct Settings {
+     /// (`follow_settings::follow_theme`), and its dock block became settings when it was imported.
+     /// `None` is Atheer's own palette.
+     pub(crate) theme_file: Option<PathBuf>,
++    /// The theme picked from the ones Atheer ships (`theme_catalog`), by its id: its palette is the
++    /// interface's from the next frame and from the start (`follow_settings::follow_theme`). A
++    /// theme file, when one is set, is the theme instead. `None` is Atheer's own palette.
++    pub(crate) theme_choice: Option<String>,
+     /// The icon pack the theme is drawn with, by the folder it lives in under
+     /// [`icon_packs_dir`](crate::platform::icon_packs_dir). `None` is the system's own icons.
+     pub(crate) icon_pack: Option<String>,
+@@ -2109,6 +2113,7 @@ impl Default for Settings {
+             tint: Tint::default(),
+             material: Material::default(),
+             theme_file: None,
++            theme_choice: None,
+             icon_pack: None,
+             dark_shade: DarkShade::default(),
+             file_icons: FileIcons::default(),
+@@ -2262,7 +2267,7 @@ impl Default for Settings {
+             dock_radius: 24,
+             dock_theme: DockTheme::default(),
+             dock_opacity: 100,
+-            dock_magnify: 100,
++            dock_magnify: 150,
+             dock_apps: Vec::new(),
+             dock_start: true,
+             dock_search: true,
+diff --git a/crates/app/src/settings/read.rs b/crates/app/src/settings/read.rs
+index baa66041..3bf62619 100644
+--- a/crates/app/src/settings/read.rs
++++ b/crates/app/src/settings/read.rs
+@@ -230,7 +230,7 @@ settings! {
+         background_video background_video_paused background_video_pause_unfocused
+         background_video_fps
+         ui_scale sidebar_width
+-        theme_file
++        theme_file theme_choice
+         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
+         motion_on motion_pack prank prank_hams
+         tags_on tag_names
+diff --git a/crates/app/src/start_menu.rs b/crates/app/src/start_menu.rs
+index 99fe2970..6bc3aca0 100644
+--- a/crates/app/src/start_menu.rs
++++ b/crates/app/src/start_menu.rs
+@@ -415,9 +415,13 @@ impl StartMenu {
+                     .child(letter),
+             )
+             .child(
++                // The letter is at the row's start, which is the right in Arabic: the name is
++                // aligned to the other end, so it is the left there. `text_right` is a physical
++                // edge, and in Arabic it pushed the name back into the letter.
+                 div()
+                     .flex_1()
+-                    .text_right()
++                    .when(atheer_ui::direction::is_rtl(), |d| d.text_left())
++                    .when(!atheer_ui::direction::is_rtl(), |d| d.text_right())
+                     .text_size(theme::fs_12())
+                     .text_color(theme::text())
+                     .child(name),
+@@ -520,37 +524,41 @@ impl StartMenu {
+         }
+ 
+         let empty = self.content.is_some() && pins.is_empty() && !has_recent;
+-        div()
++        // The apps stay on the right of the page and the recent files and places beside them, in
++        // either direction, as the design draws them. The row mirrors for Arabic, so the grid is
++        // written first there and the lists first in English: the same page, drawn twice.
++        let row = div()
+             .flex()
+             .flex_row()
+             .flex_1()
+             .gap(px(GAP))
++            .overflow_hidden();
++        let grid_column = div()
++            .flex()
++            .flex_col()
++            .flex_1()
++            .gap(px(6.0))
+             .overflow_hidden()
+-            .child(side)
+             .child(
+                 div()
+-                    .flex()
+-                    .flex_col()
+-                    .flex_1()
+-                    .gap(px(6.0))
+-                    .overflow_hidden()
+-                    .child(
+-                        div()
+-                            .text_size(px(11.0))
+-                            .text_color(theme::text_muted())
+-                            .child(t!("start_menu.pinned").to_string()),
+-                    )
+-                    .when(empty, |grid| {
+-                        grid.child(
+-                            div()
+-                                .text_size(theme::fs_12())
+-                                .text_color(theme::text_muted())
+-                                .child(t!("start_menu.empty").to_string()),
+-                        )
+-                    })
+-                    .child(grid),
++                    .text_size(px(11.0))
++                    .text_color(theme::text_muted())
++                    .child(t!("start_menu.pinned").to_string()),
+             )
+-            .into_any_element()
++            .when(empty, |grid| {
++                grid.child(
++                    div()
++                        .text_size(theme::fs_12())
++                        .text_color(theme::text_muted())
++                        .child(t!("start_menu.empty").to_string()),
++                )
++            })
++            .child(grid);
++        if atheer_ui::direction::is_rtl() {
++            row.child(grid_column).child(side).into_any_element()
++        } else {
++            row.child(side).child(grid_column).into_any_element()
++        }
+     }
+ 
+     /// The columns: one narrow list, in sections, every row carrying the letter that jumps to it.
+@@ -732,7 +740,9 @@ impl StartMenu {
+             );
+         }
+ 
+-        // The box, on the side the arcs leave free.
++        // The box, on the side the arcs leave free. `left` is the engine's own edge and it
++        // trades the physical edges in Arabic (`taffy.rs` swaps the insets), so this one number
++        // puts the box on the right there and on the left in English.
+         layer = layer.child(
+             div()
+                 .absolute()
+diff --git a/crates/app/src/theme_catalog.rs b/crates/app/src/theme_catalog.rs
+new file mode 100644
+index 00000000..41848d43
+--- /dev/null
++++ b/crates/app/src/theme_catalog.rs
+@@ -0,0 +1,48 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The themes Atheer ships: the site's own catalogue (`themes/atheer-themes.json`), built into the
++//! binary, so the thirty are on the Themes page with no network, nothing to download and nothing
++//! that can go missing. Each is read as a theme file is read (`atheer_core::theme_file`), so what
++//! the page shows is what the site would have shown.
++//!
++//! The page and the setting both name a theme by its id: [`all`] is the list, [`find`] is the one
++//! the settings keep.
++
++use std::sync::LazyLock;
++
++use atheer_core::theme_file::{self, Theme};
++
++/// The catalogue, read once.
++static CATALOGUE: LazyLock<Vec<Theme>> = LazyLock::new(|| {
++    match theme_file::read_catalog(include_str!("../../../themes/atheer-themes.json")) {
++        Ok(read) => read.into_iter().map(|read| read.theme).collect(),
++        Err(err) => {
++            log::error!("themes: the shipped catalogue could not be read: {err:?}");
++            Vec::new()
++        }
++    }
++});
++
++/// Every theme Atheer ships, in the catalogue's own order.
++pub(crate) fn all() -> &'static [Theme] {
++    &CATALOGUE
++}
++
++/// The theme with this id, when the catalogue holds it.
++pub(crate) fn find(id: &str) -> Option<&'static Theme> {
++    CATALOGUE
++        .iter()
++        .find(|theme| theme.id.as_deref() == Some(id))
++}
++
++/// The theme's name in the language the window is drawn in: the Arabic one where the page is
++/// Arabic and the theme has it, and the site's own name otherwise.
++pub(crate) fn name_of(theme: &Theme) -> String {
++    let arabic = atheer_ui::direction::is_rtl();
++    match (arabic, theme.name_ar.as_deref()) {
++        (true, Some(arabic_name)) if !arabic_name.trim().is_empty() => arabic_name.to_owned(),
++        _ => theme.name.clone().unwrap_or_default(),
++    }
++}
+diff --git a/crates/app/src/workspace/render.rs b/crates/app/src/workspace/render.rs
+index c0978cf8..d736c4cf 100644
+--- a/crates/app/src/workspace/render.rs
++++ b/crates/app/src/workspace/render.rs
+@@ -586,13 +586,20 @@ impl Workspace {
+ /// The shade the sidebar's column takes over the window's picture: the theme's paper at a low
+ /// alpha, so the column reads as a surface of its own without hiding the picture behind it.
+ fn sidebar_shade() -> AnyElement {
++    // The wash is the same slider the picture answers to (`background_opacity`, through
++    // `theme::backdrop`): at full strength it is the 0.28 / 0.18 it always was, and as the
++    // picture is turned down the wash goes down with it. The bar and the list beside it then show
++    // the same background at the same strength, instead of the bar staying solid over a list that
++    // has gone clear. With no picture — the glass alone — nothing is turned down and the wash is
++    // whole.
++    let strength = theme::backdrop().map_or(1.0, |(_, opacity)| opacity);
+     div()
+         .absolute()
+         .top_0()
+         .left_0()
+         .size_full()
+         .bg(gpui::Rgba {
+-            a: if theme::is_dark() { 0.28 } else { 0.18 },
++            a: if theme::is_dark() { 0.28 } else { 0.18 } * strength,
+             ..theme::paper()
+         })
+         .into_any_element()
+diff --git a/crates/app/src/workspace/settings_panel.rs b/crates/app/src/workspace/settings_panel.rs
+index 628c5775..10456d4c 100644
+--- a/crates/app/src/workspace/settings_panel.rs
++++ b/crates/app/src/workspace/settings_panel.rs
+@@ -64,6 +64,7 @@ mod sorting;
+ mod startup;
+ mod sync_jobs;
+ mod tabs_sidebar;
++mod themes;
+ mod thumbs;
+ mod tiles;
+ 
+diff --git a/crates/app/src/workspace/settings_panel/about.rs b/crates/app/src/workspace/settings_panel/about.rs
+index 7f63d776..657c3752 100644
+--- a/crates/app/src/workspace/settings_panel/about.rs
++++ b/crates/app/src/workspace/settings_panel/about.rs
+@@ -54,12 +54,13 @@ fn png(bytes: &'static [u8]) -> Arc<Image> {
+     Arc::new(Image::from_bytes(ImageFormat::Png, bytes.to_vec()))
+ }
+ 
+-// Hero card: 241 px tall at 100%, as the design measured it.
++// Hero card: 280 px tall at 100%: the design's 241 left the portrait small and a band of the card
++// empty under the text, so the room the three cards below did not need went to the hero.
+ fn hero_h() -> gpui::Pixels {
+-    theme::scaled_px(241.)
++    theme::scaled_px(280.)
+ }
+ fn card_h() -> gpui::Pixels {
+-    theme::scaled_px(311.)
++    theme::scaled_px(285.)
+ }
+ fn card_r() -> gpui::Pixels {
+     theme::scaled_px(16.)
+@@ -101,7 +102,16 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+                     div()
+                         .relative()
+                         .flex_none()
+-                        .child(glow(theme::scaled_px(150.), 0.55))
++                        // The light is placed by its own corner, half its size each way, so the
++                        // point it is drawn around has to be the mark's middle: half the mark
++                        // along, not its corner, where the light hung off the icon's top left.
++                        .child(
++                            div()
++                                .absolute()
++                                .left(theme::scaled_px(31.))
++                                .top(theme::scaled_px(31.))
++                                .child(glow(theme::scaled_px(150.), 0.55)),
++                        )
+                         .child(img(MARK.clone()).size(theme::scaled_px(62.))),
+                 )
+                 .child(
+@@ -288,6 +298,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+             // it: the glow covers the card and stops, instead of washing the cards below.
+             div()
+                 .absolute()
++                .left(theme::scaled_px(215.))
+                 .bottom(theme::scaled_px(215.))
+                 .child(glow(theme::scaled_px(430.), 0.75)),
+         )
+@@ -307,7 +318,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+                         (false, true) => AUTHOR_EN_BW.clone(),
+                         (false, false) => AUTHOR_EN.clone(),
+                     })
+-                    .h(theme::scaled_px(262.))
++                    .h(theme::scaled_px(300.))
+                     .flex_none()
+                     .debug_selector(|| "about-photo".to_owned()),
+                 ),
+@@ -343,12 +354,15 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
+         // tall as the text needs (never less than the drawn height), and the portrait sits on its
+         // bottom edge: if the text ever takes one line more, the card grows under the photo
+         // instead of the text spilling past its border.
+-        let row = card.h(hero_h()).flex_row().items_end();
+-        if rtl {
+-            row.child(photo).child(text)
+-        } else {
+-            row.child(text).child(photo)
+-        }
++        // The text is written first and the portrait second: the layout puts them right to left
++        // when the interface is Arabic, so the text is on the right and the portrait on the left
++        // there, and the other way round in English. Swapping them here as well mirrored the
++        // Arabic page twice, which put the portrait back on the right.
++        card.h(hero_h())
++            .flex_row()
++            .items_end()
++            .child(text)
++            .child(photo)
+     };
+     card.into_any_element()
+ }
+@@ -466,7 +480,8 @@ fn card_title(icon: &'static str, title: impl Into<String>) -> AnyElement {
+         .into_any_element()
+ }
+ 
+-fn item(glyph: &'static str, title: impl Into<String>, sub: impl Into<String>) -> AnyElement {
++/// One line of this version's notes: a bullet in the glyph column, and the sentence beside it.
++fn note_line(text: String) -> AnyElement {
+     div()
+         .flex()
+         .gap(theme::s_8())
+@@ -476,26 +491,14 @@ fn item(glyph: &'static str, title: impl Into<String>, sub: impl Into<String>) -
+                 .w(theme::scaled_px(22.))
+                 .text_size(theme::fs_12())
+                 .text_color(theme::text_subtle())
+-                .child(readable(glyph.to_owned())),
++                .child(readable("•".to_owned())),
+         )
+         .child(
+             div()
+-                .flex()
+-                .flex_col()
+-                .gap(theme::scaled_px(2.))
+-                .child(
+-                    div()
+-                        .text_size(theme::fs_13())
+-                        .font_weight(theme::FW_STRONG)
+-                        .text_color(theme::text())
+-                        .child(readable(title.into())),
+-                )
+-                .child(
+-                    div()
+-                        .text_size(theme::fs_12())
+-                        .text_color(theme::text_muted())
+-                        .child(readable(sub.into())),
+-                ),
++                .min_w_0()
++                .text_size(theme::fs_12())
++                .text_color(theme::text_muted())
++                .child(readable(text)),
+         )
+         .into_any_element()
+ }
+@@ -539,6 +542,27 @@ fn primary_button(
+ /// "What changed in Atheer": the three lines of this version's work, and the link to the whole
+ /// list (What's New).
+ fn changes_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
++    // The three lines are this version's own, read from the notes built into the exe
++    // (`crates/app/assets/notes/atheer.md` and `atheer.ar.md`, the same file What's new reads and
++    // the update's notes come from). They used to be three fixed sentences in the locale, so the
++    // card said what Atheer is for instead of what this build changed.
++    let release = crate::whats_new::available(
++        crate::build_info::VERSION,
++        crate::whats_new::notes_lang(),
++    );
++    let mut lines: Vec<String> = release
++        .blocks
++        .iter()
++        .filter_map(|block| match block {
++            crate::whats_new::Block::Item(text) => Some(crate::whats_new::plain(text)),
++            _ => None,
++        })
++        .take(3)
++        .collect();
++    if lines.is_empty() {
++        // A version the notes have not been written up for yet: name it rather than say nothing.
++        lines.push(format!("v{}", crate::build_info::VERSION));
++    }
+     frame("about-changes")
+         .child(card_title("✦", t!("settings.about_changed").into_owned()))
+         .child(
+@@ -546,21 +570,7 @@ fn changes_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
+                 .flex()
+                 .flex_col()
+                 .gap(theme::s_12())
+-                .child(item(
+-                    "Aa",
+-                    t!("settings.about_c1").into_owned(),
+-                    t!("settings.about_c1s").into_owned(),
+-                ))
+-                .child(item(
+-                    "▤",
+-                    t!("settings.about_c2").into_owned(),
+-                    t!("settings.about_c2s").into_owned(),
+-                ))
+-                .child(item(
+-                    "ϟ",
+-                    t!("settings.about_c3").into_owned(),
+-                    t!("settings.about_c3s").into_owned(),
+-                )),
++                .children(lines.into_iter().map(note_line)),
+         )
+         .child(div().flex_1())
+         // "See all" opens the page it promises: this version and the ones before, the same page
+diff --git a/crates/app/src/workspace/settings_panel/registry.rs b/crates/app/src/workspace/settings_panel/registry.rs
+index 0c9394ba..9347a59e 100644
+--- a/crates/app/src/workspace/settings_panel/registry.rs
++++ b/crates/app/src/workspace/settings_panel/registry.rs
+@@ -20,7 +20,7 @@ use super::rows::{self, group_with, needs};
+ use super::{
+     Page, SettingsPanel, about, appearance, arrangement, basit, context_menu, files, general,
+     own_commands, reset, search, search_page, shortcuts, sorting, startup, sync_jobs,
+-    tabs_sidebar,
++    tabs_sidebar, themes,
+ };
+ use crate::assets::Icon;
+ use crate::settings::{HomePart, NewTabAction, Settings, StartLocation};
+@@ -34,6 +34,8 @@ use PageId as P;
+ pub(super) enum PageId {
+     General,
+     Appearance,
++    /// The thirty themes Atheer ships, and the way back to its own palette.
++    Themes,
+     Browsing,
+     TabsWindows,
+     SidebarHome,
+@@ -66,7 +68,7 @@ pub(super) struct PageDef {
+ 
+ /// The categories, in the order the list shows them; a line goes before the last one, which is
+ /// about Atheer rather than a setting.
+-pub(super) const PAGES: [PageDef; 15] = [
++pub(super) const PAGES: [PageDef; 16] = [
+     PageDef {
+         id: PageId::General,
+         title: "settings.page_general",
+@@ -77,6 +79,11 @@ pub(super) const PAGES: [PageDef; 15] = [
+         title: "settings.appearance",
+         icon: Icon::Theme,
+     },
++    PageDef {
++        id: PageId::Themes,
++        title: "settings.themes_title",
++        icon: Icon::Theme,
++    },
+     PageDef {
+         id: PageId::Browsing,
+         title: "settings.page_browsing",
+@@ -150,6 +157,8 @@ pub(super) const PAGES: [PageDef; 15] = [
+ pub(super) enum GroupId {
+     GeneralNote,
+     GeneralTop,
++    /// The themes page: the grid is one card, drawn by the page itself.
++    ThemesPage,
+     Startup,
+     Data,
+     Colors,
+@@ -404,6 +413,7 @@ pub(super) static GROUPS: &[GroupDef] = &[
+     // The notices: the page's own foot, drawn under every card of the page and last, so the page
+     // ends on one line and not on a strip of settings under it.
+     GroupDef::bare(GroupId::AboutFoot, PageId::About),
++    GroupDef::bare(GroupId::ThemesPage, PageId::Themes),
+     GroupDef::cards(GroupId::LicensesRows, PageId::Licenses, None),
+ ];
+ 
+@@ -1822,6 +1832,13 @@ pub(super) static ROWS: &[Row] = &[
+     .sub(),
+     // The dock: the taskbar it stands on top of.
+ 
++    Row::new(
++        (P::Themes, G::ThemesPage, 10),
++        "themes-grid",
++        "settings.themes_title",
++        themes::themes,
++    ),
++
+     Row::new(
+         (P::Dock, G::Dock, 3),
+         "dock-kind",
+diff --git a/crates/app/src/workspace/settings_panel/startup.rs b/crates/app/src/workspace/settings_panel/startup.rs
+index 6867cf44..fbbd4f21 100644
+--- a/crates/app/src/workspace/settings_panel/startup.rs
++++ b/crates/app/src/workspace/settings_panel/startup.rs
+@@ -471,22 +471,32 @@ pub(super) fn dock_radius(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
+     )
+ }
+ 
+-/// How much an icon grows under the pointer.
++/// How strongly an icon grows under the pointer: off, or one of three strengths.
+ pub(super) fn dock_magnify(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
++    // A file written while this was a slider can hold any number: the nearest strength is the one
++    // the row shows, and picking one of the four writes it back.
++    let current = match p.s.dock_magnify {
++        0 => 0,
++        1..=120 => 100,
++        121..=175 => 150,
++        _ => 200,
++    };
+     card(
+         Icon::WindowStart,
+         t!("settings.dock_magnify"),
+         Some(t!("settings.dock_magnify_desc")),
+-        dock_slider(
++        choice_with(
+             "dock-magnify",
+-            "settings.dock_magnify",
+-            (0, 150, 10),
+-            p.s.dock_magnify,
+-            format!("{}%", p.s.dock_magnify),
+-            p.panel.slider_drag("dock-magnify"),
+-            std::rc::Rc::new(|percent: u16, cx: &mut App| {
+-                set(cx, &move |st: &mut Settings| st.dock_magnify = percent)
+-            }),
++            &[
++                (0u16, t!("settings.dock_magnify_off")),
++                (100u16, t!("settings.dock_magnify_100")),
++                (150u16, t!("settings.dock_magnify_150")),
++                (200u16, t!("settings.dock_magnify_200")),
++            ],
++            current,
++            |percent: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_magnify = percent),
++            None,
++            p.ui,
+         ),
+     )
+ }
+diff --git a/crates/app/src/workspace/settings_panel/themes.rs b/crates/app/src/workspace/settings_panel/themes.rs
+new file mode 100644
+index 00000000..34760164
+--- /dev/null
++++ b/crates/app/src/workspace/settings_panel/themes.rs
+@@ -0,0 +1,179 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Settings › Themes: the thirty Atheer ships (`theme_catalog`), each drawn as itself — its own
++//! background, its own surface, its own corner radius and its own icon squares — so the choice is
++//! made by looking at a theme and not at a colour chip. A click picks one, and the line at the top
++//! goes back to Atheer's own palette. What is picked is applied by `follow_settings`, the same way
++//! an imported theme file is, so it is the interface's palette from the next frame on.
++
++use atheer_core::theme_file::Theme;
++use atheer_ui::theme;
++use gpui::{AnyElement, Context, IntoElement, ParentElement, Rgba, Styled, div, prelude::*, px};
++use rust_i18n::t;
++
++use super::rows::{card_surface, set};
++use super::{Page, SettingsPanel};
++use crate::settings::Settings;
++use crate::theme_catalog;
++
++/// One card's width, and the height of the preview inside it, design px.
++const CARD_W: f32 = 148.0;
++const PREVIEW_H: f32 = 76.0;
++
++/// The page: one card holding the line at the top and the grid of every theme.
++pub(super) fn themes(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let chosen = p.s.theme_choice.clone();
++    let mut grid = div().flex().flex_wrap().gap(theme::s_12()).w_full();
++    for (ix, theme) in theme_catalog::all().iter().enumerate() {
++        let id = theme.id.clone().unwrap_or_default();
++        let picked = chosen.as_deref() == Some(id.as_str());
++        grid = grid.child(one(ix, theme, picked, cx));
++    }
++    card_surface(vec![
++        div()
++            .flex()
++            .flex_col()
++            .gap(theme::s_12())
++            .p(theme::s_16())
++            .w_full()
++            .child(header(chosen.is_some(), cx))
++            .child(grid)
++            .into_any_element(),
++    ])
++}
++
++/// The line above the grid: what the page is, and the way back to Atheer's own palette.
++fn header(reset: bool, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    div()
++        .flex()
++        .flex_row()
++        .items_center()
++        .justify_between()
++        .w_full()
++        .gap(theme::s_12())
++        .child(
++            div()
++                .flex()
++                .flex_col()
++                .gap(px(2.0))
++                .child(
++                    div()
++                        .text_size(theme::fs_14())
++                        .text_color(theme::text())
++                        .child(t!("settings.themes_title").to_string()),
++                )
++                .child(
++                    div()
++                        .text_size(theme::fs_12())
++                        .text_color(theme::text_muted())
++                        .child(t!("settings.themes_desc").to_string()),
++                ),
++        )
++        .child(
++            div()
++                .id("themes-reset")
++                .flex_none()
++                .px(theme::s_12())
++                .py(px(6.0))
++                .rounded(px(8.0))
++                .bg(theme::at_opacity(theme::text(), 8))
++                .text_size(theme::fs_12())
++                .text_color(if reset {
++                    theme::text()
++                } else {
++                    theme::text_muted()
++                })
++                .when(reset, |button| {
++                    button
++                        .cursor_pointer()
++                        .hover(|button| button.bg(theme::at_opacity(theme::text(), 14)))
++                })
++                .on_click(cx.listener(|_, _: &gpui::ClickEvent, _, cx| {
++                    set(cx, &|st: &mut Settings| {
++                        st.theme_file = None;
++                        st.theme_choice = None;
++                    });
++                }))
++                .child(t!("settings.themes_reset").to_string()),
++        )
++        .into_any_element()
++}
++
++/// One theme: its own picture of itself, and its name under it.
++fn one(ix: usize, theme: &Theme, picked: bool, cx: &mut Context<SettingsPanel>) -> AnyElement {
++    let id = theme.id.clone().unwrap_or_default();
++    div()
++        .id(("theme-card", ix))
++        .flex()
++        .flex_col()
++        .gap(px(6.0))
++        .w(px(CARD_W))
++        .cursor_pointer()
++        .when(picked, |card| {
++            card.rounded(px(10.0))
++                .border_1()
++                .border_color(theme::signal())
++                .p(px(4.0))
++        })
++        .child(preview(theme))
++        .child(
++            div()
++                .text_size(theme::fs_12())
++                .text_color(if picked {
++                    theme::signal()
++                } else {
++                    theme::text()
++                })
++                .child(theme_catalog::name_of(theme)),
++        )
++        .on_click(cx.listener(move |_, _: &gpui::ClickEvent, _, cx| {
++            let id = id.clone();
++            set(cx, &move |st: &mut Settings| {
++                st.theme_file = None;
++                st.theme_choice = Some(id.clone());
++            });
++        }))
++        .into_any_element()
++}
++
++/// A theme's own colours, corners and icon squares: the background it would paint, the surface it
++/// would raise, and three icons in the accent it would use, at the radius it asks for.
++fn preview(theme: &Theme) -> AnyElement {
++    let bg = colour(theme.colors.bg.as_deref(), theme::card());
++    let surface = colour(theme.colors.surface.as_deref(), theme::card_raised());
++    let accent = colour(theme.colors.accent.as_deref(), theme::signal());
++    let window_radius = theme.shape.window_radius;
++    let item_radius = theme.shape.item_radius;
++    div()
++        .w(px(CARD_W))
++        .h(px(PREVIEW_H))
++        .rounded(px(window_radius))
++        .bg(bg)
++        .overflow_hidden()
++        .p(px(8.0))
++        .flex()
++        .flex_col()
++        .justify_between()
++        .child(
++            div()
++                .flex()
++                .flex_row()
++                .gap(px(6.0))
++                .children((0..3).map(move |_| {
++                    div()
++                        .w(px(16.0))
++                        .h(px(16.0))
++                        .rounded(px(item_radius))
++                        .bg(accent)
++                })),
++        )
++        .child(div().h(px(12.0)).w_full().rounded(px(6.0)).bg(surface))
++        .into_any_element()
++}
++
++/// A colour the theme names, or the page's own when the file's is not one.
++fn colour(text: Option<&str>, fallback: Rgba) -> Rgba {
++    text.and_then(atheer_ui::theme::hex_str).unwrap_or(fallback)
++}
+diff --git a/crates/core/src/theme_file.rs b/crates/core/src/theme_file.rs
+index e053254e..1ec29a66 100644
+--- a/crates/core/src/theme_file.rs
++++ b/crates/core/src/theme_file.rs
+@@ -294,6 +294,30 @@ impl Default for Motion {
+ pub fn read(text: &str) -> Result<Read, ReadError> {
+     let theme: Theme =
+         serde_json::from_str(text).map_err(|err| ReadError::Malformed(err.to_string()))?;
++    normalize(theme)
++}
++
++/// The catalogue the site publishes as one file (`themes/atheer-themes.json`): every theme in it,
++/// read as a theme file is read, so the page shows what the site would have shown. A theme the
++/// reader refuses is left out and the rest still load — one bad entry in a shipped file must not
++/// empty the page. Pure.
++pub fn read_catalog(text: &str) -> Result<Vec<Read>, ReadError> {
++    #[derive(Deserialize)]
++    struct Catalogue {
++        #[serde(default)]
++        themes: Vec<Theme>,
++    }
++    let catalogue: Catalogue =
++        serde_json::from_str(text).map_err(|err| ReadError::Malformed(err.to_string()))?;
++    Ok(catalogue
++        .themes
++        .into_iter()
++        .filter_map(|theme| normalize(theme).ok())
++        .collect())
++}
++
++/// A parsed theme with the site's defaults and limits applied. Pure.
++fn normalize(theme: Theme) -> Result<Read, ReadError> {
+     let mut warnings = Vec::new();
+     let mut theme = theme;
+ 
+diff --git a/crates/platform/src/dock/layout.rs b/crates/platform/src/dock/layout.rs
+index 2d892c37..aeb47ad4 100644
+--- a/crates/platform/src/dock/layout.rs
++++ b/crates/platform/src/dock/layout.rs
+@@ -9,11 +9,11 @@
+ //!
+ //! The numbers are rustyfiles' own, so that the port stays comparable with it: the glass is
+ //! [`MIDDLE_HEIGHT`] design pixels tall, [`MARGIN_BOTTOM`] above the work area's bottom edge (and
+-//! so above the taskbar), and centred on the work area. The WINDOW is larger than the glass on
+-//! its sides: [`EDGE_MARGIN`] all around and [`MIDDLE_RESERVE`] more on the left and the right.
+-//! Nothing is kept above the glass: no icon grows out of the bar, and the preview has a window of
+-//! its own, so the blur behind the bar covers the bar and nothing above it. What is outside the
+-//! glass is transparent and lets the pointer through, see [`super::hit`].
++//! so above the taskbar), and centred on the work area. The WINDOW is the glass itself: no margin
++//! on any side. It used to be the glass grown by [`EDGE_MARGIN`] and [`MIDDLE_RESERVE`], and that
++//! margin was a band of the window's own acrylic around the bar on all four sides, because Windows
++//! 10 fills the whole window with a backdrop and ignores the region doing it. The region is the
++//! glass and the pointer follows it, see [`super::hit`].
+ 
+ /// A rectangle in device pixels, in screen coordinates. `right` and `bottom` are exclusive, as
+ /// Windows' own `RECT` has them.
+@@ -394,36 +394,20 @@ impl Placement {
+     }
+ }
+ 
+-/// The window for this glass: [`EDGE_MARGIN`] on every side and [`MIDDLE_RESERVE`] more on the left
+-/// and the right, all cut to `monitor` (a margin that would reach into the next monitor, or off the
+-/// screen, holds nothing that could be seen). The glass stays exactly where [`island`] put it, so
+-/// only the window grows. Nothing is kept above it: no icon grows out of the bar any more, and the
+-/// preview that used to need the room has a window of its own, so the window is the bar's height
+-/// and the blur behind it covers the bar and nothing above it. Pure.
++/// The window for this glass: the glass itself, with no margin at all.
++///
++/// It used to be the glass grown by [`EDGE_MARGIN`] on every side and [`MIDDLE_RESERVE`] more on
++/// the left and the right, for a pointer that had room to cross the edge and for a middle cell
++/// with space beside it. Neither is needed now: the region is the glass and the pointer follows
++/// it, and no icon grows out of the bar. What the margin did keep was a band of the window's own
++/// acrylic around the bar on all four sides, because Windows 10 fills the whole window with a
++/// backdrop and ignores the region doing it — a blurred frame standing off the glass, which is the
++/// ugliest thing on the screen. With the window equal to the glass the backdrop can only be the
++/// bar, on either Windows. The `monitor` argument stays for the signature and for a later shape
++/// that keeps room beside the bar again. Pure.
+ pub fn placement(glass: Rect, monitor: Rect, scale: f32) -> Placement {
+-    let edge = px(EDGE_MARGIN, scale);
+-    let reserve = px(MIDDLE_RESERVE, scale);
+-    Placement {
+-        window: inflate_within(glass, edge + reserve, edge + reserve, edge, edge, monitor),
+-        glass,
+-    }
+-}
+-
+-/// Grows `glass` by these margins and keeps it inside `monitor`. Pure.
+-fn inflate_within(
+-    glass: Rect,
+-    left: i32,
+-    right: i32,
+-    top: i32,
+-    bottom: i32,
+-    monitor: Rect,
+-) -> Rect {
+-    Rect {
+-        left: (glass.left - left).max(monitor.left.min(glass.left)),
+-        top: (glass.top - top).max(monitor.top.min(glass.top)),
+-        right: (glass.right + right).min(monitor.right.max(glass.right)),
+-        bottom: (glass.bottom + bottom).min(monitor.bottom.max(glass.bottom)),
+-    }
++    let _ = (monitor, scale);
++    Placement { window: glass, glass }
+ }
+ 
+ #[cfg(test)]
+@@ -741,24 +725,27 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn the_window_holds_the_glass_and_its_own_margin() {
++    fn the_window_is_the_glass_and_holds_no_margin() {
+         let glass = island(WORK, 1.0, 720.0);
+         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.0);
+         assert_eq!(place.glass, glass);
+-        assert_eq!(place.margins(), [44, 4, 44, 4]);
+-        assert!(place.window.covers(&glass));
+-        // the glass's own coordinates inside the window
+-        assert_eq!(place.glass_in_window(), [44.0, 4.0, 720.0, 72.0]);
++        // No margin: the window's backdrop is the window, and a margin was a band of acrylic
++        // standing off the bar on all four sides (Windows 10 fills the window and ignores the
++        // region doing it).
++        assert_eq!(place.margins(), [0, 0, 0, 0]);
++        assert_eq!(place.window, glass);
++        assert_eq!(place.glass_in_window(), [0.0, 0.0, 720.0, 72.0]);
+     }
+ 
+     #[test]
+     fn a_window_never_reaches_into_the_next_monitor() {
+-        // a dock whose left side stands on the screen's edge keeps only the margin that is on it
++        // a dock standing on the screen's edge: the window is the glass, so it ends where the
++        // glass does and there is no margin to keep off the next monitor
+         let glass = Rect::from_xywh(0, 100, 720, 72);
+         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.0);
+         assert_eq!(place.window.left, 0, "no room to the left of the screen");
+-        assert_eq!(place.margins()[0], 0);
+-        assert_eq!(place.window.right, 720 + 44);
++        assert_eq!(place.window.right, 720);
++        assert_eq!(place.margins(), [0, 0, 0, 0]);
+     }
+ 
+     #[test]
+@@ -774,32 +761,27 @@ mod tests {
+         assert_eq!(glass.left + glass.right, WORK.right);
+         // 150 %: the window around it grows with the glass, and no margin loses a pixel
+         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.25);
+-        // 44 / 4 / 44 / 4 at 125 %: nothing is kept above the bar any more (no icon grows out of
+-        // it and the preview has a window of its own, `placement`), so the top is the edge margin
+-        // like the bottom, not the 34 px of headroom this line used to expect.
+-        assert_eq!(place.margins(), [55, 5, 55, 5], "44 / 4 / 44 / 4 at 125 %");
++        // no margin at any scale: the window is the glass, so the scale moves the glass alone
++        assert_eq!(place.margins(), [0, 0, 0, 0], "no margin at 125 %");
++        assert_eq!(place.window, place.glass);
+         let glass = island(WORK, 1.5, 720.0);
+         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.5);
+-        assert_eq!(place.margins(), [66, 6, 66, 6], "44 / 4 / 44 / 4 at 150 %");
+-        assert!(place.window.covers(&place.glass));
++        assert_eq!(place.margins(), [0, 0, 0, 0], "no margin at 150 %");
++        assert_eq!(place.window, place.glass);
+     }
+ 
+     #[test]
+     fn a_screen_too_short_for_the_window_keeps_the_window_on_it() {
+-        // a work area 80 px tall cannot hold a 72 px glass and 34 px of headroom above it: the
+-        // headroom gives way, not the glass, and the window never leaves the monitor
++        // the window is the glass, so a short work area leaves the window exactly on the glass:
++        // there is no headroom above the bar to give way any more
+         let work = Rect::from_xywh(0, 0, 800, 80);
+         let monitor = Rect::from_xywh(0, 0, 800, 80);
+         let glass = island(work, 1.0, 720.0);
+         assert_eq!(glass, Rect::from_xywh(40, 4, 720, 72));
+         let place = placement(glass, monitor, 1.0);
+-        assert!(
+-            place.window.covers(&glass),
+-            "the glass is whole: {:?}",
+-            place.window
+-        );
+-        assert_eq!(place.window.top, 0, "no headroom left above it");
+-        assert_eq!(place.window.bottom, 80);
++        assert_eq!(place.window, glass, "the window is the glass, on the monitor");
++        assert_eq!(place.window.top, 4);
++        assert_eq!(place.window.bottom, 76);
+         // and a glass that does not fit at all is cut to the work area, never negative
+         let tiny = island(Rect::from_xywh(0, 0, 10, 40), 1.0, 720.0);
+         assert_eq!(tiny.width(), 10);
+diff --git a/crates/platform/src/dock/model.rs b/crates/platform/src/dock/model.rs
+index c46b5fc3..c656731e 100644
+--- a/crates/platform/src/dock/model.rs
++++ b/crates/platform/src/dock/model.rs
+@@ -136,9 +136,79 @@ pub fn same_app(pin: &AppKey, window: &AppKey) -> bool {
+ }
+ 
+ /// Whether two paths name the same program: the same text, ignoring case (`C:\a\B.exe` and
+-/// `c:\A\b.exe` are one program on Windows). Pure.
++/// `c:\A\b.exe` are one program on Windows), or the same program once each is put in the one
++/// shape the two sides can meet in ([`comparable`]).
+ pub fn same_program(a: &std::path::Path, b: &std::path::Path) -> bool {
+-    a.as_os_str().eq_ignore_ascii_case(b.as_os_str())
++    if a.as_os_str().eq_ignore_ascii_case(b.as_os_str()) {
++        return true;
++    }
++    comparable(a).as_os_str().eq_ignore_ascii_case(comparable(b).as_os_str())
++}
++
++/// A path in the shape two sides of a comparison meet in: without the `\\?\` (or `\\?\UNC\`)
++/// prefix the system's own long-path calls answer with, and with an 8.3 name (`PROGRA~1`) widened
++/// to the long one.
++///
++/// The two sides come from different calls — a shortcut's `GetPath` and a window's own image name —
++/// and each answers in its own shape, so a pinned app whose program is `C:\Program Files\…` and
++/// whose window says `C:\PROGRA~1\…` were two apps and neither was ever marked as running. The
++/// widening is asked of the system once per path and remembered: this runs on every refresh, and a
++/// path is not worth a disk read sixty times a second.
++fn comparable(path: &std::path::Path) -> std::borrow::Cow<'_, std::path::Path> {
++    use std::borrow::Cow;
++    let text = path.to_string_lossy();
++    let plain = if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
++        // a share: the prefix comes off and the two leading slashes go back on
++        Cow::Owned(std::path::PathBuf::from(format!(r"\\{rest}")))
++    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
++        Cow::Owned(std::path::PathBuf::from(rest))
++    } else {
++        Cow::Borrowed(path)
++    };
++    if !plain.to_string_lossy().contains('~') {
++        return plain;
++    }
++    match long_path(&plain) {
++        Some(long) => Cow::Owned(long),
++        None => plain,
++    }
++}
++
++/// The long form of a path with an 8.3 name in it, asked of the system once and kept. `None` when
++/// the system cannot widen it (the path is not there any more), and on a system that has no 8.3
++/// names to widen.
++#[cfg(windows)]
++fn long_path(path: &std::path::Path) -> Option<std::path::PathBuf> {
++    use std::collections::HashMap;
++    use std::sync::{LazyLock, Mutex};
++    use windows::core::PCWSTR;
++    use windows::Win32::Storage::FileSystem::GetLongPathNameW;
++
++    static KNOWN: LazyLock<Mutex<HashMap<std::path::PathBuf, std::path::PathBuf>>> =
++        LazyLock::new(Default::default);
++    let key = path.to_path_buf();
++    if let Some(long) = KNOWN.lock().ok().and_then(|known| known.get(&key).cloned()) {
++        return Some(long);
++    }
++    let short = atheer_core::wide(key.as_os_str());
++    let mut buf = vec![0u16; 32_768];
++    // SAFETY: a system call on a NUL-terminated path, writing into a buffer that is writable for
++    // its whole length. It answers the length it needs, or zero when it cannot widen the path.
++    let len = unsafe { GetLongPathNameW(PCWSTR(short.as_ptr()), Some(buf.as_mut_slice())) } as usize;
++    if len == 0 || len > buf.len() {
++        return None;
++    }
++    let long = std::path::PathBuf::from(String::from_utf16_lossy(&buf[..len]));
++    if let Ok(mut known) = KNOWN.lock() {
++        known.insert(key, long.clone());
++    }
++    Some(long)
++}
++
++/// There are no 8.3 names to widen here: a path is what it says it is.
++#[cfg(not(windows))]
++fn long_path(_: &std::path::Path) -> Option<std::path::PathBuf> {
++    None
+ }
+ 
+ /// The row: the pins in their order, each with the windows of its app, then the apps with windows
+@@ -187,6 +257,32 @@ pub fn merge(pins: &[Pinned], running: &[Running]) -> Vec<Item> {
+             }
+         }
+     }
++    // Windows were read and not one of them met a pin: the row is built and the apps are on the
++    // screen, so what did not meet is written down — the pins' AppUserModelIDs and programs beside
++    // the windows' — and a report from a machine this cannot be run on says which side of the
++    // comparison is the one that differs. Quiet when there is nothing to say, which is most runs.
++    let claimed = items
++        .iter()
++        .filter(|item| item.pinned && !item.windows.is_empty())
++        .count();
++    if !running.is_empty() && !pins.is_empty() && claimed == 0 {
++        for pin in pins {
++            log::warn!(
++                "dock: pin {:?} aumid {:?} path {:?}",
++                pin.name,
++                pin.aumid,
++                pin.target
++            );
++        }
++        for window in running {
++            log::warn!(
++                "dock: win {:?} aumid {:?} path {:?}",
++                window.title,
++                window.aumid,
++                window.exe
++            );
++        }
++    }
+     items
+ }
+ 
+@@ -406,6 +502,42 @@ mod tests {
+         assert_eq!(click(&orphans[0], Some(7)), Click::Minimize);
+     }
+ 
++    /// The two shapes the system answers a program's path in are one program.
++    #[test]
++    fn a_long_path_prefix_is_not_another_program() {
++        assert!(same_program(
++            std::path::Path::new(r"\\?\C:\Program Files\App\app.exe"),
++            std::path::Path::new(r"C:\Program Files\App\app.exe"),
++        ));
++        assert!(same_program(
++            std::path::Path::new(r"\\?\UNC\server\share\app.exe"),
++            std::path::Path::new(r"\\server\share\app.exe"),
++        ));
++    }
++
++    /// An 8.3 name is the program it stands for, as the system widens it.
++    #[cfg(windows)]
++    #[test]
++    fn a_short_name_is_the_program_it_stands_for() {
++        assert!(same_program(
++            std::path::Path::new(r"C:\PROGRA~1"),
++            std::path::Path::new(r"C:\Program Files"),
++        ));
++    }
++
++    /// Two programs that are not one stay two, however the comparison is made.
++    #[test]
++    fn two_programs_are_still_two() {
++        assert!(!same_program(
++            std::path::Path::new(r"C:\Program Files\App\app.exe"),
++            std::path::Path::new(r"C:\Program Files\Other\app.exe"),
++        ));
++        assert!(!same_program(
++            std::path::Path::new(r"\\?\C:\Program Files\App\app.exe"),
++            std::path::Path::new(r"C:\Program Files\Other\app.exe"),
++        ));
++    }
++
+     fn key(aumid: Option<&str>, exe: Option<&str>) -> AppKey {
+         AppKey {
+             aumid: aumid.map(str::to_owned),
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index a3bc6b9d..66a08714 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -1636,7 +1636,7 @@ impl Palette {
+ /// A colour as a theme file writes it: `#rgb`, `#rrggbb` or `#rrggbbaa`, with or without the `#`.
+ /// `None` for anything else, so a broken colour leaves the base's in place instead of turning the
+ /// window black. Pure.
+-fn hex_str(text: &str) -> Option<Rgba> {
++pub fn hex_str(text: &str) -> Option<Rgba> {
+     let digits = text.trim().trim_start_matches('#');
+     if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+         return None;
