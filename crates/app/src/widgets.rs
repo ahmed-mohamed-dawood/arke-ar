@@ -1505,21 +1505,27 @@ impl Render for WidgetView {
         }
         // The plate is rounded and the window behind it is not: the window is cut to the same
         // shape whenever its size changes, so no white corner is ever left showing.
-        let shape = (w.round() as u32, h.round() as u32);
+        // The size the window really has: a resize asked for in this frame lands on a later one,
+        // and a region cut for the size it was asked to be would leave a strip of window showing.
+        let actual = window.viewport_size();
+        let shape = (
+            f32::from(actual.width).round() as u32,
+            f32::from(actual.height).round() as u32,
+        );
         if self.shaped != Some(shape) {
             self.shaped = Some(shape);
             #[cfg(windows)]
             if let Some(handle) = crate::shell::window_ref(window) {
                 let scale = window.scale_factor();
                 let radius = if self.cfg.kind == WidgetKind::Capsule && !self.expanded {
-                    h / 2.
+                    f32::from(actual.height) / 2.
                 } else {
                     18.
                 };
                 desk::round(
                     handle.raw(),
-                    (w * scale).round() as i32,
-                    (h * scale).round() as i32,
+                    f32::from(actual.width).round() as i32,
+                    f32::from(actual.height).round() as i32,
                     (radius * scale).round() as i32,
                 );
             }
@@ -1914,7 +1920,9 @@ mod desk {
         }
         // SAFETY: hwnd is this widget's window and the region is valid; the system owns the
         // region once the call takes it, and it is deleted here when it does not.
-        if unsafe { SetWindowRgn(hwnd, Some(region), true) } == 0 {
+        let taken = unsafe { SetWindowRgn(hwnd, Some(region), true) };
+        log::info!("widget shape {width}x{height} r{radius}: {taken}");
+        if taken == 0 {
             let _ = unsafe { DeleteObject(region.into()) };
         }
     }
