@@ -81,6 +81,15 @@ jobs:
       # drawn by the same code a sentence goes through, and the batch behind it is named by
       # `ATHEER_DEMO_PLAN` instead of typed, because two of the five states cannot be typed at all
       # (a ticked confirmation, and a model's two probabilities).
+      # The demo feature must not be in a build that ships. The debug build above is the default
+      # profile: if its binary carries the variable's name, the feature is in the default profile and
+      # this run stops.
+      - name: demo-plan is not in a default build
+        shell: powershell
+        run: |
+          $hit = Select-String -Path target\debug\atheer.exe -Pattern 'ATHEER_DEMO_PLAN' -SimpleMatch -Encoding Byte -ErrorAction SilentlyContinue
+          if ($hit) { throw 'ATHEER_DEMO_PLAN is in a build made without the feature' }
+          Write-Host 'not in the default build'
       - name: Build (release, for the plan card)
         run: cargo build --release -p atheer-app --features demo-plan
       - name: Card shots

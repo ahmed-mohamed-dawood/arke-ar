@@ -4,7 +4,7 @@
 #
 # Saves, in shots\:
 #   card-<state>.png        the whole window, 1440 wide, Arabic, dark
-#   card-<state>-area.png   the settings page's content area, where the card sits
+#   card-<state>-card.png   the card itself, cropped to the rectangle its own elements measure
 # It fails when a state draws no card at all: the card's own summary line has to be readable in the
 # window before the picture counts.
 
@@ -141,21 +141,43 @@ Log "settings: $settingsJson"
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ATHEER_NO_FOLDER_HANDLER = '1'; $env:ATHEER_UNINSTALL_SANDBOX = '1'
 
-function ShotArea($name) {
+function CardRect($needle) {
+  # The card's own rectangle, from what the card draws: the line it starts with, then the ancestors
+  # of that line until one is wide and tall enough to be the card and not the row or the page. The
+  # chain is logged, so a crop can be judged against the tree it came from.
+  $root = [System.Windows.Automation.AutomationElement]::FromHandle($script:window)
+  $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
+    [System.Windows.Automation.Condition]::TrueCondition)
+  $line = $null
+  foreach ($e in $all) { if ($e.Current.Name -eq $needle) { $line = $e; break } }
+  if (-not $line) { return $null }
+  $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+  $node = $line
+  for ($i = 0; $i -lt 8; $i++) {
+    $node = $walker.GetParent($node)
+    if (-not $node) { break }
+    $r = $node.Current.BoundingRectangle
+    Log ("ancestor {0}: {1} {2}x{3} at {4},{5}" -f $i, $node.Current.ControlType.ProgrammaticName, [int]$r.Width, [int]$r.Height, [int]$r.X, [int]$r.Y)
+    if ($r.Width -ge 300 -and $r.Height -ge 60 -and $r.Height -le 700) { return $r }
+  }
+  return $null
+}
+
+function ShotCard($name, $needle) {
   $script:window = FindWindow
   if ($script:window -eq [IntPtr]::Zero) { throw "$name : no Atheer window with a size" }
-  $f = [A]::Frame($script:window)
-  $w = $f.r - $f.l; $h = $f.b - $f.t
-  # RTL: the settings page is the left of the window and its list is on the right.
-  $x = $f.l + [int]($w * 0.05); $y = $f.t + [int]($h * 0.09)
-  $cw = [int]($w * 0.66); $ch = [int]($h * 0.86)
-  $bmp = New-Object Drawing.Bitmap $cw, $ch; $g = [Drawing.Graphics]::FromImage($bmp)
+  $r = CardRect $needle
+  if (-not $r) { throw "$name : the card's own rectangle is not in the tree" }
+  $pad = 10
+  $x = [int]$r.X - $pad; $y = [int]$r.Y - $pad
+  $w = [int]$r.Width + 2 * $pad; $h = [int]$r.Height + 2 * $pad
+  if ($w -lt 300 -or $h -lt 60) { throw "$name : the card measured ${w}x${h}, too small to be the card" }
+  $bmp = New-Object Drawing.Bitmap $w, $h; $g = [Drawing.Graphics]::FromImage($bmp)
   $g.CopyFromScreen($x, $y, 0, 0, $bmp.Size)
   $bmp.Save("$out\$name.png"); $g.Dispose(); $bmp.Dispose()
-  Log "$name area $x,$y ${cw}x${ch}"
+  Log "$name card $x,$y ${w}x${h}"
   $shot = Get-Item "$out\$name.png"
-  if ($cw -lt 400 -or $ch -lt 300) { throw "$name : $($cw)x$($ch) is too small to be the page" }
-  if ($shot.Length -lt 15000) { throw "$name : $($shot.Length) bytes is too little to be the page" }
+  if ($shot.Length -lt 8000) { throw "$name : $($shot.Length) bytes is too little to be the card" }
 }
 
 # The state, the sentence it came from, and the card's own first line — which is what the proof
@@ -179,7 +201,7 @@ foreach ($state in $states) {
   Log "consoles minimized: $([A]::HideConsoles())"
   Start-Sleep 1
   Shot "card-$name" $null
-  ShotArea "card-$name-area"
+  ShotCard "card-$name-card" $state.says
   if (-not (PageSays @($state.says))) { throw "$name : the card's own line is not in the window" }
   Log "$name : the card says $($state.says)"
   try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
