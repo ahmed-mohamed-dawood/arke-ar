@@ -110,6 +110,11 @@ def main():
             alias[other.lower()] = name
     golden = load_golden(args.golden, alias)
     ask = load_golden(args.ask, alias) if args.ask else []
+    # The ask set is what makes one candidate safer than another. Empty, every candidate scores
+    # zero on it and the choice falls back to accuracy without anyone seeing why.
+    print(f"ask: {len(ask)} rows from {args.ask or '(none given)'}")
+    if not ask:
+        raise SystemExit("no ask set: every candidate would score acted 0 and destructive 0")
     os.makedirs(args.out, exist_ok=True)
 
     results = []

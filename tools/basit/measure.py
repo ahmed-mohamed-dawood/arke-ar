@@ -147,6 +147,13 @@ def main():
     known = load_known_words(args.corpus)
     print(f"words the model learned: {known}")
     golden, ask, held = load(args.golden), load(args.ask), load(args.held)
+    # A set that reads as nothing makes every number beside it a zero that means nothing. Said
+    # once, out loud, with the path, instead of a table of perfect scores.
+    for name, rows, path in (("golden", golden, args.golden), ("ask", ask, args.ask),
+                             ("held", held, args.held)):
+        print(f"{name}: {len(rows)} rows from {path}")
+        if not rows:
+            raise SystemExit(f"{path} read as no rows: every count that depends on it would be 0")
     # The must-ask rows of the golden set: the 43 that every earlier table called "the 43".
     must43 = [(t, y) for t, y in golden if y == "__ask__"]
     must_held = [(t, y) for t, y in held if y == "__ask__"]
