@@ -833,6 +833,8 @@ struct WidgetView {
     /// The box the quick note is typed in, and what keeps its changes heard.
     note: Option<gpui::Entity<crate::text_input::TextInput>>,
     note_heard: Option<gpui::Subscription>,
+    /// The size the window was last cut to the plate's shape for.
+    shaped: Option<(u32, u32)>,
     /// The applications a launchpad lists, the box it is searched with, and what was typed.
     apps: Vec<(SharedString, PathBuf)>,
     /// The applications' own pictures, by their shortcut, and the task that read them.
@@ -881,6 +883,7 @@ impl WidgetView {
                 None
             },
             note_heard: None,
+            shaped: None,
             apps: if kind == WidgetKind::Launchpad {
                 start_apps(APPS_MAX)
             } else {
@@ -1500,6 +1503,27 @@ impl Render for WidgetView {
         if window.viewport_size() != wanted {
             window.resize(wanted);
         }
+        // The plate is rounded and the window behind it is not: the window is cut to the same
+        // shape whenever its size changes, so no white corner is ever left showing.
+        let shape = (w.round() as u32, h.round() as u32);
+        if self.shaped != Some(shape) {
+            self.shaped = Some(shape);
+            #[cfg(windows)]
+            if let Some(handle) = crate::shell::window_ref(window) {
+                let scale = window.scale_factor();
+                let radius = if self.cfg.kind == WidgetKind::Capsule && !self.expanded {
+                    h / 2.
+                } else {
+                    18.
+                };
+                desk::round(
+                    handle.raw(),
+                    (w * scale).round() as i32,
+                    (h * scale).round() as i32,
+                    (radius * scale).round() as i32,
+                );
+            }
+        }
         if self.cfg.kind == WidgetKind::Status {
             start_sampler();
         }
@@ -1875,6 +1899,25 @@ mod desk {
         GWL_EXSTYLE, GetWindowLongPtrW, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
         SetWindowLongPtrW, SetWindowPos, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     };
+
+    /// Cuts the window to the plate's shape, so the square corners a window paints never show
+    /// behind the rounded plate: the system clips the window itself, which is what the desktop
+    /// sees, not something drawn inside it.
+    pub(super) fn round(raw: isize, width: i32, height: i32, radius: i32) {
+        use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, SetWindowRgn};
+        let hwnd = HWND(raw as *mut core::ffi::c_void);
+        // SAFETY: plain numbers; the region made here is handed to the system just below.
+        let region =
+            unsafe { CreateRoundRectRgn(0, 0, width + 1, height + 1, radius * 2, radius * 2) };
+        if region.0.is_null() {
+            return;
+        }
+        // SAFETY: hwnd is this widget's window and the region is valid; the system owns the
+        // region once the call takes it, and it is deleted here when it does not.
+        if unsafe { SetWindowRgn(hwnd, Some(region), true) } == 0 {
+            let _ = unsafe { DeleteObject(region.into()) };
+        }
+    }
 
     /// The same for a widget the user types in: off the taskbar and at the bottom of the
     /// z-order, but the keyboard still reaches it when it is clicked.
