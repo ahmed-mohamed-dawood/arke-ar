@@ -2393,6 +2393,12 @@ widgets.documents:
 widgets.pictures:
   en: Pictures
   ar: "الصور"
+widgets.items_of:
+  en: "%{shown} of %{total}"
+  ar: "%{shown} من %{total}"
+widgets.empty:
+  en: "Nothing here yet."
+  ar: "مفيش ملفات هنا."
 widgets.items:
   en: "%{count} items"
   ar: "عناصر: %{count}"

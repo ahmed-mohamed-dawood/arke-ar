@@ -1098,10 +1098,19 @@ impl WidgetView {
         // panel has none, and a launchpad's or a note's count is not the user's business.
         let counted = matches!(
             self.cfg.kind,
-            WidgetKind::DeskBox | WidgetKind::Capsule | WidgetKind::Tabs | WidgetKind::Recent
+            WidgetKind::DeskBox | WidgetKind::Tabs | WidgetKind::Recent
         );
+        // What it draws, not only what the folder holds: a glass box that says six items and
+        // shows four leaves the user counting icons and finding two missing.
+        let shown = if self.expanded {
+            self.entries.len()
+        } else {
+            self.entries.len().min(PREVIEW)
+        };
         let count = if self.total == 1 {
             t!("widgets.one_item").to_string()
+        } else if shown < self.total {
+            t!("widgets.items_of", shown = shown, total = self.total).to_string()
         } else {
             t!("widgets.items", count = self.total).to_string()
         };
@@ -1162,8 +1171,26 @@ impl WidgetView {
             .into_any_element()
     }
 
+    /// What a widget says when the folder it shows holds nothing: an empty pane says nothing at
+    /// all, and the user cannot tell a folder with no files from a widget that stopped working.
+    fn empty() -> AnyElement {
+        div()
+            .flex()
+            .items_center()
+            .justify_center()
+            .size_full()
+            .p(theme::s_8())
+            .text_size(theme::fs_11())
+            .text_color(theme::text_muted())
+            .child(SharedString::from(t!("widgets.empty").to_string()))
+            .into_any_element()
+    }
+
     /// The 2×2 preview of the folded glass box.
     fn preview(&self) -> AnyElement {
+        if self.entries.is_empty() {
+            return Self::empty();
+        }
         let side = theme::scaled_px(30.);
         let width = theme::scaled_px(76.);
         let mut cells = Vec::with_capacity(PREVIEW);
@@ -1181,6 +1208,9 @@ impl WidgetView {
 
     /// The folder's grid, in the opened window.
     fn grid(&self) -> AnyElement {
+        if self.entries.is_empty() {
+            return Self::empty();
+        }
         let side = theme::scaled_px(34.);
         let width = theme::scaled_px(84.);
         let mut cells = Vec::with_capacity(self.entries.len());
@@ -1500,6 +1530,9 @@ impl WidgetView {
 
     /// The files worked on lately, as two columns of tiles.
     fn recent(&self) -> AnyElement {
+        if self.entries.is_empty() {
+            return Self::empty();
+        }
         let side = theme::scaled_px(30.);
         let width = theme::scaled_px(96.);
         let mut cells = Vec::with_capacity(self.entries.len());
