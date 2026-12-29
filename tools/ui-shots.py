@@ -52,7 +52,7 @@ def log(msg):
 user32 = ctypes.windll.user32
 VK = {"ctrl": 0x11, "shift": 0x10, "alt": 0x12, "enter": 0x0D, "comma": 0xBC,
       "esc": 0x1B, "tab": 0x09, "down": 0x28, "up": 0x26, "left": 0x25, "right": 0x27,
-      "space": 0x20, "p": 0x50}
+      "space": 0x20, "p": 0x50, "end": 0x23, "home": 0x24, "pagedown": 0x22, "pageup": 0x21}
 
 
 def chord(*names):
@@ -290,6 +290,17 @@ SETTINGS_PAGES = [
 ]
 
 
+def scroll_page(win, notches=6):
+    """Wheel down over the settings content, so the cards below the fold come into view."""
+    r = win.rectangle()
+    user32.SetCursorPos(int(r.left + (r.right - r.left) * 0.62),
+                        int(r.top + (r.bottom - r.top) * 0.55))
+    time.sleep(0.3)
+    for _ in range(notches):
+        user32.mouse_event(0x0800, 0, 0, -120, 0)   # MOUSEEVENTF_WHEEL, negative = down
+        time.sleep(0.2)
+
+
 def away(win):
     """Park the pointer in the window's bottom-left corner.
 
@@ -322,14 +333,16 @@ def settings_tour(win, tag, pages=None):
             shot(f"{tag}-{index:02d}-{page}", win)
             dump(win, f"{tag}-{page}")
             # The About page keeps its cards below the fold; scroll once so the page's own text
-            # (the version, the attribution line) is in the picture too.
-            chord("end")
-            time.sleep(1.5)
-            away(win)
-            time.sleep(0.5)
-            shot(f"{tag}-{index:02d}-{page}-scrolled", win)
-            chord("home")
-            time.sleep(0.8)
+            # (the version, the attribution line) is in the picture too. A failure here must not
+            # cost the step its shot, so it is caught and logged.
+            try:
+                scroll_page(win)
+                time.sleep(1.2)
+                away(win)
+                time.sleep(0.5)
+                shot(f"{tag}-{index:02d}-{page}-scrolled", win)
+            except Exception as exc:
+                log(f"scrolled shot skipped: {exc}")
             return f"{name!r} via {how}"
         step(f"settings/{page}", one)
 
