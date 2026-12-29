@@ -68,7 +68,9 @@ fn the_gate_on_the_sentence() {
     let path = if path.is_absolute() {
         path
     } else {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").join(path)
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(path)
     };
     let text = std::fs::read_to_string(&path)
         .unwrap_or_else(|err| panic!("cannot read {}: {err}", path.display()));

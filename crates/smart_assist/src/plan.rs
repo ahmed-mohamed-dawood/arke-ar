@@ -122,9 +122,7 @@ impl ActionKind {
 
     /// The command a tool argument names, or `None` for one that doesn't exist.
     pub fn parse(name: &str) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|kind| kind.as_str() == name)
+        Self::ALL.into_iter().find(|kind| kind.as_str() == name)
     }
 }
 
@@ -503,7 +501,9 @@ impl Plan {
         if rows.iter().any(|item| item.action.kind.always_confirms()) {
             return Some(Confirmation::Always);
         }
-        rows.iter().find_map(|item| self.big_reason(item)).map(Confirmation::Big)
+        rows.iter()
+            .find_map(|item| self.big_reason(item))
+            .map(Confirmation::Big)
     }
 
     /// Whether one more step is owed before anything runs.
@@ -518,7 +518,9 @@ impl Plan {
         match item.action.kind {
             // Emptying a shelf of three is losing a list somebody was working on; one or two is
             // not worth a second step.
-            ActionKind::ClearShelf => (self.shelf_count.unwrap_or(0) >= 3).then_some(BigReason::ShelfCount),
+            ActionKind::ClearShelf => {
+                (self.shelf_count.unwrap_or(0) >= 3).then_some(BigReason::ShelfCount)
+            }
             ActionKind::MoveFile => {
                 let moving = self
                     .items
@@ -718,14 +720,20 @@ mod tests {
             };
             let mut plan = plan_in(HERE, vec![row("a"), row("b")]);
             plan.shelf_count = Some(5);
-            let asks = plan.items.iter().any(|item| plan.big_reason(item).is_some());
+            let asks = plan
+                .items
+                .iter()
+                .any(|item| plan.big_reason(item).is_some());
             assert_eq!(asks, kind.can_be_big(), "{kind}");
         }
     }
 
     #[test]
     fn a_move_inside_the_folder_asks_nothing() {
-        let plan = plan_in(HERE, vec![move_row(r"C:\Users\ahmed\Downloads\a.txt", HERE)]);
+        let plan = plan_in(
+            HERE,
+            vec![move_row(r"C:\Users\ahmed\Downloads\a.txt", HERE)],
+        );
         assert_eq!(plan.confirmation(), None);
     }
 
@@ -733,9 +741,15 @@ mod tests {
     fn a_move_out_of_the_folder_asks() {
         let plan = plan_in(
             HERE,
-            vec![move_row(r"C:\Users\ahmed\Downloads\a.txt", r"C:\Users\ahmed\Desktop")],
+            vec![move_row(
+                r"C:\Users\ahmed\Downloads\a.txt",
+                r"C:\Users\ahmed\Desktop",
+            )],
         );
-        assert_eq!(plan.confirmation(), Some(Confirmation::Big(BigReason::OutsideFolder)));
+        assert_eq!(
+            plan.confirmation(),
+            Some(Confirmation::Big(BigReason::OutsideFolder))
+        );
     }
 
     #[test]
@@ -747,7 +761,10 @@ mod tests {
                 move_row(r"C:\Users\ahmed\Downloads\b.txt", HERE),
             ],
         );
-        assert_eq!(plan.confirmation(), Some(Confirmation::Big(BigReason::ManyFiles)));
+        assert_eq!(
+            plan.confirmation(),
+            Some(Confirmation::Big(BigReason::ManyFiles))
+        );
         // Every row of the batch is in the batch that was confirmed.
         assert!(plan.items.iter().all(|row| row.confirms(&plan)));
     }
@@ -758,7 +775,10 @@ mod tests {
             HERE,
             vec![move_row(r"C:\Users\ahmed\Downloads\a.txt", r"D:\backup")],
         );
-        assert_eq!(plan.confirmation(), Some(Confirmation::Big(BigReason::OtherDrive)));
+        assert_eq!(
+            plan.confirmation(),
+            Some(Confirmation::Big(BigReason::OtherDrive))
+        );
     }
 
     #[test]
@@ -783,7 +803,10 @@ mod tests {
         // A plan handed over by a tool may not say where it was read. Guessing "outside" would put
         // a second step in front of every move; not guessing puts it in front of none.
         let plan = Plan {
-            items: vec![move_row(r"C:\Users\ahmed\Downloads\a.txt", r"C:\Users\ahmed\Desktop")],
+            items: vec![move_row(
+                r"C:\Users\ahmed\Downloads\a.txt",
+                r"C:\Users\ahmed\Desktop",
+            )],
             ..Plan::default()
         };
         assert_eq!(plan.confirmation(), None);
@@ -866,7 +889,10 @@ mod tests {
         ]);
         assert_eq!(plan.confirmation(), Some(Confirmation::Always));
         assert!(plan.items[1].confirms(&plan));
-        assert!(!plan.items[0].confirms(&plan), "the move itself asks nothing");
+        assert!(
+            !plan.items[0].confirms(&plan),
+            "the move itself asks nothing"
+        );
     }
 
     fn gate() -> Gate {

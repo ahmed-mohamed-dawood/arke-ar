@@ -147,7 +147,10 @@ fn dump_tiers() -> std::io::Result<()> {
         out,
         "# crates/smart_assist/src/plan.rs. `tools/basit/check_tiers.py` fails the run when this"
     )?;
-    writeln!(out, "# file and the code disagree, and when a corpus label is missing here.")?;
+    writeln!(
+        out,
+        "# file and the code disagree, and when a corpus label is missing here."
+    )?;
     for label in LABELS {
         writeln!(out, "{label}\t{}", tier_of(label))?;
     }
