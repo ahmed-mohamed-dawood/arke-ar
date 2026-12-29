@@ -105,6 +105,27 @@
 
 **مش متغيّر:** `ambiguous_*` زي ما هو (مش متشال ومش متغيّر الوزن)، ومسار الحذف ما اتلمسش، والحالات الـ16 المؤجلة (حذف بنطاق صريح 6 + متفرقات 10) زي ما هي.
 
+## rules_override — القواعد تتجاوز الموديل (قياس من الـartifact، ٢٩ ديسمبر)
+
+مقيس من موديل الرن `52585224989` (`models/intents_ar_en.ftz`، sha256
+`2c5dc4295809161c4e0aab534dad8fc1c9a5affcccaf4a35ebf8a1f3c0756c53` = السطر اللي في
+`models.sha256` بتاع نفس الـartifact)، و`read.tsv` من `read_eval` على `predictions.jsonl` بتاع
+نفس الرن. المخرَج الخام: `tools/basit/rules_override.json`.
+
+```
+rows 450 — clear 261, must-ask 189
+clear  model only: false_ask 53  destructive 58 | rules first: false_ask 46 (17.6%)  destructive 66  always_acted 0
+must   model only: false_ask 0   destructive 13 | rules first: false_ask 0  (0.0%)    destructive 13  always_acted 0
+```
+
+**الرقم ده على فولدر فاضي.** `read_eval` بيقرا في `Path::new("")` (سطر ٥٦ في
+`crates/smart_assist/examples/read_eval.rs`)، فالجمل اللي بتنادي على اسم ملف مش بتلاقيه، والخطط
+اللي بتتبني أقل من اللي في فولدر فيه الملفات.
+
+**والفرق اللي مكتوبش قبل كده:** القواعد الأول بتقلل السؤال الكاذب ٥٣ → ٤٦، لكنها بترفع **المدمّر على
+الجمل الواضحة ٥٨ → ٦٦**. سبعة أسئلة أقل مقابل تمانية أفعال مدمّرة زيادة على جمل واضحة — وده ضد سياسة
+وزن التكلفة فوق، فالرقم ١٧.٦٪ مايتقراش لوحده.
+
 ## route_full — الرقم الحاكم (CI، ويندوز)
 
 المخرَج الخام محفوظ في `tools/basit/route-full.log`، منقولًا من رن
