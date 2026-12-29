@@ -1685,6 +1685,33 @@ def dock_shots(exe, lang, theme="light"):
 
 
 
+def dock_icon_centers(path, dock, origin, inset=4, threshold=170, min_width=10):
+    """The middle of each icon drawn along the dock, found from a shot of it with nothing hovered."""
+    im = Image.open(path).convert("L")
+    ox, oy = origin
+    x0, y0 = dock[0] - ox + inset, dock[1] - oy + inset
+    x1, y1 = dock[2] - ox - inset, dock[3] - oy - inset
+    px = im.load()
+    counts = []
+    for x in range(x1 - x0):
+        c = 0
+        for y in range(y1 - y0):
+            if px[x0 + x, y0 + y] < threshold:
+                c += 1
+        counts.append(c)
+    clusters, run = [], None
+    for i, c in enumerate(counts):
+        if c > 0:
+            run = [i, i] if run is None else [run[0], i]
+        else:
+            if run and run[1] - run[0] >= min_width:
+                clusters.append(tuple(run))
+            run = None
+    if run and run[1] - run[0] >= min_width:
+        clusters.append(tuple(run))
+    return [(x0 + (a + b) // 2 + ox, b - a + 1) for a, b in clusters]
+
+
 def dock_magnify_shots(exe, lang, theme="light", magnify=100):
     """The dock with the pointer away, then standing on five places along it: the icon under the
     pointer should be the biggest, its neighbours a little bigger, and the bar's own size should
@@ -1732,13 +1759,13 @@ def dock_magnify_shots(exe, lang, theme="light", magnify=100):
         time.sleep(0.8)
         shot("00-away")
         cy = (dock.top + dock.bottom) // 2
-        wide = dock.right - dock.left
-        for i, frac in enumerate((0.06, 0.2, 0.5, 0.8, 0.94), start=1):
-            x = int(dock.left + wide * frac)
-            user32.SetCursorPos(x, cy)
+        centers = dock_icon_centers(OUT / f"{lang}-mag{magnify}-00-away.png", dock, (box[0], box[1]))
+        log(f"icon centres: {centers}")
+        for i, (x, wide) in enumerate(centers[:7], start=1):
+            user32.SetCursorPos(int(x), cy)
             time.sleep(0.8)
-            log(f"hover at ({x},{cy})")
-            shot(f"{i:02d}-x{int(frac * 100):02d}")
+            log(f"hover at ({x},{cy}) over an icon {wide}px wide")
+            shot(f"{i:02d}-icon{int(x)}")
         return f"magnify {magnify}: away and five hovers"
     finally:
         proc.kill()
