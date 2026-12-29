@@ -200,6 +200,10 @@ mod shell;
 mod shell_host;
 mod smart_folders;
 mod spring;
+/// Atheer's own Start menu, which the dock's Start cell opens (`start_menu.rs`). Windows only,
+/// with the dock it rises from.
+#[cfg(any(windows, feature = "dock-typecheck"))]
+mod start_menu;
 mod startup_wait;
 mod system_look;
 mod tags;

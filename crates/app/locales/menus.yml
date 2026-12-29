@@ -22,6 +22,21 @@ dock.sleep:
   en: Sleep
   ar: "سكون"
 # What a right click on an icon in the dock offers.
+start_menu.search:
+  en: "Search apps and places"
+  ar: "ابحث في التطبيقات والأماكن"
+start_menu.pinned:
+  en: "Pinned"
+  ar: "مثبّت"
+start_menu.recent:
+  en: "Recent"
+  ar: "الأحدث"
+start_menu.places:
+  en: "Places"
+  ar: "الأماكن"
+start_menu.empty:
+  en: "Nothing by that name"
+  ar: "مفيش حاجة بالاسم ده"
 dock.open_window:
   en: Open
   ar: "فتح"

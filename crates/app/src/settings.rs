@@ -822,6 +822,17 @@ pub(crate) enum DockPlace {
     End,
 }
 
+/// The shape of the Start menu the dock's Start button opens (`start_menu.rs`): Atheer's own
+/// menu, not Windows'. One look for now; the others are added beside it as they are drawn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum StartMenuShape {
+    /// The page: a search field over a grid of the pinned apps, with the recent files and the
+    /// places beside them.
+    #[default]
+    Page,
+}
+
 /// Where a new window opens when no path is given.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1958,6 +1969,8 @@ pub(crate) struct Settings {
     pub(crate) dock_on: bool,
     /// Where it stands across the screen (`DockPlace`).
     pub(crate) dock_place: DockPlace,
+    /// What the Start button opens: Atheer's own menu, in the shape `StartMenuShape` names.
+    pub(crate) start_menu_shape: StartMenuShape,
     /// The glass's height, design pixels. `MIDDLE_HEIGHT` (72) unless the user changed it.
     pub(crate) dock_height: u16,
     /// The gap between the glass and the work area's bottom edge, design pixels: above the
@@ -2236,6 +2249,7 @@ impl Default for Settings {
             autostart: false,
             dock_on: false,
             dock_place: DockPlace::default(),
+            start_menu_shape: StartMenuShape::default(),
             dock_height: 72,
             dock_gap: 4,
             dock_width: 0,

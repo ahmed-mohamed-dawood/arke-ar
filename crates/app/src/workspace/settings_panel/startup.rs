@@ -21,7 +21,7 @@ use super::{Browse, Page, SettingsEvent, SettingsPanel};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::keynav::KeyStop as _;
-use crate::settings::{DockPlace, DockSlot, DockSplit, Settings, StartLocation};
+use crate::settings::{DockPlace, DockSlot, DockSplit, Settings, StartLocation, StartMenuShape};
 
 /// The locale keys of the start at login row and the application menu row: each system's own
 /// words ("Windows sign-in" and "Start menu" are not what Linux calls them).
@@ -354,6 +354,26 @@ pub(super) fn dock_start(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
         switch("dock-start", p.s.dock_start, |st: &mut Settings| {
             st.dock_start = !st.dock_start;
         }),
+    )
+}
+
+/// What the Start button opens: Atheer's own menu, in one of the shapes it is drawn in. One
+/// shape so far (the page); the others join this list as they are built.
+pub(super) fn start_menu_shape(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::WindowStart,
+        t!("settings.start_menu_shape"),
+        Some(t!("settings.start_menu_shape_desc")),
+        choice_with(
+            "start-menu-shape",
+            &[(StartMenuShape::Page, t!("settings.start_menu_shape_page"))],
+            p.s.start_menu_shape,
+            |shape: StartMenuShape, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.start_menu_shape = shape)
+            },
+            None,
+            p.ui,
+        ),
     )
 }
 

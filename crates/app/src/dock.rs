@@ -1572,16 +1572,9 @@ impl Dock {
         use crate::settings::DockSlot;
         match slot {
             DockSlot::Start => {
-                // Off the UI thread, as the row's own launches are: `ShellExecuteExW` pumps this
-                // thread's messages while it works, and that re-enters gpui mid-click.
-                crate::explorer::spawn_thread("dock-start", || {
-                    if !system::run(
-                        "explorer.exe",
-                        "shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}",
-                    ) {
-                        log::warn!("dock: the Start menu could not be opened");
-                    }
-                });
+                // Atheer's own Start menu, over the bar (`start_menu.rs`), in the shape Settings
+                // names: a second click on the cell closes it again.
+                crate::start_menu::open(cx);
             }
             DockSlot::Power => {
                 self.power_open = !self.power_open;

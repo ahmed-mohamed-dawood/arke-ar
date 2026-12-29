@@ -1943,6 +1943,15 @@ pub(super) static ROWS: &[Row] = &[
     .when(|p| cfg!(windows) && p.s.dock_on),
 
     Row::new(
+        (P::Dock, G::Dock, 17),
+        "start-menu-shape",
+        "settings.start_menu_shape",
+        startup::start_menu_shape,
+    )
+    .words(&["start", "menu", "shape", "look", "atheer", "windows"])
+    .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_start),
+
+    Row::new(
         (P::Dock, G::Dock, 20),
         "dock-clock",
         "settings.dock_clock",
