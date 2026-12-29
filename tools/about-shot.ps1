@@ -176,6 +176,17 @@ Shot "00-folder-$tag" $null
 Key '^,'
 Start-Sleep 3
 Shot "01-settings-$tag" $null
+# The shortcut has to have landed before anything is typed: in the 1440 run the keys went to the
+# explorer, the paste found nothing, and the picture was of the Start menu. A settings row is the
+# proof that the page is there; one retry, then the run says it could not open it.
+$settingsOpen = PageSays @((Ar @(0x0639, 0x0627, 0x0645)), 'General')
+if (-not $settingsOpen) {
+  Log 'settings did not open on the first press; asking once more'
+  Key '^,'
+  Start-Sleep 3
+  $settingsOpen = PageSays @((Ar @(0x0639, 0x0627, 0x0645)), 'General')
+}
+if (-not $settingsOpen) { throw 'the settings page did not open: the keys went somewhere else' }
 # The settings search takes the page's own name in the UI language. It is pasted, not typed:
 # SendKeys cannot type Arabic. This only works because the search indexes a row's text in Arabic and
 # in English (`settings_panel/search.rs`); before that, «حول» matched nothing and Enter opened
