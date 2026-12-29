@@ -1759,7 +1759,8 @@ def dock_magnify_shots(exe, lang, theme="light", magnify=100):
         time.sleep(0.8)
         shot("00-away")
         cy = (dock.top + dock.bottom) // 2
-        centers = dock_icon_centers(OUT / f"{lang}-mag{magnify}-00-away.png", dock, (box[0], box[1]))
+        centers = dock_icon_centers(OUT / f"{lang}-mag{magnify}-00-away.png",
+                                    (dock.left, dock.top, dock.right, dock.bottom), (box[0], box[1]))
         log(f"icon centres: {centers}")
         for i, (x, wide) in enumerate(centers[:7], start=1):
             user32.SetCursorPos(int(x), cy)
