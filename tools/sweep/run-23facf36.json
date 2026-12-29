@@ -1,0 +1,20 @@
+{
+ "candidate": "50-wng3-d100-e25-lr1",
+ "commit": "a2e6d78f5a20498edd1b961bed50cf6c62a14f0c",
+ "branch": "ci/sweep",
+ "git_status_porcelain": "",
+ "train_rows": 1048,
+ "valid_rows": 117,
+ "params": {
+  "wordNgrams": 3,
+  "minn": 0,
+  "maxn": 0,
+  "dim": 100,
+  "epoch": 25,
+  "lr": 1.0
+ },
+ "bucket": 200000,
+ "seed": 7,
+ "cutoff": 100000,
+ "fasttext": "unknown"
+}
