@@ -839,12 +839,367 @@ def recon(exe, lang, theme="light"):
         collect_log(profile)
 
 
+
+# ---------------------------------------------------------------- the thirteen checks
+
+def grab(name, rect):
+    """The screen where a window says it is: a transparent pop-up (Hams) does not photograph
+    through PrintWindow, but it is on the screen like anything else."""
+    img = ImageGrab.grab(bbox=(int(rect.left), int(rect.top), int(rect.right), int(rect.bottom)))
+    path = OUT / f"{name}.png"
+    img.save(path)
+    log(f"shot {path.name} {img.size} {describe(img)}")
+    return path
+
+
+def menu_near(win, pointer, words):
+    """Whether a menu opened, and where: the rect of the element carrying one of the words."""
+    el, name = find(win, words)
+    if el is None:
+        return None
+    r = el.rectangle()
+    return f"{name!r} at ({r.left},{r.top})-({r.right},{r.bottom}) pointer={pointer}"
+
+
+def settings_page(win, words):
+    """Open Settings and the page whose sidebar name matches, by the sidebar's own tree."""
+    open_settings(win)
+    time.sleep(1.5)
+    el, name = find(win, words)
+    if el is None:
+        pages = settings_pages(win)
+        log(f"no page matching {words}; the sidebar has: " + " | ".join(n for n, _ in pages))
+        raise RuntimeError(f"no settings page named one of {words}")
+    activate(el)
+    time.sleep(2)
+    away(win)
+    time.sleep(0.5)
+    return name
+
+
+def type_into(win, el, text):
+    activate(el)
+    time.sleep(0.5)
+    chord("ctrl", "a")
+    time.sleep(0.2)
+    type_text(text)
+    time.sleep(1.5)
+
+
+def checks_tour(exe, lang, theme="light"):
+    """The thirteen things a person would look at, each with a shot of what the app drew."""
+    profile = fresh_profile(theme, lang, width=1200)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
+    results = []
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError(f"no window from pid {proc.pid}")
+        win.set_focus()
+        time.sleep(4)
+        log(f"main window {win.window_text()!r} rect={win.rectangle()}")
+        shot(f"{lang}-chk00-window", win)
+
+        def record(name, ok, note):
+            results.append((name, ok, note))
+            log(f"RESULT {name}: {'PASS' if ok else 'FAIL'} - {note}")
+
+        # 1 - About, narrow and wide, top and bottom.
+        def about():
+            settings_page(win, ["حول والتحديثات", "About and updates"])
+            out = []
+            for w, h in ((900, 600), (1440, 900)):
+                move_window(win, w, h)
+                time.sleep(2.5)
+                away(win)
+                time.sleep(0.6)
+                window_shot(f"{lang}-chk01-about-{w}x{h}-top", win)
+                dump(win, f"{lang}-chk01-about-{w}x{h}-top")
+                scroll_page(win, 16)
+                time.sleep(1.5)
+                away(win)
+                time.sleep(0.5)
+                window_shot(f"{lang}-chk01-about-{w}x{h}-bottom", win)
+                scroll_page(win, -16)
+                time.sleep(1.0)
+                out.append(f"{w}x{h}")
+            return ", ".join(out)
+        step("1 about narrow/wide", about)
+
+        # 2 - What's new, opened from the About page's own link.
+        def whats_new():
+            el, name = find(win, ["شوف كل", "See everything", "كل حاجة"])
+            if el is None:
+                raise RuntimeError("no 'see everything' link on the About page")
+            activate(el)
+            time.sleep(2.5)
+            away(win)
+            time.sleep(0.5)
+            shot(f"{lang}-chk02-whatsnew", win)
+            dump(win, f"{lang}-chk02-whatsnew", max_depth=20)
+            scroll_page(win, 10)
+            time.sleep(1.2)
+            away(win)
+            shot(f"{lang}-chk02-whatsnew-scrolled", win)
+            dump(win, f"{lang}-chk02-whatsnew-scrolled", max_depth=20)
+            return f"{name!r}"
+        step("2 what's new", whats_new)
+
+        # Back to the folder.
+        chord("esc")
+        time.sleep(1.5)
+        win.set_focus()
+        time.sleep(0.8)
+
+        # 3 - Hams: his own window, three moods, and a click that interrupts.
+        def hams():
+            def his_window():
+                for w in windows_of(proc.pid):
+                    try:
+                        if w.handle == win.handle:
+                            continue
+                        r = w.rectangle()
+                        if r.right - r.left > 40 and r.bottom - r.top > 40:
+                            return w
+                    except Exception:
+                        continue
+                return None
+            h = his_window()
+            if h is None:
+                raise RuntimeError("no second window from the app (Hams)")
+            log(f"hams window {h.window_text()!r} rect={h.rectangle()}")
+            grab(f"{lang}-chk03-hams-awake", h.rectangle())
+            # a click on him: the mood answers at once
+            r = h.rectangle()
+            cx, cy = (r.left + r.right) // 2, (r.top + r.bottom) // 2
+            user32.SetCursorPos(cx, cy)
+            time.sleep(0.3)
+            user32.mouse_event(0x0002, 0, 0, 0, 0)
+            user32.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(0.4)
+            grab(f"{lang}-chk03-hams-clicked", h.rectangle())
+            # then the clock: bored at 3 minutes of quiet, asleep at 7
+            time.sleep(3 * 60 + 25)
+            grab(f"{lang}-chk03-hams-bored", h.rectangle())
+            time.sleep(4 * 60 + 10)
+            grab(f"{lang}-chk03-hams-asleep", h.rectangle())
+            h2 = his_window()
+            alive = proc.poll() is None
+            return f"4 states, alive={alive}, window still {h2 is not None}"
+        step("3 hams", hams)
+
+        # 4 - Undo: new folder, undo, again.
+        def undo():
+            out = []
+            for round_no in (1, 2):
+                run_palette_command(win, "مجلد جديد" if lang == "ar" else "new folder")
+                time.sleep(1.5)
+                chord("enter")
+                time.sleep(2.0)
+                shot(f"{lang}-chk04-{round_no}-newfolder", win)
+                dump(win, f"{lang}-chk04-{round_no}-newfolder")
+                chord("ctrl", "z")
+                time.sleep(2.0)
+                shot(f"{lang}-chk04-{round_no}-undo", win)
+                dump(win, f"{lang}-chk04-{round_no}-undo")
+                out.append(f"round {round_no}")
+            return ", ".join(out)
+        step("4 undo", undo)
+
+        # 5 - The last tab closed.
+        def last_tab():
+            chord("ctrl", "w")
+            time.sleep(2.5)
+            alive = proc.poll() is None
+            shot(f"{lang}-chk05-lasttab", win)
+            dump(win, f"{lang}-chk05-lasttab")
+            wins = len(windows_of(proc.pid))
+            log(f"after closing the last tab: alive={alive} windows={wins} title={win.window_text()!r}")
+            return f"alive={alive} windows={wins}"
+        step("5 last tab", last_tab)
+
+        # 6 - Report a problem.
+        def report():
+            name = settings_page(win, ["الإبلاغ", "Report a problem"])
+            shot(f"{lang}-chk06-report", win)
+            dump(win, f"{lang}-chk06-report", max_depth=20)
+            return f"{name!r}"
+        step("6 report page", report)
+        chord("esc")
+        time.sleep(1.2)
+        win.set_focus()
+        time.sleep(0.8)
+
+        # 7 - The place menu and the file menu.
+        def menus():
+            out = []
+            for words in (["التنزيلات", "Downloads"], ["الرئيسية", "Home"]):
+                el, name = find(win, words)
+                if el is None:
+                    out.append(f"{words[0]}: not found")
+                    continue
+                el.click_input(button="right")
+                time.sleep(1.5)
+                shot(f"{lang}-chk07-place-{re.sub(r'[^a-z0-9]+', '-', words[0].casefold())}", win)
+                dump(win, f"{lang}-chk07-place-menu", max_depth=20)
+                out.append(f"{name!r}")
+                chord("esc")
+                time.sleep(1.0)
+            el, name = find(win, ["notes.txt"])
+            if el is not None:
+                el.click_input(button="right")
+                time.sleep(1.5)
+                shot(f"{lang}-chk07-file-menu", win)
+                dump(win, f"{lang}-chk07-file-menu", max_depth=20)
+                chord("esc")
+                time.sleep(1.0)
+                out.append("file menu")
+            return ", ".join(out)
+        step("7 menus", menus)
+
+        # 8 - The preview's scroll.
+        def preview():
+            el, name = find(win, ["notes.txt"])
+            if el is None:
+                raise RuntimeError("no notes.txt in the list")
+            activate(el)
+            time.sleep(1.5)
+            shot(f"{lang}-chk08-preview-top", win)
+            dump(win, f"{lang}-chk08-preview-top")
+            r = win.rectangle()
+            user32.SetCursorPos(int(r.right - 120), int((r.top + r.bottom) // 2))
+            time.sleep(0.3)
+            for _ in range(8):
+                user32.mouse_event(0x0800, 0, 0, -120, 0)
+                time.sleep(0.15)
+            time.sleep(1.5)
+            shot(f"{lang}-chk08-preview-scrolled", win)
+            dump(win, f"{lang}-chk08-preview-scrolled")
+            return "scrolled 8 notches"
+        step("8 preview", preview)
+
+        # 9 - The dock page: rows, a switch, and whether it is still on after leaving the page.
+        def dock():
+            name = settings_page(win, ["الدوك", "Dock"])
+            shot(f"{lang}-chk09-dock", win)
+            dump(win, f"{lang}-chk09-dock", max_depth=20)
+            el, label = find(win, ["الساعة", "Clock"])
+            if el is None:
+                return f"{name!r}: no clock row"
+            activate(el)
+            time.sleep(1.5)
+            shot(f"{lang}-chk09-dock-toggled", win)
+            dump(win, f"{lang}-chk09-dock-toggled", max_depth=20)
+            # leave and come back: the row has to remember
+            chord("esc")
+            time.sleep(1.5)
+            settings_page(win, ["الدوك", "Dock"])
+            shot(f"{lang}-chk09-dock-again", win)
+            dump(win, f"{lang}-chk09-dock-again", max_depth=20)
+            return f"{name!r} via {label!r}"
+        step("9 dock", dock)
+        chord("esc")
+        time.sleep(1.2)
+        win.set_focus()
+        time.sleep(0.8)
+
+        # 10 - RTL: the marquee in an Arabic window, and the icon keys.
+        def rtl():
+            r = win.rectangle()
+            x0 = int(r.left + (r.right - r.left) * 0.30)
+            y0 = int(r.top + (r.bottom - r.top) * 0.30)
+            drag(x0, y0, x0 + 260, y0 + 160)
+            time.sleep(1.0)
+            shot(f"{lang}-chk10-marquee", win)
+            dump(win, f"{lang}-chk10-marquee")
+            chord("esc")
+            time.sleep(0.8)
+            el, name = find(win, ["أيقونات", "Icons"])
+            return f"marquee drawn; view button {name!r}"
+        step("10 rtl", rtl)
+
+        # 11 - The shelf: the card it draws, and a file dropped on it.
+        def shelf():
+            run_palette_command(win, "الرف" if lang == "ar" else "shelf")
+            time.sleep(2.0)
+            shot(f"{lang}-chk11-shelf", win)
+            dump(win, f"{lang}-chk11-shelf", max_depth=20)
+            el, name = find(win, ["notes.txt"])
+            if el is None:
+                raise RuntimeError("no notes.txt to drag")
+            fr = el.rectangle()
+            target, tname = find(win, ["الرف", "Shelf"])
+            if target is None:
+                return f"shelf shown, no drop target named; card={name!r}"
+            tr = target.rectangle()
+            drag((fr.left + fr.right) // 2, (fr.top + fr.bottom) // 2,
+                 (tr.left + tr.right) // 2, (tr.top + tr.bottom) // 2)
+            time.sleep(2.0)
+            shot(f"{lang}-chk11-shelf-drop", win)
+            dump(win, f"{lang}-chk11-shelf-drop", max_depth=20)
+            return f"dropped onto {tname!r}"
+        step("11 shelf", shelf)
+
+        # 12 - The Basit page in the settings, and Hams opened by a double click.
+        def basit_page():
+            open_settings(win)
+            time.sleep(1.5)
+            pages = settings_pages(win)
+            log(f"sidebar pages ({len(pages)}): " + " | ".join(n for n, _ in pages))
+            el, name = find(win, ["بسيط", "Basit"])
+            if el is None:
+                shot(f"{lang}-chk12-no-basit", win)
+                dump(win, f"{lang}-chk12-no-basit")
+                raise RuntimeError(f"no Basit page in the sidebar: " + " | ".join(n for n, _ in pages))
+            activate(el)
+            time.sleep(2)
+            away(win)
+            shot(f"{lang}-chk12-basit", win)
+            dump(win, f"{lang}-chk12-basit", max_depth=20)
+            return f"{name!r}"
+        step("12 basit page", basit_page)
+
+        # 13 - The sentence box: a sentence it knows, then one it does not.
+        def sentence():
+            box = None
+            for el in win.descendants():
+                try:
+                    if el.element_info.control_type in ("Edit", "Document") and el.is_enabled():
+                        r = el.rectangle()
+                        if r.right - r.left > 200:
+                            box = el
+                            break
+                except Exception:
+                    continue
+            if box is None:
+                raise RuntimeError("no text box on the page")
+            type_into(win, box, "نضف التنزيلات")
+            time.sleep(2.5)
+            away(win)
+            shot(f"{lang}-chk13-sentence-known", win)
+            dump(win, f"{lang}-chk13-sentence-known", max_depth=20)
+            type_into(win, box, "قشطة بلدي طايرة فوق السطوح")
+            time.sleep(2.5)
+            away(win)
+            shot(f"{lang}-chk13-sentence-unknown", win)
+            dump(win, f"{lang}-chk13-sentence-unknown", max_depth=20)
+            return "two sentences typed"
+        step("13 sentence box", sentence)
+
+        return "; ".join(f"{n}: {'PASS' if ok else 'FAIL'} ({note})" for n, ok, note in results)
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", required=True, help="the atheer.exe to run")
     parser.add_argument("--langs", default="ar,en", help="comma separated languages, ar first")
     parser.add_argument("--themes", default="light", help="comma separated themes")
     parser.add_argument("--recon", action="store_true", help="dump everything the app shows")
+    parser.add_argument("--checks", action="store_true", help="the thirteen checks")
     parser.add_argument("--about-sizes", default="", help="WxH,WxH")
     parser.add_argument("--settings-walk", action="store_true")
     parser.add_argument("--strict", action="store_true", help="exit 1 when a step failed")
@@ -861,16 +1216,19 @@ def main():
         return 1
     for lang in args.langs.split(","):
         lang = lang.strip()
+        theme = (args.themes.split(",")[0] or "light").strip()
         if args.recon:
-            step(f"recon {lang}", recon, str(exe), lang, (args.themes.split(",")[0] or "light").strip())
+            step(f"recon {lang}", recon, str(exe), lang, theme)
+        if args.checks:
+            step(f"checks {lang}", checks_tour, str(exe), lang, theme)
         if args.about_sizes:
             sizes = []
             for spec in args.about_sizes.split(","):
                 w, h = spec.lower().split("x")
                 sizes.append((int(w), int(h)))
-            step(f"about {lang}", about_sizes_tour, str(exe), lang, sizes, "light")
+            step(f"about {lang}", about_sizes_tour, str(exe), lang, sizes, theme)
         if args.settings_walk:
-            step(f"walk {lang}", settings_walk_tour, str(exe), lang, "light")
+            step(f"walk {lang}", settings_walk_tour, str(exe), lang, theme)
     log(f"done: {len(list(OUT.glob('*.png')))} png, failed steps: {FAILED or 'none'}")
     return 1 if (args.strict and FAILED) else 0
 
