@@ -157,6 +157,10 @@ def main():
     # The must-ask rows of the golden set: the 43 that every earlier table called "the 43".
     must43 = [(t, y) for t, y in golden if y == "__ask__"]
     must_held = [(t, y) for t, y in held if y == "__ask__"]
+    # The rest of the held-out set: the rows whose label is a real action, not `__ask__`. They were
+    # never written to predictions.jsonl, so the gate never read them — and they are the six that
+    # ask for a permanent delete, the sentences where a wrong action costs the most.
+    held_other = [(t, y) for t, y in held if y != "__ask__"]
     clear = [(t, y) for t, y in golden if y != "__ask__"]
 
     # The old model is not always here: the one this pack was written against was lost, and a
@@ -172,7 +176,7 @@ def main():
     if args.dump_predictions:
         with open(args.dump_predictions, "w", encoding="utf-8") as out:
             for name, rows in (("golden43", must43), ("golden", clear), ("ask71", ask),
-                               ("held", must_held)):
+                               ("held", must_held), ("held_other", held_other)):
                 for text, want in rows:
                     labels, probs = new.predict(text, k=2)
                     got = [label.replace("__label__", "") for label in labels]

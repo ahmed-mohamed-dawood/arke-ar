@@ -20,9 +20,10 @@ What is counted, per set:
 
   false_ask      a clear sentence that came out as a question.
   destructive    a must-ask sentence that came out as an action that touches a file for good.
-  always_acted   a plan of a kind that asks every time, with no confirmation in front of it. The
-                 app's own gate always asks about those, so this has to stay 0; it is counted here
-                 to make a regression visible rather than assumed.
+  What this file does not count: a plan that runs with no confirmation in front of it. Every plan
+  the reader builds here goes to the app's own gate, which asks about the destructive kinds, so the
+  number would be 0 by construction — a number that cannot move is not a measurement. The gate's
+  own count is `always_acted` in `crates/app/src/tests/route_full.rs`, and that is where to read it.
 
 Destructive is read from `tiers.tsv` (the code's own dump) for a label, and from `ActionKind`'s two
 tiers for a reader plan — `always_confirms` first, then `can_be_big`.
@@ -92,8 +93,7 @@ def rules_decision(row, threshold):
 
 
 def measure(rows, threshold, decision, fallback_model=None):
-    counts = {"rows": len(rows), "asked": 0, "false_ask": 0, "acted": 0, "destructive": 0,
-              "always_acted": 0}
+    counts = {"rows": len(rows), "asked": 0, "false_ask": 0, "acted": 0, "destructive": 0}
     for row in rows:
         if fallback_model is not None:
             row = dict(row, **fallback_model[row["text"]])
@@ -142,7 +142,7 @@ def main():
         print(
             f"{name:<5} model only: false_ask {flat['false_ask']} destructive {flat['destructive']}"
             f" | rules first: false_ask {over['false_ask']} ({share:.1f}%)"
-            f" destructive {over['destructive']} always_acted {over['always_acted']}"
+            f" destructive {over['destructive']}"
         )
 
     json.dump(report, open(args.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
