@@ -1647,6 +1647,24 @@ impl Parser {
                         "مجلد جديد",
                     ],
                 ) {
+                    // «حط الملفات في الفولدر الجديد» is two readings: files into a folder that is
+                    // already there, or a folder made and then filled. The words name a folder and
+                    // a verb that puts something in one, and nothing says which; asking is the only
+                    // answer that cannot put the files somewhere the reader did not mean.
+                    let asked_to_make = any_has(
+                        &t,
+                        &["اعمل فولدر", "اعمل مجلد", "انشي مجلد", "انشي فولدر"],
+                    );
+                    let puts_files = any_has(
+                        &t,
+                        &[
+                            "حط", "حطي", "حطهم", "انقل", "انقلي", "ودي", "وديهم", "نسخ",
+                            "كوبي", "الصق", "الزق", "لزق",
+                        ],
+                    );
+                    if !asked_to_make && puts_files {
+                        return ask("new_folder_or_existing", ir);
+                    }
                     action = Some("create_folder".into());
                 } else if any_has(&t, &["رجع", "رجعلي", "استعيد", "استرجع"])
                     && any_has(&t, &["السله", "سله المحذوفات", "المحذوفات"])
