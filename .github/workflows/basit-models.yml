@@ -67,7 +67,7 @@ jobs:
         env:
           OLD: ${{ inputs.old_model }}
           NEW: ${{ inputs.new_model }}
-          CORPUS: ${{ inputs.corpus_url }}
+          CORPUS: ${{ inputs.corpus_url || 'tools/basit/corpus/train_v3_34labels.jsonl' }}
         run: |
           set -euo pipefail
           mkdir -p work/models_old work/models
@@ -82,7 +82,12 @@ jobs:
           if [ -n "${NEW}" ]; then
             curl -fsSL "${NEW}" -o work/models/intents_ar_en.ftz
           elif [ -n "${CORPUS}" ]; then
-            curl -fsSL "${CORPUS}" -o work/corpus.jsonl
+            # A URL is fetched, a path in the tree is used as it stands: a run started by a push
+            # has no inputs, and the corpus it was started for is the one beside the tools.
+            case "${CORPUS}" in
+              http*) curl -fsSL "${CORPUS}" -o work/corpus.jsonl ;;
+              *) cp "${CORPUS}" work/corpus.jsonl ;;
+            esac
             python tools/basit/prep_intents.py --input work/corpus.jsonl \
               --labels "${{ inputs.labels }}" --out work/
             python tools/basit/train.py --work work/ \
