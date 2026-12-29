@@ -175,15 +175,16 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
 
     // The photo half: the cut-out, its glow, and the name written over it in four layers. The head
     // stands above the card's top edge — the card does not clip, so nothing has to be cut for it.
+    // The author's words are a column of their own beside the portrait, not written over it: on a
+    // dark cut-out the name was unreadable, and the lines were cut where the picture began.
     let author = div()
-        .absolute()
-        .left(theme::scaled_px(18.))
-        .right(theme::scaled_px(18.))
-        .bottom(theme::scaled_px(14.))
+        .flex_none()
+        .w(theme::scaled_px(260.))
         .min_w_0()
         .flex()
         .flex_col()
         .items_end()
+        .justify_center()
         .gap(theme::scaled_px(2.))
         .child(
             div()
@@ -272,8 +273,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
             })
             .h(theme::scaled_px(262.))
             .flex_none(),
-        )
-        .child(author);
+        );
 
     // A narrow window gets one column: the name and the buttons first, then the portrait under
     // them at its own size, and the card is as tall as what it holds. The wide card keeps its two
@@ -299,9 +299,9 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
         // The Atheer half comes first in the reading order and the photo second; a right-to-left
         // layout mirrors that, which is exactly the mirror the page is asked for.
         if rtl {
-            card.child(photo).child(identity)
+            card.child(photo).child(author).child(identity)
         } else {
-            card.child(identity).child(photo)
+            card.child(identity).child(author).child(photo)
         }
     };
     card.into_any_element()
@@ -686,7 +686,6 @@ fn source_card() -> AnyElement {
                         .child(readable(t!("settings.about_built_on").into_owned())),
                 ),
         )
-        .child(preview())
         .child(div().flex_1())
         .child(
             div()
@@ -726,91 +725,6 @@ fn link_row(
         .on_click(on_click)
         .child(readable(label))
         .child(readable("‹".to_owned()))
-        .into_any_element()
-}
-
-/// A small drawing of the app: a window with a sidebar and four tiles, one of them lit. It is
-/// drawn, not a screenshot, so it follows the theme and stays sharp at any scale.
-fn preview() -> AnyElement {
-    let tile = |lit: bool| {
-        div()
-            .flex_1()
-            .h(theme::scaled_px(26.))
-            .rounded(theme::scaled_px(5.))
-            .border_1()
-            .border_color(if lit { theme::accent_default() } else { theme::line() })
-            .bg(theme::surface())
-    };
-    div()
-        .w_full()
-        .h(theme::scaled_px(118.))
-        .rounded(theme::scaled_px(9.))
-        .border_1()
-        .border_color(theme::line())
-        .bg(theme::surface())
-        .overflow_hidden()
-        .flex()
-        .flex_col()
-        .child(
-            div()
-                .h(theme::scaled_px(18.))
-                .flex_none()
-                .border_b_1()
-                .border_color(theme::line())
-                .flex()
-                .items_center()
-                .gap(theme::scaled_px(3.))
-                .px(theme::s_8())
-                .child(dot())
-                .child(dot())
-                .child(dot()),
-        )
-        .child(
-            div()
-                .flex_1()
-                .flex()
-                .gap(theme::s_8())
-                .p(theme::s_8())
-                .child(
-                    div()
-                        .w(theme::scaled_px(44.))
-                        .flex_none()
-                        .flex()
-                        .flex_col()
-                        .gap(theme::scaled_px(5.))
-                        .child(bar(70.))
-                        .child(bar(100.))
-                        .child(bar(85.)),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .flex()
-                        .flex_wrap()
-                        .gap(theme::scaled_px(6.))
-                        .child(div().w(theme::scaled_px(96.)).child(tile(true)))
-                        .child(div().w(theme::scaled_px(96.)).child(tile(false)))
-                        .child(div().w(theme::scaled_px(96.)).child(tile(false)))
-                        .child(div().w(theme::scaled_px(96.)).child(tile(false))),
-                ),
-        )
-        .into_any_element()
-}
-
-fn dot() -> AnyElement {
-    div()
-        .size(theme::scaled_px(4.))
-        .rounded(theme::scaled_px(2.))
-        .bg(theme::text_subtle())
-        .into_any_element()
-}
-
-fn bar(_pct: f32) -> AnyElement {
-    div()
-        .h(theme::scaled_px(4.))
-        .w_full()
-        .rounded(theme::scaled_px(2.))
-        .bg(theme::line_strong())
         .into_any_element()
 }
 
