@@ -354,7 +354,7 @@ impl Hams {
     pub(crate) fn show(&mut self, pose: Pose, cx: &mut Context<Self>) {
         self.motion = Motion::Still(pose);
         cx.notify();
-        self.refresh(cx);
+        refresh(cx);
     }
 
     /// Turns a loop. The drawing changes two to seven times a second, so the ticker runs at the
@@ -362,7 +362,7 @@ impl Hams {
     pub(crate) fn play(&mut self, cycle: Cycle, cx: &mut Context<Self>) {
         self.motion = Motion::Loop(cycle, Instant::now());
         cx.notify();
-        self.refresh(cx);
+        refresh(cx);
         let step = cycle.period() / u32::from(cycle.drawings());
         cx.spawn(async move |this, cx| {
             loop {
@@ -543,18 +543,8 @@ impl Hams {
         }
         // The region is worked out again even when the window does not move: the box he draws in
         // at the same place is not the same box every time.
-        self.refresh(cx);
+        place_soon(window, cx);
         self.fit_view(window, cx);
-    }
-
-    /// Asks for the region to be worked out on the next turn of the loop, where nothing is
-    /// mid-borrow. A `SetWindowRgn` is answered on the spot, and this is called from a click, a
-    /// timer and a frame.
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        let entity = cx.entity();
-        cx.defer(move |cx| {
-            entity.update(cx, |hams, cx| hams.apply(cx));
-        });
     }
 
     /// Tells GPUI the size of the window it draws in: the shell sizes it, and nothing else tells
@@ -576,7 +566,7 @@ impl Hams {
 
     /// Puts the window where [`Self::fit`] decided, and makes its region what he and what he says
     /// draw. Deferred out of the frame that measured them (`dock::apply_place`).
-    fn apply(&mut self, cx: &mut Context<Self>) {
+    fn apply(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.hwnd == 0 {
             return;
         }
@@ -596,6 +586,14 @@ impl Hams {
                 return;
             }
             self.place = want;
+            // GPUI learns the size and the place of the window it draws from the platform's own
+            // resize and move messages, and those arrive while this callback holds the app: their
+            // update is refused (`RefCell already borrowed`, the platform's `on_resize` and
+            // `on_moved`), so the view kept the size the window was made in. It drew the flight
+            // in a 48 px box, put the window back to that size, and the character was nowhere on
+            // the screen and took no pointer. Told here, in the same call, the view has the
+            // window it was placed in.
+            window.bounds_changed(cx);
             cx.notify();
         }
         self.shape(cx);
@@ -859,8 +857,24 @@ impl Hams {
     }
 }
 
+/// Asks for the region to be worked out again on the next turn of the loop, where nothing is
+/// mid-borrow: a `SetWindowRgn` is answered on the spot, and this is called from a click, a timer
+/// and a frame.
+fn refresh(cx: &mut Context<Hams>) {
+    let entity = cx.entity();
+    cx.defer(move |cx| {
+        entity.update(cx, |hams, cx| hams.shape(cx));
+    });
+}
+
+/// Asks for the window to be placed, and its region made, on the next turn of the loop, with the
+/// window in hand: GPUI has to be told about the window it was given (`Hams::apply`).
+fn place_soon(window: &Window, cx: &mut Context<Hams>) {
+    cx.defer_in(window, |hams, window, cx| hams.apply(window, cx));
+}
+
 impl Render for Hams {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // A flight and a bubble are drawn as their own pose; at rest he is whatever was asked for
         // last, which is the standing loop unless something else took it.
         let palette = Palette::of(self.hidden);
@@ -879,7 +893,7 @@ impl Render for Hams {
             let here = self.now();
             if here != self.drawn_at {
                 self.drawn_at = here;
-                self.refresh(cx);
+                place_soon(window, cx);
             }
             let from = self.from;
             let to = self.to;
