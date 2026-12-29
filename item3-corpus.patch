@@ -1,0 +1,57 @@
+From f2db0dd772401d217b2aaad864215e3c80385b33 Mon Sep 17 00:00:00 2001
+From: Instinct <instinct@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 22:56:35 +0200
+Subject: [PATCH 2/3] basit: the corpus that is in the tree is the baseline,
+ and 40k.jsonl is retired
+
+prep_intents.py's own example pointed at 40k.jsonl, a training file that lives outside the
+repository, so the tool's documentation promised a run nobody can repeat here. The example names a
+corpus in the tree, and both files now say it plainly: the official baseline is train_v3 through
+train_v8 (capped at 1,567 rows), 40k.jsonl is not in the repository and is retired, and any .ftz
+produced from now on is tied to models.sha256, the commit SHA and a fixed URL.
+---
+ tools/basit/MEASUREMENTS.md |  6 ++++++
+ tools/basit/prep_intents.py | 10 +++++++++-
+ 2 files changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/tools/basit/MEASUREMENTS.md b/tools/basit/MEASUREMENTS.md
+index a51a3340..e55f9368 100644
+--- a/tools/basit/MEASUREMENTS.md
++++ b/tools/basit/MEASUREMENTS.md
+@@ -2,6 +2,12 @@
+ 
+ كل رقم هنا مقيس في هذه البيئة على الملفات الحقيقية، مش تقدير.
+ 
++**خط الأساس الرسمي هو الملفات اللي في المستودع بس:** `corpus/train_v3_34labels.jsonl` لحد
++`corpus/train_v8_34labels.jsonl`، بسقف 1,567 صف. `40k.jsonl` **مش موجود في المستودع وموقوف**: أي
++موديل اتبنى عليه مش قابل لإعادة البناء هنا، ومفيش رقم فوق بيتقال عنه إنه قابل لإعادة البناء. أي
++`.ftz` بيتنتج بعد كده بيتربط بـ`models.sha256` + commit SHA + URL ثابت، عشان الرقم يفضل مربوط
++بالملف اللي أنتجه.
++
+ ## fastText (نموذج لعبة، للتأكد من المسار فقط — 9 نيات، 551 سطر تدريب)
+ - `.bin` غير مكمم: **400.02 ميجا** (لأن `bucket` الافتراضي 2,000,000؛ الإنتاجي بيحدد `bucket` بنفسه).
+ - `.ftz` بعد التكميم: **3.46 ميجا**.
+diff --git a/tools/basit/prep_intents.py b/tools/basit/prep_intents.py
+index 5a469312..93eb0f70 100755
+--- a/tools/basit/prep_intents.py
++++ b/tools/basit/prep_intents.py
+@@ -5,7 +5,15 @@ The folding is not re-implemented here: every sentence is piped through the crat
+ `rules` binary (`cargo run -p arke-smart-assist-core --bin rules`), so the corpus a model is
+ trained on is spelled exactly the way the assistant spells a sentence it is given.
+ 
+-    python3 prep_intents.py --input 40k.jsonl --labels labels_corpus.json --out work/
++    python3 prep_intents.py --input tools/basit/corpus/train_v3_34labels.jsonl \
++        --labels labels_corpus.json --out work/
++
++`40k.jsonl` is not in this repository and is retired. It was a training file that lived outside the
++tree, so a model built on it cannot be rebuilt here; nothing in this repository describes such a
++model as reproducible. The official baseline is the corpora that are in the tree
++(`corpus/train_v3_34labels.jsonl` through `corpus/train_v8_34labels.jsonl`, capped at 1,567 rows),
++and any `.ftz` produced after this point is tied to its `models.sha256`, the commit SHA and a fixed
++URL (MEASUREMENTS.md).
+ 
+ What it does, in order:
+   1. reads JSONL, taking the sentence from text/sentence/input/query and the intent from
+-- 
+2.34.1
+

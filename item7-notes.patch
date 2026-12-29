@@ -1,0 +1,55 @@
+From 60102ce0a78be9f78a1e937fe1e3279da8f28ded Mon Sep 17 00:00:00 2001
+From: Instinct <instinct@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 22:56:28 +0200
+Subject: [PATCH 1/3] notes: the Basit page is in settings, and says what it
+ does
+
+The page opened with 'Basit isn't in Atheer yet' and carried a sentence count and an item count
+from the engine's own experiments. The page is in Settings now (settings_panel/basit.rs), the
+reader is rules on the machine with no model and no network, the plan waits for a yes, and the
+model is not in this release. The coverage line names the tests the two crates carry (110:
+basit 7, smart_assist 103), counted in the tree, not carried over from an older experiment.
+---
+ crates/app/assets/notes/basit.ar.md | 12 ++++++------
+ crates/app/assets/notes/basit.md    | 12 ++++++------
+ 2 files changed, 12 insertions(+), 12 deletions(-)
+
+diff --git a/crates/app/assets/notes/basit.ar.md b/crates/app/assets/notes/basit.ar.md
+index 8f2c09e5..d26e3a85 100644
+--- a/crates/app/assets/notes/basit.ar.md
++++ b/crates/app/assets/notes/basit.ar.md
+@@ -1,7 +1,7 @@
+-بسيط لسه مش جوه أثير. ده محرك بيتطوّر على جنب، والأرقام اللي تحت من تجاربه هو، مش من النسخة اللي في إيدك.
++صفحة «بسيط» موجودة جوه إعدادات أثير. المحرك بيقرا الأمر على الجهاز نفسه، من غير موديل ومن غير إنترنت، وأي تغيير مش بيتصلّح بيسأل قبل ما يتنفّذ.
+ 
+-- الاسم: بسيط (Basit)، محرك أوامر عربي مصري بيشتغل محليًا قبل أي موديل.
+-- الجمل: ٣٣٢ من ٣٧٤ جملة حقيقية من كلامه بتتفهم صح (٨٨.٨٪)، منهم ٣٢٤ تنفيذ كامل و٨ خطط.
+-- البنود: ٦ من ٨ خلصوا: تجميد الكيانات، حارس التصحيح الذاتي، حسم الفعل بالهدف، التنصيص ككيان، السوابق المصرية، كاشف الكيبورد المقلوب. فاضل: التطابق الموزون وFrame.
+-- التيستات: ٥٤ تيست أخضر، صفر أخطاء في الـ٤٠٠.
+-- من غير نت: بيشتغل من غير موديل ومن غير إنترنت.
++- الاسم: بسيط (Basit)، محرك أوامر عربي مصري بيشتغل محليًا.
++- من غير نت: القارئ قواعد على الجهاز، والجملة بتتفهم من غير ما تخرج منه.
++- التأكيد: خطوتين — الخطة بتتعرض، والتنفيذ بيستنى موافقتك.
++- الموديل: مش في الإصدار ده؛ اللي شغال دلوقتي هو القواعد.
++- التغطية: المحرك مغطّى بـ١١٠ اختبار.
+diff --git a/crates/app/assets/notes/basit.md b/crates/app/assets/notes/basit.md
+index 972df9c5..7434e748 100644
+--- a/crates/app/assets/notes/basit.md
++++ b/crates/app/assets/notes/basit.md
+@@ -1,7 +1,7 @@
+-Basit isn't in Atheer yet. It is an engine being built on the side, and the numbers below come from its own tests, not from the build you have.
++Basit's page lives in Atheer's settings. The engine reads the command on the machine itself, with no model and no network, and asks before a change it cannot undo.
+ 
+-- Name: Basit, an Egyptian Arabic command engine that runs on the machine, before any model.
+-- Sentences: 332 of 374 real sentences from its own speech are understood (88.8%): 324 full runs and 8 plans.
+-- Items: 6 of 8 are done: entity freezing, the self-correction guard, verb resolution by its object, quoting as an entity, Egyptian prefixes, the flipped-keyboard detector. Left: weighted matching and Frame.
+-- Tests: 54 green, zero errors out of 400.
+-- Offline: runs with no model and no network.
++- Name: Basit, an Egyptian Arabic command engine that runs on the machine.
++- Offline: the reader is rules on the machine; a sentence is understood without leaving it.
++- Confirmation: two steps — the plan is shown, and running it waits for your yes.
++- Model: not in this release; what runs is the rules.
++- Coverage: 110 tests cover the engine.
+-- 
+2.34.1
+

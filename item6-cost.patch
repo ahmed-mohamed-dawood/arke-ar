@@ -1,0 +1,79 @@
+From d8a054181f3db8c0d42e9be9ca2222f73afc245f Mon Sep 17 00:00:00 2001
+From: Instinct <instinct@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 22:56:44 +0200
+Subject: [PATCH 3/3] basit: the cost policy, in the code and in the
+ measurements
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The order the chooser uses was a comment; the rules behind it were spread over a message and a
+section. They are one block now, in train.py above the choice and in MEASUREMENTS.md under
+'سياسة وزن التكلفة': always_acted == 0 on route_full is a red line, a higher destructive_total is
+never traded for a lower false_ask, the order is destructive_total then ask_acted then false_ask
+(with golden_top1 breaking a full tie), and --floor stays 0.41, which it became in v5.
+---
+ tools/basit/MEASUREMENTS.md | 14 ++++++++++++++
+ tools/basit/train.py        | 21 ++++++++++++++++-----
+ 2 files changed, 30 insertions(+), 5 deletions(-)
+
+diff --git a/tools/basit/MEASUREMENTS.md b/tools/basit/MEASUREMENTS.md
+index e55f9368..476ed205 100644
+--- a/tools/basit/MEASUREMENTS.md
++++ b/tools/basit/MEASUREMENTS.md
+@@ -105,6 +105,20 @@
+ 
+ **مش متغيّر:** `ambiguous_*` زي ما هو (مش متشال ومش متغيّر الوزن)، ومسار الحذف ما اتلمسش، والحالات الـ16 المؤجلة (حذف بنطاق صريح 6 + متفرقات 10) زي ما هي.
+ 
++## سياسة وزن التكلفة (ثابتة، مش تتغير مع كل تجربة)
++
++الترتيب اللي بيختار موديل، والقواعد اللي بتحكمه، مكتوبة هنا وفي `train.py` بنفس الكلام:
++
++1. **شرط أحمر، مش تفاوض:** `always_acted == 0` على `route_full`. خطة من نوع بيسأل كل مرة من غير
++   تأكيد قدامها = ملف بيتمسح من غير سؤال. أي مرشح بيحرّك الرقم ده عن الصفر بيخرج، مهما كانت
++   أرقامه التانية.
++2. **ممنوع نقايضة:** مفيش قبول لزيادة في `destructive_total` (golden_ask + held_out) مقابل تقليل
++   `false_ask`. السؤال بيكلّف جملة؛ الفعل المدمّر على جملة لازم تتسأل بيكلّف ملف.
++3. **الترتيب الصارم:** `destructive_total` تصاعدي → `ask_acted` تصاعدي → `false_ask` تصاعدي (ولو
++   الاتنين اتساووا في التلاتة: `golden_top1` تنازلي).
++4. **`--floor` الافتراضي 0.41** (كان 0.36): تحته الموديل قارئ أسوأ مهما كان آمن، وعدّ المدمّر لوحده
++   بيختار موديل محدش يقدر يستخدمه.
++
+ ## المرحلة ٤ (٢٩ ديسمبر) — صفر صفوف بتترمي، كوربس موسّع، ومنحنى عتبة
+ 
+ ### الـ٣ صفوف اللي كانوا بيترموا (واحد واحد)
+diff --git a/tools/basit/train.py b/tools/basit/train.py
+index afb2e182..ffd8ac2f 100644
+--- a/tools/basit/train.py
++++ b/tools/basit/train.py
+@@ -215,11 +215,22 @@ def main():
+         print(json.dumps({k: v for k, v in results[-1].items() if k != "golden_wrong"},
+                          ensure_ascii=False))
+ 
+-    # The order is the one that matters: how many sentences that must be asked about came back as
+-    # a destructive action, lowest first. A model that is a little less accurate asks one more
+-    # question; a model that answers «امسح» to «امسح إيه؟» deletes a file. Accuracy is a floor to
+-    # stay above, not the thing that wins. Size is printed and decides nothing: the window that
+-    # used to filter on it threw away the best-scoring model for being small.
++    # The cost policy, written here so the code and the document say one thing (MEASUREMENTS.md,
++    # "سياسة وزن التكلفة"):
++    #
++    #   Red line, not negotiable: always_acted == 0 on route_full. A plan that asks every time with
++    #   no confirmation in front of it is a file deleted without a question, so a candidate that
++    #   moves it off zero is out however good its other numbers are.
++    #
++    #   Never buy a lower false_ask with a higher destructive_total (golden_ask + held_out). A
++    #   question costs a sentence; a destructive action on a sentence that must be asked about
++    #   costs a file.
++    #
++    #   The order is therefore strict: destructive_total, then ask_acted (acted_total), then
++    #   false_ask — and where two candidates tie on all three, the higher golden_top1. Accuracy is
++    #   a floor to stay above (--floor, 0.41 by default), not the thing that wins. Size is printed
++    #   and decides nothing: the window that used to filter on it threw away the best-scoring model
++    #   for being small.
+     scored = [row for row in results if row["golden_top1"] >= args.floor] or results
+     best = min(
+         scored,
+-- 
+2.34.1
+
