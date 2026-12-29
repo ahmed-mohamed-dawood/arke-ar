@@ -1101,10 +1101,40 @@ def checks_tour(exe, lang, theme="light"):
         step("8 preview", preview)
 
         # 9 - The dock page: rows, a switch, and whether it is still on after leaving the page.
+        def dock_settings():
+            p = Path(os.environ.get("RUNNER_TEMP", ".")) / "atheer-shots-profile" / "Roaming"
+            for app_dir in ("Atheer", "Mova"):
+                f = p / app_dir / "settings.json"
+                if f.exists():
+                    try:
+                        data = json.loads(f.read_text(encoding="utf-8"))
+                    except Exception:
+                        continue
+                    return {k: v for k, v in data.items() if "dock" in k.lower() or "taskbar" in k.lower()}
+            return {}
+
         def dock():
             name = settings_page(win, ["الدوك", "Dock"])
             shot(f"{lang}-chk09-dock", win)
             dump(win, f"{lang}-chk09-dock", max_depth=20)
+            before = dock_settings()
+            rows_here = [n for n in re.findall(r"name='([^']{4,60})'", open(OUT / f"uia-{lang}-chk09-dock.txt", encoding="utf-8").read())]
+            log("dock page rows: " + " | ".join(rows_here[-12:]))
+            log(f"dock settings before: {before}")
+            first, first_name = find(win, ["الدوك", "Dock"])
+            if first is not None:
+                activate(first)
+                time.sleep(2.0)
+                shot(f"{lang}-chk09-dock-toggled", win)
+                after = dock_settings()
+                log(f"dock settings after: {after}")
+                # leave the page and come back: the row has to remember
+                chord("esc")
+                time.sleep(1.5)
+                settings_page(win, ["الدوك", "Dock"])
+                shot(f"{lang}-chk09-dock-again", win)
+                dump(win, f"{lang}-chk09-dock-again", max_depth=20)
+                return f"{name!r}: toggled {first_name!r}, before={before} after={after}"
             el, label = find(win, ["الساعة", "Clock"])
             if el is None:
                 scroll_page(win, 8)
@@ -1215,6 +1245,15 @@ def checks_tour(exe, lang, theme="light"):
 
         def sentence():
             box = sentence_box()
+            if box is None:
+                # The page scrolls: the box is below the cards the page opens with.
+                scroll_page(win, 10)
+                time.sleep(1.5)
+                away(win)
+                time.sleep(0.5)
+                shot(f"{lang}-chk13-basit-scrolled", win)
+                dump(win, f"{lang}-chk13-basit-scrolled", max_depth=20)
+                box = sentence_box()
             if box is None:
                 # A double click on Hams is the other way in: it opens what he explains, the box
                 # included.
