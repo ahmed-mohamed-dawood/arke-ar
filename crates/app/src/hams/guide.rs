@@ -114,6 +114,11 @@ pub(crate) fn badge(id: &'static str) -> impl IntoElement {
     let seen = Rc::clone(&rect);
     div()
         .id(id)
+        // A mark is a control: a screen reader — and the Windows UI tree a probe reads — finds it by
+        // name. Without a role and a label the element was not in the tree at all, and the probe
+        // pressed a file called Help instead.
+        .role(gpui::Role::Button)
+        .aria_label("\u{061F}")
         .flex_none()
         .relative()
         .size(px(17.))
