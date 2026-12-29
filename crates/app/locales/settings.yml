@@ -1942,6 +1942,27 @@ basit.run:
 basit.nothing_ticked:
   en: "Nothing is ticked: tick what you want done."
   ar: "مفيش حاجة مختارة: اختار اللي عايزه يتعمل."
+basit.confirm_trash:
+  en: "This sends the ticked files to the Recycle Bin. Nothing runs until you tick the box below."
+  ar: "الصفوف المتعلّمة هتترمي في سلة المحذوفات. مفيش حاجة هتتنفّذ غير لما تعلّم المربع اللي تحت."
+basit.confirm_many:
+  en: "This moves more than one file at once."
+  ar: "ده بينقل أكتر من ملف مرة واحدة."
+basit.confirm_outside:
+  en: "The destination is outside this folder."
+  ar: "الوجهة بره الفولدر ده."
+basit.confirm_drive:
+  en: "The destination is on another drive."
+  ar: "الوجهة على درايف تاني."
+basit.confirm_system:
+  en: "The destination is a place Windows lives in."
+  ar: "الوجهة في مكان بيقعد فيه ويندوز نفسه."
+basit.confirm_shelf:
+  en: "The shelf holds several items, and emptying it loses the list."
+  ar: "الرف فيه كذا عنصر، وتفضيته بتضيّع القايمة."
+basit.confirm_box:
+  en: "I know what this does"
+  ar: "عارف اللي هيعمله ده"
 basit.report_done:
   en: "Done: %{done} of %{total}."
   ar: "تم: %{done} من %{total}."

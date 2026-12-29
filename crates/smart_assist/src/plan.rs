@@ -75,6 +75,16 @@ impl ActionKind {
         }
     }
 
+    /// Whether the card must ask about this command in a step of its own, whatever it is asked to
+    /// do. The bin takes a file out of its folder, and the app cannot promise what a program the
+    /// shell verb starts will do with it — so those two are never one tick away from running.
+    ///
+    /// The other kinds are not safe by being in this list's absence: a plan can be bigger than the
+    /// sentence sounds, and that is read from the whole plan in [`Plan::confirmation`], not here.
+    pub fn always_confirms(self) -> bool {
+        matches!(self, Self::MoveToTrash)
+    }
+
     /// The command a tool argument names, or `None` for one that doesn't exist.
     pub fn parse(name: &str) -> Option<Self> {
         [
@@ -161,6 +171,12 @@ impl PlanItem {
                 .as_ref()
                 .is_none_or(|clash| clash.resolved.is_some())
     }
+
+    /// Whether this row is one the card asks about in a step of its own. A refused row asks
+    /// nothing: it cannot run at all.
+    pub fn confirms(&self, plan: &Plan) -> bool {
+        self.runnable() && (self.action.kind.always_confirms() || plan.asks_because_big(self))
+    }
 }
 
 /// The batch the card shows.
@@ -174,6 +190,30 @@ pub struct Plan {
     /// message picks one by its place in this list ("the second one", "the one in D").
     #[serde(default)]
     pub choices: Vec<PathBuf>,
+}
+
+/// Why a plan is bigger than the sentence that asked for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BigReason {
+    /// More than one file moves: a sentence that names one and moves five is not the sentence.
+    ManyFiles,
+    /// The destination is outside the folder the sentence was read in.
+    OutsideFolder,
+    /// The destination is on another drive.
+    OtherDrive,
+    /// The destination is a place Windows lives in, not a place a person keeps files.
+    SystemPlace,
+    /// The shelf holds three or more, and emptying it loses the list they were working on.
+    ShelfCount,
+}
+
+/// What the user must do before a plan runs: nothing, or a step of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Confirmation {
+    /// The plan holds a command that asks every time, whatever it is asked to do.
+    Always,
+    /// The plan is bigger than the sentence sounds; the card says which way.
+    Big(BigReason),
 }
 
 /// Why the arguments couldn't become a plan at all.
@@ -392,6 +432,35 @@ pub fn destination(action: &Action) -> Option<PathBuf> {
 }
 
 impl Plan {
+    /// What the user must do before this plan runs, or `None` when one tick is enough.
+    ///
+    /// Read from the plan as a whole, which is why it is here and not on a kind: whether a move is
+    /// "big" depends on how many rows it has and where they go, and neither is known until the
+    /// batch is assembled.
+    pub fn confirmation(&self) -> Option<Confirmation> {
+        let rows: Vec<&PlanItem> = self.items.iter().filter(|item| item.runnable()).collect();
+        if rows.iter().any(|item| item.action.kind.always_confirms()) {
+            return Some(Confirmation::Always);
+        }
+        rows.iter().find_map(|item| self.big_reason(item)).map(Confirmation::Big)
+    }
+
+    /// Whether one more step is owed before anything runs.
+    pub fn needs_confirmation(&self) -> bool {
+        self.confirmation().is_some()
+    }
+
+    /// Why this row makes the plan bigger than the sentence sounds, when it does. The second tier:
+    /// its rules land with the thresholds, and nothing is big until they do.
+    fn big_reason(&self, _item: &PlanItem) -> Option<BigReason> {
+        None
+    }
+
+    /// Whether this row is one of the rows that makes the plan big.
+    fn asks_because_big(&self, item: &PlanItem) -> bool {
+        item.runnable() && self.big_reason(item).is_some()
+    }
+
     /// Ticks or unticks every runnable row at once (the card's "select all").
     pub fn select_all(&mut self, selected: bool) {
         for item in &mut self.items {
@@ -469,6 +538,78 @@ fn numbered(path: &Path, attempt: u32) -> PathBuf {
 mod tests {
     use super::*;
     use crate::safety::Scope;
+
+    /// One row of a plan, as a sentence would have made it.
+    fn row(kind: ActionKind, path: &str) -> PlanItem {
+        PlanItem {
+            action: Action {
+                kind,
+                path: PathBuf::from(path),
+                to: None,
+                name: None,
+            },
+            selected: true,
+            clash: None,
+            refused: None,
+        }
+    }
+
+    fn plan_of(items: Vec<PlanItem>) -> Plan {
+        Plan {
+            summary: String::new(),
+            items,
+            choices: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_trash_row_is_never_one_tick_from_running() {
+        // His rule: the bin is not a tick and a button. It is a step of its own.
+        let plan = plan_of(vec![row(ActionKind::MoveToTrash, r"C:\a.txt")]);
+        assert_eq!(plan.confirmation(), Some(Confirmation::Always));
+        assert!(plan.needs_confirmation());
+        assert!(plan.items[0].confirms(&plan));
+    }
+
+    #[test]
+    fn an_ordinary_row_asks_nothing() {
+        for kind in [
+            ActionKind::MoveFile,
+            ActionKind::RenameFile,
+            ActionKind::CopyFile,
+            ActionKind::CreateFolder,
+            ActionKind::CreateFile,
+        ] {
+            let plan = plan_of(vec![row(kind, r"C:\a.txt")]);
+            assert_eq!(plan.confirmation(), None, "{kind}");
+            assert!(!plan.items[0].confirms(&plan), "{kind}");
+        }
+    }
+
+    #[test]
+    fn a_trash_row_that_cannot_run_asks_nothing() {
+        // A row the gate refused or the switch closed has no tick and no button: a confirmation
+        // step in front of a row that cannot run is noise.
+        let mut refused = row(ActionKind::MoveToTrash, r"C:\a.txt");
+        refused.refused = Some("move_to_trash is switched off in Settings".to_owned());
+        assert_eq!(plan_of(vec![refused]).confirmation(), None);
+
+        let mut unticked = row(ActionKind::MoveToTrash, r"C:\a.txt");
+        unticked.selected = false;
+        assert_eq!(plan_of(vec![unticked]).confirmation(), None);
+    }
+
+    #[test]
+    fn one_asking_row_makes_the_whole_plan_ask() {
+        // The card asks about the plan, not the row: what runs is the batch.
+        let plan = plan_of(vec![
+            row(ActionKind::MoveFile, r"C:\a.txt"),
+            row(ActionKind::MoveToTrash, r"C:\b.txt"),
+        ]);
+        assert_eq!(plan.confirmation(), Some(Confirmation::Always));
+        assert!(plan.items[1].confirms(&plan));
+        assert!(!plan.items[0].confirms(&plan), "the move itself asks nothing");
+    }
 
     fn gate() -> Gate {
         Gate::new(Scope::folder(r"C:\Users\ahmed\Downloads"), &[])

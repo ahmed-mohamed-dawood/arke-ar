@@ -42,6 +42,10 @@ pub(crate) struct BasitStore {
     pub(crate) unknown: Option<String>,
     /// What the last run did: how many of the ticked rows went through, and what stopped it.
     pub(crate) report: Option<String>,
+    /// Whether the box under the run button is ticked. Off whenever the plan or a tick changes and
+    /// after every run: the confirmation is for the batch in front of the person, not for the last
+    /// one.
+    pub(crate) confirmed: bool,
 }
 
 /// The app-wide store, once it has been set up.
@@ -266,6 +270,8 @@ pub(crate) fn run(
                 crate::explorer::UndoHistory::push(cx, "op.basit", undo, None, true);
             }
             store.plan = None;
+            // Ran, stopped or failed: the next batch needs its own confirmation.
+            store.confirmed = false;
             store.report = Some(match stopped {
                 None => t!("basit.report_done", done = done, total = total).into_owned(),
                 Some(verb) => {
@@ -337,6 +343,7 @@ impl BasitStore {
                     .key_stop()
             }),
             plan: None,
+            confirmed: false,
             unknown: None,
             report: None,
         });
@@ -366,6 +373,7 @@ impl BasitStore {
     /// The sentence was read: the plan the card shows, and the words if it came back as nothing.
     pub(crate) fn set_plan(&mut self, plan: Option<Plan>, said: String, cx: &mut Context<Self>) {
         self.plan = plan;
+        self.confirmed = false;
         self.unknown = self.plan.is_none().then_some(said);
         cx.notify();
     }
@@ -378,6 +386,15 @@ impl BasitStore {
         {
             item.selected = on;
         }
+        // What was confirmed was the batch as it was: a tick changed it.
+        self.confirmed = false;
+        cx.notify();
+    }
+
+    /// Ticks or unticks the one box the card asks before a plan that needs it runs. A plan that
+    /// needs nothing keeps it unticked: the box is only ever about the batch on screen.
+    pub(crate) fn confirm(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.confirmed = on && self.plan.as_ref().is_some_and(Plan::needs_confirmation);
         cx.notify();
     }
 
