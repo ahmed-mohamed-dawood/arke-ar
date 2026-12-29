@@ -2013,6 +2013,58 @@ def hams_log(exe, lang, theme="light"):
         collect_log(profile)
 
 
+def themes_page_shots(exe, lang, theme="light", click="", reset=""):
+    """The themes page as it opens, then with a theme clicked, then after going back to the
+    original. Every name the page carries is logged, so a name can be picked from a run."""
+    profile = fresh_profile(theme, lang, width=1200)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(5)
+        pages = settings_pages(win)
+        log(f"settings pages: {pages}")
+        page = settings_page(win, ["الثيمات", "Themes", "ثيمات"])
+        log(f"themes page: {page}")
+        time.sleep(1.2)
+        shot(f"{lang}-themes-01-page", win)
+        names = []
+        try:
+            for el in win.descendants():
+                try:
+                    nm = (el.element_info.name or "").strip()
+                    if nm:
+                        names.append(nm)
+                except Exception:
+                    continue
+        except Exception as exc:
+            log(f"walking the page failed: {exc}")
+        log(f"names on the page ({len(names)}): {names[:80]}")
+        if click:
+            el, nm = find(win, [click])
+            if el is None:
+                raise RuntimeError(f"no element matching {click!r}")
+            log(f"clicking {nm!r}")
+            activate(el)
+            time.sleep(1.5)
+            shot(f"{lang}-themes-02-applied", win)
+        if reset:
+            el, nm = find(win, [reset])
+            if el is None:
+                raise RuntimeError(f"no element matching {reset!r}")
+            log(f"clicking {nm!r}")
+            activate(el)
+            time.sleep(1.5)
+            shot(f"{lang}-themes-03-original", win)
+        return f"page {page}"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def hams_window(pid, main_handle):
     for w in windows_of(pid):
         try:
@@ -2172,6 +2224,9 @@ def main():
     parser.add_argument("--hams-accept", action="store_true")
     parser.add_argument("--hams-log", action="store_true")
     parser.add_argument("--sidebar-shade", default="")
+    parser.add_argument("--themes-page", action="store_true")
+    parser.add_argument("--themes-click", default="")
+    parser.add_argument("--themes-reset", default="")
     parser.add_argument("--about-sizes", default="")
     parser.add_argument("--settings-walk", action="store_true")
     parser.add_argument("--strict", action="store_true")
@@ -2189,6 +2244,9 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.themes_page:
+            step(f"themes page {lang}", themes_page_shots, str(exe), lang, theme,
+                 args.themes_click, args.themes_reset)
         if args.sidebar_shade:
             for val in args.sidebar_shade.split(","):
                 step(f"sidebar shade {lang} {val}", sidebar_shade_shots, str(exe), lang, theme, int(val))
