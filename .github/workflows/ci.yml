@@ -125,6 +125,15 @@ jobs:
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
       - name: test
         run: cargo nextest run --locked --workspace --profile ci
+      # The failing tests and why, in the log: nextest's ci profile keeps each failure's output in
+      # junit.xml, and this prints it so a red run names its tests without downloading anything.
+      - name: the failures, in the log
+        if: failure()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f junit.xml ]; then echo "no junit.xml"; exit 0; fi
+          python3 -c "import xml.etree.ElementTree as E;t=E.parse('junit.xml');[print('FAILED',c.get('classname'),c.get('name'),'|',(f.get('message') or '')[:300].replace(chr(10),' ')) for c in t.iter('testcase') for f in list(c) if f.tag in ('failure','error')]"
       - name: sccache stats
         if: always()
         run: sccache --show-stats
