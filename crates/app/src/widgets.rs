@@ -220,7 +220,16 @@ impl WidgetCfg {
         Self {
             kind,
             enabled: true,
-            folder: String::new(),
+            // The desktop already has the glass box: a tabs widget that opened on the same
+            // folder showed the same files twice the first time the app ran, which reads as a
+            // mistake rather than a widget.
+            folder: if kind == WidgetKind::Tabs {
+                downloads_folder()
+                    .map(|dir| dir.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            } else {
+                String::new()
+            },
             folders: Vec::new(),
             look: WidgetLook::default(),
             opacity: 88,
@@ -765,6 +774,14 @@ fn launch(path: &Path) {
 /// machine and a settings file that is thrown away.
 fn note_file() -> Option<PathBuf> {
     crate::paths::roaming_file("widget-note.txt")
+}
+
+/// The user's downloads, where a tabs widget starts: the folders beside the desktop, not the
+/// desktop itself.
+fn downloads_folder() -> Option<PathBuf> {
+    let home = std::env::var_os("USERPROFILE").map(PathBuf::from)?;
+    let dir = home.join("Downloads");
+    dir.is_dir().then_some(dir)
 }
 
 /// A folder's name as the app says it: the desktop, the downloads, the documents and the

@@ -234,9 +234,7 @@ def fresh_profile(theme, lang):
                 widget("status", 360, 30, 268, 170),
                 widget("recent", 360, 215, 268, 190),
                 widget("notes", 360, 420, 268, 200),
-                # The tabs point at the downloads, so the shot does not show the desktop twice.
-                {**widget("tabs", 690, 30, 268, 200),
-                 "folder": str(Path.home() / "Downloads")},
+                widget("tabs", 690, 30, 268, 200),
                 widget("launchpad", 690, 245, 268, 240),
             ],
             # One filing rule: a file of this made-up type, put on the desktop after the app is
