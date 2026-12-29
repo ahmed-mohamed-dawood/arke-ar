@@ -452,10 +452,10 @@ mod tests {
         let mut failed = 0;
         for said in examples {
             let plan = crate::basit::read(said, &folder, 0);
-            let answer = if plan.is_some() {
+            let answer: String = if plan.is_some() {
                 "a plan".to_owned()
             } else {
-                super::why_last()
+                super::why_last().to_owned()
             };
             if plan.is_none() {
                 failed += 1;
