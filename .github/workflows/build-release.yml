@@ -19,7 +19,7 @@ jobs:
   build:
     name: cargo build --release --bin atheer
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,6 +27,9 @@ jobs:
           fetch-depth: 20
           fetch-tags: true
           persist-credentials: false
+
+      - name: Cache the Rust build
+        uses: Swatinem/rust-cache@v2
 
       - name: What is being built
         shell: bash
