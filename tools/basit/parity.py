@@ -9,6 +9,11 @@ from the C++ library (the `fasttext` Python binding is that same library) and th
 
 It prints the top-1 agreement, the largest probability difference, and the sentences they disagree
 about — the number that says whether the Rust reader may stand in for the C++ one.
+
+It also prints what the gate does with each answer, which is what the user feels: two readers that
+name different labels but ask, act or reject the same way have not disagreed about anything a
+person sees. `--dump` writes the reference answers so a later run can be compared without the C++
+library installed.
 """
 import argparse
 import json
@@ -35,6 +40,19 @@ def reference(model_path, sentences, k):
     return out
 
 
+def decision(label):
+    """What the gate does with a top-1 label: the thing the reader actually sees."""
+    if label is None:
+        return "none"
+    if label == "__ask__":
+        return "ask"
+    if label == "__out_of_scope__":
+        return "reject"
+    if label == "compound":
+        return "compound"
+    return "act"
+
+
 def ours(predict_bin, model_path, sentences):
     payload = "\n".join(sentences) + "\n"
     result = subprocess.run(
@@ -59,28 +77,59 @@ def main():
         raise SystemExit(f"line counts differ: {len(cpp)} reference, {len(rust)} ours")
 
     agree = 0
+    same_decision = 0
     max_delta = 0.0
+    # What each side says the probabilities are out of: a reader that normalises over the k it
+    # returned and one that normalises over every label agree on the order and differ by exactly
+    # this, which is the shape of a small delta that never moves the top-1.
+    sum_gap = [0.0, 0.0]
     disagree = []
+    decision_differs = []
     for expected, got in zip(cpp, rust):
         mine = got[0]["label"] if got else None
-        if expected["labels"] and expected["labels"][0] == mine:
+        theirs = expected["labels"][0] if expected["labels"] else None
+        if theirs == mine:
             agree += 1
         else:
             disagree.append(
                 {"text": expected["text"], "reference": expected["labels"][:1], "ours": mine}
             )
+        if decision(theirs) == decision(mine):
+            same_decision += 1
+        else:
+            decision_differs.append(
+                {
+                    "text": expected["text"],
+                    "reference": theirs,
+                    "ours": mine,
+                    "gate": [decision(theirs), decision(mine)],
+                }
+            )
         if got:
             max_delta = max(max_delta, abs(expected["probs"][0] - got[0]["prob"]))
+        if expected["probs"]:
+            sum_gap[0] = max(sum_gap[0], abs(sum(expected["probs"]) - 1.0))
+        # The Rust reader reports what its k probabilities are out of, when it says so at all.
+        if got and "prob_sum" in got[0]:
+            sum_gap[1] = max(sum_gap[1], abs(got[0]["prob_sum"] - 1.0))
 
     report = {
         "sentences": len(cpp),
         "top1_agreement": round(agree / max(1, len(cpp)), 4),
+        "decision_agreement": round(same_decision / max(1, len(cpp)), 4),
         "max_prob_delta": round(max_delta, 6),
+        # [the C++ side's, the Rust side's]; the second is 0.0 when the reader reports none.
+        "prob_sum_gap": [round(gap, 6) for gap in sum_gap],
         "disagreements": len(disagree),
+        "decision_disagreements": len(decision_differs),
     }
     print(json.dumps(report, ensure_ascii=False))
     for row in disagree[:10]:
         print("  ", json.dumps(row, ensure_ascii=False))
+    # A label that differs but a gate that does not is not a disagreement the reader can feel; one
+    # that differs is the only thing that must be zero before the Rust reader stands in.
+    for row in decision_differs[:10]:
+        print("  GATE", json.dumps(row, ensure_ascii=False))
     if args.dump:
         json.dump(cpp, open(args.dump, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     return 0 if not disagree else 1
