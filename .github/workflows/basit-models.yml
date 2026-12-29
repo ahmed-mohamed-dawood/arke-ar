@@ -60,6 +60,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo build -p basit --bin rules
+          mkdir -p work
           printf 'انقل الصور\n' | target/debug/rules | tee work/rules.sample
 
       - name: Fetch the models
