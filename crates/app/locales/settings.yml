@@ -2538,3 +2538,6 @@ widgets.status_disk:
 widgets.note_placeholder:
   en: "Write here. It is saved as you type."
   ar: "اكتب هنا. بيتحفظ أول ما تكتب."
+widgets.launchpad_search:
+  en: Search the applications
+  ar: "دوّر على برنامج"

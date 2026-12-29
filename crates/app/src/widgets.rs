@@ -37,6 +37,8 @@ use crate::theme;
 
 /// Icons drawn in the collapsed 2×2 preview.
 const PREVIEW: usize = 4;
+/// Applications a launchpad lists.
+const APPS_MAX: usize = 48;
 /// Items read for the opened grid; the rest of the folder is reached by opening it.
 const GRID_MAX: usize = 24;
 /// The smallest the opened grid gets, whatever the widget's own size.
@@ -91,6 +93,7 @@ impl WidgetKind {
                 | Self::Recent
                 | Self::Tabs
                 | Self::Notes
+                | Self::Launchpad
         )
     }
 
@@ -609,6 +612,92 @@ const WEEKDAYS: [&str; 7] = [
     "widgets.day_sat",
 ];
 
+/// The applications the Start menu lists: its shortcuts, under both profiles, by name.
+fn start_apps(limit: usize) -> Vec<(SharedString, PathBuf)> {
+    let mut roots = Vec::new();
+    for variable in ["APPDATA", "PROGRAMDATA"] {
+        if let Some(base) = std::env::var_os(variable).map(PathBuf::from) {
+            let dir = base
+                .join("Microsoft")
+                .join("Windows")
+                .join("Start Menu")
+                .join("Programs");
+            if dir.is_dir() {
+                roots.push(dir);
+            }
+        }
+    }
+    let mut found: Vec<(String, PathBuf)> = Vec::new();
+    for root in roots {
+        collect_shortcuts(&root, 0, &mut found);
+    }
+    found.sort_by(|left, right| left.0.to_lowercase().cmp(&right.0.to_lowercase()));
+    found.dedup_by(|left, right| left.0.eq_ignore_ascii_case(&right.0));
+    found
+        .into_iter()
+        .take(limit)
+        .map(|(name, path)| (SharedString::from(name), path))
+        .collect()
+}
+
+/// The shortcuts under `dir`, two folders deep, which is as far as the Start menu nests them.
+fn collect_shortcuts(dir: &Path, depth: usize, out: &mut Vec<(String, PathBuf)>) {
+    let Ok(reading) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for item in reading.flatten() {
+        let path = item.path();
+        if item.file_type().is_ok_and(|kind| kind.is_dir()) {
+            if depth < 2 {
+                collect_shortcuts(&path, depth + 1, out);
+            }
+            continue;
+        }
+        if !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("lnk"))
+        {
+            continue;
+        }
+        if let Some(stem) = path.file_stem() {
+            out.push((stem.to_string_lossy().into_owned(), path));
+        }
+    }
+}
+
+/// Starts an application, as a double click on its shortcut would.
+fn launch(path: &Path) {
+    #[cfg(windows)]
+    {
+        use windows::Win32::UI::Shell::ShellExecuteW;
+        use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+        use windows::core::PCWSTR;
+        let verb: Vec<u16> = "open\0".encode_utf16().collect();
+        let file: Vec<u16> = path
+            .as_os_str()
+            .to_string_lossy()
+            .encode_utf16()
+            .chain([0])
+            .collect();
+        // SAFETY: both strings are NUL-terminated and live until the call returns.
+        let started = unsafe {
+            ShellExecuteW(
+                None,
+                PCWSTR(verb.as_ptr()),
+                PCWSTR(file.as_ptr()),
+                PCWSTR::null(),
+                PCWSTR::null(),
+                SW_SHOWNORMAL,
+            )
+        };
+        if started.0 as usize <= 32 {
+            log::warn!("cannot start {path:?}");
+        }
+    }
+    #[cfg(not(windows))]
+    log::warn!("cannot start {path:?} on this system");
+}
+
 /// The file a quick note is kept in: plain text, in the app's roaming folder, so it survives the
 /// machine and a settings file that is thrown away.
 fn note_file() -> PathBuf {
@@ -710,6 +799,11 @@ struct WidgetView {
     /// The box the quick note is typed in, and what keeps its changes heard.
     note: Option<gpui::Entity<crate::text_input::TextInput>>,
     note_heard: Option<gpui::Subscription>,
+    /// The applications a launchpad lists, the box it is searched with, and what was typed.
+    apps: Vec<(SharedString, PathBuf)>,
+    search: Option<gpui::Entity<crate::text_input::TextInput>>,
+    search_heard: Option<gpui::Subscription>,
+    query: String,
     window: Option<AnyWindowHandle>,
 }
 
@@ -746,6 +840,23 @@ impl WidgetView {
                 None
             },
             note_heard: None,
+            apps: if cfg.kind == WidgetKind::Launchpad {
+                start_apps(APPS_MAX)
+            } else {
+                Vec::new()
+            },
+            search: if cfg.kind == WidgetKind::Launchpad {
+                Some(cx.new(|cx| {
+                    crate::text_input::TextInput::new(
+                        t!("widgets.launchpad_search").to_string(),
+                        cx,
+                    )
+                }))
+            } else {
+                None
+            },
+            search_heard: None,
+            query: String::new(),
             window: None,
         }
     }
@@ -815,6 +926,13 @@ impl WidgetView {
 
     /// A click on the widget.
     fn clicked(&mut self, _: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        // The launchpad is searched from its own box: a click on it goes there.
+        if self.expanded
+            && let Some(search) = self.search.clone()
+        {
+            let focus = search.read(cx).focus_handle(cx);
+            window.focus(&focus, cx);
+        }
         // The note is typed in: a click on it puts the keyboard there, as a note on paper would.
         if let Some(input) = self.note.clone() {
             let focus = input.read(cx).focus_handle(cx);
@@ -832,6 +950,7 @@ impl WidgetView {
             WidgetKind::Panel => return t!("widgets.kind_panel").into(),
             WidgetKind::Status => return t!("widgets.kind_status").into(),
             WidgetKind::Recent => return t!("widgets.kind_recent").into(),
+            WidgetKind::Launchpad => return t!("widgets.kind_launchpad").into(),
             WidgetKind::Tabs => {
                 return self
                     .tabs
@@ -956,6 +1075,85 @@ impl WidgetView {
             .w_full()
             .children(cells)
             .into_any_element()
+    }
+
+    /// One application: its icon over its name; a click starts it.
+    fn app_tile(
+        name: SharedString,
+        path: PathBuf,
+        side: Pixels,
+        width: Pixels,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        div()
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(theme::s_4())
+            .w(width)
+            .h(side + theme::scaled_px(20.))
+            .overflow_hidden()
+            .id(SharedString::from(format!("app-{name}")))
+            .child(crate::file_icons::icon(
+                Look::of(kind_for_extension("lnk"), "lnk"),
+                side,
+            ))
+            .child(
+                div()
+                    .w_full()
+                    .h(theme::scaled_px(14.))
+                    .overflow_hidden()
+                    .text_size(theme::fs_11())
+                    .text_color(theme::text_muted())
+                    .truncate()
+                    .child(name),
+            )
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(move |_, _: &MouseDownEvent, _, _| launch(&path)),
+            )
+            .into_any_element()
+    }
+
+    /// The applications: four of them folded, and all of them with a search once it is opened.
+    fn launchpad(&self, cx: &mut Context<Self>) -> AnyElement {
+        let side = if self.expanded {
+            theme::scaled_px(34.)
+        } else {
+            theme::scaled_px(30.)
+        };
+        let width = if self.expanded {
+            theme::scaled_px(84.)
+        } else {
+            theme::scaled_px(76.)
+        };
+        let query = self.query.trim().to_lowercase();
+        let mut cells = Vec::new();
+        for (name, path) in &self.apps {
+            if !query.is_empty() && !name.to_lowercase().contains(&query) {
+                continue;
+            }
+            if !self.expanded && cells.len() >= PREVIEW {
+                break;
+            }
+            cells.push(Self::app_tile(name.clone(), path.clone(), side, width, cx));
+        }
+        let mut body = div().flex().flex_col().size_full().gap(theme::s_8());
+        if self.expanded
+            && let Some(search) = self.search.clone()
+        {
+            body = body.child(div().w_full().flex_none().child(search));
+        }
+        body.child(
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(theme::s_8())
+                .w_full()
+                .overflow_hidden()
+                .children(cells),
+        )
+        .into_any_element()
     }
 
     /// The quick note: the box, filling the widget.
@@ -1235,6 +1433,25 @@ impl Render for WidgetView {
         if self.cfg.kind == WidgetKind::Status {
             start_sampler();
         }
+        // What is typed in the launchpad's box narrows the applications drawn.
+        if self.search_heard.is_none()
+            && let Some(search) = self.search.clone()
+        {
+            self.search_heard = Some(cx.subscribe_in(
+                &search,
+                window,
+                |this, _, event: &crate::text_input::InputEvent, _, cx| {
+                    if matches!(event, crate::text_input::InputEvent::Changed) {
+                        this.query = this
+                            .search
+                            .as_ref()
+                            .map(|search| search.read(cx).text().to_string())
+                            .unwrap_or_default();
+                        cx.notify();
+                    }
+                },
+            ));
+        }
         // The note is saved as it is typed, so nothing is lost when the widget closes.
         if self.note_heard.is_none()
             && let Some(input) = self.note.clone()
@@ -1273,6 +1490,7 @@ impl Render for WidgetView {
             WidgetKind::Recent => self.recent(),
             WidgetKind::Tabs => self.tabs_body(cx),
             WidgetKind::Notes => self.note_body(),
+            WidgetKind::Launchpad => self.launchpad(cx),
             WidgetKind::Capsule if !self.expanded => self.capsule(),
             _ if self.expanded => self.grid(),
             _ => self.preview(),
