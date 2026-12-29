@@ -179,6 +179,19 @@ jobs:
               print(f"| {r['text']} | {r.get('want', '')} | {r['top1_label']} | {r['top1_prob']:.3f} | {p_ask:.3f} | {said} |")
           print()
           print(f"rows in predictions.jsonl: {len(rows)} · the six: {len(six)}")
+          try:
+              report = json.load(open("work/models/report.json", encoding="utf-8"))
+              print()
+              print(f"seed: `{report.get('seed', 'not recorded')}` · chosen candidate "
+                    f"{report.get('chosen')} · params {json.dumps(report.get('chosen_params'), ensure_ascii=False)}")
+          except FileNotFoundError:
+              print()
+              print("seed: report.json is not in work/models, so this run does not say its seed")
+          if os.path.exists("work/models.sha256"):
+              print()
+              print("```")
+              print(open("work/models.sha256", encoding="utf-8").read().strip())
+              print("```")
           PY
 
       # The ask decision is its own dimension: the probability of `__ask__`, swept. A run that
