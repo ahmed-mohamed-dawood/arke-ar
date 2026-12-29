@@ -297,13 +297,20 @@ impl Dictionary {
    /// `116049371`, matching the C++ implementation.
    fn add_word_ngrams(&self, line: &mut Vec<i32>, hashes: &[u32], n: i32) {
       for i in 0..hashes.len() {
-         let mut h = hashes[i] as u64;
+         // Facebook's reader keeps these hashes in a `std::vector<int32_t>` and widens each one
+         // to `uint64_t` before hashing, so a hash with its top bit set arrives sign-extended
+         // (`0xFFFFFFFF_xxxxxxxx`), not zero-extended. Widening it here as `u64` made every
+         // bigram whose first hash is negative a different id from the C++ reader's: the model
+         // then answered from the wrong rows. `as i32 as u64` is that same sign extension.
+         let mut h = hashes[i] as i32 as u64;
          for hash in hashes
             .iter()
             .take(hashes.len().min(i + n as usize))
             .skip(i + 1)
          {
-            h = h.wrapping_mul(116_049_371).wrapping_add(*hash as u64);
+            h = h
+               .wrapping_mul(116_049_371)
+               .wrapping_add(*hash as i32 as u64);
             self.push_hash(line, (h % (self.args.bucket as u64)) as i32);
          }
       }

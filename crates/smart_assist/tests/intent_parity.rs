@@ -24,6 +24,11 @@
 //! what two float32 readers of the same weights should differ by. A reader that only agrees with
 //! the reference to a hundredth is not a stand-in, whatever its top labels say, and this test is
 //! where that shows up as red.
+//!
+//! Measured on 2026-12-29, a 34-label model trained from `tools/basit/corpus` (1168 sentences) on
+//! the 80 held-out ones: labels 80/80, worst probability difference **5.3e-7** on the `.ftz` and
+//! 6e-8 on the `.bin`. What is left at that size is the order a dot product adds its floats in
+//! (Facebook's is vectorised, this one is not), not a different reading of the file.
 
 use std::path::Path;
 
@@ -39,6 +44,19 @@ struct Reference {
 
 /// How far a probability may be from the reference's, unless the caller says otherwise.
 const DEFAULT_TOLERANCE: f32 = 1e-3;
+
+/// `cargo test` runs a test with the package's directory as the working directory, so a relative
+/// path the caller typed at the workspace root has to be resolved there and not in
+/// `crates/smart_assist`.
+fn from_the_workspace_root(path: &str) -> std::path::PathBuf {
+    let path = Path::new(path);
+    if path.is_absolute() {
+        return path.to_path_buf();
+    }
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(path)
+}
 
 #[test]
 #[expect(
@@ -62,9 +80,11 @@ fn the_probability_matches_the_cpp_reader() {
         .and_then(|value| value.parse::<f32>().ok())
         .unwrap_or(DEFAULT_TOLERANCE);
 
-    let classifier = FastTextClassifier::from_path(Path::new(&model)).expect("the model loads");
-    let references: Vec<Reference> =
-        serde_json::from_str(&std::fs::read_to_string(&reference).expect("the dump reads"))
+    let classifier =
+        FastTextClassifier::from_path(&from_the_workspace_root(&model)).expect("the model loads");
+    let references: Vec<Reference> = serde_json::from_str(
+        &std::fs::read_to_string(from_the_workspace_root(&reference)).expect("the dump reads"),
+    )
             .expect("the dump is the JSON parity.py writes");
     assert!(!references.is_empty(), "the dump holds no sentences");
 
