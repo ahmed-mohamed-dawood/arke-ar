@@ -234,14 +234,14 @@ pub(crate) fn start(cx: &mut App) {
 
 /// The rules changed: the thread takes the new ones on its next pass.
 pub(crate) fn sync(cx: &mut App) {
-    let Some(running) = cx.try_global::<Running>() else {
-        return;
-    };
     let store = SettingsStore::global(cx);
     let settings = store.read(cx);
     let widgets = settings.settings.widgets.clone();
     let mut rules = settings.settings.rules.clone();
     drop(settings);
+    let Some(running) = cx.try_global::<Running>() else {
+        return;
+    };
     // A rule that files into a widget follows the widget's folder, wherever it is.
     for rule in &mut rules {
         if let Some(kind) = rule.into_widget
@@ -376,7 +376,7 @@ pub(crate) fn parse_extensions(text: &str) -> Vec<String> {
 // --- Settings > Widgets > Rules ---------------------------------------------------------
 
 /// One rule's card: what it takes, where from, where to.
-fn rule_card(rule: &Rule, index: usize, cx: &mut App) -> AnyElement {
+fn rule_card(rule: &Rule, index: usize, _cx: &mut App) -> AnyElement {
     let on = rule.enabled;
     let switch = crate::components::Switch::new(SharedString::from(format!("rule-{index}")), on)
         .on_toggle(move |_, _window, cx: &mut App| {
