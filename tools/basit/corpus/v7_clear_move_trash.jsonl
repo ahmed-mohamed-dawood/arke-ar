@@ -1,0 +1,72 @@
+{"text": "انقل الصور من الكاميرا لفولدر الصور", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "مصدر ومقصد"}
+{"text": "انقل ملف الكلمة لفولدر المستندات", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "مصدر ومقصد"}
+{"text": "حط السكرين شوتس في فولدر الصور", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل التقرير الشهري لمجلد التقارير", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "ودّي ملف السيرة الذاتية لفولدر التقديم", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل الفيديوهات دي لفولدر الفيديو", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "حرّك الملفات المضغوطة للارشيف", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل ملف البرزنتيشن لفولدر العروض", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "حط الملفات النصية في فولدر النصوص", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل فولدر المشروع القديم للارشيف", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل مجلد"}
+{"text": "انقل الصور من الموبايل لفولدر الصور", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "ودّي ملفات الاكسل لفولدر الحسابات", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل الصورة دي لفولدر الالبوم", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "حط ملف الملاحظات في فولدر الملاحظات", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل الفواتير القديمة لفولدر ٢٠٢٥", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "قص الصور دي وحطها في فولدر الشغل", "underlying_action": "cut", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "قص"}
+{"text": "انقل ملف الـ pdf ده لفولدر الكتب", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "ودّي التقرير على الديسك E", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل لديسك"}
+{"text": "انقل مجلد الصور على الفلاشة", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "حط الفيديو ده في فولدر المشروع", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل ملفات التصميم لمجلد التصاميم", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل سكرين شوت الاجتماع لفولدر العملاء", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "ودّي الملف ده لفولدر الرفع", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل ملفات الاكواد لفولدر المشروع", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "حط الصور دي جوه فولدر الالبومات", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل ملفات الوورد للمستندات", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل الفيديوهات الكبيرة لفولدر الارشيف", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل بوصف"}
+{"text": "ودّي الصور دي على الديسك D", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل لديسك"}
+{"text": "انقل ملف الـ zip لفولدر الارشيف", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "حط التقرير النهائي في فولدر التسليم", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل ملفات الموسيقى لفولدر الصوتيات", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل صور الرحلات لفولدر الرحلات", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "ودّي ملفات المشروع لمجلد النسخة الاحتياطية", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "انقل الصور اللي في التنزيلات لفولدر الصور", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "حط ملفات الفواتير دي في فولدر فواتير ٢٠٢٦", "underlying_action": "move", "label": "move", "subset": "v7_move", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "نقل"}
+{"text": "امسح ملف الصورة ده", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "امسح الفيديو ده من الفولدر", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "ارمي ملف التقرير ده في السلة", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "احذف ملف الاكسل ده", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "شيل ملف الـ pdf ده على السلة", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "امسح الصور المكررة دي", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بمعيار"}
+{"text": "ارمي الملفات المؤقتة دي", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف"}
+{"text": "امسح سكرين شوت ١٢", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "احذف التقرير المسودّة ده", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "امسح الفيديوهات اللي مساحتها كبيرة", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بمعيار"}
+{"text": "شيل ملفات الـ log من الفولدر", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بامتداد"}
+{"text": "امسح الملف الفاضي ده", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "ارمي الصور اللي مش واضحة", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف بوصف"}
+{"text": "امسح النسخ القديمة من التقرير", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بوصف"}
+{"text": "احذف الفيديو ده من التنزيلات", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "امسح الملفات المضغوطة القديمة", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف"}
+{"text": "شيل الصورة دي من الفولدر للسلة", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "ارمي ملفات الـ tmp دي", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بامتداد"}
+{"text": "امسح ملف الـ word ده", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "احذف الصور اللي اتصورت النهاردة", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف بوصف"}
+{"text": "امسح الملف ده من الديسكتوب", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "ارمي ملفات الاكسل المكررة", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف"}
+{"text": "شيل الفيديو ده في السلة", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "امسح التقرير النصفي ده", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "احذف الصور المكررة من فولدر الكاميرا", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بمكان"}
+{"text": "امسح ملفات الـ bak القديمة", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بامتداد"}
+{"text": "ارمي الصورة دي في الزبالة", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "امسح ملف الملاحظات القديم ده", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "احذف الفيديوهات المكررة من التنزيلات", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بمكان"}
+{"text": "شيل الملفات اللي حجمها صفر من الفولدر", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بمعيار"}
+{"text": "امسح ملف السيرة الذاتية القديم", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "ارمي ملف الفيديو الكبير ده", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "امسح الصور المكررة اللي في الفولدر ده", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بمكان"}
+{"text": "احذف ملف الـ psd ده", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "شيل ملفات الـ exe القديمة", "underlying_action": "clean", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "تنضيف بامتداد"}
+{"text": "امسح ملف الاكسل اللي اسمه حسابات", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
+{"text": "ارمي الفيديو ده من فولدر المشروع", "underlying_action": "trash", "label": "trash", "subset": "v7_trash", "style": "colloquial", "has_explicit_target": true, "split": "train", "notes": "هدف مسمى"}
