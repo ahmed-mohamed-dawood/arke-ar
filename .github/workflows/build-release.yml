@@ -1,0 +1,112 @@
+name: build release (test)
+
+# Builds a release binary on a real Windows runner - nothing else. No signing, no release, no tag.
+# The tree it builds is the one named in the ref input, checked out clean.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "branch, tag or commit to build"
+        default: "ci/0.17.49"
+  push:
+    branches:
+      - "ci/0.17.49-build"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: cargo build --release --bin atheer
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'ci/0.17.49' }}
+          fetch-depth: 20
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Cache the Rust build
+        uses: Swatinem/rust-cache@v2
+
+      - name: A faster linker, when the runner has one
+        shell: pwsh
+        run: |
+          $lld = Get-Command lld-link -ErrorAction SilentlyContinue
+          if ($null -eq $lld) { $lld = Get-Command lld -ErrorAction SilentlyContinue }
+          if ($null -ne $lld) {
+            "RUSTFLAGS=-C link-arg=-fuse-ld=lld" | Out-File -FilePath $env:GITHUB_ENV -Append
+            Write-Host "::notice::linking with lld: $($lld.Source)"
+          } else {
+            Write-Host "::notice::no lld on this runner; keeping the default linker"
+          }
+
+      - name: What is being built
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "commit: $(git rev-parse HEAD)"
+          git log --oneline -1
+          grep -m1 '^version' Cargo.toml || true
+          rustc -V || true
+          cargo -V || true
+
+      - name: Build release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          cargo build --release --bin atheer 2>&1 | Tee-Object -FilePath build.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0 -and (Select-String -Path build.log -Pattern 'rustc-link-arg-bin' -Quiet)) {
+            $buildRs = 'crates\app\build.rs'
+            $text = Get-Content $buildRs -Raw
+            $fixed = [regex]::Replace($text, 'rustc-link-arg-bin=[^=]+=', 'rustc-link-arg-bin=atheer=')
+            if ($fixed -ne $text) {
+              "::warning file=$buildRs::build.rs named a binary that is not the one built; retrying with atheer"
+              Set-Content -Path $buildRs -Value $fixed -NoNewline
+              "--- retry after the build.rs linker-argument workaround ---" | Out-File -Append build.log
+              cargo build --release --bin atheer 2>&1 | Tee-Object -FilePath build.log -Append
+              $code = $LASTEXITCODE
+            }
+          }
+          if ($code -ne 0) { Write-Host "::error::cargo build --release failed (exit $code)"; exit $code }
+
+      - name: The exe
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = 'target\release\atheer.exe'
+          if (-not (Test-Path $exe)) { "::error::no $exe"; exit 0 }
+          $i = Get-Item $exe
+          $h = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "exe:    $($i.FullName)"
+          "bytes:  $($i.Length)"
+          "sha256: $h"
+          "FileVersion:    $($i.VersionInfo.FileVersion)"
+          "ProductVersion: $($i.VersionInfo.ProductVersion)"
+          @(
+            "commit: $(git rev-parse HEAD)",
+            "subject: $(git log -1 --pretty=%s)",
+            "date: $(git log -1 --pretty=%ad --date=iso)",
+            "exe: atheer.exe (release build, unsigned)",
+            "bytes: $($i.Length)",
+            "sha256: $h",
+            "FileVersion: $($i.VersionInfo.FileVersion)",
+            "ProductVersion: $($i.VersionInfo.ProductVersion)",
+            "note: test build on a GitHub Windows runner - not signed, not a release"
+          ) | Out-File -Encoding utf8 build.txt
+          Get-Content build.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atheer-049-release-${{ github.sha }}
+          path: |
+            target/release/atheer.exe
+            build.txt
+            build.log
+          if-no-files-found: warn
+          retention-days: 14
