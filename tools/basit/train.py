@@ -7,6 +7,13 @@ Every combination is trained with softmax (never one-vs-all), quantised to `.ftz
 `golden_eval.jsonl` — the sentences the corpus does not hold — and kept only if it fits the size
 window. The best one is copied to `work/models/intents_ar_en.ftz` and its numbers written to
 `work/models/report.json`. Parity against the C++ reader is `parity.py`, run on the winner.
+
+Quantisation is done without retraining by default: the weights are compressed and the reader
+re-tunes the quantised ones itself. `--retrain` adds the same combinations again with
+`quantize(retrain=True)`, which re-runs training on the quantised weights and lets fastText find
+the compression error instead of absorbing it in the reader. It costs a second pass over the corpus
+and usually a larger `.ftz`, so it is a candidate to be measured against the default, not the
+default: the report says which candidate won and with which `retrain`.
 """
 import argparse
 import json
@@ -75,6 +82,13 @@ def main():
         "model that scores well on the golden set and acts on these is the wrong model",
     )
     parser.add_argument(
+        "--retrain",
+        action="store_true",
+        help="also try each combination with quantize(retrain=True), so the two .ftz files are "
+        "compared on the same settings; off by default because it re-runs training and usually "
+        "makes the model larger",
+    )
+    parser.add_argument(
         "--subwords",
         action="store_true",
         help="also try the character-subword combinations; off by default because they measured "
@@ -93,7 +107,13 @@ def main():
 
     results = []
     grid = GRID + SUBWORD_GRID if args.subwords else GRID
+    if args.retrain:
+        # The same combinations again, quantised with retraining: the pair is the comparison.
+        grid = grid + [dict(params, retrain=True) for params in grid]
     for number, params in enumerate(grid, 1):
+        # `retrain` chooses how the model is quantised, not how it is trained: it must not reach
+        # train_supervised, which would reject the keyword.
+        settings = {key: value for key, value in params.items() if key != "retrain"}
         model = fasttext.train_supervised(
             input=os.path.join(args.work, "train.txt"),
             loss="softmax",
@@ -102,14 +122,15 @@ def main():
             thread=1,
             seed=args.seed,
             verbose=0,
-            **params,
+            **settings,
         )
         full = os.path.join(args.out, f"candidate{number}.bin")
         model.save_model(full)
         quantised = os.path.join(args.out, f"candidate{number}.ftz")
         try:
             model.quantize(input=os.path.join(args.work, "train.txt"), qnorm=True,
-                           cutoff=100_000, retrain=False, epoch=params["epoch"])
+                           cutoff=100_000, retrain=params.get("retrain", False),
+                           epoch=settings["epoch"])
             model.save_model(quantised)
         except ValueError as error:
             # A corpus too small for product quantisation is not a model to ship: it is said out
@@ -129,6 +150,7 @@ def main():
         results.append({
             "candidate": number,
             "params": params,
+            "retrain": params.get("retrain", False),
             "ftz_MB": round(size_mb, 2),
             "golden_top1": round(accuracy, 4),
             "acted_on": acted,
@@ -149,6 +171,7 @@ def main():
     report = {
         "chosen": best["candidate"],
         "chosen_params": best["params"],
+        "chosen_retrain": best["retrain"],
         "ftz_MB": best["ftz_MB"],
         "golden_top1": best["golden_top1"],
         "acted_on": best["acted_on"],
