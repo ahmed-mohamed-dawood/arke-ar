@@ -243,6 +243,10 @@ def main():
     winner = os.path.join(args.out, "intents_ar_en.ftz")
     shutil.copyfile(os.path.join(args.out, f"candidate{best['candidate']}.ftz"), winner)
     report = {
+        # A number without its seed is not reproducible: the same corpus and the same seed are
+        # what make two runs comparable, and a run that does not say its seed cannot be compared
+        # with anything, including itself a week later.
+        "seed": args.seed,
         "chosen": best["candidate"],
         "chosen_params": best["params"],
         "chosen_retrain": best["retrain"],
