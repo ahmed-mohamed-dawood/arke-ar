@@ -87,7 +87,7 @@ pub(crate) fn follow_motion(store: &gpui::Entity<settings::SettingsStore>, cx: &
 /// reads leaves Atheer's own palette in place rather than half of a theme.
 pub(crate) fn follow_theme(store: &gpui::Entity<settings::SettingsStore>, cx: &mut App) {
     follow_theme_now(store, cx);
-    cx.observe(store, |store, cx| follow_theme_now(store, cx))
+    cx.observe(store, |store, cx| follow_theme_now(&store, cx))
         .detach();
 }
 
