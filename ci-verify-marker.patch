@@ -1,0 +1,7 @@
+diff --git a/ci-verify-f865.txt b/ci-verify-f865.txt
+new file mode 100644
+index 0000000..0ed3491
+--- /dev/null
++++ b/ci-verify-f865.txt
+@@ -0,0 +1 @@
++compile check for f865cffc
