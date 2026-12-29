@@ -77,7 +77,9 @@ jobs:
         env:
           OLD: ${{ inputs.old_model }}
           NEW: ${{ inputs.new_model }}
-          CORPUS: ${{ inputs.corpus_url || 'tools/basit/corpus/train_v8_34labels.jsonl' }}
+          # v7, not v8: v8 added 70 clear trash rows and the false-ask floor went the wrong way
+          # (20.3% -> 21.8%), so the corpus a run trains on is the one the numbers chose.
+          CORPUS: ${{ inputs.corpus_url || 'tools/basit/corpus/train_v7_34labels.jsonl' }}
         run: |
           set -euo pipefail
           mkdir -p work/models_old work/models
