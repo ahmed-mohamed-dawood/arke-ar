@@ -5,7 +5,15 @@ The folding is not re-implemented here: every sentence is piped through the crat
 `rules` binary (`cargo run -p arke-smart-assist-core --bin rules`), so the corpus a model is
 trained on is spelled exactly the way the assistant spells a sentence it is given.
 
-    python3 prep_intents.py --input 40k.jsonl --labels labels_corpus.json --out work/
+    python3 prep_intents.py --input tools/basit/corpus/train_v3_34labels.jsonl \
+        --labels labels_corpus.json --out work/
+
+`40k.jsonl` is not in this repository and is retired. It was a training file that lived outside the
+tree, so a model built on it cannot be rebuilt here; nothing in this repository describes such a
+model as reproducible. The official baseline is the corpora that are in the tree
+(`corpus/train_v3_34labels.jsonl` through `corpus/train_v8_34labels.jsonl`, capped at 1,567 rows),
+and any `.ftz` produced after this point is tied to its `models.sha256`, the commit SHA and a fixed
+URL (MEASUREMENTS.md).
 
 What it does, in order:
   1. reads JSONL, taking the sentence from text/sentence/input/query and the intent from
