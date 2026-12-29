@@ -496,7 +496,9 @@ mod tests {
         ];
         let mut row = ordered(row, &saved);
         assert_eq!(
-            row.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(),
+            row.iter()
+                .map(|item| item.name.as_str())
+                .collect::<Vec<_>>(),
             vec!["Two", "One", "Three"],
             "the saved order first, the rest after it"
         );

@@ -44,6 +44,10 @@ pub use crate::windows::dock::system;
 #[cfg(all(not(windows), feature = "dock-typecheck"))]
 pub mod system;
 
+/// The shortcut reader the pins are read with: `crate::windows::dock::pins`.
+#[cfg(windows)]
+pub use crate::windows::dock::pins;
+
 /// The taskbar while the dock is up: `crate::windows::dock::taskbar`.
 #[cfg(windows)]
 pub use crate::windows::dock::taskbar;
