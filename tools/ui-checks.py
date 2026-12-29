@@ -2132,6 +2132,41 @@ def start_menu_shots(exe, lang, theme="light"):
         collect_log(profile)
 
 
+def themes_grid_shots(exe, lang, theme="light"):
+    """The themes page: as it opens, with the first card picked, and after going back to Atheer's
+    own. The cards are pictures, so they are clicked where they are drawn, in the page's own
+    frame: the first card's middle, then the reset button at the top left of the page."""
+    profile = fresh_profile(theme, lang, width=1200)
+    folder = prepare_folder()
+    proc = launch(exe, str(folder), theme, lang, profile)
+    try:
+        win = window_of(proc.pid)
+        if win is None:
+            raise RuntimeError("no window")
+        win.set_focus()
+        time.sleep(5)
+        page = settings_page(win, ["الثيمات", "Themes", "ثيمات"])
+        log(f"themes page: {page}")
+        time.sleep(1.5)
+        shot(f"{lang}-themes-01-page", win)
+        r = win.rectangle()
+        ox, oy = r.left - 16, r.top - 16
+        card = (ox + 156, oy + 236)
+        log(f"clicking the first card at {card}")
+        click_at(card[0], card[1])
+        time.sleep(1.6)
+        shot(f"{lang}-themes-02-applied", win)
+        reset = (ox + 110, oy + 183)
+        log(f"clicking the reset at {reset}")
+        click_at(reset[0], reset[1])
+        time.sleep(1.6)
+        shot(f"{lang}-themes-03-original", win)
+        return "three shots"
+    finally:
+        proc.kill()
+        collect_log(profile)
+
+
 def hams_window(pid, main_handle):
     for w in windows_of(pid):
         try:
@@ -2293,6 +2328,7 @@ def main():
     parser.add_argument("--sidebar-shade", default="")
     parser.add_argument("--themes-page", action="store_true")
     parser.add_argument("--start-menu", action="store_true")
+    parser.add_argument("--themes-grid", action="store_true")
     parser.add_argument("--themes-click", default="")
     parser.add_argument("--themes-reset", default="")
     parser.add_argument("--about-sizes", default="")
@@ -2312,6 +2348,8 @@ def main():
     for lang in args.langs.split(","):
         lang = lang.strip()
         theme = (args.themes.split(",")[0] or "light").strip()
+        if args.themes_grid:
+            step(f"themes grid {lang}", themes_grid_shots, str(exe), lang, theme)
         if args.start_menu:
             step(f"start menu {lang}", start_menu_shots, str(exe), lang, theme)
         if args.themes_page:
