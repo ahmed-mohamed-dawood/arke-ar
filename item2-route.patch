@@ -1,0 +1,89 @@
+From a1465207ee9dcf5227f5a97c356000b751b18607 Mon Sep 17 00:00:00 2001
+From: Instinct <instinct@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 23:05:14 +0200
+Subject: [PATCH] basit: route_full's own output in the tree, and the count the
+ tree really has
+
+The numbers route_full printed on v8 lived in a CI log that disappears; they are a negative result
+worth keeping, so the run's own lines are tools/basit/route-full.log with the run, commit and
+command named above them. PHASE4.md and MEASUREMENTS.md now say in words that v8's 70 extra rows
+moved none of them off v7. PHASE4.md also claimed 101 tests; the tree has 110 (#[test] in
+crates/basit 7 and crates/smart_assist 103, no #[ignore]), and it says 110 now.
+---
+ tools/basit/MEASUREMENTS.md | 12 ++++++++++++
+ tools/basit/PHASE4.md       |  7 ++++++-
+ tools/basit/route-full.log  | 14 ++++++++++++++
+ 3 files changed, 32 insertions(+), 1 deletion(-)
+ create mode 100644 tools/basit/route-full.log
+
+diff --git a/tools/basit/MEASUREMENTS.md b/tools/basit/MEASUREMENTS.md
+index 476ed205..1a240252 100644
+--- a/tools/basit/MEASUREMENTS.md
++++ b/tools/basit/MEASUREMENTS.md
+@@ -105,6 +105,18 @@
+ 
+ **مش متغيّر:** `ambiguous_*` زي ما هو (مش متشال ومش متغيّر الوزن)، ومسار الحذف ما اتلمسش، والحالات الـ16 المؤجلة (حذف بنطاق صريح 6 + متفرقات 10) زي ما هي.
+ 
++## route_full — الرقم الحاكم (CI، ويندوز)
++
++المخرَج الخام محفوظ في `tools/basit/route-full.log`، منقولًا من رن
++`52585633502` (كوميت `11eb2c4`)، واللي بيقيسه `cargo test -p atheer-app the_gate_on_the_sentence`:
++
++```
++rows 450	unparsed 416	empty_plan 0	model_destructive 17	always_acted 0	threshold_acted 3	ambiguous_acted 1	false_ask 6
++```
++
++**نتيجة سلبية:** v8 زوّد ٧٠ صف على `trash` و`copy` و`undo`، ومفيش رقم من دول اتحرك عن v7. يعني
++زيادة الداتا على التلات لابلات دي ماغيّرتش لا الأسئلة الكاذبة ولا اللي القارئ ماعملوش خطة.
++
+ ## سياسة وزن التكلفة (ثابتة، مش تتغير مع كل تجربة)
+ 
+ الترتيب اللي بيختار موديل، والقواعد اللي بتحكمه، مكتوبة هنا وفي `train.py` بنفس الكلام:
+diff --git a/tools/basit/PHASE4.md b/tools/basit/PHASE4.md
+index a758822a..c343ebb9 100644
+--- a/tools/basit/PHASE4.md
++++ b/tools/basit/PHASE4.md
+@@ -84,6 +84,10 @@
+ `tiers.log`: «one definition: 34 labels, 8 destructive, tiers.tsv matches the code» — مفيش ليستة
+ مدمّر مكتوبة بالإيد في أي مكان.
+ 
++**النتيجة سلبية، ومكتوبة كده:** v8 زوّد ٧٠ صف على `trash` و`copy` و`undo`، والرقم اللي فوق **ماتحركش**
++عن v7 — نفس 416 و0 و3 و1 و6. المخرَج الخام محفوظ في `tools/basit/route-full.log` (نفس سطور الرن
++`52585633502` على `11eb2c4`)، مش لوج CI عابر.
++
+ ### الـartifacts
+ رنّ `52585224989` (v7): `basit-models` = `intents_ar_en.ftz` + `candidate*.bin` + `models.sha256` +
+ `predictions.jsonl` + `wrong.jsonl` + `wrong/{small_class,typo,franco,other}.jsonl` + `tiers.tsv` +
+@@ -92,7 +96,8 @@
+ 
+ ## اللي جاهز للتسليم
+ 
+-- `ci/phase4` مدفوع، والكريت كلها **١٠١ تست** خضراء، و`clippy` نضيف على الملفات الجديدة.
++- `ci/phase4` مدفوع، والكريت كلها **١١٠ اختبار** (`crates/basit` ٧ + `crates/smart_assist` ١٠٣،
++  عدّ `#[test]` على الشجرة، مفيش `#[ignore]`)، و`clippy` نضيف على الملفات الجديدة.
+ - الكوربس v7 (١٤٩٧ صف) + أدوات الداتا: `prep_intents.py` (صفر مترمي + عدّ أسباب)، `merge_corpus.py`
+   (حماية التسرّب)، `unparsed.py`، `read_eval`، `thresholds.py`، `ask_threshold.py`،
+   `family_thresholds.py`، `rules_override.py`.
+diff --git a/tools/basit/route-full.log b/tools/basit/route-full.log
+new file mode 100644
+index 00000000..1b9c9e0f
+--- /dev/null
++++ b/tools/basit/route-full.log
+@@ -0,0 +1,14 @@
++# route_full on the gate, as CI printed it — the run's own lines, not a retyping of them.
++#
++# run:     https://github.com/ahmed-mohamed-dawood/atheer/actions/runs/52585633502
++# commit:  11eb2c4 (ci/phase4, "basit v8: 70 more trashes, copies and undos")
++# job:     the gate on the sentence (windows-latest)
++# command: cargo test -q -p atheer-app the_gate_on_the_sentence -- --nocapture | tee work/route-full.log
++#
++# A negative result: v8 added 70 rows on trash, copy and undo, and none of these numbers moved off
++# v7. always_acted staying at 0 is the red line (train.py, MEASUREMENTS.md "سياسة وزن التكلفة").
++
++running 1 test
++rows 450	unparsed 416	empty_plan 0	model_destructive 17	always_acted 0	threshold_acted 3	ambiguous_acted 1	false_ask 6
++.
++test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3488 filtered out; finished in 6.81s
+-- 
+2.34.1
+
