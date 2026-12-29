@@ -18,6 +18,9 @@ on:
       test_ref:
         description: "a branch to cargo check and test instead of driving an exe (empty: drive)"
         default: ""
+      release_url:
+        description: "a published release asset to run instead of a build artifact"
+        default: ""
 
 permissions:
   contents: read
@@ -87,12 +90,27 @@ jobs:
           persist-credentials: false
 
       - uses: actions/download-artifact@v4
+        if: inputs.release_url == ''
         with:
           pattern: atheer-049-release-*
           run-id: ${{ inputs.run_id || '52468170214' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: built
           merge-multiple: true
+
+      - name: Download the published asset
+        if: inputs.release_url != ''
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path built | Out-Null
+          Invoke-WebRequest -Uri "${{ inputs.release_url }}" -OutFile built\atheer.exe -UseBasicParsing
+          Unblock-File built\atheer.exe
+          "downloaded: ${{ inputs.release_url }}"
+          "bytes: $((Get-Item built\atheer.exe).Length)"
+          "sha256: $((Get-FileHash built\atheer.exe -Algorithm SHA256).Hash.ToLower())"
+          "FileVersion: $((Get-Item built\atheer.exe).VersionInfo.FileVersion)"
+          "ProductVersion: $((Get-Item built\atheer.exe).VersionInfo.ProductVersion)"
 
       - name: The exe under test
         shell: pwsh
