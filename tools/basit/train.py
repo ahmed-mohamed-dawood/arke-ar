@@ -82,8 +82,11 @@ def main():
     parser.add_argument("--bucket", type=int, default=200_000)
     parser.add_argument(
         "--ask",
+        default="tools/basit/golden_ask.jsonl",
         help="a set of sentences that must not be acted on: chosen against as well, because a "
-        "model that scores well on the golden set and acts on these is the wrong model",
+        "model that scores well on the golden set and acts on these is the wrong model. It has a "
+        "default on purpose: with no ask set every candidate scores acted 0 and destructive 0, "
+        "and the choice falls back to accuracy — the number this ordering exists to outrank.",
     )
     parser.add_argument(
         "--retrain",
