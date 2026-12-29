@@ -985,6 +985,12 @@ impl WidgetView {
     }
 
     fn header(&self) -> AnyElement {
+        // How many things it holds is only worth saying where it holds a folder's items: the
+        // panel has none, and a launchpad's or a note's count is not the user's business.
+        let counted = matches!(
+            self.cfg.kind,
+            WidgetKind::DeskBox | WidgetKind::Capsule | WidgetKind::Tabs | WidgetKind::Recent
+        );
         let count = if self.total == 1 {
             t!("widgets.one_item").to_string()
         } else {
@@ -1010,13 +1016,15 @@ impl WidgetView {
                             .child(self.title()),
                     ),
             )
-            .child(
-                div()
-                    .flex_none()
-                    .text_size(theme::fs_11())
-                    .text_color(theme::text_muted())
-                    .child(SharedString::from(count)),
-            )
+            .when(counted, |this| {
+                this.child(
+                    div()
+                        .flex_none()
+                        .text_size(theme::fs_11())
+                        .text_color(theme::text_muted())
+                        .child(SharedString::from(count)),
+                )
+            })
             .into_any_element()
     }
 
@@ -1340,7 +1348,7 @@ impl WidgetView {
                             .h_full()
                             .w(filled)
                             .rounded(theme::R_FULL)
-                            .bg(theme::accent_default()),
+                            .bg(theme::line_strong()),
                     ),
             )
             .into_any_element()
@@ -1427,6 +1435,11 @@ impl WidgetView {
 
 impl Render for WidgetView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Light or dark, the accent and the material, from the same settings the main window
+        // reads them from: a widget opened by itself (the app started in the background) would
+        // otherwise draw the light default on a dark desktop, and a change of theme while the
+        // app runs would leave it behind.
+        crate::workspace::apply_theme(window, cx);
         // The window is the widget's own size, folded or opened: whatever path changed that, the
         // frame that draws it is the one that makes the window match, so the grid is never drawn
         // into a folded window and clipped.

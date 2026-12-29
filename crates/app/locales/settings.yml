@@ -2386,7 +2386,7 @@ widgets.desktop:
   ar: "سطح المكتب"
 widgets.items:
   en: "%{count} items"
-  ar: "%{count} عنصر"
+  ar: "عناصر: %{count}"
 widgets.one_item:
   en: "1 item"
   ar: "عنصر واحد"
