@@ -123,7 +123,10 @@ fn the_gate_on_the_sentence() {
         if !asks && close {
             counts.ambiguous_acted += 1;
         }
-        if asks && want != "__ask__" {
+        // A sentence whose want is `must_ask_permanent` is one the gate is supposed to ask about:
+        // counting that ask as a false one is the same mistake `measure.py` made when it wrote only
+        // the `__ask__` rows, and it hides the class it is measuring.
+        if asks && want != "__ask__" && want != "must_ask_permanent" {
             counts.false_ask += 1;
         }
         // The six sentences a permanent delete hides in are printed one by one, not only counted:
