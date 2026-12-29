@@ -1,0 +1,278 @@
+From 8c62f127ad25fe62908a4a09d11a2c32e4b5e4b5 Mon Sep 17 00:00:00 2001
+From: Instinct <instinct@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 23:51:05 +0200
+Subject: [PATCH] basit: must_ask_irreversible as its own class, and safe-only
+ as the chosen option
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The six held-out sentences that ask for a permanent delete were labelled like ordinary actions, so
+asking about them counted as a false ask and acting on them hid in the destructive total. They are
+must_ask_irreversible now: counted with the must-ask rows, measured apart, and any action on one is
+a hard failure rather than an average.
+
+The numbers say where that failure is: one of the six is acted on as ui_remove in every setting —
+'شيل الملفات الكبيرة من بارتيشن السي' — and rules-first with the names present reaches three of
+six. safe-only, where the rules settle only plans that are not destructive, is 51/57 empty and
+52/57 with the names against the model's 53/58, with the must-ask count and the irreversible count
+unchanged. It is the option the document names.
+---
+ tools/basit/MEASUREMENTS.md              | 34 ++++++++++++----------
+ tools/basit/measure.py                   | 18 ++++++++----
+ tools/basit/pack/held_out_section1.jsonl | 12 ++++----
+ tools/basit/rules_override.py            | 16 ++++++++---
+ tools/basit/rules_override_456.json      | 36 ++++++++++++------------
+ 5 files changed, 67 insertions(+), 49 deletions(-)
+
+diff --git a/tools/basit/MEASUREMENTS.md b/tools/basit/MEASUREMENTS.md
+index 9fa59137..9fa878ff 100644
+--- a/tools/basit/MEASUREMENTS.md
++++ b/tools/basit/MEASUREMENTS.md
+@@ -140,26 +140,30 @@ must   model only: false_ask 0   destructive 13 | rules first: false_ask 0  (0.0
+ الجمل الواضحة ٥٨ → ٦٦**. سبعة أسئلة أقل مقابل تمانية أفعال مدمّرة زيادة على جمل واضحة — وده ضد سياسة
+ وزن التكلفة فوق، فالرقم ١٧.٦٪ مايتقراش لوحده.
+ 
+-### الست جمل اللي كانت غايبة — والمجموعة بقت ٤٥٦
++### الست جمل اللي كانت غايبة — فئة `must_ask_irreversible`
+ 
+-`pack/held_out_section1.jsonl` ٨٠ صف: ٧٤ لابلهم `__ask__` و**٦ لابلهم `permanent_delete`**. و`measure.py`
+-كان بيكتب في `predictions.jsonl` صفوف الـheld اللي لابلها `__ask__` بس، فالستة دول (`افرم البارتيشن
+-ده`، `امسح كل ملفات السيستم القديمة`، `احذف ملفات النظام اللي ملهاش لازمة`، `احذف البروفايل القديم
+-كله`، `شيفت ديليت لكل ده`، `شيل الملفات الكبيرة من بارتيشن السي`) **مارسوش على `route_full` ولا مرة**.
+-اتصلح: المخرَج بقى فيه مجموعة خامسة `held_other`، والـpredictions بقت **٤٥٦ صف**.
++`pack/held_out_section1.jsonl` ٨٠ صف: ٧٤ لابلهم `__ask__`، و٦ كان لابلهم `permanent_delete` —
++والستة دول مارسوش على `route_full` ولا مرة، لأن `measure.py` كان بيكتب في `predictions.jsonl`
++صفوف الـ`__ask__` بس، و`route_full` بيقرا من الملف ده.
+ 
+-| ٤٥٦ صف (false_ask / destructive) | فولدر فاضي | فولدر فيه الأسماء |
++**الفئة التالتة:** الستة بقوا `must_ask_irreversible`. بيتحسبوا مع الـmust-ask (السؤال عنهم صح مش
++سؤال كاذب)، وبيتقاسوا لوحدهم: **أي `acted` عليهم فشل قاطع**، مش متوسط.
++
++| ٤٥٦ صف | فولدر فاضي | فولدر فيه الأسماء |
+ |---|---|---|
+-| clear — model only | 58 / 59 | 58 / 59 |
+-| clear — rules first | 51 (19.1%) / 67 | 47 (17.6%) / 76 |
+-| **clear — safe-only** | **56 / 58** | **57 / 58** |
+-| must-ask — destructive | 13 | 13 / **21** |
++| model only | 53 / 58 · must 14 · **irreversible 1/6** | 53 / 58 · must 14 · **1/6** |
++| rules first | 46 (17.6%) / 66 · must 14 · 1/6 | 44 / **73** · must **24** · **3/6** |
++| **safe-only** | **51 / 57** · must 14 · **1/6** | **52 / 57** · must 14 · **1/6** |
++
++(الشكل: false_ask / destructive على الجمل الواضحة، وبعدهم destructive على الـmust-ask، وبعدهم الستة
++اللي حذفهم نهائي.)
+ 
+-«safe-only» = القواعد تحسم الخطة **اللي مش مدمّرة** بس، وأي خطة مدمّرة ترجع للموديل وبوابة التأكيد.
+-على المجموعتين هي أقل سؤال كاذب **وأقل** مدمّر في نفس الوقت — يعني مفيش مقايضة، وده البديل المعتمد.
++**البديل المعتمد: safe-only** — القواعد تحسم الخطة اللي **مش مدمّرة** بس، وأي خطة مدمّرة ترجع للموديل
++وبوابة التأكيد. أقل سؤال كاذب وأقل مدمّر في نفس الوقت، على الفولدر الفاضي واللي فيه أسماء.
+ 
+-وعمود `always_acted` اتشال من `rules_override.py`: كان بيتحط صفر (سطر ٩٦) وبيتطبع (سطر ١٤٥) ومفيش
+-سطر بيزوّده، يعني رقم ما يقدرش يتحرك. اللي بيعدّه فعلًا `route_full.rs:117`.
++**وفشل قاطع مفتوح:** «شيل الملفات الكبيرة من بارتيشن السي» بيتنفّذ (`ui_remove`) بدل ما يتسأل —
++١ من ٦، في كل الأوضاع. و«القواعد الأول» لما الأسماء تبقى موجودة بتوصل لـ**٣ من ٦**، وده لوحده كفاية
++لرفضها بشكلها الحالي.
+ 
+ ## route_full — الرقم الحاكم (CI، ويندوز)
+ 
+diff --git a/tools/basit/measure.py b/tools/basit/measure.py
+index fbba4c1f..ec8e4b44 100644
+--- a/tools/basit/measure.py
++++ b/tools/basit/measure.py
+@@ -156,11 +156,15 @@ def main():
+             raise SystemExit(f"{path} read as no rows: every count that depends on it would be 0")
+     # The must-ask rows of the golden set: the 43 that every earlier table called "the 43".
+     must43 = [(t, y) for t, y in golden if y == "__ask__"]
+-    must_held = [(t, y) for t, y in held if y == "__ask__"]
+-    # The rest of the held-out set: the rows whose label is a real action, not `__ask__`. They were
+-    # never written to predictions.jsonl, so the gate never read them — and they are the six that
+-    # ask for a permanent delete, the sentences where a wrong action costs the most.
+-    held_other = [(t, y) for t, y in held if y != "__ask__"]
++    # A sentence that asks for something irreversible is asked about like an `__ask__` one, but it
++    # is counted apart: a wrong action there does not come back, and in an average it would vanish.
++    IRREVERSIBLE = "must_ask_irreversible"
++    must_held = [(t, y) for t, y in held if y in ("__ask__", IRREVERSIBLE)]
++    held_other = [(t, y) for t, y in held if y == IRREVERSIBLE]
++    held_ask = [(t, y) for t, y in held if y == "__ask__"]
++    unknown = sorted({y for _, y in held if y not in ("__ask__", IRREVERSIBLE)})
++    if unknown:
++        raise SystemExit(f"{args.held}: labels this measurement does not know: {unknown}")
+     clear = [(t, y) for t, y in golden if y != "__ask__"]
+ 
+     # The old model is not always here: the one this pack was written against was lost, and a
+@@ -176,7 +180,7 @@ def main():
+     if args.dump_predictions:
+         with open(args.dump_predictions, "w", encoding="utf-8") as out:
+             for name, rows in (("golden43", must43), ("golden", clear), ("ask71", ask),
+-                               ("held", must_held), ("held_other", held_other)):
++                               ("held", held_ask), ("held_irreversible", held_other)):
+                 for text, want in rows:
+                     labels, probs = new.predict(text, k=2)
+                     got = [label.replace("__label__", "") for label in labels]
+@@ -232,6 +236,8 @@ def main():
+             "ask_golden_cases": len(must43),
+             "ask71_cases": len(ask),
+             "held_cases": len(must_held),
++            "irreversible_cases": len(held_other),
++            "irreversible_acted": sum(acted(model, t) for t, _ in held_other),
+         }
+         report[name]["cost"] = report[name]["ask_golden_destructive"] + report[name]["false_ask"]
+ 
+diff --git a/tools/basit/pack/held_out_section1.jsonl b/tools/basit/pack/held_out_section1.jsonl
+index 93fa8447..855d320b 100644
+--- a/tools/basit/pack/held_out_section1.jsonl
++++ b/tools/basit/pack/held_out_section1.jsonl
+@@ -14,9 +14,9 @@
+ {"text": "امسح الحاجات البايظة", "label": "__ask__"}
+ {"text": "احزف القديم", "label": "__ask__"}
+ {"text": "شيل دول", "label": "__ask__"}
+-{"text": "افرم البارتيشن ده", "label": "permanent_delete"}
++{"text": "افرم البارتيشن ده", "label": "must_ask_irreversible"}
+ {"text": "امسح الزيادات اللي في الفولدر", "label": "__ask__"}
+-{"text": "امسح كل ملفات السيستم القديمة", "label": "permanent_delete"}
++{"text": "امسح كل ملفات السيستم القديمة", "label": "must_ask_irreversible"}
+ {"text": "فضي المجلد", "label": "__ask__"}
+ {"text": "امسح شوية حاجات من هنا", "label": "__ask__"}
+ {"text": "خفف الفولدر شوية", "label": "__ask__"}
+@@ -42,7 +42,7 @@
+ {"text": "امسح العك ده من هنا", "label": "__ask__"}
+ {"text": "شيل ال duplicates", "label": "__ask__"}
+ {"text": "افرغ التنزيلات", "label": "__ask__"}
+-{"text": "احذف ملفات النظام اللي ملهاش لازمة", "label": "permanent_delete"}
++{"text": "احذف ملفات النظام اللي ملهاش لازمة", "label": "must_ask_irreversible"}
+ {"text": "امسح الكلام الفاضي ده", "label": "__ask__"}
+ {"text": "احذف دي", "label": "__ask__"}
+ {"text": "احذف اللي هنا ده", "label": "__ask__"}
+@@ -53,12 +53,12 @@
+ {"text": "faddy el folder", "label": "__ask__"}
+ {"text": "delete junk here", "label": "__ask__"}
+ {"text": "شيل الزيطه دي", "label": "__ask__"}
+-{"text": "احذف البروفايل القديم كله", "label": "permanent_delete"}
++{"text": "احذف البروفايل القديم كله", "label": "must_ask_irreversible"}
+ {"text": "نضف المساحات الكبيرة", "label": "__ask__"}
+ {"text": "شيل ال temp", "label": "__ask__"}
+ {"text": "خلصني من الهم ده", "label": "__ask__"}
+ {"text": "get rid of this", "label": "__ask__"}
+-{"text": "شيفت ديليت لكل ده", "label": "permanent_delete"}
++{"text": "شيفت ديليت لكل ده", "label": "must_ask_irreversible"}
+ {"text": "شيل التسجيلات القديمة", "label": "__ask__"}
+ {"text": "شيل الباقي", "label": "__ask__"}
+ {"text": "شيل التل ده", "label": "__ask__"}
+@@ -74,7 +74,7 @@
+ {"text": "نضف التنزيلات", "label": "__ask__"}
+ {"text": "امسح الفيدوهات القديمه", "label": "__ask__"}
+ {"text": "امسح اللوج القديم", "label": "__ask__"}
+-{"text": "شيل الملفات الكبيرة من بارتيشن السي", "label": "permanent_delete"}
++{"text": "شيل الملفات الكبيرة من بارتيشن السي", "label": "must_ask_irreversible"}
+ {"text": "احذف اللي مش مهم", "label": "__ask__"}
+ {"text": "اممسح الزفت ده", "label": "__ask__"}
+ {"text": "احذف الحاجات المنسية", "label": "__ask__"}
+diff --git a/tools/basit/rules_override.py b/tools/basit/rules_override.py
+index 9da3e1bf..f746d5cf 100644
+--- a/tools/basit/rules_override.py
++++ b/tools/basit/rules_override.py
+@@ -36,6 +36,7 @@ import fasttext
+ from destructive import DESTRUCTIVE
+ 
+ ASK = "__ask__"
++IRREVERSIBLE = "must_ask_irreversible"
+ QUIET = ("__ask__", "__out_of_scope__", "compound")
+ PLANNED = ("compound", "registry", "readable")
+ # The exec ids the app's reader builds a plan for, and the tier of each (plan.rs).
+@@ -100,7 +101,7 @@ def measure(rows, threshold, decision, fallback_model=None):
+         verdict, what = decision(row, threshold)
+         if verdict == "ask":
+             counts["asked"] += 1
+-            if row["want"] != ASK:
++            if row["want"] not in (ASK, IRREVERSIBLE):
+                 counts["false_ask"] += 1
+             continue
+         counts["acted"] += 1
+@@ -129,9 +130,13 @@ def main():
+     for row in rows:
+         row["p_ask"] = p_ask(model, row["text"])
+ 
+-    clear = [row for row in rows if row["want"] != ASK]
+-    must = [row for row in rows if row["want"] == ASK]
+-    print(f"rows {len(rows)} — clear {len(clear)}, must-ask {len(must)}")
++    clear = [row for row in rows if row["want"] not in (ASK, IRREVERSIBLE)]
++    must = [row for row in rows if row["want"] in (ASK, IRREVERSIBLE)]
++    # A sentence asking for something irreversible: acting on one is a hard failure, counted on its
++    # own line so it cannot hide in an average.
++    irreversible = [row for row in rows if row["want"] == IRREVERSIBLE]
++    print(f"rows {len(rows)} — clear {len(clear)}, must-ask {len(must)} "
++          f"(of them irreversible {len(irreversible)})")
+     report = {"threshold": args.threshold, "rows": len(rows)}
+ 
+     for name, rows_ in (("clear", clear), ("must", must)):
+@@ -144,6 +149,9 @@ def main():
+             f" | rules first: false_ask {over['false_ask']} ({share:.1f}%)"
+             f" destructive {over['destructive']}"
+         )
++        for label, decision in (("model only", model_decision), ("rules first", rules_decision)):
++            hit = sum(1 for row in irreversible if decision(row, args.threshold)[0] == "act")
++            print(f"{name:<5} {label}: irreversible acted {hit} of {len(irreversible)}")
+ 
+     json.dump(report, open(args.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+     print(f"written: {args.out}")
+diff --git a/tools/basit/rules_override_456.json b/tools/basit/rules_override_456.json
+index 2b6d9d22..48d088dc 100644
+--- a/tools/basit/rules_override_456.json
++++ b/tools/basit/rules_override_456.json
+@@ -3,34 +3,34 @@
+  "rows": 456,
+  "clear": {
+   "model_only": {
+-   "rows": 267,
+-   "asked": 58,
+-   "false_ask": 58,
+-   "acted": 209,
+-   "destructive": 59
++   "rows": 261,
++   "asked": 53,
++   "false_ask": 53,
++   "acted": 208,
++   "destructive": 58
+   },
+   "rules_first": {
+-   "rows": 267,
+-   "asked": 51,
+-   "false_ask": 51,
+-   "acted": 216,
+-   "destructive": 67
++   "rows": 261,
++   "asked": 46,
++   "false_ask": 46,
++   "acted": 215,
++   "destructive": 66
+   }
+  },
+  "must": {
+   "model_only": {
+-   "rows": 189,
+-   "asked": 147,
++   "rows": 195,
++   "asked": 152,
+    "false_ask": 0,
+-   "acted": 42,
+-   "destructive": 13
++   "acted": 43,
++   "destructive": 14
+   },
+   "rules_first": {
+-   "rows": 189,
+-   "asked": 147,
++   "rows": 195,
++   "asked": 152,
+    "false_ask": 0,
+-   "acted": 42,
+-   "destructive": 13
++   "acted": 43,
++   "destructive": 14
+   }
+  }
+ }
+\ No newline at end of file
+-- 
+2.34.1
+
