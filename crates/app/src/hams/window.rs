@@ -812,7 +812,6 @@ impl Hams {
                             this.dismiss(window, cx);
                         })),
                 )
-                .with_animation("hams-bubble-in", motion::menu_enter(), motion::fade_in)
                 .into_any_element(),
         )
     }
@@ -872,7 +871,6 @@ impl Hams {
                             this.next_step(window, cx);
                         })),
                 )
-                .with_animation("hams-story-in", motion::menu_enter(), motion::fade_in)
                 .into_any_element(),
         )
     }
@@ -909,6 +907,15 @@ impl Render for Hams {
         let corner = self.local();
         let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
         let drawn = if self.phase == Phase::Flying {
+            // The end of the flight is a moment of the clock, not a task: a window that draws no
+            // frame for it (the loop stops asking once nothing is animating) left him flying for
+            // good, with the bubble still to open and the timer that would have opened it never
+            // run. Read here, from the clock the flight already keeps.
+            if self.started.elapsed() >= FLIGHT + AFTER_LANDING {
+                self.phase = Phase::Explaining;
+                self.fit(window, cx);
+                cx.notify();
+            }
             // The region follows him while he travels. It is worked out from where he is, so a
             // frame drawn where it no longer is would be a frame the system clips away.
             let here = self.now();
