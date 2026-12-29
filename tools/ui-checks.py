@@ -1151,7 +1151,13 @@ def checks_tour(exe, lang, theme="light"):
 
         # 11 - The shelf: the card it draws, and a file dropped on it.
         def shelf():
-            run_palette_command(win, "الرف" if lang == "ar" else "shelf")
+            # The sidebar's own button, not the palette: the palette would need the command's
+            # exact name, and a half-typed query leaves it open over the window.
+            el, name = find(win, ["الرف", "Shelf"])
+            if el is None:
+                raise RuntimeError("no shelf button in the sidebar")
+            how = activate(el)
+            log(f"shelf via {name!r} ({how})")
             time.sleep(2.0)
             shot(f"{lang}-chk11-shelf", win)
             dump(win, f"{lang}-chk11-shelf", max_depth=20)
