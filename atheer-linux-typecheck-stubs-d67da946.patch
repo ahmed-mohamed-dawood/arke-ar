@@ -1,0 +1,57 @@
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 0483383..52fc3ff 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -206,6 +206,21 @@ mod tags;
+ mod texts;
+ #[cfg(windows)]
+ mod thumb_host;
++/// Where video thumbnails aren't ported: there is no host process, so a video has no picture of
++/// its own and falls back to its file icon. The signature is the Windows one's, so the caller and
++/// the type checker see the same function either way.
++#[cfg(not(windows))]
++mod thumb_host {
++    use atheer_core::thumbs::Thumbnail;
++    use std::path::Path;
++
++    pub(crate) fn video_thumbnail(
++        _path: &Path,
++        _max_side: u32,
++    ) -> Result<Option<Thumbnail>, ()> {
++        Ok(None)
++    }
++}
+ mod touch_hold;
+ mod tray;
+ mod type_facts;
+diff --git a/crates/platform/src/dock/hit.rs b/crates/platform/src/dock/hit.rs
+index 8d1ad13..bfdb8ce 100644
+--- a/crates/platform/src/dock/hit.rs
++++ b/crates/platform/src/dock/hit.rs
+@@ -164,6 +164,14 @@ pub fn set_region(hwnd: isize, parts: &[Part]) -> bool {
+     crate::windows::dock::hit::set_region(hwnd, parts)
+ }
+ 
++/// Where the region isn't ported: the system takes none, and the window keeps the shape it was
++/// given. Same signature as the Windows one, so the caller type checks on both.
++#[cfg(not(windows))]
++pub fn set_region(hwnd: isize, parts: &[Part]) -> bool {
++    let _ = (hwnd, parts);
++    false
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/crates/platform/src/dock/system.rs b/crates/platform/src/dock/system.rs
+index 7cf45db..02b83de 100644
+--- a/crates/platform/src/dock/system.rs
++++ b/crates/platform/src/dock/system.rs
+@@ -67,6 +67,7 @@ pub fn launch(target: &Path, shortcut: Option<&Path>) -> bool {
+     false
+ }
+ pub fn minimize(hwnd: isize) {}
++pub fn close(hwnd: isize) {}
+ pub fn running() -> Vec<Running> {
+     Vec::new()
+ }
