@@ -189,6 +189,7 @@ mod remote_shell;
 mod resident;
 mod resident_service;
 mod resource_growth;
+mod rules;
 mod saved_workspaces;
 mod search_history;
 mod session;
@@ -932,6 +933,7 @@ fn app_main(mut args: Args) {
             // The desktop widgets the settings ask for. Read again once the settings file has
             // been read, so the first frames of a fresh start are not the defaults.
             widgets::sync(cx);
+            rules::start(cx);
             cx.spawn(async move |cx| {
                 cx.background_executor().timer(Duration::from_secs(3)).await;
                 cx.update(widgets::rebuild);

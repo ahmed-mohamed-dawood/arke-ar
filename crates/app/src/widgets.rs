@@ -942,6 +942,7 @@ pub(crate) fn page(s: &Settings, _window: &Window, cx: &mut App) -> Vec<AnyEleme
             )
             .into_any_element(),
     );
+    out.extend(crate::rules::page(cx));
     for kind in WidgetKind::ALL {
         let cfg = s
             .widgets

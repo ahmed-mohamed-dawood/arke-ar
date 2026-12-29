@@ -2438,3 +2438,68 @@ widgets.kind_recent:
 widgets.kind_recent_desc:
   en: "The files worked on today."
   ar: "الملفات اللي اشتغلت عليها النهاردة."
+
+# --- Filing rules (Settings > Widgets > Rules, `rules.rs`) ---
+rules.title:
+  en: Filing rules
+  ar: "قواعد التنظيم"
+rules.intro:
+  en: "A file that appears in a folder you choose is copied or moved where the rule says, or into a widget. Only new files; what is already there stays."
+  ar: "أي ملف جديد يظهر في الفولدر اللي تختاره بيتنقل أو بيتنسخ للمكان اللي تقوله القاعدة، أو جوه ويدجت. الملفات الجديدة بس؛ اللي موجود بيفضل مكانه."
+rules.none:
+  en: "No rules yet."
+  ar: "مفيش قواعد لسه."
+rules.add:
+  en: Add a rule
+  ar: "ضيف قاعدة"
+rules.copy_prompt:
+  en: Copy the prompt
+  ar: "انسخ البرومبت"
+rules.from:
+  en: From
+  ar: "من"
+rules.into_widget:
+  en: a widget
+  ar: "ويدجت"
+rules.no_destination:
+  en: no destination yet
+  ar: "من غير وجهة لسه"
+rules.nothing:
+  en: nothing picked yet
+  ar: "لسه مختارش حاجة"
+rules.action_move:
+  en: Move
+  ar: "نقل"
+rules.action_copy:
+  en: Copy
+  ar: "نسخ"
+rules.cat_images:
+  en: Images
+  ar: "صور"
+rules.cat_text:
+  en: Text
+  ar: "نصوص"
+rules.cat_documents:
+  en: Documents
+  ar: "مستندات"
+rules.cat_sheets:
+  en: Sheets
+  ar: "جداول"
+rules.cat_slides:
+  en: Slides
+  ar: "عروض"
+rules.cat_video:
+  en: Video
+  ar: "فيديو"
+rules.cat_audio:
+  en: Audio
+  ar: "صوت"
+rules.cat_archive:
+  en: Archives
+  ar: "أرشيف"
+rules.cat_shortcuts:
+  en: Shortcuts
+  ar: "اختصارات"
+rules.cat_code:
+  en: Code
+  ar: "أكواد"

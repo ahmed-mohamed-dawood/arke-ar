@@ -1486,6 +1486,8 @@ pub(crate) struct Settings {
     /// The desktop widgets (`widgets.rs`): one entry per kind, with whether it is shown, the
     /// folder it shows, its material and how it opens.
     pub(crate) widgets: Vec<crate::widgets::WidgetCfg>,
+    /// The rules that file new files for the user (`rules.rs`), in the order they are tried.
+    pub(crate) rules: Vec<crate::rules::Rule>,
     /// Pinned folders on the tiles (at most [`FAVORITES_MAX`]). `None` means the defaults
     /// (Desktop, Downloads, Documents, Pictures, Music, Videos).
     pub(crate) favorites: Option<Vec<PathBuf>>,
@@ -2071,6 +2073,7 @@ impl Default for Settings {
             quick_access_seen: None,
             recycle_pinned: true,
             widgets: crate::widgets::defaults(),
+            rules: Vec::new(),
             hams_guide_seen: false,
             hams_motion: true,
             tab_layout: TabLayout::default(),
