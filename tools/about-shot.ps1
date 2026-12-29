@@ -1,4 +1,4 @@
-# Starts a built Atheer (target\debug\atheer.exe) with a throwaway profile and takes the screenshot the
+﻿# Starts a built Atheer (target\debug\atheer.exe) with a throwaway profile and takes the screenshot the
 # About page is judged by: the hero card and the author's portrait over its top edge.
 #
 # The page is opened the way a person opens it — Settings (Ctrl+,), then the settings search — so the
@@ -23,6 +23,11 @@ param(
   # look; the workflow passes the release one, because that is the binary a person runs.
   [string] $Exe = ''
 )
+# Arabic is built from its code points, never written here as text: this file is UTF-8 without a
+# BOM, and PowerShell 5.1 reads such a file as ANSI — «حول» reached the search box as "ØÙˆÙ„", which
+# matches nothing, and the page's own heading could never be found either. Code points survive any
+# encoding the file is read with.
+function Ar([int[]] $codes) { -join [char[]] $codes }
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -165,7 +170,8 @@ Shot '01-settings' $null
 # SendKeys cannot type Arabic. This finds the page because the search indexes a row's text in Arabic
 # and in English (`settings_panel/search.rs`); before that, «حول» matched nothing and Enter opened
 # nothing.
-$pageName = if ($Lang -eq 'ar') { 'حول' } else { 'about' }
+# «حول»
+$pageName = if ($Lang -eq 'ar') { Ar @(0x062D, 0x0648, 0x0644) } else { 'about' }
 Set-Clipboard -Value $pageName
 Key '{TAB}'
 Start-Sleep 1
@@ -179,7 +185,10 @@ Shot '03-about' $null
 Shot '03-about-hero' 360
 # The heading, and the author card's own labels: any one of them is on this page and nowhere else
 # in Settings. A heading that was renamed does not fail a shot of the right page.
-$wanted = if ($Lang -eq 'ar') { @('حول', 'المؤلف', 'الإصدار') } else { @('About', 'Author', 'Version') }
+$wanted = if ($Lang -eq 'ar') {
+  # «حول», «المؤلف», «الإصدار»
+  @((Ar @(0x062D, 0x0648, 0x0644)), (Ar @(0x0627, 0x0644, 0x0645, 0x0624, 0x0644, 0x0641)), (Ar @(0x0627, 0x0644, 0x0625, 0x0635, 0x062F, 0x0627, 0x0631)))
+} else { @('About', 'Author', 'Version') }
 if (-not (PageSays $wanted)) { throw 'the page on screen is not About: its heading is not in the window' }
 
 try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
