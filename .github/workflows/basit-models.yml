@@ -77,7 +77,7 @@ jobs:
         env:
           OLD: ${{ inputs.old_model }}
           NEW: ${{ inputs.new_model }}
-          CORPUS: ${{ inputs.corpus_url || 'tools/basit/corpus/train_v7_34labels.jsonl' }}
+          CORPUS: ${{ inputs.corpus_url || 'tools/basit/corpus/train_v8_34labels.jsonl' }}
         run: |
           set -euo pipefail
           mkdir -p work/models_old work/models
