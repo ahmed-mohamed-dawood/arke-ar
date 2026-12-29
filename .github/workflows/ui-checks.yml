@@ -15,9 +15,6 @@ on:
       driver_args:
         description: "arguments for tools/ui-checks.py"
         default: "--recon"
-  push:
-    branches:
-      - "ci/0.17.49-checks"
 
 permissions:
   contents: read
