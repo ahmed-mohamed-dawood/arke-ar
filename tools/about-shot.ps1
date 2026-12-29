@@ -161,12 +161,11 @@ Shot '00-folder' $null
 Key '^,'
 Start-Sleep 3
 Shot '01-settings' $null
-# The settings search is asked in English, in either language: a row's title is its locale key
-# (`settings.about`), and the search matches the key's own words plus the English translation — the
-# Arabic title is not in the index, so «حول» finds nothing at all ("لا توجد عناصر مطابقة" in
-# 02-search.png). The page still draws in the UI language; only the search box holds the word.
-# It is pasted, not typed: SendKeys cannot type Arabic.
-$pageName = 'about'
+# The settings search takes the page's own name in the UI language. It is pasted, not typed:
+# SendKeys cannot type Arabic. This finds the page because the search indexes a row's text in Arabic
+# and in English (`settings_panel/search.rs`); before that, «حول» matched nothing and Enter opened
+# nothing.
+$pageName = if ($Lang -eq 'ar') { 'حول' } else { 'about' }
 Set-Clipboard -Value $pageName
 Key '{TAB}'
 Start-Sleep 1
