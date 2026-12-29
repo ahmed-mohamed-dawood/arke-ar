@@ -51,6 +51,10 @@ def main():
     parser.add_argument("--golden", default="tools/basit/golden_eval.jsonl")
     parser.add_argument("--ask", default="tools/basit/golden_ask.jsonl")
     parser.add_argument("--held", default="tools/basit/pack/held_out_section1.jsonl")
+    parser.add_argument(
+        "--dump-wrong",
+        help="write every ask row the new model acted on, with the label it gave it",
+    )
     args = parser.parse_args()
 
     golden, ask, held = load(args.golden), load(args.ask), load(args.held)
@@ -60,6 +64,21 @@ def main():
     clear = [(t, y) for t, y in golden if y != "__ask__"]
 
     old, new = fasttext.load_model(args.old), fasttext.load_model(args.new)
+    # The rows behind the numbers: a count says how many ask sentences were acted on, and only the
+    # rows say whether that is the model's threshold or a sentence that is not a question at all.
+    if args.dump_wrong:
+        with open(args.dump_wrong, "w", encoding="utf-8") as out:
+            for name, rows in (("golden43", must43), ("ask71", ask), ("held", must_held)):
+                for text, want in rows:
+                    got = top(new, text)
+                    if acted(new, text):
+                        out.write(
+                            json.dumps(
+                                {"set": name, "text": text, "want": want, "got": got},
+                                ensure_ascii=False,
+                            )
+                            + "\n"
+                        )
     report = {}
     for name, model in (("old", old), ("new", new)):
         report[name] = {
