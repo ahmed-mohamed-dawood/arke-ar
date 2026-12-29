@@ -1,0 +1,14 @@
+--- a/crates/app/src/tests/source_checks.rs
++++ b/crates/app/src/tests/source_checks.rs
+@@ -1059,6 +1059,11 @@
+         "the texts of keys, each kept once; only added to",
+     ),
+     (
++        "icon_pack.rs PACK",
++        "the icon pack in use: every icon is drawn from it, and every change of it forgets the \
++         pictures read so far and refreshes every window (`forget`)",
++    ),
++    (
+         "explorer.rs CLAIMED",
+         "cold-start timing logged once; never drawn",
+     ),
