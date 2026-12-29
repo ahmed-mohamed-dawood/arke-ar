@@ -1782,6 +1782,14 @@ pub(super) static ROWS: &[Row] = &[
         basit::header,
     ),
 
+    // The box a sentence goes into, first on the page: what بسيط does is read a sentence.
+    Row::new(
+        (P::Basit, G::BasitTop, 10),
+        "basit-ask",
+        "basit.ask",
+        basit::ask,
+    ),
+
     Row::new(
         (P::Basit, G::BasitRules, 10),
         "basit-mode",
