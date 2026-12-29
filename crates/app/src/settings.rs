@@ -1657,6 +1657,10 @@ pub(crate) struct Settings {
     /// (`follow_settings::follow_theme`), and its dock block became settings when it was imported.
     /// `None` is Atheer's own palette.
     pub(crate) theme_file: Option<PathBuf>,
+    /// The theme picked from the ones Atheer ships (`theme_catalog`), by its id: its palette is the
+    /// interface's from the next frame and from the start (`follow_settings::follow_theme`). A
+    /// theme file, when one is set, is the theme instead. `None` is Atheer's own palette.
+    pub(crate) theme_choice: Option<String>,
     /// The icon pack the theme is drawn with, by the folder it lives in under
     /// [`icon_packs_dir`](crate::platform::icon_packs_dir). `None` is the system's own icons.
     pub(crate) icon_pack: Option<String>,
@@ -2109,6 +2113,7 @@ impl Default for Settings {
             tint: Tint::default(),
             material: Material::default(),
             theme_file: None,
+            theme_choice: None,
             icon_pack: None,
             dark_shade: DarkShade::default(),
             file_icons: FileIcons::default(),
@@ -2262,7 +2267,7 @@ impl Default for Settings {
             dock_radius: 24,
             dock_theme: DockTheme::default(),
             dock_opacity: 100,
-            dock_magnify: 100,
+            dock_magnify: 150,
             dock_apps: Vec::new(),
             dock_start: true,
             dock_search: true,

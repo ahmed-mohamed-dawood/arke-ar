@@ -1636,7 +1636,7 @@ impl Palette {
 /// A colour as a theme file writes it: `#rgb`, `#rrggbb` or `#rrggbbaa`, with or without the `#`.
 /// `None` for anything else, so a broken colour leaves the base's in place instead of turning the
 /// window black. Pure.
-fn hex_str(text: &str) -> Option<Rgba> {
+pub fn hex_str(text: &str) -> Option<Rgba> {
     let digits = text.trim().trim_start_matches('#');
     if digits.is_empty() || !digits.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;

@@ -230,7 +230,7 @@ settings! {
         background_video background_video_paused background_video_pause_unfocused
         background_video_fps
         ui_scale sidebar_width
-        theme_file
+        theme_file theme_choice
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails status_marks
         motion_on motion_pack prank prank_hams
         tags_on tag_names
