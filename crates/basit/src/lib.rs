@@ -1407,6 +1407,10 @@ impl Parser {
                     | "prev_tab"
                     | "reopen_tab"
                     | "duplicate_tab"
+                    // The last operation and the clipboard, not a file: the sentence has no
+                    // argument to carry.
+                    | "redo"
+                    | "paste"
                     | "go_back"
                     | "go_forward"
                     | "go_up"
@@ -1643,6 +1647,24 @@ impl Parser {
                         "مجلد جديد",
                     ],
                 ) {
+                    // «حط الملفات في الفولدر الجديد» is two readings: files into a folder that is
+                    // already there, or a folder made and then filled. The words name a folder and
+                    // a verb that puts something in one, and nothing says which; asking is the only
+                    // answer that cannot put the files somewhere the reader did not mean.
+                    let asked_to_make = any_has(
+                        &t,
+                        &["اعمل فولدر", "اعمل مجلد", "انشي مجلد", "انشي فولدر"],
+                    );
+                    let puts_files = any_has(
+                        &t,
+                        &[
+                            "حط", "حطي", "حطهم", "انقل", "انقلي", "ودي", "وديهم", "نسخ",
+                            "كوبي", "الصق", "الزق", "لزق",
+                        ],
+                    );
+                    if !asked_to_make && puts_files {
+                        return ask("new_folder_or_existing", ir);
+                    }
                     action = Some("create_folder".into());
                 } else if any_has(&t, &["رجع", "رجعلي", "استعيد", "استرجع"])
                     && any_has(&t, &["السله", "سله المحذوفات", "المحذوفات"])
@@ -3808,9 +3830,91 @@ const CHANGING: &[&str] = &[
 /// These four families were measured on Ahmed's own 400 phrasings: read by the general verb chain,
 /// "شيل الفولدر ده من المفضله" came out as a delete, and "انسخلي مسار الفايل ده" as a copy with
 /// no destination. Each rule here is narrower than the chain it replaces.
+/// Whether the sentence asks for the change that was undone to be put back: redo.
+///
+/// It is said in words that belong to undo («تراجع»، «رجع») and to navigation («قدم»), so it
+/// answers first, in [`cue_action`]. The words are the normalized ones the parser compares
+/// against (`norm` writes «إعادة» as «اعاده» and «اتلغى» as «اتلغي»).
+fn redo_cue(t: &[String]) -> Option<&'static str> {
+    // The undone change named: what is put back is that change, not the undo of it. The verb is
+    // matched whole rather than in a phrase, because the suffix changes with what was undone
+    // («الغيتها»، «الغيت»، «اتلغت»), and `phrase_in` compares words as they are.
+    if phrase_in(t, "تراجع عن التراجع")
+        || phrase_in(t, "بعد التراجع")
+        || (word_in(t, &["اللي"])
+            && word_in(
+                t,
+                &[
+                    "تراجعت",
+                    "اتلغي",
+                    "اتلغت",
+                    "الغيتها",
+                    "الغيته",
+                    "الغيت",
+                    "لغيته",
+                ],
+            ))
+    {
+        return Some("redo");
+    }
+    // Said as one word, typed as the shortcut it is, or said as the shortcut's letters. The
+    // shortcut is split by `norm`, which turns its `+` into a space: `ctrl+y` is `ctrl y` here.
+    if word_in(t, &["ريدو", "redo"])
+        || phrase_in(t, "ctrl y")
+        || phrase_in(t, "ctrl shift z")
+        || phrase_in(t, "كنترول واي")
+        || phrase_in(t, "كونترول واي")
+    {
+        return Some("redo");
+    }
+    None
+}
+
+/// Whether the sentence asks for what was cut or copied to be put here: paste. Said with the
+/// clipboard named («الكليبورد»، «الحافظه»), as the shortcut it is (`norm` writes `ctrl+v` as
+/// `ctrl v`), or with a verb the tables already know.
+fn paste_cue(t: &[String]) -> Option<&'static str> {
+    if word_in(
+        t,
+        &[
+            "الكليبورد",
+            "كليبورد",
+            "clipboard",
+            "الحافظه",
+            "حافظه",
+            "الصق",
+            "الزق",
+            "لصق",
+            "لزق",
+            "الصقهم",
+            "الزقهم",
+            "بيست",
+            "بست",
+            "paste",
+        ],
+    ) || phrase_in(t, "ctrl v")
+        || phrase_in(t, "كنترول في")
+        || phrase_in(t, "كونترول في")
+    {
+        return Some("paste");
+    }
+    None
+}
+
 fn cue_action(t: &[String]) -> Option<&'static str> {
     if std::env::var("NOCUE").is_ok() {
         return None;
+    }
+    // Redo before undo and before navigation: it is said in words those two own («رجع» is an undo
+    // verb in the tables, «قدم» is `go_forward` below), so a sentence about putting a change back
+    // was read as the undo of it, or as moving forward a folder.
+    if let Some(a) = redo_cue(t) {
+        return Some(a);
+    }
+    // Paste before the folder rule: «الصقهم جوه الفولدر الجديد» carries «فولدر جديد», which that
+    // rule read as a request to make one.
+    if let Some(a) = paste_cue(t) {
+        return Some(a);
     }
     // Opening a file in a new tab or beside the current one: the object is a file, so this
     // answers before the tab rules do.
@@ -4078,7 +4182,12 @@ fn nav_action(t: &[String]) -> Option<&'static str> {
     {
         return Some("go_back");
     }
-    if word_in(t, &["قدم", "قدام"]) && !word_in(t, &["فوق", "تحت"]) {
+    // «قدم» said about a change that was undone is the redo of it, not the window moving forward.
+    // The same guard the file nouns get just above.
+    if word_in(t, &["قدم", "قدام"])
+        && !word_in(t, &["فوق", "تحت"])
+        && !word_in(t, &["اتلغي", "الغيتها", "الغيته", "لغيته", "تراجعت"])
+    {
         return Some("go_forward");
     }
     None

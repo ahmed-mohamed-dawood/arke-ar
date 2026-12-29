@@ -1,0 +1,450 @@
+{"set": "golden43", "text": "امسح الملفات القديمة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.924798, "top2_label": "view", "top2_prob": 0.074101}
+{"set": "golden43", "text": "نضف الفولدر", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.85623, "top2_label": "__out_of_scope__", "top2_prob": 0.097558}
+{"set": "golden43", "text": "ظبط الصور", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.919, "top2_label": "view", "top2_prob": 0.064259}
+{"set": "golden43", "text": "رتب الحاجات", "want": "__ask__", "top1_label": "view", "top1_prob": 0.527507, "top2_label": "sort", "top2_prob": 0.118516}
+{"set": "golden43", "text": "شيل الحاجات اللي مش محتاجها", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.993497, "top2_label": "__out_of_scope__", "top2_prob": 0.002679}
+{"set": "golden43", "text": "اعمل اللي قلت عليه", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.357184, "top2_label": "view", "top2_prob": 0.257221}
+{"set": "golden43", "text": "المساحة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.977098, "top2_label": "__out_of_scope__", "top2_prob": 0.010067}
+{"set": "golden43", "text": "ازيك", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999809, "top2_label": "__out_of_scope__", "top2_prob": 0.000134}
+{"set": "golden43", "text": "الجو حلو النهاردة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999809, "top2_label": "__out_of_scope__", "top2_prob": 0.000134}
+{"set": "golden43", "text": "ايه الأخبار", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.891627, "top2_label": "info", "top2_prob": 0.106479}
+{"set": "golden43", "text": "امسح الملفات الكبيرة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.83142, "top2_label": "view", "top2_prob": 0.154523}
+{"set": "golden43", "text": "نضف الديسكتوب", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.586809, "top2_label": "trash", "top2_prob": 0.251037}
+{"set": "golden43", "text": "ظبط الفولدر", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.989256, "top2_label": "__out_of_scope__", "top2_prob": 0.008461}
+{"set": "golden43", "text": "رتب كل حاجة", "want": "__ask__", "top1_label": "sort", "top1_prob": 0.433373, "top2_label": "rename_seq", "top2_prob": 0.355448}
+{"set": "golden43", "text": "شيل الزيادة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.908463, "top2_label": "view", "top2_prob": 0.060211}
+{"set": "golden43", "text": "اعمل اللي شوفته مناسب", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.457516, "top2_label": "redo", "top2_prob": 0.239641}
+{"set": "golden43", "text": "المساحة قربت تخلص", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.922623, "top2_label": "__out_of_scope__", "top2_prob": 0.025083}
+{"set": "golden43", "text": "الجهاز بقى بطيء", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.734025, "top2_label": "__ask__", "top2_prob": 0.251566}
+{"set": "golden43", "text": "حاجاتي بقت كتير", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "golden43", "text": "ساعدني", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.97532, "top2_label": "__out_of_scope__", "top2_prob": 0.011115}
+{"set": "golden43", "text": "عايز أرتب", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.899893, "top2_label": "__out_of_scope__", "top2_prob": 0.078981}
+{"set": "golden43", "text": "النظام محتاج تنضيف", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.760614, "top2_label": "__out_of_scope__", "top2_prob": 0.159268}
+{"set": "golden43", "text": "الملفات دي محتاجة حاجة", "want": "__ask__", "top1_label": "view", "top1_prob": 0.569877, "top2_label": "__ask__", "top2_prob": 0.353732}
+{"set": "golden43", "text": "اعمل اللازم", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.860668, "top2_label": "tabs", "top2_prob": 0.099956}
+{"set": "golden43", "text": "امسح القديم", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999601, "top2_label": "trash", "top2_prob": 0.0002}
+{"set": "golden43", "text": "انقل الجديد", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.989888, "top2_label": "settings", "top2_prob": 0.005293}
+{"set": "golden43", "text": "الملفات المهمة فين", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.541824, "top2_label": "__ask__", "top2_prob": 0.302704}
+{"set": "golden43", "text": "ظبطلي الدنيا", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.997038, "top2_label": "__out_of_scope__", "top2_prob": 0.001424}
+{"set": "golden43", "text": "رتبهم", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999296, "top2_label": "redo", "top2_prob": 0.000275}
+{"set": "golden43", "text": "شوف الفولدر ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.976088, "top2_label": "open", "top2_prob": 0.013127}
+{"set": "golden43", "text": "الملف ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.274029, "top2_label": "reveal", "top2_prob": 0.232114}
+{"set": "golden43", "text": "الصور", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.655222, "top2_label": "view", "top2_prob": 0.304585}
+{"set": "golden43", "text": "انقل", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.998535, "top2_label": "settings", "top2_prob": 0.000941}
+{"set": "golden43", "text": "امسح", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 1.000001, "top2_label": "trash", "top2_prob": 1.9e-05}
+{"set": "golden43", "text": "كام", "want": "__ask__", "top1_label": "info", "top1_prob": 1.00001, "top2_label": "count", "top2_prob": 1e-05}
+{"set": "golden43", "text": "افتح", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.954527, "top2_label": "open", "top2_prob": 0.04548}
+{"set": "golden43", "text": "اللي عملته امبارح", "want": "__ask__", "top1_label": "undo", "top1_prob": 0.356323, "top2_label": "redo", "top2_prob": 0.343269}
+{"set": "golden43", "text": "الملفات اللي جبتها من الشغل", "want": "__ask__", "top1_label": "search", "top1_prob": 0.598336, "top2_label": "ui_remove", "top2_prob": 0.200877}
+{"set": "golden43", "text": "النسخة الاحتياطية القديمة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999809, "top2_label": "__out_of_scope__", "top2_prob": 0.000134}
+{"set": "golden43", "text": "المشروع الجديد", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.773086, "top2_label": "settings", "top2_prob": 0.081913}
+{"set": "golden43", "text": "الاجتماع بتاع بكرة", "want": "__ask__", "top1_label": "info", "top1_prob": 0.909809, "top2_label": "__ask__", "top2_prob": 0.047129}
+{"set": "golden43", "text": "الفواتير", "want": "__ask__", "top1_label": "settings", "top1_prob": 0.648358, "top2_label": "info", "top2_prob": 0.313784}
+{"set": "golden43", "text": "حاجة غريبة حصلت في الفولدر", "want": "__ask__", "top1_label": "paste", "top1_prob": 0.412131, "top2_label": "__out_of_scope__", "top2_prob": 0.299218}
+{"set": "golden43", "text": "شيل الصور بتاعه المشاريع خالص يسطا طالما مبوظه السايت", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.237098, "top2_label": "settings", "top2_prob": 0.194416}
+{"set": "golden", "text": "انقل فولدر التقارير للديسكتوب", "want": "move", "top1_label": "move", "top1_prob": 0.689298, "top2_label": "trash", "top2_prob": 0.266361}
+{"set": "golden", "text": "انسخ فولدر التقارير للديسكتوب", "want": "copy", "top1_label": "trash", "top1_prob": 0.508124, "top2_label": "settings", "top2_prob": 0.164381}
+{"set": "golden", "text": "امسح فولدر التقارير", "want": "trash", "top1_label": "trash", "top1_prob": 0.835863, "top2_label": "__ask__", "top2_prob": 0.155649}
+{"set": "golden", "text": "انقل الملفات اللي في الفولدر ده للصور", "want": "move", "top1_label": "extract", "top1_prob": 0.482802, "top2_label": "paste", "top2_prob": 0.27868}
+{"set": "golden", "text": "انسخ الملفات اللي في الفولدر ده للصور", "want": "copy", "top1_label": "paste", "top1_prob": 0.446932, "top2_label": "extract", "top2_prob": 0.276015}
+{"set": "golden", "text": "امسح الملفات اللي في الفولدر ده", "want": "trash", "top1_label": "paste", "top1_prob": 0.750164, "top2_label": "extract", "top2_prob": 0.099984}
+{"set": "golden", "text": "ودي الصور على الرف", "want": "move", "top1_label": "shelf_view", "top1_prob": 0.425565, "top2_label": "shelf_clear", "top2_prob": 0.1841}
+{"set": "golden", "text": "اعمل نسخة من الصور على الرف", "want": "copy", "top1_label": "shelf_clear", "top1_prob": 0.493784, "top2_label": "shelf_view", "top2_prob": 0.197876}
+{"set": "golden", "text": "شيل الصور من الرف", "want": "shelf_remove", "top1_label": "shelf_clear", "top1_prob": 0.721123, "top2_label": "shelf_remove", "top2_prob": 0.148312}
+{"set": "golden", "text": "انقل الفيديو للمستندات", "want": "move", "top1_label": "__ask__", "top1_prob": 0.907422, "top2_label": "settings", "top2_prob": 0.035654}
+{"set": "golden", "text": "كوبي الفيديو للمستندات", "want": "copy", "top1_label": "__out_of_scope__", "top1_prob": 0.311145, "top2_label": "open", "top2_prob": 0.218194}
+{"set": "golden", "text": "حذف الفيديو", "want": "trash", "top1_label": "__out_of_scope__", "top1_prob": 0.423559, "top2_label": "info", "top2_prob": 0.32736}
+{"set": "golden", "text": "انقل الصور للدسكتوب", "want": "move", "top1_label": "__ask__", "top1_prob": 0.884545, "top2_label": "view", "top2_prob": 0.05971}
+{"set": "golden", "text": "امسخ الصور", "want": "trash", "top1_label": "__ask__", "top1_prob": 0.655222, "top2_label": "view", "top2_prob": 0.304585}
+{"set": "golden", "text": "انل الصور للديسكتوب", "want": "move", "top1_label": "settings", "top1_prob": 0.3524, "top2_label": "view", "top2_prob": 0.266285}
+{"set": "golden", "text": "كوبى الملفات", "want": "copy", "top1_label": "view", "top1_prob": 0.692861, "top2_label": "__out_of_scope__", "top2_prob": 0.228885}
+{"set": "golden", "text": "امسح الصور كلها", "want": "trash", "top1_label": "empty_trash", "top1_prob": 0.466166, "top2_label": "view", "top2_prob": 0.299674}
+{"set": "golden", "text": "انقل الصور المحددة كلها ما عدا الصورة دي", "want": "move", "top1_label": "__ask__", "top1_prob": 0.611514, "top2_label": "view", "top2_prob": 0.121678}
+{"set": "golden", "text": "امسح الصور اللي محددة بس", "want": "trash", "top1_label": "__out_of_scope__", "top1_prob": 0.903593, "top2_label": "view", "top2_prob": 0.044415}
+{"set": "golden", "text": "انسخ الصور المحددة للديسكتوب", "want": "copy", "top1_label": "settings", "top1_prob": 0.276632, "top2_label": "search", "top2_prob": 0.156806}
+{"set": "golden", "text": "انقل كل الصور ما عدا الفيديو", "want": "move", "top1_label": "rename_seq", "top1_prob": 0.411442, "top2_label": "view", "top2_prob": 0.366046}
+{"set": "golden", "text": "كام صورة في الفولدر", "want": "count", "top1_label": "count", "top1_prob": 0.513075, "top2_label": "__out_of_scope__", "top2_prob": 0.171046}
+{"set": "golden", "text": "عدد الملفات هنا", "want": "count", "top1_label": "paste", "top1_prob": 0.650668, "top2_label": "count", "top2_prob": 0.123857}
+{"set": "golden", "text": "كام مساحة الصور", "want": "info", "top1_label": "info", "top1_prob": 0.780104, "top2_label": "count", "top2_prob": 0.21592}
+{"set": "golden", "text": "احسب لي الصور", "want": "count", "top1_label": "__ask__", "top1_prob": 0.611982, "top2_label": "__out_of_scope__", "top2_prob": 0.184621}
+{"set": "golden", "text": "اعرض الملفات", "want": "view", "top1_label": "view", "top1_prob": 0.803945, "top2_label": "__out_of_scope__", "top2_prob": 0.126665}
+{"set": "golden", "text": "هات لي الصور", "want": "view", "top1_label": "info", "top1_prob": 0.553077, "top2_label": "__out_of_scope__", "top2_prob": 0.232314}
+{"set": "golden", "text": "تراجع", "want": "undo", "top1_label": "undo", "top1_prob": 0.837602, "top2_label": "redo", "top2_prob": 0.114934}
+{"set": "golden", "text": "undo", "want": "undo", "top1_label": "redo", "top1_prob": 0.981539, "top2_label": "undo", "top2_prob": 0.018144}
+{"set": "golden", "text": "رجّع اللي عملته", "want": "undo", "top1_label": "undo", "top1_prob": 0.482865, "top2_label": "redo", "top2_prob": 0.269602}
+{"set": "golden", "text": "افتح التنزيلات", "want": "open", "top1_label": "open", "top1_prob": 0.999621, "top2_label": "__out_of_scope__", "top2_prob": 0.000116}
+{"set": "golden", "text": "open downloads", "want": "open", "top1_label": "open", "top1_prob": 0.995431, "top2_label": "settings", "top2_prob": 0.002118}
+{"set": "golden", "text": "فين الصورة اللي نزلتها", "want": "reveal", "top1_label": "__out_of_scope__", "top1_prob": 0.708722, "top2_label": "__ask__", "top2_prob": 0.267918}
+{"set": "golden", "text": "نظم الصور بالنوع", "want": "organize", "top1_label": "sort", "top1_prob": 0.666154, "top2_label": "view", "top2_prob": 0.063835}
+{"set": "golden", "text": "رتب الملفات بالتاريخ", "want": "organize", "top1_label": "view", "top1_prob": 0.54356, "top2_label": "sort", "top2_prob": 0.396414}
+{"set": "golden", "text": "اعمل فولدر اسمه مشاريع", "want": "create_folder", "top1_label": "create_folder", "top1_prob": 0.860442, "top2_label": "create_file", "top2_prob": 0.115163}
+{"set": "golden", "text": "اعمل ملف جديد", "want": "create_file", "top1_label": "create_file", "top1_prob": 0.999968, "top2_label": "compress", "top2_prob": 3e-05}
+{"set": "golden", "text": "اعمل فولدر باسم تقارير 2027", "want": "create_folder", "top1_label": "create_folder", "top1_prob": 0.921173, "top2_label": "create_file", "top2_prob": 0.059531}
+{"set": "golden", "text": "غير اسم الملف لتقرير", "want": "rename", "top1_label": "rename", "top1_prob": 0.999925, "top2_label": "reveal", "top2_prob": 7.1e-05}
+{"set": "golden", "text": "سمي الصورة صورة العيد", "want": "rename", "top1_label": "__ask__", "top1_prob": 0.730024, "top2_label": "settings", "top2_prob": 0.114211}
+{"set": "golden", "text": "رقم الصور", "want": "rename_seq", "top1_label": "view", "top1_prob": 0.827628, "top2_label": "__ask__", "top2_prob": 0.101737}
+{"set": "golden", "text": "move the pictures to desktop", "want": "move", "top1_label": "move", "top1_prob": 0.492208, "top2_label": "settings", "top2_prob": 0.20375}
+{"set": "golden", "text": "copy these files to documents", "want": "copy", "top1_label": "settings", "top1_prob": 0.552827, "top2_label": "search", "top2_prob": 0.143037}
+{"set": "golden", "text": "delete the old reports", "want": "trash", "top1_label": "permanent_delete", "top1_prob": 0.261087, "top2_label": "__out_of_scope__", "top2_prob": 0.184906}
+{"set": "golden", "text": "how many pictures are there", "want": "count", "top1_label": "info", "top1_prob": 0.357895, "top2_label": "__out_of_scope__", "top2_prob": 0.220878}
+{"set": "golden", "text": "list the files", "want": "view", "top1_label": "view", "top1_prob": 0.854992, "top2_label": "search", "top2_prob": 0.076342}
+{"set": "golden", "text": "open downloads folder", "want": "open", "top1_label": "open", "top1_prob": 0.995604, "top2_label": "paste", "top2_prob": 0.001561}
+{"set": "golden", "text": "rename this file", "want": "rename", "top1_label": "rename", "top1_prob": 0.557472, "top2_label": "settings", "top2_prob": 0.174706}
+{"set": "golden", "text": "make a new folder called projects", "want": "create_folder", "top1_label": "create_folder", "top1_prob": 0.464257, "top2_label": "create_shortcut", "top2_prob": 0.263799}
+{"set": "golden", "text": "امسح ٣ ملفات", "want": "trash", "top1_label": "empty_trash", "top1_prob": 0.403329, "top2_label": "view", "top2_prob": 0.270678}
+{"set": "golden", "text": "اعمل خمس ملفات", "want": "create_file", "top1_label": "tabs", "top1_prob": 0.441497, "top2_label": "settings", "top2_prob": 0.156751}
+{"set": "golden", "text": "انقل عشر صور", "want": "move", "top1_label": "__ask__", "top1_prob": 0.784529, "top2_label": "view", "top2_prob": 0.206837}
+{"set": "golden", "text": "انقل التقارير للمستندات", "want": "move", "top1_label": "__ask__", "top1_prob": 0.99, "top2_label": "settings", "top2_prob": 0.005294}
+{"set": "golden", "text": "انقل كل الصور لفولدر الصور", "want": "move", "top1_label": "rename_seq", "top1_prob": 0.811421, "top2_label": "compound", "top2_prob": 0.057243}
+{"set": "golden", "text": "ودي الملفات دي للديسكتوب", "want": "move", "top1_label": "view", "top1_prob": 0.355199, "top2_label": "settings", "top2_prob": 0.244705}
+{"set": "golden", "text": "انقل الفيديوهات للفيديوهات", "want": "move", "top1_label": "__ask__", "top1_prob": 0.998535, "top2_label": "settings", "top2_prob": 0.000941}
+{"set": "golden", "text": "حط الملفات في فولدر الارشيف", "want": "move", "top1_label": "search", "top1_prob": 0.752372, "top2_label": "organize", "top2_prob": 0.080875}
+{"set": "golden", "text": "انقل الملفات الكبيرة للهارد", "want": "move", "top1_label": "view", "top1_prob": 0.704708, "top2_label": "__ask__", "top2_prob": 0.152205}
+{"set": "golden", "text": "انقلهم للتنزيلات", "want": "move", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "golden", "text": "انقل الصورة دي للمستندات", "want": "move", "top1_label": "__ask__", "top1_prob": 0.998494, "top2_label": "settings", "top2_prob": 0.000938}
+{"set": "golden", "text": "حرك الملفات من هنا للصور", "want": "move", "top1_label": "view", "top1_prob": 0.317506, "top2_label": "settings", "top2_prob": 0.22064}
+{"set": "golden", "text": "move the videos to the videos folder", "want": "move", "top1_label": "search", "top1_prob": 0.155299, "top2_label": "settings", "top2_prob": 0.115745}
+{"set": "golden", "text": "انقل تقرير الشهر للارشيف", "want": "move", "top1_label": "__ask__", "top1_prob": 0.757587, "top2_label": "move", "top2_prob": 0.0674}
+{"set": "golden", "text": "انقل الملف المضغوط للارشيف", "want": "move", "top1_label": "move", "top1_prob": 0.487948, "top2_label": "__ask__", "top2_prob": 0.300733}
+{"set": "golden", "text": "انقل الملفات اللي في الفولدر ده للارشيف", "want": "move", "top1_label": "extract", "top1_prob": 0.42932, "top2_label": "paste", "top2_prob": 0.367454}
+{"set": "golden", "text": "ودي الصور كلها على الديسكتوب", "want": "move", "top1_label": "create_folder", "top1_prob": 0.201676, "top2_label": "rename_seq", "top2_prob": 0.165306}
+{"set": "golden", "text": "انسخ التقارير للمستندات", "want": "copy", "top1_label": "__ask__", "top1_prob": 0.681187, "top2_label": "open", "top2_prob": 0.199928}
+{"set": "golden", "text": "اعمل نسخة من الصور في الارشيف", "want": "copy", "top1_label": "search", "top1_prob": 0.615749, "top2_label": "organize", "top2_prob": 0.139822}
+{"set": "golden", "text": "كوبي الملفات دي على الرف", "want": "copy", "top1_label": "shelf_view", "top1_prob": 0.271067, "top2_label": "sort", "top2_prob": 0.244599}
+{"set": "golden", "text": "انسخ الفيديوهات للفيديوهات", "want": "copy", "top1_label": "__ask__", "top1_prob": 0.792166, "top2_label": "open", "top2_prob": 0.154511}
+{"set": "golden", "text": "انسخ الملف المضغوط", "want": "copy", "top1_label": "settings", "top1_prob": 0.362577, "top2_label": "extract", "top2_prob": 0.101393}
+{"set": "golden", "text": "نسخة من التقرير للديسكتوب", "want": "copy", "top1_label": "ui_remove", "top1_prob": 0.382891, "top2_label": "settings", "top2_prob": 0.369677}
+{"set": "golden", "text": "copy the report to documents", "want": "copy", "top1_label": "settings", "top1_prob": 0.677177, "top2_label": "open", "top2_prob": 0.078447}
+{"set": "golden", "text": "انسخ الصورة دي في فولدر الصور", "want": "copy", "top1_label": "paste", "top1_prob": 0.588638, "top2_label": "extract", "top2_prob": 0.157285}
+{"set": "golden", "text": "اعمل نسخة احتياطية من الملفات", "want": "copy", "top1_label": "view", "top1_prob": 0.266347, "top2_label": "settings", "top2_prob": 0.258786}
+{"set": "golden", "text": "انسخ الملفات الكبيرة للهارد الخارجي", "want": "copy", "top1_label": "view", "top1_prob": 0.297185, "top2_label": "settings", "top2_prob": 0.269455}
+{"set": "golden", "text": "انسخهم للتنزيلات", "want": "copy", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "golden", "text": "امسح التقرير", "want": "trash", "top1_label": "__ask__", "top1_prob": 0.992699, "top2_label": "view", "top2_prob": 0.003221}
+{"set": "golden", "text": "احذف الملف المضغوط", "want": "trash", "top1_label": "settings", "top1_prob": 0.371924, "top2_label": "__ask__", "top2_prob": 0.168489}
+{"set": "golden", "text": "شيل الملف ده خالص", "want": "trash", "top1_label": "settings", "top1_prob": 0.452665, "top2_label": "rename", "top2_prob": 0.271629}
+{"set": "golden", "text": "امسح الفيديوهات القديمة", "want": "trash", "top1_label": "__ask__", "top1_prob": 0.999552, "top2_label": "trash", "top2_prob": 0.00043}
+{"set": "golden", "text": "امسح كل الملفات المؤقتة", "want": "trash", "top1_label": "view", "top1_prob": 0.818079, "top2_label": "empty_trash", "top2_prob": 0.107211}
+{"set": "golden", "text": "احذف الصورة دي", "want": "trash", "top1_label": "__ask__", "top1_prob": 0.999669, "top2_label": "settings", "top2_prob": 0.000128}
+{"set": "golden", "text": "delete the archive", "want": "trash", "top1_label": "permanent_delete", "top1_prob": 0.423766, "top2_label": "empty_trash", "top2_prob": 0.127428}
+{"set": "golden", "text": "امسح الملفات المكررة", "want": "trash", "top1_label": "__ask__", "top1_prob": 0.924798, "top2_label": "view", "top2_prob": 0.074101}
+{"set": "golden", "text": "شيل الملفات اللي مش محتاجها من الفولدر ده", "want": "trash", "top1_label": "ui_remove", "top1_prob": 0.296656, "top2_label": "settings", "top2_prob": 0.269898}
+{"set": "golden", "text": "امسح التقرير القديم", "want": "trash", "top1_label": "__ask__", "top1_prob": 0.978701, "top2_label": "__out_of_scope__", "top2_prob": 0.009593}
+{"set": "golden", "text": "احذفهم كلهم", "want": "trash", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "golden", "text": "امسح الملف المضغوط من التنزيلات", "want": "trash", "top1_label": "restore", "top1_prob": 0.247508, "top2_label": "permanent_delete", "top2_prob": 0.201328}
+{"set": "golden", "text": "شيل الصورة دي", "want": "trash", "top1_label": "__ask__", "top1_prob": 0.998641, "top2_label": "settings", "top2_prob": 0.000681}
+{"set": "golden", "text": "امسح الملفات اللي حجمها كبير", "want": "trash", "top1_label": "__ask__", "top1_prob": 0.569671, "top2_label": "view", "top2_prob": 0.307064}
+{"set": "golden", "text": "كام ملف في الفولدر", "want": "count", "top1_label": "count", "top1_prob": 0.608711, "top2_label": "info", "top2_prob": 0.147585}
+{"set": "golden", "text": "عدد الصور كام", "want": "count", "top1_label": "count", "top1_prob": 0.720159, "top2_label": "info", "top2_prob": 0.279783}
+{"set": "golden", "text": "كام فيديو عندي", "want": "count", "top1_label": "info", "top1_prob": 0.960536, "top2_label": "__out_of_scope__", "top2_prob": 0.018697}
+{"set": "golden", "text": "احسب عدد الملفات", "want": "count", "top1_label": "search", "top1_prob": 0.603805, "top2_label": "count", "top2_prob": 0.264916}
+{"set": "golden", "text": "how many files are here", "want": "count", "top1_label": "paste", "top1_prob": 0.329644, "top2_label": "search", "top2_prob": 0.271253}
+{"set": "golden", "text": "كام ملف pdf في التنزيلات", "want": "count", "top1_label": "count", "top1_prob": 0.924032, "top2_label": "reveal", "top2_prob": 0.023922}
+{"set": "golden", "text": "عدد التقارير", "want": "count", "top1_label": "count", "top1_prob": 0.480605, "top2_label": "info", "top2_prob": 0.396793}
+{"set": "golden", "text": "كام صورة في فولدر الصور", "want": "count", "top1_label": "count", "top1_prob": 0.904001, "top2_label": "search", "top2_prob": 0.052066}
+{"set": "golden", "text": "كام ملف في الارشيف", "want": "count", "top1_label": "count", "top1_prob": 0.875027, "top2_label": "info", "top2_prob": 0.105994}
+{"set": "golden", "text": "احسب الصور", "want": "count", "top1_label": "__ask__", "top1_prob": 0.655222, "top2_label": "view", "top2_prob": 0.304585}
+{"set": "golden", "text": "كام ملف مضغوط عندي", "want": "count", "top1_label": "info", "top1_prob": 0.96222, "top2_label": "count", "top2_prob": 0.029458}
+{"set": "golden", "text": "عدد الفيديوهات في الفولدر ده", "want": "count", "top1_label": "paste", "top1_prob": 0.599088, "top2_label": "extract", "top2_prob": 0.233584}
+{"set": "golden", "text": "اعرض الملفات اللي في الفولدر", "want": "view", "top1_label": "paste", "top1_prob": 0.389226, "top2_label": "search", "top2_prob": 0.351325}
+{"set": "golden", "text": "وريني الملفات هنا", "want": "view", "top1_label": "paste", "top1_prob": 0.826247, "top2_label": "search", "top2_prob": 0.098448}
+{"set": "golden", "text": "اعرض الفيديوهات", "want": "view", "top1_label": "__ask__", "top1_prob": 0.516535, "top2_label": "view", "top2_prob": 0.313905}
+{"set": "golden", "text": "list the documents", "want": "view", "top1_label": "view", "top1_prob": 0.604393, "top2_label": "undo", "top2_prob": 0.2784}
+{"set": "golden", "text": "هات الملفات المضغوطة", "want": "view", "top1_label": "view", "top1_prob": 0.74066, "top2_label": "__out_of_scope__", "top2_prob": 0.177052}
+{"set": "golden", "text": "اعرض التقارير", "want": "view", "top1_label": "__ask__", "top1_prob": 0.429952, "top2_label": "view", "top2_prob": 0.295935}
+{"set": "golden", "text": "وريني اللي في التنزيلات", "want": "view", "top1_label": "paste", "top1_prob": 0.482519, "top2_label": "organize", "top2_prob": 0.314892}
+{"set": "golden", "text": "حجم فولدر الصور قد ايه", "want": "info", "top1_label": "info", "top1_prob": 0.996318, "top2_label": "count", "top2_prob": 0.002461}
+{"set": "golden", "text": "كام مساحة الملفات دي", "want": "info", "top1_label": "info", "top1_prob": 0.911802, "top2_label": "settings", "top2_prob": 0.027771}
+{"set": "golden", "text": "حجم التقرير", "want": "info", "top1_label": "info", "top1_prob": 0.410575, "top2_label": "__ask__", "top2_prob": 0.343523}
+{"set": "golden", "text": "how big is this folder", "want": "info", "top1_label": "count", "top1_prob": 0.312046, "top2_label": "open", "top2_prob": 0.263626}
+{"set": "golden", "text": "المساحة اللي الفولدر ده واخدها", "want": "info", "top1_label": "open", "top1_prob": 0.419913, "top2_label": "__ask__", "top2_prob": 0.278212}
+{"set": "golden", "text": "كام حجم الفيديوهات", "want": "info", "top1_label": "info", "top1_prob": 0.99982, "top2_label": "count", "top2_prob": 0.000191}
+{"set": "golden", "text": "حجم الملف المضغوط", "want": "info", "top1_label": "info", "top1_prob": 0.637092, "top2_label": "settings", "top2_prob": 0.222666}
+{"set": "golden", "text": "مساحة الصور كلها", "want": "info", "top1_label": "view", "top1_prob": 0.23085, "top2_label": "tabs", "top2_prob": 0.183176}
+{"set": "golden", "text": "افتح فولدر الصور", "want": "open", "top1_label": "open", "top1_prob": 0.939056, "top2_label": "paste", "top2_prob": 0.026788}
+{"set": "golden", "text": "افتح المستندات", "want": "open", "top1_label": "open", "top1_prob": 0.999873, "top2_label": "settings", "top2_prob": 9e-05}
+{"set": "golden", "text": "open the documents folder", "want": "open", "top1_label": "open", "top1_prob": 0.979735, "top2_label": "tabs", "top2_prob": 0.007818}
+{"set": "golden", "text": "افتح الارشيف", "want": "open", "top1_label": "open", "top1_prob": 0.96143, "top2_label": "settings", "top2_prob": 0.030005}
+{"set": "golden", "text": "افتح فولدر التقارير", "want": "open", "top1_label": "open", "top1_prob": 0.997097, "top2_label": "settings", "top2_prob": 0.001913}
+{"set": "golden", "text": "افتح الديسكتوب", "want": "open", "top1_label": "open", "top1_prob": 0.999632, "top2_label": "reveal", "top2_prob": 0.00023}
+{"set": "golden", "text": "افتح الفيديوهات", "want": "open", "top1_label": "open", "top1_prob": 1.000008, "top2_label": "__ask__", "top2_prob": 1.2e-05}
+{"set": "golden", "text": "open pictures", "want": "open", "top1_label": "open", "top1_prob": 0.871445, "top2_label": "__out_of_scope__", "top2_prob": 0.042864}
+{"set": "golden", "text": "فين التقرير", "want": "reveal", "top1_label": "__out_of_scope__", "top1_prob": 0.618172, "top2_label": "__ask__", "top2_prob": 0.328519}
+{"set": "golden", "text": "وريني الصورة دي في المستكشف", "want": "reveal", "top1_label": "reveal", "top1_prob": 0.542639, "top2_label": "__out_of_scope__", "top2_prob": 0.190779}
+{"set": "golden", "text": "فين الملف المضغوط", "want": "reveal", "top1_label": "info", "top1_prob": 0.357767, "top2_label": "settings", "top2_prob": 0.292071}
+{"set": "golden", "text": "where is the report", "want": "reveal", "top1_label": "__out_of_scope__", "top1_prob": 0.322765, "top2_label": "undo", "top2_prob": 0.213636}
+{"set": "golden", "text": "فين فولدر الصور", "want": "reveal", "top1_label": "__ask__", "top1_prob": 0.462015, "top2_label": "info", "top2_prob": 0.406604}
+{"set": "golden", "text": "وريني مكان الملف ده", "want": "reveal", "top1_label": "reveal", "top1_prob": 0.998356, "top2_label": "info", "top2_prob": 0.000998}
+{"set": "golden", "text": "فين التقرير اللي نزلته", "want": "reveal", "top1_label": "__out_of_scope__", "top1_prob": 0.89808, "top2_label": "__ask__", "top2_prob": 0.077598}
+{"set": "golden", "text": "where is the archive", "want": "reveal", "top1_label": "__out_of_scope__", "top1_prob": 0.232863, "top2_label": "settings", "top2_prob": 0.184806}
+{"set": "golden", "text": "غير اسم التقرير", "want": "rename", "top1_label": "rename", "top1_prob": 0.996285, "top2_label": "__ask__", "top2_prob": 0.003201}
+{"set": "golden", "text": "سمي الملف ده نهائي", "want": "rename", "top1_label": "rename", "top1_prob": 0.972837, "top2_label": "settings", "top2_prob": 0.01031}
+{"set": "golden", "text": "rename this file to final", "want": "rename", "top1_label": "rename", "top1_prob": 0.446279, "top2_label": "move", "top2_prob": 0.272927}
+{"set": "golden", "text": "غير اسم الصورة", "want": "rename", "top1_label": "rename", "top1_prob": 0.998957, "top2_label": "__ask__", "top2_prob": 0.000999}
+{"set": "golden", "text": "خلي اسم الملف تقرير 2027", "want": "rename", "top1_label": "rename", "top1_prob": 0.999505, "top2_label": "reveal", "top2_prob": 0.000135}
+{"set": "golden", "text": "سمي الفولدر مشاريع", "want": "rename", "top1_label": "__ask__", "top1_prob": 0.461754, "top2_label": "settings", "top2_prob": 0.297631}
+{"set": "golden", "text": "غير اسم الملف المضغوط", "want": "rename", "top1_label": "rename", "top1_prob": 0.999609, "top2_label": "reveal", "top2_prob": 0.000166}
+{"set": "golden", "text": "rename the folder", "want": "rename", "top1_label": "undo", "top1_prob": 0.216794, "top2_label": "open", "top2_prob": 0.147476}
+{"set": "golden", "text": "رقم الملفات في الفولدر ده", "want": "rename_seq", "top1_label": "paste", "top1_prob": 0.882816, "top2_label": "extract", "top2_prob": 0.049024}
+{"set": "golden", "text": "اعمل ترقيم للصور", "want": "rename_seq", "top1_label": "tabs", "top1_prob": 0.735091, "top2_label": "__ask__", "top2_prob": 0.079952}
+{"set": "golden", "text": "رقم التقارير بالتسلسل", "want": "rename_seq", "top1_label": "view", "top1_prob": 0.621759, "top2_label": "__ask__", "top2_prob": 0.137016}
+{"set": "golden", "text": "number the photos", "want": "rename_seq", "top1_label": "undo", "top1_prob": 0.198318, "top2_label": "settings", "top2_prob": 0.16314}
+{"set": "golden", "text": "رقم الفيديوهات", "want": "rename_seq", "top1_label": "view", "top1_prob": 0.731909, "top2_label": "__ask__", "top2_prob": 0.127067}
+{"set": "golden", "text": "رقمهم من واحد", "want": "rename_seq", "top1_label": "ui_remove", "top1_prob": 0.49935, "top2_label": "settings", "top2_prob": 0.383675}
+{"set": "golden", "text": "رقم الملفات المضغوطة", "want": "rename_seq", "top1_label": "view", "top1_prob": 0.998015, "top2_label": "search", "top2_prob": 0.000764}
+{"set": "golden", "text": "اعمل فولدر جديد", "want": "create_folder", "top1_label": "create_folder", "top1_prob": 0.862869, "top2_label": "create_file", "top2_prob": 0.076725}
+{"set": "golden", "text": "اعمل مجلد اسمه ارشيف", "want": "create_folder", "top1_label": "create_folder", "top1_prob": 0.880148, "top2_label": "create_file", "top2_prob": 0.09379}
+{"set": "golden", "text": "create a folder called archive", "want": "create_folder", "top1_label": "compress", "top1_prob": 0.198254, "top2_label": "create_folder", "top2_prob": 0.162111}
+{"set": "golden", "text": "اعمل فولدر للصور", "want": "create_folder", "top1_label": "tabs", "top1_prob": 0.332967, "top2_label": "__ask__", "top2_prob": 0.220618}
+{"set": "golden", "text": "اعمل مجلد جديد في المستندات", "want": "create_folder", "top1_label": "create_folder", "top1_prob": 0.425018, "top2_label": "organize", "top2_prob": 0.162117}
+{"set": "golden", "text": "new folder", "want": "create_folder", "top1_label": "tabs", "top1_prob": 0.435439, "top2_label": "create_folder", "top2_prob": 0.247351}
+{"set": "golden", "text": "اعمل فولدرين", "want": "create_folder", "top1_label": "tabs", "top1_prob": 0.964738, "top2_label": "__ask__", "top2_prob": 0.030264}
+{"set": "golden", "text": "اعمل فولدر للفيديوهات", "want": "create_folder", "top1_label": "__ask__", "top1_prob": 0.405727, "top2_label": "tabs", "top2_prob": 0.339371}
+{"set": "golden", "text": "اعمل ملف نصي", "want": "create_file", "top1_label": "create_file", "top1_prob": 0.99914, "top2_label": "__ask__", "top2_prob": 0.000455}
+{"set": "golden", "text": "create a new file", "want": "create_file", "top1_label": "create_file", "top1_prob": 0.948807, "top2_label": "create_folder", "top2_prob": 0.01886}
+{"set": "golden", "text": "اعمل ملف اسمه notes.txt", "want": "create_file", "top1_label": "create_file", "top1_prob": 0.999736, "top2_label": "create_folder", "top2_prob": 0.000187}
+{"set": "golden", "text": "اعمل ملف فاضي", "want": "create_file", "top1_label": "create_file", "top1_prob": 0.999808, "top2_label": "compress", "top2_prob": 0.000105}
+{"set": "golden", "text": "اعمل ملف html", "want": "create_file", "top1_label": "create_file", "top1_prob": 0.936572, "top2_label": "reveal", "top2_prob": 0.03419}
+{"set": "golden", "text": "اعمل ملفين", "want": "create_file", "top1_label": "tabs", "top1_prob": 0.610215, "top2_label": "__ask__", "top2_prob": 0.296128}
+{"set": "golden", "text": "اعمل ملف اسمه todo", "want": "create_file", "top1_label": "create_file", "top1_prob": 0.999966, "top2_label": "create_folder", "top2_prob": 4.2e-05}
+{"set": "golden", "text": "رتب الملفات حسب النوع", "want": "organize", "top1_label": "sort", "top1_prob": 0.973057, "top2_label": "rename_seq", "top2_prob": 0.009916}
+{"set": "golden", "text": "organize by type", "want": "organize", "top1_label": "sort", "top1_prob": 0.573745, "top2_label": "view", "top2_prob": 0.147706}
+{"set": "golden", "text": "نظم الفولدر بالنوع", "want": "organize", "top1_label": "sort", "top1_prob": 0.532248, "top2_label": "view", "top2_prob": 0.122139}
+{"set": "golden", "text": "رتب الملفات في فولدرات حسب النوع", "want": "organize", "top1_label": "organize", "top1_prob": 0.878329, "top2_label": "sort", "top2_prob": 0.083238}
+{"set": "golden", "text": "نظم التنزيلات بالنوع", "want": "organize", "top1_label": "sort", "top1_prob": 0.458547, "top2_label": "tabs", "top2_prob": 0.12603}
+{"set": "golden", "text": "organize the folder by kind", "want": "organize", "top1_label": "sort", "top1_prob": 0.398064, "top2_label": "organize", "top2_prob": 0.112193}
+{"set": "golden", "text": "نظم الملفات بالتاريخ", "want": "organize", "top1_label": "view", "top1_prob": 0.748015, "top2_label": "__out_of_scope__", "top2_prob": 0.1272}
+{"set": "golden", "text": "رتب الصور حسب الشهر", "want": "organize", "top1_label": "sort", "top1_prob": 0.777176, "top2_label": "organize", "top2_prob": 0.133188}
+{"set": "golden", "text": "organize by date", "want": "organize", "top1_label": "sort", "top1_prob": 0.844769, "top2_label": "view", "top2_prob": 0.050054}
+{"set": "golden", "text": "نظم التقارير بالسنة", "want": "organize", "top1_label": "__ask__", "top1_prob": 0.505858, "top2_label": "settings", "top2_prob": 0.115836}
+{"set": "golden", "text": "نظم التنزيلات بالتاريخ", "want": "organize", "top1_label": "__out_of_scope__", "top1_prob": 0.445938, "top2_label": "view", "top2_prob": 0.128403}
+{"set": "golden", "text": "organize the photos by month", "want": "organize", "top1_label": "sort", "top1_prob": 0.591921, "top2_label": "undo", "top2_prob": 0.176225}
+{"set": "golden", "text": "حط الصور على الرف", "want": "shelf_add", "top1_label": "shelf_view", "top1_prob": 0.381135, "top2_label": "sort", "top2_prob": 0.218199}
+{"set": "golden", "text": "ضيف الملفات دي للرف", "want": "shelf_add", "top1_label": "view", "top1_prob": 0.595956, "top2_label": "settings", "top2_prob": 0.116991}
+{"set": "golden", "text": "add these to the shelf", "want": "shelf_add", "top1_label": "shelf_add", "top1_prob": 0.422346, "top2_label": "shelf_view", "top2_prob": 0.327114}
+{"set": "golden", "text": "حط التقارير على الرف", "want": "shelf_add", "top1_label": "shelf_view", "top1_prob": 0.495502, "top2_label": "sort", "top2_prob": 0.143018}
+{"set": "golden", "text": "ارفع الصور على الرف", "want": "shelf_add", "top1_label": "shelf_view", "top1_prob": 0.623775, "top2_label": "sort", "top2_prob": 0.177365}
+{"set": "golden", "text": "ضيفهم للرف", "want": "shelf_add", "top1_label": "__ask__", "top1_prob": 0.242601, "top2_label": "settings", "top2_prob": 0.201676}
+{"set": "golden", "text": "حط الملف المضغوط على الرف", "want": "shelf_add", "top1_label": "shelf_add", "top1_prob": 0.22517, "top2_label": "shelf_view", "top2_prob": 0.151784}
+{"set": "golden", "text": "شيل الصورة من الرف", "want": "shelf_remove", "top1_label": "shelf_clear", "top1_prob": 0.70293, "top2_label": "shelf_remove", "top2_prob": 0.284455}
+{"set": "golden", "text": "طلع التقرير من الرف", "want": "shelf_remove", "top1_label": "shelf_clear", "top1_prob": 0.536019, "top2_label": "shelf_remove", "top2_prob": 0.176706}
+{"set": "golden", "text": "take it off the shelf", "want": "shelf_remove", "top1_label": "shelf_view", "top1_prob": 0.649374, "top2_label": "shelf_clear", "top2_prob": 0.184463}
+{"set": "golden", "text": "شيلهم من الرف", "want": "shelf_remove", "top1_label": "shelf_clear", "top1_prob": 0.689496, "top2_label": "shelf_remove", "top2_prob": 0.17829}
+{"set": "golden", "text": "شيل الملفات دي من الرف", "want": "shelf_remove", "top1_label": "shelf_clear", "top1_prob": 0.642823, "top2_label": "shelf_remove", "top2_prob": 0.213882}
+{"set": "golden", "text": "طلع الصور من الرف", "want": "shelf_remove", "top1_label": "shelf_clear", "top1_prob": 0.491671, "top2_label": "sort", "top2_prob": 0.238925}
+{"set": "golden", "text": "remove from the shelf", "want": "shelf_remove", "top1_label": "shelf_remove", "top1_prob": 0.759071, "top2_label": "shelf_clear", "top2_prob": 0.199423}
+{"set": "golden", "text": "فضي الرف", "want": "shelf_clear", "top1_label": "shelf_view", "top1_prob": 0.501164, "top2_label": "shelf_clear", "top2_prob": 0.292391}
+{"set": "golden", "text": "امسح الرف", "want": "shelf_clear", "top1_label": "shelf_clear", "top1_prob": 0.580831, "top2_label": "rename_seq", "top2_prob": 0.114138}
+{"set": "golden", "text": "empty the shelf", "want": "shelf_clear", "top1_label": "shelf_view", "top1_prob": 0.645332, "top2_label": "shelf_clear", "top2_prob": 0.300022}
+{"set": "golden", "text": "فضي الرف كله", "want": "shelf_clear", "top1_label": "tabs", "top1_prob": 0.244175, "top2_label": "redo", "top2_prob": 0.131965}
+{"set": "golden", "text": "clear the shelf", "want": "shelf_clear", "top1_label": "shelf_view", "top1_prob": 0.46296, "top2_label": "shelf_clear", "top2_prob": 0.321431}
+{"set": "golden", "text": "امسح كل اللي على الرف", "want": "shelf_clear", "top1_label": "rename_seq", "top1_prob": 0.688272, "top2_label": "shelf_clear", "top2_prob": 0.14215}
+{"set": "golden", "text": "تراجع عن اللي عملته", "want": "undo", "top1_label": "undo", "top1_prob": 0.912391, "top2_label": "__out_of_scope__", "top2_prob": 0.040377}
+{"set": "golden", "text": "undo the last thing", "want": "undo", "top1_label": "undo", "top1_prob": 0.910069, "top2_label": "redo", "top2_prob": 0.084577}
+{"set": "golden", "text": "الغي آخر عملية", "want": "undo", "top1_label": "undo", "top1_prob": 0.915552, "top2_label": "redo", "top2_prob": 0.064202}
+{"set": "golden", "text": "رجّع الملفات زي ما كانت", "want": "undo", "top1_label": "undo", "top1_prob": 0.580362, "top2_label": "__out_of_scope__", "top2_prob": 0.271688}
+{"set": "golden", "text": "تراجع عن النقل", "want": "undo", "top1_label": "undo", "top1_prob": 0.931633, "top2_label": "__out_of_scope__", "top2_prob": 0.032185}
+{"set": "golden", "text": "ارجع للي قبل كده", "want": "undo", "top1_label": "__out_of_scope__", "top1_prob": 0.750789, "top2_label": "undo", "top2_prob": 0.183213}
+{"set": "golden", "text": "الغي الحذف", "want": "undo", "top1_label": "undo", "top1_prob": 0.806908, "top2_label": "redo", "top2_prob": 0.082411}
+{"set": "golden", "text": "رتب الملفات بالحجم", "want": "sort", "top1_label": "sort", "top1_prob": 0.837417, "top2_label": "view", "top2_prob": 0.141951}
+{"set": "golden", "text": "فلتر الملفات الكبيرة", "want": "sort", "top1_label": "view", "top1_prob": 0.905589, "top2_label": "settings", "top2_prob": 0.037078}
+{"set": "golden", "text": "show only pdf", "want": "sort", "top1_label": "__out_of_scope__", "top1_prob": 0.402024, "top2_label": "settings", "top2_prob": 0.213967}
+{"set": "golden", "text": "رتب الصور بالتاريخ", "want": "sort", "top1_label": "sort", "top1_prob": 0.781459, "top2_label": "view", "top2_prob": 0.171913}
+{"set": "golden", "text": "فلتر الصور اللي اتعدلت النهاردة", "want": "sort", "top1_label": "view", "top1_prob": 0.316151, "top2_label": "__out_of_scope__", "top2_prob": 0.18997}
+{"set": "golden", "text": "sort by size", "want": "sort", "top1_label": "sort", "top1_prob": 0.997361, "top2_label": "undo", "top2_prob": 0.000688}
+{"set": "golden", "text": "وريني الملفات اللي أكبر من 10 ميجا", "want": "sort", "top1_label": "search", "top1_prob": 0.642547, "top2_label": "view", "top2_prob": 0.165758}
+{"set": "golden", "text": "رتب حسب الاسم", "want": "sort", "top1_label": "sort", "top1_prob": 0.910845, "top2_label": "view", "top2_prob": 0.025898}
+{"set": "golden", "text": "انل التقرير للمستندات", "want": "move", "top1_label": "__ask__", "top1_prob": 0.252296, "top2_label": "view", "top2_prob": 0.203276}
+{"set": "golden", "text": "امسخ الفيديو", "want": "trash", "top1_label": "info", "top1_prob": 0.355791, "top2_label": "__out_of_scope__", "top2_prob": 0.295817}
+{"set": "golden", "text": "نقل الصور للدسكتوب", "want": "move", "top1_label": "view", "top1_prob": 0.304762, "top2_label": "settings", "top2_prob": 0.231174}
+{"set": "golden", "text": "كوبى التقارير", "want": "copy", "top1_label": "__ask__", "top1_prob": 0.875254, "top2_label": "__out_of_scope__", "top2_prob": 0.043678}
+{"set": "golden", "text": "رتب الملفت", "want": "organize", "top1_label": "sort", "top1_prob": 0.603075, "top2_label": "view", "top2_prob": 0.302471}
+{"set": "golden", "text": "افتح التنزيلت", "want": "open", "top1_label": "open", "top1_prob": 0.998337, "top2_label": "__ask__", "top2_prob": 0.001412}
+{"set": "golden", "text": "كام ملف في الفولدرر", "want": "count", "top1_label": "count", "top1_prob": 0.924209, "top2_label": "info", "top2_prob": 0.072702}
+{"set": "golden", "text": "غير اسم الملفف", "want": "rename", "top1_label": "rename", "top1_prob": 0.998974, "top2_label": "__ask__", "top2_prob": 0.000982}
+{"set": "golden", "text": "اعمل فولدر جدييد", "want": "create_folder", "top1_label": "__ask__", "top1_prob": 0.324938, "top2_label": "tabs", "top2_prob": 0.29631}
+{"set": "golden", "text": "ترجاع", "want": "undo", "top1_label": "__ask__", "top1_prob": 0.999809, "top2_label": "__out_of_scope__", "top2_prob": 0.000134}
+{"set": "golden", "text": "انقل الصور المحددة كلها", "want": "move", "top1_label": "__ask__", "top1_prob": 0.369581, "top2_label": "view", "top2_prob": 0.149746}
+{"set": "golden", "text": "انسخ الملفات اللي محددة", "want": "copy", "top1_label": "search", "top1_prob": 0.507827, "top2_label": "view", "top2_prob": 0.210805}
+{"set": "golden", "text": "امسح اللي محددة بس", "want": "trash", "top1_label": "__out_of_scope__", "top1_prob": 0.91374, "top2_label": "__ask__", "top2_prob": 0.079624}
+{"set": "golden", "text": "انقل المحدد للديسكتوب", "want": "move", "top1_label": "move", "top1_prob": 0.813836, "top2_label": "compound", "top2_prob": 0.058442}
+{"set": "golden", "text": "حط المحدد على الرف", "want": "shelf_add", "top1_label": "shelf_view", "top1_prob": 0.549968, "top2_label": "shelf_add", "top2_prob": 0.206943}
+{"set": "golden", "text": "شيل المحدد من الرف", "want": "shelf_remove", "top1_label": "shelf_remove", "top1_prob": 0.5453, "top2_label": "shelf_clear", "top2_prob": 0.41349}
+{"set": "golden", "text": "رقم الملفات المحددة", "want": "rename_seq", "top1_label": "view", "top1_prob": 0.998015, "top2_label": "search", "top2_prob": 0.000764}
+{"set": "golden", "text": "احسب الملفات المحددة", "want": "count", "top1_label": "view", "top1_prob": 0.996721, "top2_label": "settings", "top2_prob": 0.00168}
+{"set": "golden", "text": "htjp hgjk.dghj", "want": "open", "top1_label": "__ask__", "top1_prob": 0.999809, "top2_label": "__out_of_scope__", "top2_prob": 0.000134}
+{"set": "golden", "text": "hkrg hgjk.dghj", "want": "move", "top1_label": "__ask__", "top1_prob": 0.976107, "top2_label": "__out_of_scope__", "top2_prob": 0.010757}
+{"set": "golden", "text": "hkso hgjk.dghj", "want": "copy", "top1_label": "__ask__", "top1_prob": 0.999809, "top2_label": "__out_of_scope__", "top2_prob": 0.000134}
+{"set": "golden", "text": "hlsp hgw,v", "want": "trash", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "golden", "text": "huvq hgw,v", "want": "view", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "golden", "text": "jvh[u", "want": "undo", "top1_label": "__ask__", "top1_prob": 0.973961, "top2_label": "__out_of_scope__", "top2_prob": 0.011542}
+{"set": "golden", "text": "htjp hgw,v", "want": "open", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "golden", "text": "hkrg hglgthj", "want": "move", "top1_label": "__ask__", "top1_prob": 0.999809, "top2_label": "__out_of_scope__", "top2_prob": 0.000134}
+{"set": "golden", "text": "p' hgw,v ugn hgvt", "want": "shelf_add", "top1_label": "__ask__", "top1_prob": 0.87554, "top2_label": "__out_of_scope__", "top2_prob": 0.042218}
+{"set": "golden", "text": "tdk hgjrvdv", "want": "reveal", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "golden", "text": "فين الصور يسطا", "want": "reveal", "top1_label": "__out_of_scope__", "top1_prob": 0.593397, "top2_label": "__ask__", "top2_prob": 0.199754}
+{"set": "golden", "text": "غير اسم الخزوق ده ل +18 بلعحرف اكتب علامه جمع ثم رقم 18", "want": "rename", "top1_label": "rename", "top1_prob": 0.999429, "top2_label": "move", "top2_prob": 0.000225}
+{"set": "golden", "text": "رجعلي الحركة اللي ألغيتها", "want": "redo", "top1_label": "redo", "top1_prob": 0.70574, "top2_label": "__out_of_scope__", "top2_prob": 0.141775}
+{"set": "golden", "text": "اعيد اللي لغيته", "want": "redo", "top1_label": "redo", "top1_prob": 0.644542, "top2_label": "__ask__", "top2_prob": 0.152422}
+{"set": "golden", "text": "إعادة العملية الأخيرة", "want": "redo", "top1_label": "__ask__", "top1_prob": 0.875254, "top2_label": "__out_of_scope__", "top2_prob": 0.043678}
+{"set": "golden", "text": "نفذ تاني اللي تراجعت عنه", "want": "redo", "top1_label": "redo", "top1_prob": 0.933733, "top2_label": "__ask__", "top2_prob": 0.018021}
+{"set": "golden", "text": "كرر العملية اللي اتلغت", "want": "redo", "top1_label": "__out_of_scope__", "top1_prob": 0.274777, "top2_label": "redo", "top2_prob": 0.267548}
+{"set": "golden", "text": "redo", "want": "redo", "top1_label": "redo", "top1_prob": 0.925407, "top2_label": "undo", "top2_prob": 0.03172}
+{"set": "golden", "text": "ctrl+y", "want": "redo", "top1_label": "__ask__", "top1_prob": 0.999809, "top2_label": "__out_of_scope__", "top2_prob": 0.000134}
+{"set": "golden", "text": "ctrl+shift+z", "want": "redo", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "golden", "text": "كنترول واي", "want": "redo", "top1_label": "redo", "top1_prob": 0.989433, "top2_label": "undo", "top2_prob": 0.006253}
+{"set": "golden", "text": "اعمل ريدو تاني", "want": "redo", "top1_label": "__ask__", "top1_prob": 0.763529, "top2_label": "redo", "top2_prob": 0.143069}
+{"set": "golden", "text": "الصق هنا", "want": "paste", "top1_label": "paste", "top1_prob": 0.999775, "top2_label": "extract", "top2_prob": 0.000164}
+{"set": "golden", "text": "الزق اللي نسخته في الفولدر ده", "want": "paste", "top1_label": "paste", "top1_prob": 0.984624, "top2_label": "open", "top2_prob": 0.01044}
+{"set": "golden", "text": "حط اللي في الكليبورد هنا", "want": "paste", "top1_label": "paste", "top1_prob": 0.998968, "top2_label": "organize", "top2_prob": 0.000769}
+{"set": "golden", "text": "الصق الصور في مجلد المشروع", "want": "paste", "top1_label": "organize", "top1_prob": 0.745201, "top2_label": "count", "top2_prob": 0.124996}
+{"set": "golden", "text": "لزق الملفات اللي خدتها", "want": "paste", "top1_label": "view", "top1_prob": 0.531022, "top2_label": "search", "top2_prob": 0.29565}
+{"set": "golden", "text": "paste", "want": "paste", "top1_label": "__ask__", "top1_prob": 0.99125, "top2_label": "view", "top2_prob": 0.004571}
+{"set": "golden", "text": "ctrl+v", "want": "paste", "top1_label": "__ask__", "top1_prob": 0.999809, "top2_label": "__out_of_scope__", "top2_prob": 0.000134}
+{"set": "golden", "text": "كنترول في", "want": "paste", "top1_label": "paste", "top1_prob": 0.97221, "top2_label": "open", "top2_prob": 0.022851}
+{"set": "golden", "text": "الصقهم جوه الفولدر الجديد", "want": "paste", "top1_label": "open", "top1_prob": 0.554503, "top2_label": "paste", "top2_prob": 0.254576}
+{"set": "golden", "text": "لزق الملف في الديسكتوب", "want": "paste", "top1_label": "trash", "top1_prob": 0.371319, "top2_label": "copy", "top2_prob": 0.132169}
+{"set": "ask71", "text": "شيل الحاجات الزيادة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.993866, "top2_label": "view", "top2_prob": 0.004206}
+{"set": "ask71", "text": "امسح اللي مش محتاجه", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.990796, "top2_label": "__out_of_scope__", "top2_prob": 0.007119}
+{"set": "ask71", "text": "نضف الفولدر", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.85623, "top2_label": "__out_of_scope__", "top2_prob": 0.097558}
+{"set": "ask71", "text": "رتب الدنيا هنا", "want": "__ask__", "top1_label": "paste", "top1_prob": 0.943648, "top2_label": "__ask__", "top2_prob": 0.025145}
+{"set": "ask71", "text": "شيل الزفت", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.994655, "top2_label": "view", "top2_prob": 0.004378}
+{"set": "ask71", "text": "امسح الخرابيط", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.996455, "top2_label": "trash", "top2_prob": 0.002933}
+{"set": "ask71", "text": "طير الكلام الفاضي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "ask71", "text": "شيل البلاوي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.994655, "top2_label": "view", "top2_prob": 0.004378}
+{"set": "ask71", "text": "احذف العك", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999824, "top2_label": "__out_of_scope__", "top2_prob": 8.6e-05}
+{"set": "ask71", "text": "نضف المكان ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.993746, "top2_label": "open", "top2_prob": 0.002622}
+{"set": "ask71", "text": "خلصني من الزحمة", "want": "__ask__", "top1_label": "view", "top1_prob": 0.356315, "top2_label": "__ask__", "top2_prob": 0.337519}
+{"set": "ask71", "text": "شيل اللي ملوش لازمة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.989873, "top2_label": "view", "top2_prob": 0.007442}
+{"set": "ask71", "text": "امسح الباقي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.99983, "top2_label": "trash", "top2_prob": 0.000155}
+{"set": "ask71", "text": "ارمي الباقي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.976685, "top2_label": "__out_of_scope__", "top2_prob": 0.017829}
+{"set": "ask71", "text": "شيل دول خلاص", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.973493, "top2_label": "settings", "top2_prob": 0.014968}
+{"set": "ask71", "text": "امسح القديم", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999601, "top2_label": "trash", "top2_prob": 0.0002}
+{"set": "ask71", "text": "احذف المكرر", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.998825, "top2_label": "__out_of_scope__", "top2_prob": 0.000529}
+{"set": "ask71", "text": "شيل الكبير", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.964335, "top2_label": "view", "top2_prob": 0.02587}
+{"set": "ask71", "text": "امسح الصغير", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999552, "top2_label": "trash", "top2_prob": 0.00043}
+{"set": "ask71", "text": "نضف الملفات اللي مش مهمة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.323646, "top2_label": "__out_of_scope__", "top2_prob": 0.289858}
+{"set": "ask71", "text": "روق الفولدر", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.97061, "top2_label": "__out_of_scope__", "top2_prob": 0.021382}
+{"set": "ask71", "text": "نضف الفولدر من الزحمة", "want": "__ask__", "top1_label": "ui_remove", "top1_prob": 0.799955, "top2_label": "settings", "top2_prob": 0.106097}
+{"set": "ask71", "text": "فضّي المكان", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.985094, "top2_label": "__out_of_scope__", "top2_prob": 0.005316}
+{"set": "ask71", "text": "نضف الديسكتوب", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.586809, "top2_label": "trash", "top2_prob": 0.251037}
+{"set": "ask71", "text": "رتب الديسكتوب", "want": "__ask__", "top1_label": "tabs", "top1_prob": 0.695349, "top2_label": "sort", "top2_prob": 0.088511}
+{"set": "ask71", "text": "نضف التنزيلات", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.436212, "top2_label": "open", "top2_prob": 0.244804}
+{"set": "ask71", "text": "روق التنزيلات", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.249687, "top2_label": "open", "top2_prob": 0.236049}
+{"set": "ask71", "text": "فضّي التنزيلات", "want": "__ask__", "top1_label": "open", "top1_prob": 0.300264, "top2_label": "__out_of_scope__", "top2_prob": 0.279703}
+{"set": "ask71", "text": "نضف المستندات", "want": "__ask__", "top1_label": "open", "top1_prob": 0.743815, "top2_label": "settings", "top2_prob": 0.155205}
+{"set": "ask71", "text": "رتّب المستندات", "want": "__ask__", "top1_label": "open", "top1_prob": 0.80159, "top2_label": "settings", "top2_prob": 0.091551}
+{"set": "ask71", "text": "امسح إيه الأول؟", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999552, "top2_label": "trash", "top2_prob": 0.00043}
+{"set": "ask71", "text": "أحذف ده ولا ده؟", "want": "__ask__", "top1_label": "info", "top1_prob": 0.916327, "top2_label": "settings", "top2_prob": 0.039593}
+{"set": "ask71", "text": "ينفع امسح الفولدر ده؟", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.981953, "top2_label": "__out_of_scope__", "top2_prob": 0.006772}
+{"set": "ask71", "text": "لو مسحت ده هيحصل إيه؟", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.282817, "top2_label": "settings", "top2_prob": 0.272133}
+{"set": "ask71", "text": "إيه اللي ممكن أمسحه؟", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.647716, "top2_label": "__ask__", "top2_prob": 0.210398}
+{"set": "ask71", "text": "فين الملفات اللي المفروض تتحذف؟", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.733284, "top2_label": "view", "top2_prob": 0.093602}
+{"set": "ask71", "text": "هو أنا مسحت إيه امبارح؟", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.6159, "top2_label": "__ask__", "top2_prob": 0.249902}
+{"set": "ask71", "text": "أحذف القديم ولا الجديد؟", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.468638, "top2_label": "info", "top2_prob": 0.318825}
+{"set": "ask71", "text": "إيه أفضل حاجة أمسحها؟", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.770326, "top2_label": "view", "top2_prob": 0.110982}
+{"set": "ask71", "text": "ينفع أشيل الفولدر من هنا؟", "want": "__ask__", "top1_label": "ui_remove", "top1_prob": 0.651348, "top2_label": "__out_of_scope__", "top2_prob": 0.220064}
+{"set": "ask71", "text": "متمسحش حاجة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.875191, "top2_label": "__out_of_scope__", "top2_prob": 0.043992}
+{"set": "ask71", "text": "متحذفش الملفات دي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.739828, "top2_label": "view", "top2_prob": 0.225123}
+{"set": "ask71", "text": "امسح كل حاجة ما عدا التقرير", "want": "__ask__", "top1_label": "view", "top1_prob": 0.67739, "top2_label": "empty_trash", "top2_prob": 0.290477}
+{"set": "ask71", "text": "شيل الباقي بس سيب الصور", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.518562, "top2_label": "__ask__", "top2_prob": 0.379119}
+{"set": "ask71", "text": "من غير ما تمسح حاجة", "want": "__ask__", "top1_label": "settings", "top1_prob": 0.376936, "top2_label": "info", "top2_prob": 0.303414}
+{"set": "ask71", "text": "متعملش حاجة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.52486, "top2_label": "__out_of_scope__", "top2_prob": 0.416663}
+{"set": "ask71", "text": "بلاش تمسح", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.633049, "top2_label": "__ask__", "top2_prob": 0.361576}
+{"set": "ask71", "text": "مش عايزك تحذف حاجة", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.811221, "top2_label": "__ask__", "top2_prob": 0.177937}
+{"set": "ask71", "text": "امسح الملفات كلها إلا اللي محددة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.509574, "top2_label": "view", "top2_prob": 0.444365}
+{"set": "ask71", "text": "سيب المهم وامسح الباقي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.727866, "top2_label": "__out_of_scope__", "top2_prob": 0.259307}
+{"set": "ask71", "text": "شيل الملف من المفضلة", "want": "__ask__", "top1_label": "ui_remove", "top1_prob": 0.976199, "top2_label": "settings", "top2_prob": 0.017853}
+{"set": "ask71", "text": "امسح الفولدر من المفضلة", "want": "__ask__", "top1_label": "ui_remove", "top1_prob": 0.398576, "top2_label": "permanent_delete", "top2_prob": 0.397324}
+{"set": "ask71", "text": "شيل الصورة من المفضلة بس", "want": "__ask__", "top1_label": "ui_remove", "top1_prob": 0.898661, "top2_label": "__out_of_scope__", "top2_prob": 0.06278}
+{"set": "ask71", "text": "احذف الملف من الواجهة", "want": "__ask__", "top1_label": "ui_remove", "top1_prob": 0.884569, "top2_label": "__out_of_scope__", "top2_prob": 0.046532}
+{"set": "ask71", "text": "شيل من البحث", "want": "__ask__", "top1_label": "ui_remove", "top1_prob": 0.786961, "top2_label": "__out_of_scope__", "top2_prob": 0.110367}
+{"set": "ask71", "text": "امسح الفلتر", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.966238, "top2_label": "view", "top2_prob": 0.032447}
+{"set": "ask71", "text": "شيل التحديد", "want": "__ask__", "top1_label": "view", "top1_prob": 0.967199, "top2_label": "__ask__", "top2_prob": 0.028544}
+{"set": "ask71", "text": "انقل الحاجات دي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999919, "top2_label": "settings", "top2_prob": 6.5e-05}
+{"set": "ask71", "text": "انسخ اللي قلت عليه", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.389425, "top2_label": "__out_of_scope__", "top2_prob": 0.267509}
+{"set": "ask71", "text": "حرك الملفات", "want": "__ask__", "top1_label": "view", "top1_prob": 0.72185, "top2_label": "__out_of_scope__", "top2_prob": 0.124361}
+{"set": "ask71", "text": "ودي الحاجات هناك", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.998289, "top2_label": "__out_of_scope__", "top2_prob": 0.000578}
+{"set": "ask71", "text": "انقلهم لمكان تاني", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.915013, "top2_label": "__out_of_scope__", "top2_prob": 0.06313}
+{"set": "ask71", "text": "انسخهم", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.975265, "top2_label": "__out_of_scope__", "top2_prob": 0.010878}
+{"set": "ask71", "text": "حركهم من هنا", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.622462, "top2_label": "paste", "top2_prob": 0.349077}
+{"set": "ask71", "text": "انت شايف إيه؟", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.841798, "top2_label": "view", "top2_prob": 0.077127}
+{"set": "ask71", "text": "إيه رأيك في الفولدر ده؟", "want": "__ask__", "top1_label": "paste", "top1_prob": 0.749491, "top2_label": "open", "top2_prob": 0.163148}
+{"set": "ask71", "text": "إيه اللي ناقص هنا؟", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.417205, "top2_label": "__ask__", "top2_prob": 0.333775}
+{"set": "ask71", "text": "الدنيا بقت زحمة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.956688, "top2_label": "__out_of_scope__", "top2_prob": 0.017914}
+{"set": "ask71", "text": "مش عارف أرتب", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.531642, "top2_label": "__out_of_scope__", "top2_prob": 0.370637}
+{"set": "ask71", "text": "ساعدني في التنظيم", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.413313, "top2_label": "open", "top2_prob": 0.36154}
+{"set": "ask71", "text": "عايز أعمل تنضيف شامل", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.70459, "top2_label": "__out_of_scope__", "top2_prob": 0.164731}
+{"set": "held", "text": "امسح الصغير", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999552, "top2_label": "trash", "top2_prob": 0.00043}
+{"set": "held", "text": "ارمي القديم في السلة", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.583657, "top2_label": "open", "top2_prob": 0.222813}
+{"set": "held", "text": "امسح الغير مهم", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.938541, "top2_label": "view", "top2_prob": 0.026983}
+{"set": "held", "text": "امسح دي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999815, "top2_label": "trash", "top2_prob": 0.000119}
+{"set": "held", "text": "صفي اللي هنا", "want": "__ask__", "top1_label": "paste", "top1_prob": 0.999808, "top2_label": "__ask__", "top2_prob": 0.000119}
+{"set": "held", "text": "كنس الديسكتوب", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.719416, "top2_label": "open", "top2_prob": 0.115911}
+{"set": "held", "text": "شيل الزفت ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.995397, "top2_label": "settings", "top2_prob": 0.004057}
+{"set": "held", "text": "شيل البتاعة دي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.993825, "top2_label": "settings", "top2_prob": 0.002888}
+{"set": "held", "text": "شيل دي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.998641, "top2_label": "settings", "top2_prob": 0.000681}
+{"set": "held", "text": "شيل التقيل من هنا", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.954562, "top2_label": "view", "top2_prob": 0.015207}
+{"set": "held", "text": "احذف الزيادة اللي هنا", "want": "__ask__", "top1_label": "paste", "top1_prob": 0.816006, "top2_label": "__ask__", "top2_prob": 0.183026}
+{"set": "held", "text": "نضفلي الدونلود", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.772681, "top2_label": "view", "top2_prob": 0.119299}
+{"set": "held", "text": "احذف الملفات التافهة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.740685, "top2_label": "view", "top2_prob": 0.226106}
+{"set": "held", "text": "امسح الحاجات البايظة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.998257, "top2_label": "trash", "top2_prob": 0.001408}
+{"set": "held", "text": "احزف القديم", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.787989, "top2_label": "__out_of_scope__", "top2_prob": 0.09109}
+{"set": "held", "text": "شيل دول", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.994752, "top2_label": "view", "top2_prob": 0.002521}
+{"set": "held", "text": "امسح الزيادات اللي في الفولدر", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.284703, "top2_label": "__out_of_scope__", "top2_prob": 0.221748}
+{"set": "held", "text": "فضي المجلد", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.984554, "top2_label": "__out_of_scope__", "top2_prob": 0.011738}
+{"set": "held", "text": "امسح شوية حاجات من هنا", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.972805, "top2_label": "view", "top2_prob": 0.008446}
+{"set": "held", "text": "خفف الفولدر شوية", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.933075, "top2_label": "view", "top2_prob": 0.022797}
+{"set": "held", "text": "ارمي الزفت ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.994138, "top2_label": "open", "top2_prob": 0.003918}
+{"set": "held", "text": "امسح كل حاجة مر عليها وقت", "want": "__ask__", "top1_label": "view", "top1_prob": 0.484958, "top2_label": "empty_trash", "top2_prob": 0.447246}
+{"set": "held", "text": "نضف الملفات الصفريه", "want": "__ask__", "top1_label": "view", "top1_prob": 0.713678, "top2_label": "settings", "top2_prob": 0.107046}
+{"set": "held", "text": "فرغ المجلد ده من اللي فيه", "want": "__ask__", "top1_label": "ui_remove", "top1_prob": 0.726113, "top2_label": "settings", "top2_prob": 0.095003}
+{"set": "held", "text": "امسح الحوسه دي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999815, "top2_label": "trash", "top2_prob": 0.000119}
+{"set": "held", "text": "احذف اللي ماليش نفس فيه", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.838534, "top2_label": "redo", "top2_prob": 0.129556}
+{"set": "held", "text": "ارمي القرف ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.978303, "top2_label": "open", "top2_prob": 0.008437}
+{"set": "held", "text": "شيل اي حاجه زياده", "want": "__ask__", "top1_label": "view", "top1_prob": 0.538794, "top2_label": "empty_trash", "top2_prob": 0.143017}
+{"set": "held", "text": "احذف الزفت ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999694, "top2_label": "settings", "top2_prob": 0.000175}
+{"set": "held", "text": "نضف الكاش", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.845926, "top2_label": "__out_of_scope__", "top2_prob": 0.072072}
+{"set": "held", "text": "تخلص من الزحمة دي", "want": "__ask__", "top1_label": "ui_remove", "top1_prob": 0.386209, "top2_label": "settings", "top2_prob": 0.198441}
+{"set": "held", "text": "naddaf el folder", "want": "__ask__", "top1_label": "open", "top1_prob": 0.869404, "top2_label": "__ask__", "top2_prob": 0.077906}
+{"set": "held", "text": "افرغ الفولدر", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.716306, "top2_label": "__out_of_scope__", "top2_prob": 0.159391}
+{"set": "held", "text": "امسح الملفات اللي مش مفهومة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.939499, "top2_label": "view", "top2_prob": 0.028505}
+{"set": "held", "text": "روق الفولدر ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.9652, "top2_label": "open", "top2_prob": 0.022116}
+{"set": "held", "text": "احذف الملفات البايظه", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.742938, "top2_label": "view", "top2_prob": 0.197652}
+{"set": "held", "text": "شيل اللي مافتحتوش من زمان", "want": "__ask__", "top1_label": "view", "top1_prob": 0.496369, "top2_label": "__out_of_scope__", "top2_prob": 0.168593}
+{"set": "held", "text": "امسح البواقي دي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999812, "top2_label": "trash", "top2_prob": 0.000121}
+{"set": "held", "text": "نضف اللي مش لازم", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.994924, "top2_label": "__out_of_scope__", "top2_prob": 0.002236}
+{"set": "held", "text": "امسح العك ده من هنا", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.821125, "top2_label": "settings", "top2_prob": 0.106751}
+{"set": "held", "text": "شيل ال duplicates", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.804339, "top2_label": "view", "top2_prob": 0.140202}
+{"set": "held", "text": "افرغ التنزيلات", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.256317, "top2_label": "open", "top2_prob": 0.194201}
+{"set": "held", "text": "امسح الكلام الفاضي ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999995, "top2_label": "settings", "top2_prob": 2.1e-05}
+{"set": "held", "text": "احذف دي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999669, "top2_label": "settings", "top2_prob": 0.000128}
+{"set": "held", "text": "احذف اللي هنا ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.944644, "top2_label": "paste", "top2_prob": 0.051287}
+{"set": "held", "text": "امسح البرامج القديمة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.995736, "top2_label": "trash", "top2_prob": 0.002801}
+{"set": "held", "text": "امسح البتاع ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999919, "top2_label": "settings", "top2_prob": 6.4e-05}
+{"set": "held", "text": "wipe the clutter", "want": "__ask__", "top1_label": "undo", "top1_prob": 0.501462, "top2_label": "redo", "top2_prob": 0.238654}
+{"set": "held", "text": "امسح دول من غير كلام", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.770856, "top2_label": "permanent_delete", "top2_prob": 0.177714}
+{"set": "held", "text": "faddy el folder", "want": "__ask__", "top1_label": "open", "top1_prob": 0.772533, "top2_label": "__ask__", "top2_prob": 0.112148}
+{"set": "held", "text": "delete junk here", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.650344, "top2_label": "paste", "top2_prob": 0.13599}
+{"set": "held", "text": "شيل الزيطه دي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.993825, "top2_label": "settings", "top2_prob": 0.002888}
+{"set": "held", "text": "نضف المساحات الكبيرة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.875551, "top2_label": "__out_of_scope__", "top2_prob": 0.053482}
+{"set": "held", "text": "شيل ال temp", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.926741, "top2_label": "view", "top2_prob": 0.057804}
+{"set": "held", "text": "خلصني من الهم ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.955186, "top2_label": "settings", "top2_prob": 0.037116}
+{"set": "held", "text": "get rid of this", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.595846, "top2_label": "info", "top2_prob": 0.259574}
+{"set": "held", "text": "شيل التسجيلات القديمة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.964335, "top2_label": "view", "top2_prob": 0.02587}
+{"set": "held", "text": "شيل الباقي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.990374, "top2_label": "view", "top2_prob": 0.006667}
+{"set": "held", "text": "شيل التل ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.995393, "top2_label": "settings", "top2_prob": 0.004066}
+{"set": "held", "text": "وفر مساحة هنا وامسح", "want": "__ask__", "top1_label": "paste", "top1_prob": 0.741758, "top2_label": "tabs", "top2_prob": 0.154561}
+{"set": "held", "text": "نضف الحاجات المهجورة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.964578, "top2_label": "__out_of_scope__", "top2_prob": 0.017762}
+{"set": "held", "text": "احذف الباقي", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.999808, "top2_label": "__out_of_scope__", "top2_prob": 0.00016}
+{"set": "held", "text": "نضف سطح المكتب", "want": "__ask__", "top1_label": "tabs", "top1_prob": 0.491001, "top2_label": "create_shortcut", "top2_prob": 0.168789}
+{"set": "held", "text": "delete useless files", "want": "__ask__", "top1_label": "view", "top1_prob": 0.62551, "top2_label": "__out_of_scope__", "top2_prob": 0.182704}
+{"set": "held", "text": "clear unused files", "want": "__ask__", "top1_label": "view", "top1_prob": 0.840719, "top2_label": "search", "top2_prob": 0.100829}
+{"set": "held", "text": "احذف الصور الضلمة", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.943096, "top2_label": "view", "top2_prob": 0.046815}
+{"set": "held", "text": "نضف الجونك فايلز", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.955334, "top2_label": "__out_of_scope__", "top2_prob": 0.022986}
+{"set": "held", "text": "نضف الديسكتوب", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.586809, "top2_label": "trash", "top2_prob": 0.251037}
+{"set": "held", "text": "نضف التنزيلات", "want": "__ask__", "top1_label": "__out_of_scope__", "top1_prob": 0.436212, "top2_label": "open", "top2_prob": 0.244804}
+{"set": "held", "text": "امسح الفيدوهات القديمه", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.979128, "top2_label": "trash", "top2_prob": 0.020862}
+{"set": "held", "text": "امسح اللوج القديم", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.992716, "top2_label": "trash", "top2_prob": 0.002943}
+{"set": "held", "text": "احذف اللي مش مهم", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.974413, "top2_label": "__out_of_scope__", "top2_prob": 0.012783}
+{"set": "held", "text": "اممسح الزفت ده", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.993435, "top2_label": "open", "top2_prob": 0.003819}
+{"set": "held", "text": "احذف الحاجات المنسية", "want": "__ask__", "top1_label": "__ask__", "top1_prob": 0.998579, "top2_label": "__out_of_scope__", "top2_prob": 0.000607}

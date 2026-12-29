@@ -9,3 +9,9 @@ description = "بسيط: the Egyptian-Arabic command parser (no dependencies, no
 [lib]
 name = "basit"
 path = "src/lib.rs"
+
+# The fold, for the tools that prepare training data: the corpus has to be spelled the way the
+# assistant spells a sentence it is given.
+[[bin]]
+name = "rules"
+path = "src/bin/rules.rs"

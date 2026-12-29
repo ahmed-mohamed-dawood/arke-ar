@@ -8,7 +8,7 @@
 //! network, so everything it can be told is here — the mode it works in, whether a change may run
 //! without its card, whether the bin may be offered, and whether it may read a file's contents.
 
-use atheer_smart_assist::plan::{ActionKind, Plan};
+use atheer_smart_assist::plan::{ActionKind, BigReason, Confirmation, Plan};
 use atheer_smart_assist::settings::{PermissionMode, Settings};
 use atheer_ui::components::button::Button;
 use atheer_ui::components::checkbox::Checkbox;
@@ -37,13 +37,14 @@ pub(super) fn header(_p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> AnyElem
 /// The box a sentence goes into, and the plan it came back with: the card the ticks are on.
 pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let store = BasitStore::global(cx);
-    let (box_, plan, unknown, report) = {
+    let (box_, plan, unknown, report, confirmed) = {
         let read = store.read(cx);
         (
             read.ask.clone(),
             read.plan.clone(),
             read.unknown.clone(),
             read.report.clone(),
+            read.confirmed,
         )
     };
     let folder = p.open_folder(cx);
@@ -91,7 +92,10 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         body = body.child(plan_card(&plan, cx));
         // One button, and it runs what is ticked and nothing else: there is no "run all" here.
         if ticked > 0 {
+            // Nothing runs from a plan that needs a confirmation until that confirmation is given:
+            // the tick on a row says what to do, and this says the person knows what it does.
             let run = Button::new(SharedString::from("basit-run"), t!("basit.run").into_owned())
+                .disabled(plan.needs_confirmation() && !confirmed)
                 .on_click({
                     let plan = plan.clone();
                     let folder = folder.clone();
@@ -132,6 +136,35 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                     }
                 });
             body = body.child(div().flex().justify_end().child(run));
+            // The step of its own. It sits under the button in the tab order, so tabbing down to
+            // the button never lands on it; it starts unticked, and every change to the batch or a
+            // run puts it back to unticked. The button above is dead until it is ticked, so Enter
+            // on it does nothing.
+            if plan.needs_confirmation() {
+                body = body.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(theme::s_4())
+                        .child(
+                            div()
+                                .text_size(theme::fs_12())
+                                .text_color(theme::text_muted())
+                                .child(SharedString::from(confirm_reason(&plan))),
+                        )
+                        .child(
+                            Checkbox::new(
+                                SharedString::from("basit-confirm"),
+                                t!("basit.confirm_box").into_owned(),
+                                confirmed,
+                            )
+                            .on_toggle(move |value, _window, cx: &mut App| {
+                                BasitStore::global(cx)
+                                    .update(cx, |store, cx| store.confirm(value, cx));
+                            }),
+                        ),
+                );
+            }
         }
     }
     if let Some(report) = report {
@@ -211,6 +244,21 @@ fn plan_card(plan: &Plan, cx: &mut Context<SettingsPanel>) -> AnyElement {
 /// The window this page is in, so the batch runs in the queue of the tab the person is looking at.
 fn workspace_of(cx: &App) -> Option<gpui::Entity<crate::workspace::Workspace>> {
     crate::app_windows::last_window(cx).and_then(|window| window.entity(cx).ok())
+}
+
+/// What the card says before it asks: why this batch is not one tick away from running.
+fn confirm_reason(plan: &Plan) -> String {
+    match plan.confirmation() {
+        Some(Confirmation::Always) => t!("basit.confirm_trash").into_owned(),
+        Some(Confirmation::Big(reason)) => match reason {
+            BigReason::ManyFiles => t!("basit.confirm_many").into_owned(),
+            BigReason::OutsideFolder => t!("basit.confirm_outside").into_owned(),
+            BigReason::OtherDrive => t!("basit.confirm_drive").into_owned(),
+            BigReason::SystemPlace => t!("basit.confirm_system").into_owned(),
+            BigReason::ShelfCount => t!("basit.confirm_shelf").into_owned(),
+        },
+        None => String::new(),
+    }
 }
 
 /// One row of the plan, as the card reads it: what it acts on, and what it becomes.

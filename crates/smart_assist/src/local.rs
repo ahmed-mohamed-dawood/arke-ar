@@ -1942,7 +1942,7 @@ mod tests {
                 clash: None,
                 refused: None,
             }],
-            choices: Vec::new(),
+            ..Plan::default()
         }
     }
 

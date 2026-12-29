@@ -1,0 +1,218 @@
+name: basit models
+
+# The بسيط intent model, measured on a runner: how far the fastText model is from the C++ reader
+# (`parity.py`), and what the new model gets wrong that the old one got right (`measure.py`).
+#
+# Nothing here builds the app and nothing here is a release. Run it by hand (Actions › basit
+# models › Run workflow). The models are not in the tree — a `.ftz` is a trained artefact, not
+# source — so each run is told where to fetch them, and a run that is told nothing fails instead
+# of measuring an empty folder.
+# `workflow_dispatch` only appears once the file is on the default branch, so a branch that adds
+# it cannot be run by hand yet. A push that touches the tooling runs it instead, which is exactly
+# when it is worth running.
+on:
+  push:
+    paths:
+      - "tools/basit/**"
+      - ".github/workflows/basit-models.yml"
+  workflow_dispatch:
+    inputs:
+      old_model:
+        description: "URL of the baseline intents_ar_en.ftz (empty: measure the new one alone)"
+        default: ""
+      new_model:
+        description: "URL of the candidate intents_ar_en.ftz (empty: train one from corpus_url)"
+        default: ""
+      corpus_url:
+        description: "URL of the training JSONL, one sentence to a line (used when new_model is empty)"
+        default: ""
+      labels:
+        description: "the label list every command names"
+        default: "tools/basit/labels_corpus.json"
+
+permissions:
+  contents: read
+
+env:
+  # fastText is the C++ library through its binding, and the binding is built against numpy 1.
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  measure:
+    name: parity and measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: fastText
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet fasttext-wheel "numpy<2"
+
+      - name: the fold the corpus is written in
+        run: |
+          set -euo pipefail
+          cargo build -p basit --bin rules
+          mkdir -p work
+          printf 'انقل الصور\n' | target/debug/rules | tee work/rules.sample
+
+      # One definition of destructive. The set the Python tools read is the code's own dump
+      # (`ActionKind::destructive`), so a run fails here rather than measuring with a set that
+      # drifted from the gate: a label nobody gave a tier to reaches `measure.py` as "not
+      # destructive" without anyone deciding that.
+      - name: one definition of destructive
+        run: |
+          set -euo pipefail
+          cargo run -q -p atheer-smart-assist --example route_eval -- --dump-tiers > work/tiers.tsv
+          python tools/basit/check_tiers.py work/tiers.tsv | tee work/tiers.log
+
+      - name: Fetch the models
+        env:
+          OLD: ${{ inputs.old_model }}
+          NEW: ${{ inputs.new_model }}
+          CORPUS: ${{ inputs.corpus_url || 'tools/basit/corpus/train_v3_34labels.jsonl' }}
+        run: |
+          set -euo pipefail
+          mkdir -p work/models_old work/models
+          # The baseline is optional: the model this pack was written against was lost, and a
+          # measurement of the new model alone still says how it behaves. What is never optional
+          # is a candidate — a run with no model at all is a green run over an empty folder.
+          if [ -n "${OLD}" ]; then
+            curl -fsSL "${OLD}" -o work/models_old/intents_ar_en.ftz
+          else
+            echo "no old_model: the new model is measured on its own"
+          fi
+          if [ -n "${NEW}" ]; then
+            curl -fsSL "${NEW}" -o work/models/intents_ar_en.ftz
+          elif [ -n "${CORPUS}" ]; then
+            # A URL is fetched, a path in the tree is used as it stands: a run started by a push
+            # has no inputs, and the corpus it was started for is the one beside the tools.
+            case "${CORPUS}" in
+              http*) curl -fsSL "${CORPUS}" -o work/corpus.jsonl ;;
+              *) cp "${CORPUS}" work/corpus.jsonl ;;
+            esac
+            python tools/basit/prep_intents.py --input work/corpus.jsonl \
+              --labels "${{ inputs.labels || 'tools/basit/labels_corpus.json' }}" --out work/
+            python tools/basit/train.py --work work/ \
+              --labels "${{ inputs.labels || 'tools/basit/labels_corpus.json' }}" --out work/models
+          else
+            echo "::error::neither new_model nor corpus_url was given: there is no candidate"
+            exit 1
+          fi
+          ls -l work/models_old work/models
+
+      # `parity.py` compares two readers of the same model: the fastText C++ library through its
+      # Python binding, and the app's own reader through `target/debug/predict`. That binary is
+      # not in the tree yet — the app has no fastText reader at all — so this step says so and
+      # carries on. A skipped step that says why is worth more than a green one over nothing.
+      - name: parity against the app's own reader
+        run: |
+          set -euo pipefail
+          if [ ! -x target/debug/predict ]; then
+            echo "skipped: the app has no fastText reader yet, so there is no second reader to" \
+                 "compare against. Build one (fasttext-pure-rs) and this step runs itself." \
+                 | tee work/parity.log
+            exit 0
+          fi
+          python tools/basit/parity.py --unquantised \
+            --model work/models/intents_ar_en.ftz \
+            --sentences tools/basit/pack/held_out_section1.jsonl 2>&1 | tee work/parity.log
+
+      - name: what the new model gets wrong
+        run: |
+          set -euo pipefail
+          OLD=""
+          if [ -f work/models_old/intents_ar_en.ftz ]; then OLD="--old work/models_old/intents_ar_en.ftz"; fi
+          python tools/basit/measure.py $OLD --new work/models/intents_ar_en.ftz \
+            --dump-wrong work/wrong.jsonl --dump-wrong-dir work/wrong \
+            --dump-predictions work/predictions.jsonl \
+            2>&1 | tee work/measure.log
+
+      # The numbers that decide whether a model may ship are the gate's, not the model's: this
+      # reads the predictions just written and asks the app's own gate what it would do with each.
+      - name: the gate, end to end
+        run: |
+          set -euo pipefail
+          cargo run -q -p atheer-smart-assist --example route_eval -- \
+            work/predictions.jsonl 2>&1 | tee work/route-eval.log
+          tail -3 work/route-eval.log
+
+      - name: what was trained, with its hash
+        run: |
+          set -euo pipefail
+          sha256sum work/models/intents_ar_en.ftz work/models/*.bin 2>/dev/null \
+            | tee work/models.sha256 || true
+          ls -l work/models | tee work/models.list
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: basit-models-${{ github.run_id }}
+          path: |
+            work/wrong.jsonl
+            work/predictions.jsonl
+            work/wrong/*.jsonl
+            work/parity.log
+            work/measure.log
+            work/rules.sample
+            work/route-eval.log
+            work/models.sha256
+            work/models.list
+            work/tiers.tsv
+            work/tiers.log
+            work/models/report.json
+            work/models/*.bin
+            work/models/*.ftz
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The gate on the sentence, not on the label. `route_eval` cannot see a plan, so the tier that
+  # asks only when a plan is bigger than the sentence is counted there and settled here: every
+  # sentence goes through the reader the app itself uses (text -> Plan -> Plan::confirmation) on
+  # the predictions the job above wrote. `atheer-app` needs Windows, so this is the runner it
+  # builds on.
+  full-gate:
+    name: the gate on the sentence
+    needs: measure
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: full-gate
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: basit-models-${{ github.run_id }}
+          path: work
+
+      - name: the gate on the sentence
+        env:
+          # Absolute: `cargo test` runs in the package's directory, not the workspace root.
+          BASIT_PREDICTIONS: ${{ github.workspace }}/work/predictions.jsonl
+        run: |
+          cargo test -q -p atheer-app the_gate_on_the_sentence -- --nocapture 2>&1 | tee work/route-full.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: basit-full-gate-${{ github.run_id }}
+          path: work/route-full.log
+          if-no-files-found: warn
+          retention-days: 14

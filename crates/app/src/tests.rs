@@ -123,6 +123,7 @@ mod quiet_update;
 mod remembered_drives;
 mod remote;
 mod row_marquee;
+mod route_full;
 mod rtl_marquee;
 mod scale;
 mod screen;

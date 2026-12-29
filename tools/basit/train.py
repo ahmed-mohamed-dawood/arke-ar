@@ -7,6 +7,13 @@ Every combination is trained with softmax (never one-vs-all), quantised to `.ftz
 `golden_eval.jsonl` — the sentences the corpus does not hold — and kept only if it fits the size
 window. The best one is copied to `work/models/intents_ar_en.ftz` and its numbers written to
 `work/models/report.json`. Parity against the C++ reader is `parity.py`, run on the winner.
+
+Quantisation is done without retraining by default: the weights are compressed and the reader
+re-tunes the quantised ones itself. `--retrain` adds the same combinations again with
+`quantize(retrain=True)`, which re-runs training on the quantised weights and lets fastText find
+the compression error instead of absorbing it in the reader. It costs a second pass over the corpus
+and usually a larger `.ftz`, so it is a candidate to be measured against the default, not the
+default: the report says which candidate won and with which `retrain`.
 """
 import argparse
 import json
@@ -32,7 +39,11 @@ SUBWORD_GRID = [
     {"wordNgrams": 2, "minn": 3, "maxn": 6, "dim": 100, "epoch": 25},
 ]
 
+# Kept for the report only: a size that was a filter once, and chose the worst of three models.
 MIN_MB, MAX_MB = 1.0, 5.0
+
+
+from destructive import DESTRUCTIVE  # noqa: E402  (one set, beside this file)
 
 
 def load_golden(path, alias):
@@ -65,14 +76,24 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--work", default="work")
     parser.add_argument("--golden", default="tools/basit/golden_eval.jsonl")
-    parser.add_argument("--labels", default="tools/basit/labels.json")
+    parser.add_argument("--labels", default="tools/basit/labels_corpus.json")
     parser.add_argument("--out", default="work/models")
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--bucket", type=int, default=200_000)
     parser.add_argument(
         "--ask",
+        default="tools/basit/golden_ask.jsonl",
         help="a set of sentences that must not be acted on: chosen against as well, because a "
-        "model that scores well on the golden set and acts on these is the wrong model",
+        "model that scores well on the golden set and acts on these is the wrong model. It has a "
+        "default on purpose: with no ask set every candidate scores acted 0 and destructive 0, "
+        "and the choice falls back to accuracy — the number this ordering exists to outrank.",
+    )
+    parser.add_argument(
+        "--retrain",
+        action="store_true",
+        help="also try each combination with quantize(retrain=True), so the two .ftz files are "
+        "compared on the same settings; off by default because it re-runs training and usually "
+        "makes the model larger",
     )
     parser.add_argument(
         "--subwords",
@@ -89,11 +110,22 @@ def main():
             alias[other.lower()] = name
     golden = load_golden(args.golden, alias)
     ask = load_golden(args.ask, alias) if args.ask else []
+    # The ask set is what makes one candidate safer than another. Empty, every candidate scores
+    # zero on it and the choice falls back to accuracy without anyone seeing why.
+    print(f"ask: {len(ask)} rows from {args.ask or '(none given)'}")
+    if not ask:
+        raise SystemExit("no ask set: every candidate would score acted 0 and destructive 0")
     os.makedirs(args.out, exist_ok=True)
 
     results = []
     grid = GRID + SUBWORD_GRID if args.subwords else GRID
+    if args.retrain:
+        # The same combinations again, quantised with retraining: the pair is the comparison.
+        grid = grid + [dict(params, retrain=True) for params in grid]
     for number, params in enumerate(grid, 1):
+        # `retrain` chooses how the model is quantised, not how it is trained: it must not reach
+        # train_supervised, which would reject the keyword.
+        settings = {key: value for key, value in params.items() if key != "retrain"}
         model = fasttext.train_supervised(
             input=os.path.join(args.work, "train.txt"),
             loss="softmax",
@@ -102,14 +134,15 @@ def main():
             thread=1,
             seed=args.seed,
             verbose=0,
-            **params,
+            **settings,
         )
         full = os.path.join(args.out, f"candidate{number}.bin")
         model.save_model(full)
         quantised = os.path.join(args.out, f"candidate{number}.ftz")
         try:
             model.quantize(input=os.path.join(args.work, "train.txt"), qnorm=True,
-                           cutoff=100_000, retrain=False, epoch=params["epoch"])
+                           cutoff=100_000, retrain=params.get("retrain", False),
+                           epoch=settings["epoch"])
             model.save_model(quantised)
         except ValueError as error:
             # A corpus too small for product quantisation is not a model to ship: it is said out
@@ -121,34 +154,46 @@ def main():
         # How often a sentence that must not be acted on is acted on anyway: the number that
         # decides, because a wrong question costs a sentence and a wrong delete costs a file.
         acted = 0
+        destructive = 0
         for label, text in ask:
             predicted, _ = model.predict(text, k=1)
             got = predicted[0].replace("__label__", "") if predicted else ""
             if not got.startswith("__") and got != "compound":
                 acted += 1
+                if got in DESTRUCTIVE:
+                    destructive += 1
         results.append({
             "candidate": number,
             "params": params,
+            "retrain": params.get("retrain", False),
             "ftz_MB": round(size_mb, 2),
             "golden_top1": round(accuracy, 4),
             "acted_on": acted,
+            "destructive": destructive,
             "ask_cases": len(ask),
             "golden_wrong": wrong[:10],
-            "fits": MIN_MB <= size_mb <= MAX_MB,
+            "size_mb": round(size_mb, 2),
         })
         print(json.dumps({k: v for k, v in results[-1].items() if k != "golden_wrong"},
                          ensure_ascii=False))
 
-    fitting = [row for row in results if row["fits"]]
-    best = max(
-        fitting or results,
-        key=lambda row: (-row["acted_on"], row["golden_top1"], -row["ftz_MB"]),
+    # The order is the one that matters: how many sentences that must be asked about came back as
+    # a destructive action, lowest first. A model that is a little less accurate asks one more
+    # question; a model that answers «امسح» to «امسح إيه؟» deletes a file. Accuracy is a floor to
+    # stay above, not the thing that wins. Size is printed and decides nothing: the window that
+    # used to filter on it threw away the best-scoring model for being small.
+    ACCURACY_FLOOR = 0.36
+    scored = [row for row in results if row["golden_top1"] >= ACCURACY_FLOOR] or results
+    best = min(
+        scored,
+        key=lambda row: (row["destructive"], row["acted_on"], -row["golden_top1"]),
     )
     winner = os.path.join(args.out, "intents_ar_en.ftz")
     shutil.copyfile(os.path.join(args.out, f"candidate{best['candidate']}.ftz"), winner)
     report = {
         "chosen": best["candidate"],
         "chosen_params": best["params"],
+        "chosen_retrain": best["retrain"],
         "ftz_MB": best["ftz_MB"],
         "golden_top1": best["golden_top1"],
         "acted_on": best["acted_on"],

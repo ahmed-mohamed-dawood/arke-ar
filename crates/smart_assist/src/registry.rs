@@ -240,6 +240,16 @@ pub fn named(said: &str) -> Option<&'static Row> {
 /// The plan a sentence asks for, or `None` when the table has no row for it: a sentence the reader
 /// does not know is the assistant's to answer, never a plan made up out of the user's words.
 pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+    let mut plan = read_row(text, folder, host)?;
+    // The folder the sentence was read in, and what the shelf holds: the card's second step reads
+    // both, and a row on its own knows neither.
+    plan.folder = Some(folder.to_path_buf());
+    plan.shelf_count = Some(host.shelf_count());
+    Some(plan)
+}
+
+/// The rows themselves, before the plan is told where it was read.
+fn read_row(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
     let said = normalise(text);
     // "ومتحذفوش" is the opposite of an order: a sentence that says not to is never carried out,
     // and a sentence that points at another drive is not about this folder.
@@ -382,7 +392,7 @@ fn plan(summary: &str, items: Vec<PlanItem>) -> Plan {
     Plan {
         summary: summary.to_owned(),
         items,
-        choices: Vec::new(),
+        ..Plan::default()
     }
 }
 

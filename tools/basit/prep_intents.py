@@ -5,7 +5,7 @@ The folding is not re-implemented here: every sentence is piped through the crat
 `rules` binary (`cargo run -p arke-smart-assist-core --bin rules`), so the corpus a model is
 trained on is spelled exactly the way the assistant spells a sentence it is given.
 
-    python3 prep_intents.py --input 40k.jsonl --labels labels.json --out work/
+    python3 prep_intents.py --input 40k.jsonl --labels labels_corpus.json --out work/
 
 What it does, in order:
   1. reads JSONL, taking the sentence from text/sentence/input/query and the intent from
@@ -26,6 +26,8 @@ import subprocess
 import sys
 
 SENTENCE_KEYS = ("text", "sentence", "input", "query", "utterance")
+ASK = "__ask__"
+
 LABEL_KEYS = ("underlying_action", "label", "intent", "labels", "intents", "target", "action")
 
 
@@ -89,6 +91,14 @@ def main():
 
     with open(args.labels, encoding="utf-8") as handle:
         canonical = json.load(handle)
+    # A corpus without the ask class trains a model that can never say «اسأل»: every sentence
+    # comes back as an action, acted is 100 % and false_ask is 0, and the perfect numbers mean
+    # nothing. That is not a warning to print and carry on from; it is a wrong run.
+    if ASK not in canonical:
+        raise SystemExit(
+            f"{args.labels} has no {ASK!r} class, so a model trained on it could never ask. "
+            f"Use the labels that carry it (tools/basit/labels_corpus.json)."
+        )
     alias = {}
     for name, aliases in canonical.items():
         alias[name.lower()] = name
@@ -121,6 +131,16 @@ def main():
             report["conflicts"] += 1
             continue
         kept.setdefault(text, set()).add(mapped[0])
+
+    # A row whose label is not in the list is a row this corpus and this list disagree about, and
+    # dropping it quietly is how a model ends up trained on less than the corpus says it was. The
+    # count in the report is not enough: the run stops, and the labels that did it are named.
+    if report["unknown_label"]:
+        named = ", ".join(f"{label} x{count}" for label, count in sorted(report["unknown_label"].items()))
+        raise SystemExit(
+            f"{args.input}: {sum(report['unknown_label'].values())} rows carry a label that is not "
+            f"in {args.labels}: {named}. Nothing was written."
+        )
 
     pairs = []
     for text, labels in kept.items():
