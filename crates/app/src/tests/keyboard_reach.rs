@@ -398,6 +398,28 @@ const SURFACES: &[Surface] = &[
         sources: &["dialog:net-dialog"],
     },
     Surface {
+        name: "convert to",
+        kind: Kind::Dialog,
+        open: |ws, cx| {
+            let view = view_of(ws, cx);
+            ws.update_in(cx, |ws, window, cx| {
+                ws.open_convert(view, vec![PathBuf::from(r"C:\w\a.txt")], window, cx);
+            });
+        },
+        sources: &["dialog:convert"],
+    },
+    Surface {
+        name: "duplicate files",
+        kind: Kind::Dialog,
+        open: |ws, cx| {
+            let view = view_of(ws, cx);
+            ws.update_in(cx, |ws, window, cx| {
+                ws.open_duplicates(view, PathBuf::from(r"C:\w"), window, cx);
+            });
+        },
+        sources: &["dialog:duplicates"],
+    },
+    Surface {
         name: "archive password",
         kind: Kind::Dialog,
         open: |ws, cx| {

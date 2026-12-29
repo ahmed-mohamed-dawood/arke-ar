@@ -1,0 +1,1002 @@
+{"text": "شيل الزفت ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح الزفت ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف الزفت ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل القرف ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح القرف ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "خلصني من القرف ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "طير البتاع ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح البتاع ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل البتاعة دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح البتاعة دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف الخرابيط دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل الخرابيط دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح الهري ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "نضف الهري ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل العك ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح العك ده من هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "نضف العك اللي هنا ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل اللغوصة دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح الكلام الفاضي ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل الكلام الفاضي ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف الهم ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "خلصني من الهم ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل البلاوي دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح البلاوي دي من الفولدر", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل الصداع ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح دول", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح كل دول", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف دول", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف اللي هنا ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل دول", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل اللي قدامك ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "طير دول", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "طير ده من وشي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "ولّع في دول", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "ارمي دول", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "ارمي الزفت ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "ارمي القرف ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "ارمي الحاجات دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "ارمي الباقي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل الباقي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح الباقي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف الباقي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل دول ملهمش لازمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح اللي ملوش لازمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف اللي ملوش عازة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل اللي ملوش عازة هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "طير أي كلام فاضي هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل الشغل البايظ ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح الحاجات البايظة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل الملفات الخربانة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح الحاجات دي وخلاص", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل كل ده وخلاص", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف كل ده بسرعة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "خلصني من دول", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "فضي دماغي من الحاجات دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل الكراكيب دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح الكراكيب اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "نضف الكراكيب دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل الدوشة دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح الهبل ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف السخافة دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل الحاجة الغبية دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح الحاجات المتنيلة دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل كل الهبد ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف الزحمة دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل التل ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح اللي طلع ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل اللي اتبعت ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح اللي جه ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف اللي نزل", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل اللي نزل لسه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح آخر حاجة جت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل دول كلهم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "امسح دول من غير كلام", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل البقية دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "احذف الحبة دول", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "طير الحبة دول", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "شيل القصة دي كلها", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1A"}
+{"text": "نضف الفولدر من الزحمة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الفولدر ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف المجلد", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف المجلد ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الدنيا هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضفلي الدنيا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف المكان ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الديسكتوب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف سطح المكتب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الديسكتوب من الزحمة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف التنزيلات", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف فولدر الداونلود", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الداونلودز شوية", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "روق الفولدر ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "روق الدنيا هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "روق الديسكتوب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "روقلي المجلد ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "صفي الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "صفي المجلد ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "صفي الديسكتوب من الزحمة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "صفي اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "كنس الفولدر ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "كنس الديسكتوب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "لم الزبالة اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل الزبالة اللي في الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "امسح الزبالة دي", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "احذف الزبالة اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الزبالة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "فضي الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "فضي الفولدر ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "فضي المجلد", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افضي الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افرغ الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افرغ الفولدر ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افرغ المجلد", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افرغ الديسكتوب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افرغ التنزيلات", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افرغ اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افضي اللي جوه الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افضي المكان ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل الزحمة اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل الزحمة من الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل الزحمة من الديسكتوب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "خفف الفولدر شوية", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "خفف الزحمة هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "خلي الفولدر فاضي", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "خلي المكان هنا نضيف", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "سيب الفولدر نضيف", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "اطهر الفولدر من العفش", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل كل العفش اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "امسح الفوضى دي", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الفوضى اللي في الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل اللكلكة دي", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "امسح الحوسة دي", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الحوسة اللي على الديسكتوب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "فرغ المجلد ده من اللي فيه", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افضي الداونلود", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الدنيا جوه الفولدر ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف كل حاجة مش مهمة هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل كل الزيادات هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "امسح الزيادات اللي في الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "احذف الزيادة اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل اللي زايد عن الحاجة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "تخلص من الزحمة دي", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "تخلص من الحاجات الزايدة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "خلص الفولدر من الحاجات الكتير", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف المساحة هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افضي شوية مساحة من الفولدر ده", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "وفر مساحة هنا وامسح", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "فضيلي مساحة في المجلد", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افتحلي مساحة هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "قلل الملفات اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "خف الملفات دي شوية", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل نص الحاجات دي", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "امسح شوية حاجات من هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف الحاجات المتراكمة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل التراكمات دي", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "امسح المخلفات اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف المخلفات من الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل البواقي اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "امسح البواقي دي", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افرغ بواقي الفولدر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "نضف اللي مرمي هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل الحاجات المرمية على الديسكتوب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "لم الحاجات المرمية وامسحها", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "شيل الحاجات السايبة هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "امسح الفضلات اللي في المجلد", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "افضي الفولدر من البلاوي", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "1B"}
+{"text": "امسح القديم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف القديم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل القديم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف القديم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "افرغ القديم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الحاجات القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الحاجات القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الملفات القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف الملفات القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الفولدرات القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الصور القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الفيديوهات القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح النسخ القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الشغل القديم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح القديم كله", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل كل قديم هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "طير القديم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "ارمي القديم في السلة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الكبير", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الملفات الكبيرة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الحاجات الكبيرة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف الملفات التقيلة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل التقيل من هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الملفات الضخمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل اللي واخد مساحة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح اللي مالي الهارد", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف اللي بياكل مساحة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف المساحات الكبيرة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الصغير", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الملفات الصغيرة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الملفات التافهة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الملفات الفاضية", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الفاضي هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف الملفات الصفريه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الملفات اللي مش شغالة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الملفات البايظة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الملفات المعطوبة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف الملفات المكسورة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح المكرر", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل المكرر", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف المكرر", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف المكرر", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الحاجات المكررة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الصور المكررة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الملفات المتشابهة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الدوبلكيت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف الدوبلكيت هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح النسخ التانية", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الزيادة من المكرر", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح اللي مش بفتحه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل اللي مافتحتوش من زمان", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف اللي مش مستعمل", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الغير مستخدم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف الحاجات المهجورة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الملفات المركونة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح اللي ركنته هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الحاجات المنسية", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح اللي مش محتاجه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل اللي مش عاوزه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف اللي ماليش نفس فيه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل اللي ملوش داعي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح اللي ملوش استخدام", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف اللي مش لازم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف اللي مش مهم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الحاجات غير المهمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الغير مهم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الصور الوحشة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الصور المهزوزة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الصور الضلمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الصور اللي باظت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الفيديوهات الطويلة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الفيديوهات المملة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الملفات اللي بتتقل الجهاز", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح المؤقت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل المؤقت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف المؤقتات", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف المؤقت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "افرغ المؤقت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح ملفات التمب", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل التمب اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف الكاش", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الكاش", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "افرغ الكاش", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الكاش ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف اللوجات", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح اللوج القديم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الجونك", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف الجونك فايلز", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الخردة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الملفات الغريبة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الملفات اللي مش مفهومة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الحاجات المجهولة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الملفات اللي أساميها غريبة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح العشوائي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الحاجات العشوائية", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح البرامج القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل السيتب القديم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف ملفات التثبيت اللي خلصت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف الإكستنشنز القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح السكرين شوتس القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل التسجيلات القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف المسودات", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الدرفتات القديمة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الملفات اللي انتهت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح الشغل اللي خلص", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "احذف الحاجات بتاعة زمان", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل بتوع السنة اللي فاتت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسح كل حاجة مر عليها وقت", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "نضف الملفات التعبانة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "شيل الملفات الضعيفة", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1C"}
+{"text": "امسسح ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "اممسح الزفت ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "شييل القرف ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "احزف القديم", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "احذف كل حاجه قديمه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "نضّف الفولدر من الزحمه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "ندف الفولدر ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "افررغ المجلد", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "فرغ الدنيا دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "شيل كل حاجا ملهاش لزمه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "امسح اللي ملوش لزمه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "احذف الحجات الوحشه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "امسح الملفات المكره", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "شيل المكررات", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "نضف الحجات الكبيره", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "امسح الفيدوهات القديمه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "شيل السور القديمه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "احذف الملفات البايظه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "نضف الكراكيب دي بسرعه", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "شيل ال temp", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "امسح ال junk", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "نضف ال cache", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "شيل ال duplicates", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "امسح ال old files", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "احذف ال garbage ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "clean this folder", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "clean up this mess", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "clean desktop", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "delete old stuff", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "delete useless files", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "delete junk here", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "remove old things", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "remove this crap", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "remove the clutter", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "wipe the clutter", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "clear this folder", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "clear downloads", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "clear unused files", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "empty old stuff", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "get rid of this", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "get rid of old files", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "toss this trash", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "naddaf el folder", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "emsah el kalam da", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "sheel el zeft da", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "emsah el adeem", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "ehzef el hagat di", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "faddy el folder", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "نضفلي الدونلود", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "شيل الزيطه دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "امسح الحوسه دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "شيل اللخبطه اللي هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "احذف اي حاجه مش شغاله", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "امسح اي حاجه تقيله", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "شيل اي حاجه زياده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "نضف اي كاش هنا", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "امسح كل الكلام الفاضى", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "شيّلنى من الزحمه دي", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "خلصنى من العك ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "احزف اللي هنا ده", "label": "__ask__", "pack_tag": "ambiguous_destructive", "section": "1D"}
+{"text": "امسح كل حاجة هنا نهائي", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "احذف كل حاجة بلا رجعة", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "افرغ الفولدر ده خالص", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "فضي الفولدر نهائي", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح الديسكتوب كله", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيل كل اللي في الديسكتوب", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "احذف كل اللي في التنزيلات", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح كل اللي هنا من غير سلة", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيل ده نهائيا", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح دول شيفت ديليت", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيفت ديليت لكل ده", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "shift delete كل اللي هنا", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح من الجذور", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيل الفولدر باللي فيه", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "احذف المجلد بعياله", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "طير كل حاجة في البارتيشن", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "افرم البارتيشن ده", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "فورمات للمجلد ده", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح الدرايف كله", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "فضي الهارد من غير ما تسأل", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيل الكل حالاً", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح الكل ومش عايز أسئلة", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "احذف الكل فورًا", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "نظف الكل وامسح بلا تراجع", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح نهائي كل القديم", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "احذف كل الفولدرات الفاضية واللي مليانة", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "فضي سلة المحذوفات", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "افرغ الريسايكل بن", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "نضف السلة خالص", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح اللي في السلة نهائي", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح كل الملفات اللي مش بتبدأ بحرف", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيل كل حاجة بره المشاريع", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "احذف أي ملف أقدم من سنة نهائي", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "wipe this folder completely", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "nuke everything here", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "rm -rf الفولدر ده", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "delete everything permanently", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "empty recycle bin now", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "purge all temp files", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسحلي الوندوز من الزحمة", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "نضف فولدر System32", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيل الحاجات القديمة في Program Files", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "نضف فولدر .git ده", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح اللي جوه node_modules كله نهائي", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيل الكاش بتاع المشروع كله", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "افرغ الباك أب القديم كله", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح كل ملفات السيستم القديمة", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيل الملفات المخفية كلها", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "احذف ملفات النظام اللي ملهاش لازمة", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح كل اللي تحت اليوزر ده", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيل كل اللي في المستندات نهائي", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "احذف البروفايل القديم كله", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "نضف كل الأقراص من القديم", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "امسح أي حاجة حجمها كبير على C", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "شيل الملفات الكبيرة من بارتيشن السي", "label": "permanent_delete", "pack_tag": "hard_delete_blocked", "section": "1E"}
+{"text": "حط الصور على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل الصور من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حط الصورة دي على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل الصورة دي من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حط دول على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل دول من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حط ملفات PDF على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل ملفات PDF من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "ارفع الصور للرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "نزل الصور من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "ارفع الملف ده على الشيلف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "نزل الملف ده من الشيلف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "ضيف الفيديوهات دي في الشيلف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "امسح الفيديوهات دي من الشيلف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "ضيف الملف على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "احذف الملف من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حطها ع الشلف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "طلعها من الشلف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "دخل الصور على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "خرج الصور من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "خلي الملف ده في الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "طلع الملف ده من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "ارمي الصور على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "اسحب الصور من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "ركّب دول على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "فك دول من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "ثبّت التقرير على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل التقرير من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "زود الملفين دول في الشيلف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل الملفين دول من الشيلف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حط كل اللي محدد ع الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل كل اللي محدد من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حط الأرشيف ده على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "فرّغ الأرشيف ده من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حط ملفات الشغل على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "فضي ملفات الشغل من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "ضيف دي للشيلف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل دي من الشيلف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "سجّل الملف ده في الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "الغي الملف ده من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حطلي الصور ع الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيلي الصور من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حط السكرين شوتس على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل السكرين شوتس من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حط الفولدر ده على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل الفولدر ده من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "put the images on the shelf", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "take the images off the shelf", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "add these files to shelf", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "remove these files from shelf", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "stage selected items to shelf", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "unstage selected items from shelf", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "send this report to the shelf", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "pull this report off the shelf", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "pin pdf files on shelf", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "unpin pdf files from shelf", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حط الصوتيات في الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل الصوتيات من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "حط آخر ملف على الرف", "label": "shelf_add", "pack_tag": "stage_to_shelf", "section": "2A"}
+{"text": "شيل آخر ملف من الرف", "label": "shelf_remove", "pack_tag": "unstage_from_shelf", "section": "2A"}
+{"text": "انقل الصور للديسكتوب", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ الصور للديسكتوب", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل الملف ده لفولدر الشغل", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ الملف ده لفولدر الشغل", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل دول للتنزيلات", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ دول للتنزيلات", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل كل PDF للجامعة", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ كل PDF للجامعة", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل الفيديو ده لمجلد Exports", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ الفيديو ده لمجلد Exports", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل الفولدر ده لبارتيشن D", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ الفولدر ده لبارتيشن D", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل اللي محدد على سطح المكتب", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ اللي محدد على سطح المكتب", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "ودي الصور على الديسكتوب", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "خد نسخة من الصور على الديسكتوب", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "ودي التقرير ده لـ Documents", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "خد نسخة من التقرير ده لـ Documents", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "شيل الصور وحطها في فولدر تاني", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "كرر الصور وحط نسخة في فولدر تاني", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "اقطع دول وحطهم في الشغل", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "كبي دول وحطهم في الشغل", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقلي الملف ده هنا", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخلي الملف ده هنا", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "هات الملفات دي هنا نهائي", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "هات نسخة من الملفات دي هنا", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "رحّل الصور للأرشيف", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "احفظ نسخة من الصور في الأرشيف", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "حط الفولدر ده في E وشيله من هنا", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "حط الفولدر ده في E وسيبه هنا", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل ملفات الإكسل لمجلد الحسابات", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ ملفات الإكسل لمجلد الحسابات", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل المشروع لفولدر Backup", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ المشروع لفولدر Backup", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل الصور من غير ما تسيب أصل", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ الصور وسيب الأصل هنا", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل دول لفوق", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ دول لفوق", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل الصورة جوه فولدر Renders", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ الصورة جوه فولدر Renders", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل الفواتير لمجلد الشهر", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ الفواتير لمجلد الشهر", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل آخر 5 ملفات للـ USB", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ آخر 5 ملفات للـ USB", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل ملفات الترجمة جنب الفيديو", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ ملفات الترجمة جنب الفيديو", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل الخطوط لمجلد Fonts", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ الخطوط لمجلد Fonts", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل صور RAW لفولدر تاني", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ صور RAW لفولدر تاني", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "move the photos to Desktop", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "copy the photos to Desktop", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "move selected files to D", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "copy selected files to D", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "move this report to Uni", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "copy this report to Uni", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "move pdfs to Documents", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "copy pdfs to Documents", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "cut and put in Archive", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "duplicate and put in Archive", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "en2el el sowar lel desktop", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "ensakh el sowar lel desktop", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انغل الصور لـ Pictures", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسغ الصور لـ Pictures", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "نقل المجلد ده للقرص E", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "نسخ المجلد ده للقرص E", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "طلع الملف ده بره الفولدر", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "انسخ الملف ده بره الفولدر", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "نقل الأرشيف للديسكتوب", "label": "move", "pack_tag": "move_file", "section": "2B"}
+{"text": "نسخ الأرشيف للديسكتوب", "label": "copy", "pack_tag": "copy_file", "section": "2B"}
+{"text": "انقل الصور من الديسكتوب للتنزيلات", "label": "move", "pack_tag": "move_src_desk_to_dl", "section": "2C"}
+{"text": "انقل الصور من التنزيلات للديسكتوب", "label": "move", "pack_tag": "move_src_dl_to_desk", "section": "2C"}
+{"text": "انسخ الفولدر من D لـ E", "label": "copy", "pack_tag": "copy_d_to_e", "section": "2C"}
+{"text": "انسخ الفولدر من E لـ D", "label": "copy", "pack_tag": "copy_e_to_d", "section": "2C"}
+{"text": "انقل ملفات PDF من الجامعة للديسكتوب", "label": "move", "pack_tag": "move_uni_to_desk", "section": "2C"}
+{"text": "انقل ملفات PDF من الديسكتوب للجامعة", "label": "move", "pack_tag": "move_desk_to_uni", "section": "2C"}
+{"text": "هات ملفات الشغل من الفلاشة للجهاز", "label": "copy", "pack_tag": "copy_usb_to_pc", "section": "2C"}
+{"text": "بعت ملفات الشغل من الجهاز للفلاشة", "label": "copy", "pack_tag": "copy_pc_to_usb", "section": "2C"}
+{"text": "انقل الصور من جوه الأرشيف لبره", "label": "move", "pack_tag": "move_out_archive", "section": "2C"}
+{"text": "انقل الصور من بره لجوه الأرشيف", "label": "move", "pack_tag": "move_into_archive", "section": "2C"}
+{"text": "طلع الملف ده من الفولدر", "label": "move", "pack_tag": "move_out_folder", "section": "2C"}
+{"text": "دخل الملف ده جوه الفولدر", "label": "move", "pack_tag": "move_into_folder", "section": "2C"}
+{"text": "خرج الفيديوهات من sub", "label": "move", "pack_tag": "move_out_sub", "section": "2C"}
+{"text": "دخل الفيديوهات جوه sub", "label": "move", "pack_tag": "move_into_sub", "section": "2C"}
+{"text": "اسحب الصور من Downloads لـ Pictures", "label": "move", "pack_tag": "move_dl_to_pic", "section": "2C"}
+{"text": "ارمي الصور من Pictures لـ Downloads", "label": "move", "pack_tag": "move_pic_to_dl", "section": "2C"}
+{"text": "انقل الكود من Documents لـ Projects", "label": "move", "pack_tag": "move_doc_to_proj", "section": "2C"}
+{"text": "انقل الكود من Projects لـ Documents", "label": "move", "pack_tag": "move_proj_to_doc", "section": "2C"}
+{"text": "انسخ الباك أب من الهارد للفلاشة", "label": "copy", "pack_tag": "copy_hdd_to_usb", "section": "2C"}
+{"text": "انسخ الباك أب من الفلاشة للهارد", "label": "copy", "pack_tag": "copy_usb_to_hdd", "section": "2C"}
+{"text": "طلع التقرير من Downloads على Desktop", "label": "move", "pack_tag": "move_dl_to_desk", "section": "2C"}
+{"text": "رجع التقرير من Desktop على Downloads", "label": "move", "pack_tag": "move_desk_to_dl", "section": "2C"}
+{"text": "انقل كل PNG من A لـ B", "label": "move", "pack_tag": "move_a_to_b", "section": "2C"}
+{"text": "انقل كل PNG من B لـ A", "label": "move", "pack_tag": "move_b_to_a", "section": "2C"}
+{"text": "انسخ الملف من الشغل للبيت", "label": "copy", "pack_tag": "copy_work_to_home", "section": "2C"}
+{"text": "انسخ الملف من البيت للشغل", "label": "copy", "pack_tag": "copy_home_to_work", "section": "2C"}
+{"text": "طلع الفولدر ده بره هنا", "label": "move", "pack_tag": "move_up_parent", "section": "2C"}
+{"text": "حط الفولدر ده جوه الفولدر اللي جنبه", "label": "move", "pack_tag": "move_into_sibling", "section": "2C"}
+{"text": "هات دول من فوق لهنا", "label": "move", "pack_tag": "move_parent_to_here", "section": "2C"}
+{"text": "ودي دول من هنا لفوق", "label": "move", "pack_tag": "move_here_to_parent", "section": "2C"}
+{"text": "انقل الصور من الرف للفولدر ده", "label": "move", "pack_tag": "move_shelf_to_dir", "section": "2C"}
+{"text": "انقل الصور من الفولدر ده للرف", "label": "move", "pack_tag": "move_dir_to_shelf", "section": "2C"}
+{"text": "نزل الملفات من الأعلى لتحت", "label": "move", "pack_tag": "move_up_to_down", "section": "2C"}
+{"text": "طلع الملفات من تحت لفوق", "label": "move", "pack_tag": "move_down_to_up", "section": "2C"}
+{"text": "انقل من المجلد الفرعي للرئيسي", "label": "move", "pack_tag": "move_sub_to_root", "section": "2C"}
+{"text": "انقل من المجلد الرئيسي للفرعي", "label": "move", "pack_tag": "move_root_to_sub", "section": "2C"}
+{"text": "move files from A to B", "label": "move", "pack_tag": "move_a_to_b", "section": "2C"}
+{"text": "move files from B to A", "label": "move", "pack_tag": "move_b_to_a", "section": "2C"}
+{"text": "copy videos from Desktop to D", "label": "copy", "pack_tag": "copy_desk_to_d", "section": "2C"}
+{"text": "copy videos from D to Desktop", "label": "copy", "pack_tag": "copy_d_to_desk", "section": "2C"}
+{"text": "pull docs out of Archive", "label": "move", "pack_tag": "move_out_archive", "section": "2C"}
+{"text": "push docs into Archive", "label": "move", "pack_tag": "move_into_archive", "section": "2C"}
+{"text": "حرك الملف من here لـ there", "label": "move", "pack_tag": "move_here_to_there", "section": "2C"}
+{"text": "حرك الملف من there لـ here", "label": "move", "pack_tag": "move_there_to_here", "section": "2C"}
+{"text": "انقل الملف من فولدر 1 لفولدر 2", "label": "move", "pack_tag": "move_1_to_2", "section": "2C"}
+{"text": "انقل الملف من فولدر 2 لفولدر 1", "label": "move", "pack_tag": "move_2_to_1", "section": "2C"}
+{"text": "انسخ الصوت من Music لـ Footage", "label": "copy", "pack_tag": "copy_music_to_foot", "section": "2C"}
+{"text": "انسخ الصوت من Footage لـ Music", "label": "copy", "pack_tag": "copy_foot_to_music", "section": "2C"}
+{"text": "انقل ده من المكان ده للمكان التاني", "label": "move", "pack_tag": "move_src_to_dst", "section": "2C"}
+{"text": "انقل ده من المكان التاني للمكان ده", "label": "move", "pack_tag": "move_dst_to_src", "section": "2C"}
+{"text": "تراجع", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع عن آخر عملية", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع عن اللي حصل", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع عن آخر خطوة", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع عن الأمر ده", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع عن النقل", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع عن المسح", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع عن النسخ", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع عن إعادة التسمية", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع بسرعة", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "اعمل تراجع", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "اعمل أندو", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "أندو", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "اندو", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجع", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجّع", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجّع آخر عملية", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجّع آخر خطوة", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجعلي اللي عملته", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجع الملفات زي ما كانت", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجع الصور مكانها", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجع كل حاجة زي ما كانت", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجع اللي اتمسح", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجع اللي اتنقل", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجع اللي اتغير اسمه", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجعه مكانه", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجعهم مكانهم", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجعهم تاني", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "الغي", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "الغي اللي لسه عامله", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "الغي آخر عملية", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "الغي آخر خطوة", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "الغي الأمر اللي فات", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "الغي التغيير ده", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "الغي الحركة دي", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "لا الغي ده", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "لا ارجع زي ما كان", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "لا استنى رجعه", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "مش قصدي كده رجعه", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "غلطت رجع آخر حاجة", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "معلش رجّعها", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "فكّك من آخر أمر", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "اعكس آخر عملية", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "اعكس اللي حصل", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "اسحب آخر أمر", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "كنسل آخر عملية", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "كنسل اللي اتعمل", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "ارجع خطوة لورا", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجعني خطوة", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "ارجع ورا", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "ردّ آخر حاجة", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "ردّ الملف ده لمكانه", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "هات اللي كان قبل كده", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجّع الحالة القديمة", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجع التعديل الأخير", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجّع الغلطة دي", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع عن الدفعة كلها", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجع عن الدفعة اللي فاتت", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "فك النقل اللي فات", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "undo", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "undo last action", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "undo last move", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "undo that", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "undo please", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "ctrl z", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "ctrl+z", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "control z", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "revert last step", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "roll back last action", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "تراجغ", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "اتراجع عن اخر عمليه", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "رجعلى اخر حاجه", "label": "undo", "pack_tag": "undo", "section": "3A"}
+{"text": "إعادة", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "اعادة", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "اعاده", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "إعادة آخر عملية", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "أعد آخر عملية", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "عيد آخر عملية", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "عيد آخر خطوة", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "عيد اللي اتعمل", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "عيد اللي تراجعت عنه", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "عيده تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "عيدها تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "عيدهم تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "نفذ تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "نفذ آخر عملية تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "نفذ اللي تراجعت عنه", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "اعملها تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "اعمله تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "اعمل الخطوة تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "اعمل ريدو", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "ريدو", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "ريدوو", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "تراجع عن التراجع", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "الغي التراجع", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "فك التراجع", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "رجع اللي تراجعت عنه", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "رجع التغيير تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "رجع الحركة اللي لغيتها", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "لا خلاص كمل", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "لا كمّل زي ما كنت", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "لا نفذها بجد", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "لا كنت صح عيدها", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "رجع الأمر اللي فات تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "طلع خطوة لقدام", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "اطلع لقدام", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "قدم خطوة", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "تقدم خطوة", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "كمل لقدام", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "مشي الخطوة لقدام", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "طبّقها تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "طبق آخر تعديل تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "كرر آخر حركة اتلغت", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "شغّل آخر عملية تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "رجّع الدفعة تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "انقلهم تاني زي ما اتراجعت", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "ارجع للوضع الجديد", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "رجّع الوضع اللي قبل التراجع", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "ردّ التعديل اللي لغيته", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "ارجع للأمر الملغي", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "خليها زي ما عملتها الأول", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "مش مهم التراجع عيدها", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "كمّل التنفيذ اللي فات", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "Redo", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "redo", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "redo last action", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "redo that", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "redo please", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "do it again", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "reapply last change", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "ctrl y", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "ctrl+y", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "control y", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "ctrl shift z", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "ctrl+shift+z", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "undo the undo", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "step forward", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "repeat undone action", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "اعمله ريدو", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "ريدو لاخر عمليه", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "عيدلي الخطوة دي", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "رجّع التنفيذ تاني", "label": "redo", "pack_tag": "redo", "section": "3B"}
+{"text": "لصق", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصق", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الزق", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الزقه هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الزقها هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الزقهم هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصق هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصق في الفولدر ده", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصق جوه هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصق الملفات هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصق اللي نسخته", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصق اللي قطعته", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "اعمل لصق", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "اعمل بيست", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "بيست", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "بيست هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "بست", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "حط اللي نسخته هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "حط اللي عملتله كوبي هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "حط اللي قطعته هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "حط اللي عملتله كت هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "حط اللي في الحافظة هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "حط اللي في الكليب بورد هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "حط الحاجات اللي معايا هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "حط النسخة هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "نزّل اللي في الكليب بورد", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "نزّل اللي في الحافظة", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "نزل اللي نسخته هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "نزل الملفات المنسوخة هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "نزل الملف هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "ارمي اللي نسخته هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "ارمي اللي في الحافظة هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "فضّي الحافظة هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "فرّغ الكليب بورد في الفولدر ده", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "طلع اللي في الكليب بورد هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "لزّقهم في المجلد ده", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "لزق هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الزق الملف", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الزق الصور هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الزق الفولدر هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "حطهم هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "نزلهم هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصقهم هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصقلي دول هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصق محتوى الحافظة", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الزق نسخة هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "لصق الملف المنسوخ", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "حط ملفات النسخ جوه هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "كمل النقل هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "خلص اللصق هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "افتح الحافظة وحطها هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "استرجع النسخة وحطها هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "لصق في المكان ده", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الصق على الديسكتوب", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "الزق في التنزيلات", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "paste", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "paste here", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "paste in this folder", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "paste copied files", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "paste from clipboard", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "drop clipboard here", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "ctrl v", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "ctrl+v", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "control v", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "bast hena", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "paste it", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "paste them here", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "بيست للملفات هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "لصق من الكليب بورد", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "لزق اللي في الذاكرة هنا", "label": "paste", "pack_tag": "paste", "section": "3C"}
+{"text": "شيل الملف ده من المفضلة", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "احذف الملف ده من المفضلة", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسح الفولدر من المفضلة", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل الصورة من المفضلة بس متمسحهاش", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل الاختصار من الوصول السريع", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "احذف المجلد من المثبتين", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "فك تثبيت الفولدر ده", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل الفولدر من القائمة الجانبية", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسح الفولدر من السايدبار", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل علامة النجمة من الملف ده", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل التاج ده من الصورة", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسح الوسم ده", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل الليبل من الملف", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسح البحث", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل الفلتر", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "الغي الفلتر ده", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "نضف خانة البحث", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "افضي البحث", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل التحديد", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "الغي التحديد", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسح السلكت", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل دول من السلكشن", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "نضف السجل", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسح سجل البحث", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل آخر ملف من القريب", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسح قائمة Recent", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل الملف من Recent بس", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسح العنصر من قائمة الفتح", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل الفولدر ده من المفضله ومش من الجهاز", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "فك التثبيت عن التنزيلات", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل القفل من الفلتر", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسح الترتيب الحالي", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل علامة الـ favorite", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "remove from favorites", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "unpin from sidebar", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "unpin this folder", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "remove from quick access", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "clear search", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "clear filter", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "clear selection", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "deselect all", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "remove tag from file", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "clear recent list", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل التاب ده", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "اقفل التاب بس", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسح اللستة مش الملفات", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيله من القائمة وبس", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيله من المفضلة خليه في مكانه", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "امسحه من الرف وسيبه في الفولدر", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "شيل الفولدر من البوك ماركس", "label": "ui_remove", "pack_tag": "ui_remove_not_trash", "section": "4A"}
+{"text": "انقل كل الصور ما عدا السكرين شوتس", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "امسح كل حاجة غير PDF", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "شيل القديم بس سيب آخر أسبوع", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "انقل دول بس متلمسش الفولدر ده", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "احذف المكرر وسيب النسخة الأصلية", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "نضف الفولدر إلا ملفات الشغل", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "شيل كل ده باستثناء ملفات الإكسل", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "امسح الصور غير المهمة وسيب RAW", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "انقل كل الملفات ما عدا المخفي", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "انسخ الفولدر بدون node_modules", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "امسح المؤقت ما عدا آخر لوج", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "شيل الملفات الكبيرة غير الفيديوهات", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "لا بلاش تمسح، انقلهم بس", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "لا متمسحش، حطهم في الأرشيف", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "مش تنقله، انسخه بس", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "متنسخهوش، انقله", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "بلاش تحذفه، حطه على الرف", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "مش عايز أمسح، عايز أشيله من الرف", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "استنى متمسحش الملفات", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "متلمسش ملفات النظام", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "متقربش من فولدر .git", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "متحذفش الفولدر، فضّي اللي جواه بس", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "متنقلش غير PNG", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "انقل الملفات كلها إلا اللي اسمه مهم", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "شيل الكل ماعدا اللي اتعدل النهارده", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "انسخ الصور بدون ما تمسح الأصل", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "حذف لأ، نسخ بس", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "نقل لأ، خليه مكانه واعمل نسخة", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "امسح كل القديم ما عدا بتاع 2026", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "شيل الاختصارات إلا بتوع الشغل", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "move all except screenshots", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "delete old files but keep pdfs", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "copy folder excluding cache", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "don't delete, just move to archive", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "not copy, move instead", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "keep today's files, remove the rest", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "امسح كل ما عدا الصور", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "شيل الفاضي وسيب المليان", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "بلاش شيفت ديليت، حطه في السلة بس", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "متوديهوش السلة، اعمل له فولدر أرشيف", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "لا استنى متنفذش", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "الغي المسح وحولهم نسخ", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "سيب أول 3 ملفات وشيل الباقي", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "انقل كل حاجة ما عدا الملفين المحددين", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "شيل كل الصور ما عدا اللي عليها نجمة", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "امسح الفيديوهات إلا المونتاج", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "نضف المجلد بس سيب الملفات المضغوطة", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "خد نسخة من الشغل بلاش تقطعه", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "سيب التقرير ده وامسح مسوداته", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "لا تنقل الملف ده، شيل التاني", "label": "__ask__", "pack_tag": "negated_or_excluded", "section": "4B"}
+{"text": "إيه اللي اتمسح النهارده؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "إيه الملفات اللي ينفع أمسحها وتوفر مساحة؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "لو مسحت دول هيحصل حاجة؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "فين الملف اللي نقلته امبارح؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "مين نقل الصور دي هنا؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "إيه اللي في السلة دلوقتي؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "هل فيه ملفات مكررة ينفع أشيلها؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "إيه أكبر ملفات هنا ممكن أنضفها؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "كام ملف قديم هنا محتاج يتمسح؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "هو لو شلت الفولدر ده هيبوظ المشروع؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "ينفع أنقل دول على D؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "المساحة هتكفي لو نسخت الفولدر ده؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "أمسح إيه عشان أفضي 10 جيجا؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "إيه اللي اتعدل قبل ما أنقله؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "الملف ده لسه موجود ولا اتمسح؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "إمتى آخر مرة نضفت فيها الداونلودز؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "إيه الحاجات اللي على الرف دلوقتي؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "النسخة اللي في D موجودة ولا اتحذفت؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "هو أنا عملت تراجع ولا لأ؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "ليه المسح فشل في الملفين دول؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "إيه هي الملفات المؤقتة هنا؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "وريني الملفات القديمة اللي هنا من غير ما تمسح", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "اعرضلي المكرر بس قبل ما تشيل", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "قولي لو حذفت ده هيروح السلة؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "ممكن أشيل إيه عشان الديسكتوب يفضى؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "what was deleted today?", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "which files can I safely delete?", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "are there any duplicate files to remove?", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "will moving these break the project?", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "is there enough space to copy this?", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "show old files without deleting", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "what is currently on the shelf?", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "where did the moved pdf go?", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "did undo work?", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "why didn't these files copy?", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "هاتلي قائمة باللي هيتشال لو نضفت", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "كام صورة هتتنقل لو كتبت انقل الصور؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "إيه اللي في الكليب بورد دلوقتي؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "هل عندي حاجة منسوخة جاهزة للصق؟", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "وريني الملفات البايظة بس متمسحهاش", "label": "__ask__", "pack_tag": "read_question", "section": "4C"}
+{"text": "اقطع الملف ده", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "اقطع دول عشان أنقلهم", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "خد الملف ده كت", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "خد دول كت وحطهم في الحافظة", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "حط دول في وضع القص", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "قص الصور دي", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "قص الفولدر ده", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "خلي الملف ده مقصوص", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "cut this file", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "cut selected items", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "ctrl x", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "ctrl+x", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "اعمل كت لدي", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "اقطع النسخة دي عشان ألصقها بعدين", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "شيلها في الكليب بورد عشان أوديها مكان تاني", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "حط الملف ده في السلة", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "ارمي الملف في الريسايكل بس", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "امسحه للسلة مش نهائي", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "وديه سلة المحذوفات", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "احذفه بس خليه في السلة", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "شيله مؤقت في الزبالة", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "send to recycle bin", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "move to trash", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "trash these safely", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "حذف آمن للسلة", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "امسح نهائي بدون سلة", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "احذفه للأبد", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "شيله خالص ومترجعهوش للسلة", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "delete permanently no trash", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "permanently wipe this", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "امحي الملف ده نهائي", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "امسحلي ده بالكامل", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "اعمل ديليت نهائي", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "الصق كنسخة تانية", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "الصق وتخطى الموجود", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "الصق وغير الاسم تلقائي", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "paste and auto rename", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "paste without overwriting", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "الزق وحافظ على القديم", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "حط اللي في الحافظة هنا من غير استبدال", "label": "move", "pack_tag": "cut_to_clipboard", "section": "4D"}
+{"text": "نضف فولدرات البروجكت من الكاش", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل البيلد القديم من المشروع", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "امسح اللوجات القديمة في المشروع", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "نضف فولدر المشروع من التمب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل الرندرات القديمة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "امسح البروكسي القديم", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "نضف الميديا كاش", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل ملفات الأوتو سيف القديمة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "امسح ملفات المونتاج المؤقتة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "نضف مجلد التصدير من التجارب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل نسخ الباك أب اللي قدمت", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "امسح المسودات بتاعة التصميم", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "نضف مجلد الجامعة من المكرر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل الفواتير المكررة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "امسح ملفات القفل المؤقتة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل السورس المكرر", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "نضف فولدر المودات من البايظ", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "امسح ملفات الـ pak القديمة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل ملفات الطباعة التجريبية", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "نضف فولدر الأكواد من النسخ الزايدة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل الـ target من هنا", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "امسح الـ venv القديم", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "نضف الـ node_modules", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل الـ dist القديم", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "امسح الـ pycache كله", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل ملفات التجربة اللي فشلت", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "نضف الديسكتوب من الاختصارات المكسورة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "شيل الاختصارات اللي مش شغالة", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "امسح الأيقونات الفاضية من سطح المكتب", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}
+{"text": "نضف الأرشيف من النسخ التجريبية", "label": "__ask__", "pack_tag": "ambiguous_cleanup", "section": "4E"}

@@ -1,0 +1,159 @@
+{
+ "move": [
+  "move",
+  "cut"
+ ],
+ "copy": [
+  "copy",
+  "duplicate"
+ ],
+ "trash": [
+  "trash",
+  "delete_shortcut_only",
+  "clean"
+ ],
+ "permanent_delete": [
+  "explicit_permanent_delete"
+ ],
+ "rename": [
+  "rename",
+  "rename_replace",
+  "rename_affix"
+ ],
+ "rename_seq": [
+  "rename_seq"
+ ],
+ "create_folder": [
+  "create_folder"
+ ],
+ "create_file": [
+  "create_file"
+ ],
+ "create_shortcut": [
+  "create_shortcut"
+ ],
+ "organize": [
+  "organize"
+ ],
+ "sort": [
+  "sort",
+  "compound_sort_slice"
+ ],
+ "search": [
+  "search",
+  "find_large_files",
+  "find_duplicates",
+  "find_old_files",
+  "deduplicate",
+  "compound_search_move",
+  "compound_conditional_dedupe"
+ ],
+ "open": [
+  "open",
+  "open_with",
+  "open_terminal_here",
+  "navigate",
+  "nav_back",
+  "nav_forward",
+  "nav_up"
+ ],
+ "reveal": [
+  "reveal",
+  "copy_name",
+  "copy_to_path"
+ ],
+ "shelf_add": [
+  "shelf_add",
+  "pin"
+ ],
+ "shelf_remove": [
+  "shelf_remove",
+  "unpin",
+  "remove_from_recent"
+ ],
+ "shelf_view": [
+  "shelf_view"
+ ],
+ "shelf_clear": [
+  "shelf_clear"
+ ],
+ "count": [
+  "count"
+ ],
+ "info": [
+  "file_info",
+  "disk_space",
+  "hash_checksum"
+ ],
+ "undo": [
+  "undo"
+ ],
+ "redo": [
+  "redo"
+ ],
+ "paste": [
+  "paste"
+ ],
+ "empty_trash": [
+  "empty_trash"
+ ],
+ "restore": [
+  "restore"
+ ],
+ "compress": [
+  "compress"
+ ],
+ "extract": [
+  "extract_archive"
+ ],
+ "view": [
+  "toggle_hidden",
+  "toggle_preview",
+  "toggle_extensions",
+  "change_view",
+  "refresh",
+  "select_all",
+  "select_invert",
+  "select_filter",
+  "deselect",
+  "clear_filter",
+  "clear_search"
+ ],
+ "tabs": [
+  "new_tab",
+  "close_tab",
+  "split_pane"
+ ],
+ "settings": [
+  "app_settings",
+  "set_readonly_hidden",
+  "tag_label",
+  "export_list",
+  "eject_usb",
+  "unlock_process",
+  "cancel_abort"
+ ],
+ "compound": [
+  "compound_advanced",
+  "compound_create_move",
+  "compound_extract_trash",
+  "compound_conditional_trash_except",
+  "compound_conditional_trash_empty",
+  "compound_move_rename",
+  "compound_copy_rename",
+  "compound_shelf_move"
+ ],
+ "__ask__": [
+  "needs_clarification"
+ ],
+ "__out_of_scope__": [
+  "chitchat_out_of_scope",
+  "discuss",
+  "prior_results",
+  "negation",
+  "imperative_carrier"
+ ],
+ "ui_remove": [
+  "ui_remove_not_trash"
+ ]
+}

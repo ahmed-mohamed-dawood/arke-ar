@@ -1,0 +1,350 @@
+{"text": "حجم ملف التقرير.pdf كام؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حجم ملف محدد"}
+{"text": "فولدر الصور ده واخد مساحة قد إيه؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مساحة مجلد"}
+{"text": "كام ملف جوه مجلد الشغل؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عدد العناصر"}
+{"text": "آخر تعديل على ملف الميزانية.xlsx كان إمتى؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تاريخ تعديل"}
+{"text": "هات لي خصائص ملف cv.docx", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خصائص ملف"}
+{"text": "الملف ده اتعمل يوم إيه بالظبط؟", "intent": "info", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تاريخ إنشاء لعنصر محدد"}
+{"text": "نوع وامتداد الملف اللي محدده ده إيه؟", "intent": "info", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "امتداد ملف"}
+{"text": "معلومات ملف backup.zip لو سمحت", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "معلومات عامة"}
+{"text": "تفاصيل فولدر الجامعة كلها", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تفاصيل مجلد"}
+{"text": "المسار الكامل بتاع ملف data.csv فين؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مسار كامل"}
+{"text": "ابعتلي path بتاع مجلد المشاريع", "intent": "info", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مسار إنجليزي"}
+{"text": "show info عن ملف notes.txt", "intent": "info", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مكس عربي إنجليزي"}
+{"text": "properties لـ index.html", "intent": "info", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خصائص إنجليزي"}
+{"text": "get file size بتاع الفيديو ده", "intent": "info", "style": "english_mix", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "حجم محدد"}
+{"text": "في كام فولدر وكام ملف في بارتيشن D؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إحصاء قرص"}
+{"text": "المساحة الفاضية في قرص E كام جيجا؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مساحة متاحة"}
+{"text": "المليان والفاضي في D: قد إيه؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حالة تخزين"}
+{"text": "كام صورة في فولدر الرحلة؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عدد نوع محدد"}
+{"text": "وزن ملف البرزنتيشن.pptx ده كام ميجا؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تعبير عامي وزن=حجم"}
+{"text": "الملف اللي اسمه setup.exe تقيل ولا خفيف؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "استفسار حجم عامي"}
+{"text": "ملف الـ pdf ده فيه كام صفحة؟", "intent": "info", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "ميتاداتا صفحات"}
+{"text": "مدة الفيديو intro.mp4 كام دقيقة؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ميتاداتا فيديو"}
+{"text": "أبعاد الصورة banner.png كام في كام؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "أبعاد صورة"}
+{"text": "حجم الداونلودز دلوقتي واخد قد إيه من الهارد؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حجم مجلد الداونلودز"}
+{"text": "مين أكبر ملف جوه فولدر Downloads؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "معلومات حجمية"}
+{"text": "اعرضلي حجم وعدد ملفات مجلد الفيديو", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حجم+عدد"}
+{"text": "ديني ملخص سريع عن محتوى فولدر الفواتير", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ملخص مجلد"}
+{"text": "الملف ده read only ولا ينفع أعدل عليه؟", "intent": "info", "style": "english_mix", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "صلاحيات ملف"}
+{"text": "وريني صلاحيات الملف config.json", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "صلاحيات"}
+{"text": "إيه الملفات اللي جوة أرشيف work.zip من غير ما أفكه؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "محتوى أرشيف"}
+{"text": "فولدر المستندات فاضي ولا فيه حاجات؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فحص امتلاء"}
+{"text": "إيه صيغة الملف ده بالظبط؟", "intent": "info", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "صيغة ملف"}
+{"text": "تاريخ آخر مرة فتحت فيها ملف العقد.docx؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تاريخ آخر فتح"}
+{"text": "الاختصار ده بيودي على أنهي ملف أصلي؟", "intent": "info", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "هدف اختصار"}
+{"text": "ديني بيانات الاختصار word على الديسكتوب", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بيانات اختصار"}
+{"text": "قولي مواصفات ملف الصوت recording.mp3", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بيانات صوت"}
+{"text": "bitrate بتاع المقطع ده كام؟", "intent": "info", "style": "english_mix", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "ميتاداتا صوت"}
+{"text": "حج الملف report.pdf كام؟", "intent": "info", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي حج=حجم"}
+{"text": "خصاص فولدر الشغل", "intent": "info", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي خصاص"}
+{"text": "معلوامت عن logo.svg", "intent": "info", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي معلوامت"}
+{"text": "المساحه الفاضيه في c كام", "intent": "info", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بدون علامة استفهام وتاء مربوطة"}
+{"text": "تافصيل ملف sheet.xlsx", "intent": "info", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي تافصيل"}
+{"text": "كام ميلف في الديسكتوب؟", "intent": "info", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي ميلف"}
+{"text": "file info", "intent": "info", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "أمر قصير إنجليزي"}
+{"text": "props", "intent": "info", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "اختصار إنجليزي"}
+{"text": "خصائصه", "intent": "info", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "كلمة واحدة للمحدد"}
+{"text": "حجمه كام", "intent": "info", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير للمحدد"}
+{"text": "مساحته قد إيه", "intent": "info", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير للمحدد"}
+{"text": "تفاصيله", "intent": "info", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير للمحدد"}
+{"text": "إمتى اتعدل؟", "intent": "info", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير تاريخ"}
+{"text": "فيه كام حاجة جوه الفولدر ده؟", "intent": "info", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "عد محتوى مجلد محدد"}
+{"text": "إحصائيات مجلد الأرشيف", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إحصاء مجلد"}
+{"text": "الفولدر ده جواه كام جيجا بايت؟", "intent": "info", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "حجم جيجا"}
+{"text": "الملف script.py كام سطر وكم بايت؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بيانات كود"}
+{"text": "وريني معلومات الديسك F كله", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بيانات قرص"}
+{"text": "عدد الصور في folder التصميمات كام؟", "intent": "info", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مكس عربي إنجليزي"}
+{"text": "metadata بتاعت صورة_الغلاف.jpg", "intent": "info", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ميتاداتا"}
+{"text": "الاسم الكامل والامتداد بتاع الملف المختار", "intent": "info", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "اسم+امتداد"}
+{"text": "هات لي checksum أو هاش بتاع installer.iso", "intent": "info", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بصمة ملف"}
+{"text": "ملف المراجعة مخفي ولا ظاهر؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "سمة إخفاء"}
+{"text": "شوف لي حالة قرص التخزين الرئيسي", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حالة قرص"}
+{"text": "وريني عمر ملف العقد القديم ده اتعمل من كام يوم", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عمر ملف"}
+{"text": "أقدم ملف في فولدر المحاضرات تاريخه إيه؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "أقدم ملف"}
+{"text": "أحدث ملف نزل في الداونلودز اسمه وحجمه إيه؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "أحدث ملف"}
+{"text": "احسبلي إجمالي حجم الملفات اللي انا محددها", "intent": "info", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "مجموع أحجام"}
+{"text": "info على مجلد الفواتير", "intent": "info", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مباشر إنجليزي"}
+{"text": "قد إيه فاضي عندي على الهارد؟", "intent": "info", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "مساحة الهارد عامة"}
+{"text": "وريني بطاقة بيانات ملف مشروع_الترم.zip", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بطاقة بيانات"}
+{"text": "كم عنصر جوه سلة المهملات وحجمهم كام؟", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "معلومات سلة بدون تفريغ"}
+{"text": "فحص حجم السلة من غير ما تمسحها", "intent": "info", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "معلومات سلة مع نفي حذف"}
+{"text": "امسح ملف draft_v1.docx ووديه السلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "سلة صريحة"}
+{"text": "ارمي ملف old_notes.txt في سلة المهملات", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "سلة صريحة"}
+{"text": "انقل الفيديو test_cut.mp4 للريسايكل بن", "intent": "trash", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "recycle bin"}
+{"text": "حط فولدر temp_export في السلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "نقل مجلد للسلة"}
+{"text": "ودّي ملف فاتورة_ملغية.pdf للسلة مش حذف نهائي", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تفريق عن حذف نهائي"}
+{"text": "send report_old.xlsx to trash", "intent": "trash", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي"}
+{"text": "move installer_old.exe to recycle bin", "intent": "trash", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي"}
+{"text": "حذف آمن لملف backup_jan.zip على السلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حذف آمن=سلة"}
+{"text": "شيل ملف copy2.png وحطه في السلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مع ذكر السلة صراحة"}
+{"text": "ابعت الملفات اللي محددها لسلة المهملات", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "سلة للمحدد"}
+{"text": "امسح الصورة المحددة للسلة", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "محدد"}
+{"text": "دلت ملف demo.mp4 للبن", "intent": "trash", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تعبير عامي دلت"}
+{"text": "اعملي delete لملف test.log", "intent": "trash", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حذف إنجليزي"}
+{"text": "امسح فولدر cache_old بس خليه في السلة احتياطي", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "سلة احتياطي"}
+{"text": "اتخلص من ملف نسخة_مكررة.pdf في السلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تخلص في السلة"}
+{"text": "امسح مسودة_2025.docx", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حذف افتراضي لملف مسمى"}
+{"text": "امسح ملف junk.tmp", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حذف ملف مسمى"}
+{"text": "دلت ملف screenshot_01.png", "intent": "trash", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي دلت مع اسم"}
+{"text": "ارمي فولدر بروفات_قديمة في الزبالة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي زبالة=سلة"}
+{"text": "حط الملف ده في الزبالة", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "محدد للسلة"}
+{"text": "ودي الفولدر اللي واقف عليه للسلة", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "محدد"}
+{"text": "شيله وارميه في سلة المحذوفات", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "محدد مع سلة"}
+{"text": "مسح ملف archive_2023.rar", "intent": "trash", "style": "short", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "قصير"}
+{"text": "trash ملف sample.txt", "intent": "trash", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي"}
+{"text": "del old_video.avi", "intent": "trash", "style": "short", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "اختصار ديل"}
+{"text": "امسحه للسلة", "intent": "trash", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير للمحدد"}
+{"text": "على السلة", "intent": "trash", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير"}
+{"text": "للمهملات", "intent": "trash", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير"}
+{"text": "ارميه في السلة", "intent": "trash", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير"}
+{"text": "دلت المحدد", "intent": "trash", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير"}
+{"text": "حذف ملف الشرح_القديم.pptx", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "اسم ملف عربي"}
+{"text": "امسح ملف العرض التجريبي.pptx وحطه بالسلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مسافات"}
+{"text": "امسح اختصار اللعبه القديمة على الديسكتوب", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حذف اختصار"}
+{"text": "شيل ملف النسخة الاحتياطية الملغاة للسلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "وصفي للسلة"}
+{"text": "امسحلك ملف debug.log من فولدر المشروع", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تحديد مسار"}
+{"text": "ارمي صور التيست test_1.jpg و test_2.jpg في السلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ملفين مسميين"}
+{"text": "شيل ملف error.txt ده حطه في الريسايكل", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ريسايكل"}
+{"text": "نزل ملف out.bak لسلة المهملات", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي نزل للسلة"}
+{"text": "ركن الملف ده في السلة", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "عامي ركن"}
+{"text": "اعزله في سلة المهملات مؤقتاً", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "عامي اعزله للسلة"}
+{"text": "احذف مجلد النسخة_التجريبية", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فصحى احذف"}
+{"text": "ممسح ملف temp.csv", "intent": "trash", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي ممسح"}
+{"text": "امسخ ملف draft.pdf للسله", "intent": "trash", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي امسخ"}
+{"text": "ارمس ملف old.zip في الزباله", "intent": "trash", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي ارمس"}
+{"text": "ودى الملف دا السله", "intent": "trash", "style": "typo", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "ألف مقصورة وتاء"}
+{"text": "دليت لفايل test.txt", "intent": "trash", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فرانكو عربي دليت"}
+{"text": "شل ملف trash_me.txt ع السلة", "intent": "trash", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي مختصر ع"}
+{"text": "امصح الصورة old_banner.png", "intent": "trash", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي امصح"}
+{"text": "ارمي الفايل المكرر ده ف السله", "intent": "trash", "style": "typo", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "اختصار ف"}
+{"text": "حذف للسله الملف اللي اسمه try1.docx", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ترتيب مقلوب"}
+{"text": "ملف demo_old.zip خده على السلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "المفعول قبل الفعل"}
+{"text": "فولدر التجارب_القديمة امسحه ووديه السلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "المفعول قبل الفعل"}
+{"text": "شيل ملف التست بس ارميه في السلة متمحيهوش نهائي", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تمييز عن الحذف النهائي"}
+{"text": "الغي ملف نسخة_غلط.xlsx وخليه في الريسايكل بن", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "الغي+سلة"}
+{"text": "كنسلي ملف log_old.txt على السلة", "intent": "trash", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "كنسلي=الغي"}
+{"text": "طير الملف القديم ده", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية حذف للتصعيد فقط"}
+{"text": "طيرلي البتاع ده", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية حذف للتصعيد فقط"}
+{"text": "ولع في الملفات الزيادة دي", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية حذف مجازية"}
+{"text": "خلصني من الزحمة اللي هنا", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية تنظيف/حذف غامضة"}
+{"text": "فوقني من الكراكيب دي", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية حذف"}
+{"text": "هفّ الملف المعفن ده", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية هف=اطرده/امسحه"}
+{"text": "نضفلي الديسكتوب من البواقي", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية تنظيف غامضة"}
+{"text": "شوط الفولدر ده بره", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية شوط"}
+{"text": "اطرد الفايل ده من هنا للسلة", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية اطرد للسلة"}
+{"text": "فرم الملف الزبالة ده", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية فرم"}
+{"text": "سفر الملفات التالفة دي", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية سفر"}
+{"text": "مش عايز أشوف وش الملف ده تاني", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "تعبير مجازي للحذف"}
+{"text": "كنّس الفولدر ده من الحاجات الميتة", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية كنس"}
+{"text": "اعملي عملية تطهير للملفات البايظة", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "مجاز تنظيف"}
+{"text": "اركن الكراكيب دي بره جهازى للسلة", "intent": "trash", "style": "colloquial", "has_explicit_target": false, "subset": "slang_escalate", "split": "train", "notes": "عامية كراكيب+سلة"}
+{"text": "غيّر اسم ملف report.pdf خليه تقرير_مارس.pdf", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إعادة تسمية صريحة"}
+{"text": "سمّي فولدر New Folder باسم شغل_العملاء", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تسمية مجلد"}
+{"text": "rename file data.csv to sales_2026.csv", "intent": "rename", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي"}
+{"text": "بدل اسم الصورة IMG_102.jpg لـ غلاف_الكتاب.jpg", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي بدل"}
+{"text": "عدل اسم ملف cv.docx خليه السيرة_الذاتية_أحمد.docx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تعديل اسم"}
+{"text": "عايز أسمي الملف ده فاتورة_كهرباء", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "اسم جديد للمحدد"}
+{"text": "خلي اسم الفولدر اللي واقف عليه مشاريع_تخرج", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "مجلد محدد"}
+{"text": "غيّر اسمه لـ نهائي_v2", "intent": "rename", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير للمحدد"}
+{"text": "rename لـ backup_final.zip", "intent": "rename", "style": "english_mix", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير إنجليزي"}
+{"text": "سميه مشروع_جديد", "intent": "rename", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "كلمة واحدة"}
+{"text": "حط كلمة قديم_ في أول اسم ملف العقد.docx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بادئة prefix"}
+{"text": "ضيف _final في آخر اسم الملف ده", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "لاحقة suffix"}
+{"text": "ضيف التاريخ بتاع النهارده في آخر اسم ملف الميزانية.xlsx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إضافة تاريخ"}
+{"text": "شيل المسافات من اسم ملف my report file.pdf وبدلها بشرطة", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تنظيف اسم"}
+{"text": "شيل كلمة copy من اسم ملف logo_copy.png", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "حذف جزء من اسم"}
+{"text": "بدل كلمة draft بكلمة final في اسم ملف proposal_draft.docx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "استبدال نص في اسم"}
+{"text": "غيّر امتداد ملف notes.txt خليه notes.md", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تغيير امتداد"}
+{"text": "حوّل اسم كل الصور المحددة لترقيم متسلسل img_01 و img_02", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "إعادة تسمية جماعية"}
+{"text": "رقملي الملفات اللي في فولدر الفواتير بالترتيب", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ترقيم جماعي"}
+{"text": "اعملي إعادة تسمية جماعية لكل صور الرحلة", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تسمية جماعية"}
+{"text": "زود كلمة مسودة قبل اسم الملف اللي محدده", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "بادئة للمحدد"}
+{"text": "اكتب اسم الملف بالحروف الكابيتال", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تحويل حالة أحرف"}
+{"text": "خلي اسم ملف HEADER.PNG كله small letters", "intent": "rename", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تحويل حروف صغيرة"}
+{"text": "سمي الملف الجديد ده باسم أرشيف_الصيف", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تسمية محدد"}
+{"text": "ممكن تخلي اسم ملف video1.mp4 يبقى شرح_الدرس_الاول.mp4؟", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "سؤال مؤدب"}
+{"text": "صلّح الإملاء في اسم ملف تقرر.docx خليه تقرير.docx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تصحيح اسم"}
+{"text": "امسح كلمة جديد من اسم الفولدر", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "حذف كلمة من اسم مش حذف ملف!"}
+{"text": "شيل الأقواس والأرقام الزيادة من اسم ملف file (1).pdf", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تنظيف اسم مع شيل!"}
+{"text": "شيل (نسخة) من آخر اسم ملف العقد (نسخة).docx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تسمية مش حذف"}
+{"text": "احذف كلمة old من اسم الملف فقط", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "استبدال/حذف كلمة بالاسم مش الملف"}
+{"text": "نقل الاسم من عربي لإنجليزي لملف فواتير.xlsx خليه invoices.xlsx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "اسم مش نقل ملف"}
+{"text": "تعديل اسم فولدر الشغ القديم لـ أرشيف_2025", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مجلد"}
+{"text": "اسم الفولدر ده وحش خليه صور_العائلة", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "أسلوب طبيعي"}
+{"text": "لو سمحت عاوز اغير مسمى الملف ده", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "بدون اسم جديد=يطلب لاحقاً"}
+{"text": "اعمل rename للملف ده", "intent": "rename", "style": "english_mix", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "إعادة تسمية عامة"}
+{"text": "غير اسمي للملف ده لـ list.txt", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "عامي مع اسم"}
+{"text": "بدّلي اسم الملف a.txt بـ b.txt", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "قصير"}
+{"text": "سمّى المجلد دا مراجعات", "intent": "rename", "style": "typo", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "ألف مقصورة"}
+{"text": "غسر اسم ملف doc.pdf لـ doc2.pdf", "intent": "rename", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي غسر"}
+{"text": "رينيم لـ chart.png خليه graph.png", "intent": "rename", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فرانكو رينيم"}
+{"text": "تغير اسم ملف sheet1.xlsx لـ مصاريف.xlsx", "intent": "rename", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تغير بدل تغيير"}
+{"text": "عدل مسمى فايل main.py لـ app.py", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "كود"}
+{"text": "سمّي اللي أنا مختاره invoice_may", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "محدد"}
+{"text": "لصق كلمة نهائي_ قدام اسم الملف", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تسمية مش paste"}
+{"text": "لزق التاريخ جمب اسم ملف الجرد.xlsx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تسمية مش paste"}
+{"text": "رجع اسم ملف image_final.png خليه original.png", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إرجاع اسم محدد مش undo"}
+{"text": "غير اسم ملف صورة1 إلى غلاف", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فصحى إلى"}
+{"text": "اتفضل غير اسم مجلد Downloads_tmp لـ مؤقت", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مؤدب"}
+{"text": "ارفق كلمة مهم في بداية اسم الملف ده", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "بادئة"}
+{"text": "خلي الملف ده يتسمى عرض_تقديمي_نهائي.pptx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "يتسمى"}
+{"text": "سجل اسم الملف ده على إنه العقد_الموقع.pdf", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تسمية"}
+{"text": "تحديث اسم ملف script_v1.sh لـ script_v2.sh", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إصدار"}
+{"text": "رقّم صور الحفلة من 1 لـ 50", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ترقيم جماعي"}
+{"text": "خلي كل ملفات txt في الفولدر ده تبدأ بكلمة note_", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بادئة جماعية"}
+{"text": "بدل الشرطة السفلية بمسافة في اسم الملف ده", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "استبدال رموز"}
+{"text": "امسح الأرقام العشوائية من اسم ملف DSC_8842_99.jpg", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تنظيف اسم"}
+{"text": "شيل الامتداد الزيادة .txt من اسم ملف data.csv.txt", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تصحيح امتداد مزدوج"}
+{"text": "فولدر الصور_القديمه غير اسمه لـ ذكريات", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "المفعول قبل الفعل"}
+{"text": "ملف budget.xlsx سميه ميزانية_البيت.xlsx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "المفعول قبل الفعل"}
+{"text": "اكتبه باسم تاني وليكن ملخص_الدرس.pdf", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "صياغة طبيعية"}
+{"text": "mv_name logo.png brand_logo.png", "intent": "rename", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "أمر مختصر"}
+{"text": "بدل الحرف الأول من اسم ملف test.txt ليكون كابيتال", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تعديل حالة حرف"}
+{"text": "ضيف رقم النسخة v3 في نهاية اسم المشروع", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إضافة رقم إصدار"}
+{"text": "سمي الملفين المحددين بنفس الاسم مع رقم 1 و 2", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تسمية زوج"}
+{"text": "عدل اسم الشورت كات ده لـ المتصفح", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تسمية اختصار"}
+{"text": "غير اسم الفولدر اللي اسمه جديد لـ عملاء_القاهرة", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فولدر"}
+{"text": "تسمية ملف المذكرة باسم محاضرة_3.docx", "intent": "rename", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مصدر تسمية"}
+{"text": "re-name file test.json to config.json", "intent": "rename", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "شرطة"}
+{"text": "رنم الملف ده لـ final", "intent": "rename", "style": "typo", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "فرانكو مختصر"}
+{"text": "بدّل التسمية بتاعت ملف الشيت ده", "intent": "rename", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تسمية"}
+{"text": "وريني مكان ملف report.pdf في الإكسبلورر", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إظهار في المستعرض"}
+{"text": "افتح الفولدر اللي فيه ملف فاتورة_مايو.xlsx", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فتح المجلد الحاوي"}
+{"text": "وديني عند ملف cv.docx من غير ما تفتحه", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إظهار دون تشغيل"}
+{"text": "show in folder لملف installer.exe", "intent": "reveal", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي"}
+{"text": "reveal file logo.png in explorer", "intent": "reveal", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي صريح"}
+{"text": "افتح مكان الملف ده", "intent": "reveal", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير للمحدد"}
+{"text": "وريني فين مكانه بالظبط", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تحديد مكان"}
+{"text": "حددلي مكان ملف setup.zip في مجلده", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تظليل في المجلد"}
+{"text": "افتح مسار الاختصار ده ووريني الملف الأصلي فين", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "Open file location"}
+{"text": "open file location بتاع Chrome على الديسكتوب", "intent": "reveal", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عبارة ويندوز مشهورة"}
+{"text": "اظهرلي ملف config.ini جوه الفولدر بتاعه", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إظهار"}
+{"text": "قف على ملف backup.rar جوه الإكسبلورر", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "وقوف وتظليل"}
+{"text": "علملي عليه في المجلد بتاعه", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تظليل"}
+{"text": "فين ملف العقد.docx؟ افتحلي المجلد بتاعه", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "سؤال + إظهار"}
+{"text": "خليني أشوف الملف ده موجود في أنهي فولدر", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "إظهار المكان"}
+{"text": "هات لي المجلد الأب بتاع ملف script.py", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "المجلد الأب"}
+{"text": "اطلع بالفولدر اللي جواه ملف invoice_12.pdf", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مجلد حاوي"}
+{"text": "اعرض موقع ملف design.psd على القرص", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فصحى موقع"}
+{"text": "وريني مكان الصورة المحددة جوه الهارد", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "محدد"}
+{"text": "show location", "intent": "reveal", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير إنجليزي"}
+{"text": "locate video_intro.mp4", "intent": "reveal", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي locate"}
+{"text": "jump to file index.html", "intent": "reveal", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي"}
+{"text": "روح لمكان ملف readme.md وظلله", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ذهاب وتظليل"}
+{"text": "افتح ويندوز إكسبلورر على ملف movie.mkv", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إكسبلورر صريح"}
+{"text": "بس افتحلي مكان الملف متشغلوش", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "نفي تشغيل + إظهار"}
+{"text": "عايز أروح للفولدر اللي ساكن فيه ملف data.db", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي ساكن فيه"}
+{"text": "فكك من فتحه، وديني مكانه بس", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تأكيد reveal مش open"}
+{"text": "أظهرلي الملف الأصلي بتاع الشورت كات ده", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "هدف اختصار"}
+{"text": "locate in explorer", "intent": "reveal", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير إنجليزي"}
+{"text": "فينه في الملفات؟", "intent": "reveal", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "عامي قصير"}
+{"text": "وريني مكانه", "intent": "reveal", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "قصير"}
+{"text": "مكانه فين على الجهاز؟", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "سؤال موقع"}
+{"text": "افتح مكانه في المستكشف", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "مستكشف"}
+{"text": "وصّلني لمجلد ملف audio.wav", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "وصّلني"}
+{"text": "اروح ازاي لمكان الملف ده؟ افتحهولي في المجلد", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تعبير طويل"}
+{"text": "تظليل ملف main.rs في المسار بتاعه", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تظليل"}
+{"text": "وريني ملف notes.txt مستخبي في أنهي فولدر", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مستخبي=مكانه"}
+{"text": "شاورلي على ملف العقد جوه الفولدر", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي شاورلي"}
+{"text": "highlight budget.xlsx in folder", "intent": "reveal", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي"}
+{"text": "open containing folder لملف pic.jpg", "intent": "reveal", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "containing folder"}
+{"text": "روح للمجلد اللي محطوط فيه ملف app.exe", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ذهاب للمجلد"}
+{"text": "افتح المجلد اللي يحتوي على ملف الشرح.pdf", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فصحى"}
+{"text": "اقف على ملف المشروع في الاكسبلورر", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "وقوف"}
+{"text": "اظهر ملف tax_2025.pdf في نافذة الملفات", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إظهار"}
+{"text": "افتح موقع الملف ده", "intent": "reveal", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "Open file location مترجم"}
+{"text": "مكان الملف", "intent": "reveal", "style": "short", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "كلمتين"}
+{"text": "وديني لفولدر الصورة دي", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "محدد"}
+{"text": "اقفل تشغيله ووريني بس هو فين", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "عامي"}
+{"text": "مش عايز أفتحه عايز أعرف مكانه في المجلد", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "تمييز عن open"}
+{"text": "اورني مكان ملف doc.pdf", "intent": "reveal", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "خطأ إملائي اورني"}
+{"text": "افتح مكان الفايل دا ف الاكسبلورر", "intent": "reveal", "style": "typo", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "اختصار ف ودا"}
+{"text": "اظهرلى ملف sheet.xlsx ف مجلده", "intent": "reveal", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ألف مقصورة"}
+{"text": "ودينى عند ملف test.txt", "intent": "reveal", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ألف مقصورة"}
+{"text": "شاور لى ع مكان الشورت كات ده", "intent": "reveal", "style": "typo", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "عامي ع"}
+{"text": "فولدر ملف presentation.pptx فين بالظبط افتحه", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مجلد حاوي"}
+{"text": "هات مكان ملف اللوج ده من ع الهارد", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مكان ملف"}
+{"text": "reveal للي أنا واقف عليه", "intent": "reveal", "style": "english_mix", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "محدد"}
+{"text": "ابعتني ع المجلد بتاع الملف ده", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "عامي ابعتني"}
+{"text": "وصلني بالملف الأصلي بتاع النسخة المختصرة دي", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "هدف اختصار"}
+{"text": "وريني موقع آخر ملف نزلته في الداونلودز", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "أحدث ملف"}
+{"text": "قفلي على ملف التحديث.exe في مجلد التنزيلات", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "قفلي=ظلل لي"}
+{"text": "اظهر ملف الصوره في مساره الطبيعي", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مساره"}
+{"text": "اعرضلي مكانه في الدوك مش تفتحه", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "الأثير/الدوك"}
+{"text": "بيترمي فين ملف ده؟ افتح الفولدر بتاعه", "intent": "reveal", "style": "colloquial", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "عامي"}
+{"text": "تحديد موقع ملف archive.7z", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تحديد موقع"}
+{"text": "افتح الداريكتوري بتاع ملف server.js", "intent": "reveal", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "directory"}
+{"text": "open parent dir بتاع الملف ده", "intent": "reveal", "style": "english_mix", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "parent dir"}
+{"text": "show target لملف الشورت كات", "intent": "reveal", "style": "english_mix", "has_explicit_target": false, "subset": "selection", "split": "train", "notes": "show target"}
+{"text": "خذني للملف report_q4.pdf جوه الفولدر", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فصحى خذني"}
+{"text": "عايز أشوف ملف المخطط.dwg متحدد في مكانه", "intent": "reveal", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "متحدد في مكانه"}
+{"text": "اعمل ملف نصي جديد باسم ملاحظات.txt", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ملف نصي"}
+{"text": "أنشئ ملف word جديد اسمه تقرير_العمل.docx", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "وورد"}
+{"text": "اعمللي فايل جديد إكسل اسمه ميزانية.xlsx", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إكسل"}
+{"text": "create new file notes.md", "intent": "create_file", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي ماركداون"}
+{"text": "new txt file اسمه todo.txt", "intent": "create_file", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مكس"}
+{"text": "اعملي ملف فاضي باسم test.txt هنا", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ملف فارغ هنا"}
+{"text": "كريت ملف جديد data.json على الديسكتوب", "intent": "create_file", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي كريت json"}
+{"text": "اعمل ملف markdown اسمه readme.md جوه مجلد المشروع", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "جوه مسار"}
+{"text": "افتحلي ملف وورد فاضي جديد وحطه في المستندات باسم خطة.docx", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنشاء وورد جديد"}
+{"text": "اعمل ملف باوربوينت جديد اسمه عرض.pptx", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "باوربوينت"}
+{"text": "اعمل فايل csv فاضي باسم عملاء.csv", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "CSV"}
+{"text": "اعمل ملف python اسمه main.py في الفولدر ده", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بايثون"}
+{"text": "اعمل ملف html جديد باسم index.html", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "HTML"}
+{"text": "أنشئ ملف جديد باسم style.css", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "CSS"}
+{"text": "اضف ملف script.js هنا", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "JS"}
+{"text": "حطلي ملف نص جديد في فولدر الشغل اسمه أفكار.txt", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "في مجلد محدد"}
+{"text": "ولد ملف فاضي config.yaml", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنشاء yaml"}
+{"text": "اعمل ملف جديد .env هنا", "intent": "create_file", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ملف مخفي/إعدادات"}
+{"text": "عايز اعمل ملف تيكست جديد", "intent": "create_file", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "نوع بدون اسم"}
+{"text": "اعمل ملف نوت باد جديد", "intent": "create_file", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "نوتباد=txt"}
+{"text": "اعملي فايل txt فاضي", "intent": "create_file", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "قصير"}
+{"text": "اعمل ملف وورد جديد", "intent": "create_file", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "بدون اسم"}
+{"text": "اعمل شيت إكسل جديد باسم مصاريف_الشهر.xlsx", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "شيت إكسل"}
+{"text": "سوي ملف جديد باسم قائمة_المشتريات.txt", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي سوي"}
+{"text": "طلّع ملف تكست جديد هنا اسمه تذكير.txt", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي طلع"}
+{"text": "اخلق ملف فاضي باسم scratch.md", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عامي اخلق"}
+{"text": "نفذ إنشاء ملف memo.txt جوه بارتيشن D", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنشاء في قرص"}
+{"text": "make file summary.txt", "intent": "create_file", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إنجليزي"}
+{"text": "touch app.log", "intent": "create_file", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "أمر يونكس touch"}
+{"text": "new file plan.docx", "intent": "create_file", "style": "short", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "قصير إنجليزي"}
+{"text": "ملف txt جديد", "intent": "create_file", "style": "short", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "قصير"}
+{"text": "فايل جديد اسمه draft", "intent": "create_file", "style": "short", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "قصير"}
+{"text": "أنشئ مستند فارغ جديد", "intent": "create_file", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "فصحى مستند"}
+{"text": "اعمل ملف pdf فاضي باسم غلاف.pdf", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "PDF"}
+{"text": "اعمل ملف rust جديد اسمه lib.rs", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "Rust"}
+{"text": "اعمل ملف toml باسم Cargo.toml", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "TOML"}
+{"text": "اعمل ملف txt جديد جوه Downloads اسمه links.txt", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "في Downloads"}
+{"text": "ملف جديد باسم أسئلة.txt ع الديسكتوب", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "على الديسكتوب"}
+{"text": "اعمل ملف جديد فيه كلمة مرحبا واسمه hello.txt", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ملف بمحتوى مبدئي"}
+{"text": "اعملي ملف نصي واكتب فيه قائمة حاجات واسمه list.txt", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "بمحتوى"}
+{"text": "ضيف ملف جديد للمشروع اسمه notes_v2.md", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "إضافة ملف"}
+{"text": "عمل ملف جديد باسم تقرير.docx", "intent": "create_file", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "عمل بدل اعمل"}
+{"text": "انشاء فايل تيكست جديد", "intent": "create_file", "style": "typo", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "همزة ناقصة"}
+{"text": "اعملى ملف وورد جدييد اسمه السيرة.docx", "intent": "create_file", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "أخطاء إملائية"}
+{"text": "كريت فايل اكسيل جديد مصروفات.xlsx", "intent": "create_file", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فرانكو اكسيل"}
+{"text": "ملف نصي جدييد باسم m.txt", "intent": "create_file", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "مد حرف"}
+{"text": "نيو فايل باسم test.txt", "intent": "create_file", "style": "typo", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "فرانكو نيو فايل"}
+{"text": "اعمل فايل تكست بسرعه", "intent": "create_file", "style": "typo", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "عامي بدون اسم"}
+{"text": "عاوز فايل فاضي هنا عشان اكتب فيه", "intent": "create_file", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "طلب طبيعي"}
+{"text": "جهزلي ملف فاضي أسميه مسودة_العقد.docx", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "جهزلي"}
+{"text": "اصنع ملف نصي باسم سجل_اليوم.txt", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "اصنع"}
+{"text": "محتاج ملف جدول بيانات جديد باسم جدول_الدراسة.xlsx", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "جدول بيانات"}
+{"text": "اعمل ملف دفعي batch اسمه run.bat", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "bat"}
+{"text": "اعمل ملف بور شيل جديد اسمه clean.ps1", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ps1"}
+{"text": "اعملي ملف sql جديد اسمه schema.sql", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "sql"}
+{"text": "احط ملف جديد هنا اسمه log_today.txt", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "احط=أنشئ"}
+{"text": "اعمل ملف xml جديد باسم settings.xml", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "xml"}
+{"text": "ممكن تعملي ملف نصي جديد هنا اسمه أرقام.txt؟", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "سؤال مؤدب"}
+{"text": "محتاج أنشئ ملف docx جديد للمحاضرة الخامسة", "intent": "create_file", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "docx وصفي"}
+{"text": "اعمل ملف سيرة ذاتية فاضي بصيغة word", "intent": "create_file", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "صيغة word"}
+{"text": "create blank spreadsheet باسم budget.xlsx", "intent": "create_file", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "spreadsheet"}
+{"text": "create empty document هنا باسم intro.docx", "intent": "create_file", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "empty doc"}
+{"text": "add new file called tasks.txt", "intent": "create_file", "style": "english_mix", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "called"}
+{"text": "اعمل ملف تكست تاني باسم مهام_بكرة.txt", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "تاني"}
+{"text": "اعمل ملف جديد من نفس نوع الملف ده باسم copy_template.md", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "نفس النوع"}
+{"text": "حط ملف index.txt في مجلد الأرشيف", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "في مجلد"}
+{"text": "كوّن ملف بيانات جديد باسم stats.csv", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "كوّن"}
+{"text": "ابدأ ملف جديد باسم chapter1.md", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "ابدأ ملف"}
+{"text": "افتح ملف نصي جديد وحطه باسم quick.txt على سطح المكتب", "intent": "create_file", "style": "colloquial", "has_explicit_target": true, "subset": "core", "split": "train", "notes": "سطح المكتب"}
+{"text": "اعمل ملف نصي فاضي بس مش فولدر", "intent": "create_file", "style": "colloquial", "has_explicit_target": false, "subset": "core", "split": "train", "notes": "تمييز عن create_folder"}

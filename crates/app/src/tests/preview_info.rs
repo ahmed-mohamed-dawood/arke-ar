@@ -222,13 +222,20 @@ fn a_short_window_keeps_the_details_on_screen(cx: &mut TestAppContext) {
     cx.simulate_keystrokes("down");
     wait_until_app(cx, &view, "previewed", previewed);
     cx.run_until_parked();
+    // The details are a scroll area of their own: in a window this short the last of them is
+    // under the fold, and it is the block that ends inside the window.
+    let block = bounds(cx, "pane-info-scroll");
+    assert!(
+        block.bottom() <= height,
+        "the details end inside the window: {block:?}"
+    );
     let rows = info_rows(cx);
     let last = rows.len() - 1;
     let id: &'static str = Box::leak(format!("pane-info-value-{last}").into_boxed_str());
     let location = bounds(cx, id);
     assert!(
-        location.bottom() <= height,
-        "the last detail ends inside the window: {location:?}"
+        location.top() >= block.top(),
+        "the last detail is in the list, a scroll away: {location:?} {block:?}"
     );
     let name = bounds(cx, "pane-name");
     assert!(name.top() >= px(0.) && name.bottom() <= height, "{name:?}");

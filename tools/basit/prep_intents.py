@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Clean, fold and balance a بسيط intent corpus into fastText's own format.
+
+The folding is not re-implemented here: every sentence is piped through the crate's own
+`rules` binary (`cargo run -p arke-smart-assist-core --bin rules`), so the corpus a model is
+trained on is spelled exactly the way the assistant spells a sentence it is given.
+
+    python3 prep_intents.py --input 40k.jsonl --labels labels.json --out work/
+
+What it does, in order:
+  1. reads JSONL, taking the sentence from text/sentence/input/query and the intent from
+     underlying_action/action/label/intent (a list means more than one intent; the corpus's own
+     `underlying_action` wins because that is the action behind a sentence that carries one);
+  2. folds each sentence with `rules` and drops the empty ones;
+  3. maps labels to the app's own names through labels.json (aliases -> canonical), and drops
+     rows whose label is not one of them (counted, never silently);
+  4. removes exact duplicates and conflicts (one folded sentence with two different intents);
+  5. balances the classes to --cap per intent, keeping the shortest sentences first;
+  6. writes train.txt / valid.txt (fastText: `__label__intent text`), labels.txt and report.json.
+"""
+import argparse
+import json
+import os
+import random
+import subprocess
+import sys
+
+SENTENCE_KEYS = ("text", "sentence", "input", "query", "utterance")
+LABEL_KEYS = ("underlying_action", "label", "intent", "labels", "intents", "target", "action")
+
+
+def read_rows(path):
+    rows = []
+    with open(path, encoding="utf-8") as handle:
+        for number, line in enumerate(handle, 1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                print(f"  line {number}: not JSON, skipped", file=sys.stderr)
+                continue
+            sentence = next((row[k] for k in SENTENCE_KEYS if isinstance(row.get(k), str)), None)
+            labels = next((row[k] for k in LABEL_KEYS if row.get(k) is not None), None)
+            if isinstance(labels, str):
+                labels = [labels]
+            if not sentence or not labels:
+                continue
+            rows.append((sentence, [str(label) for label in labels]))
+    return rows
+
+
+INSTRUCTION_MARKERS = (
+    "موصى بها", "سطر تغطي", "إضافة اختيارية", "ملحق", "القسم", "الهدف:", "الإجمالي",
+)
+
+
+def is_instruction(sentence):
+    """True for a line that talks about the pack rather than being a command in it."""
+    if any(marker in sentence for marker in INSTRUCTION_MARKERS):
+        return True
+    # "…:" with a number in it is a heading or a tally, never something a person says to a machine.
+    return sentence.rstrip().endswith(":") or (":" in sentence and any(ch.isdigit() for ch in sentence))
+
+
+def fold(sentences, rules_bin):
+    """rules_text of every sentence, through the crate itself."""
+    payload = "\n".join(sentence.replace("\n", " ") for sentence in sentences) + "\n"
+    result = subprocess.run(
+        [rules_bin], input=payload, capture_output=True, text=True, check=True
+    )
+    folded = result.stdout.split("\n")
+    if len(folded) < len(sentences):
+        raise SystemExit("the rules binary returned fewer lines than it was given")
+    return folded[: len(sentences)]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--input", required=True)
+    parser.add_argument("--labels", required=True, help="JSON: {canonical: [aliases...]}")
+    parser.add_argument("--out", default="work")
+    parser.add_argument("--cap", type=int, default=2000, help="most rows kept per intent")
+    parser.add_argument("--valid", type=float, default=0.1, help="share held out for evaluation")
+    parser.add_argument("--rules-bin", default="target/debug/rules")
+    parser.add_argument("--seed", type=int, default=7)
+    args = parser.parse_args()
+
+    with open(args.labels, encoding="utf-8") as handle:
+        canonical = json.load(handle)
+    alias = {}
+    for name, aliases in canonical.items():
+        alias[name.lower()] = name
+        for other in aliases:
+            alias[other.lower()] = name
+
+    rows = read_rows(args.input)
+    folded = fold([sentence for sentence, _ in rows], args.rules_bin)
+
+    report = {"read": len(rows), "empty": 0, "unknown_label": {}, "conflicts": 0, "duplicates": 0,
+              "not_a_sentence": 0}
+    kept = {}
+    for (sentence, labels), text in zip(rows, folded):
+        if not text:
+            report["empty"] += 1
+            continue
+        if is_instruction(sentence):
+            # A pack can carry notes about itself — an appendix line, a "recommended addition".
+            # It looks like a sentence to a tokeniser and would be learned as a command.
+            report["not_a_sentence"] += 1
+            continue
+        mapped = sorted({alias.get(label.lower()) for label in labels} - {None})
+        for label in labels:
+            if label.lower() not in alias:
+                report["unknown_label"][label] = report["unknown_label"].get(label, 0) + 1
+        if not mapped:
+            continue
+        if len(mapped) > 1:
+            # One sentence, two intents: the model would learn a coin toss.
+            report["conflicts"] += 1
+            continue
+        kept.setdefault(text, set()).add(mapped[0])
+
+    pairs = []
+    for text, labels in kept.items():
+        if len(labels) > 1:
+            report["conflicts"] += 1
+            continue
+        pairs.append((next(iter(labels)), text))
+    # Every row that folded into a sentence already counted is a duplicate, whether its labels
+    # agreed with the first or not (a disagreement is counted as a conflict above).
+    report["duplicates"] = max(
+        0,
+        report["read"] - report["empty"] - report["conflicts"] - len(kept),
+    )
+
+    by_intent = {}
+    for label, text in pairs:
+        by_intent.setdefault(label, []).append(text)
+    balanced = []
+    for label, texts in by_intent.items():
+        texts.sort(key=lambda text: (len(text), text))
+        balanced.extend((label, text) for text in texts[: args.cap])
+
+    random.Random(args.seed).shuffle(balanced)
+    cut = int(len(balanced) * (1 - args.valid))
+    os.makedirs(args.out, exist_ok=True)
+    for name, chunk in (("train.txt", balanced[:cut]), ("valid.txt", balanced[cut:])):
+        with open(os.path.join(args.out, name), "w", encoding="utf-8") as handle:
+            for label, text in chunk:
+                handle.write(f"__label__{label} {text}\n")
+    with open(os.path.join(args.out, "labels.txt"), "w", encoding="utf-8") as handle:
+        for label in sorted(by_intent):
+            handle.write(f"{label}\n")
+
+    report["kept"] = len(balanced)
+    report["per_intent"] = {label: min(len(texts), args.cap) for label, texts in sorted(by_intent.items())}
+    report["dropped_by_cap"] = sum(max(0, len(texts) - args.cap) for texts in by_intent.values())
+    with open(os.path.join(args.out, "report.json"), "w", encoding="utf-8") as handle:
+        json.dump(report, handle, ensure_ascii=False, indent=2, sort_keys=True)
+    print(json.dumps({k: v for k, v in report.items() if k != "per_intent"}, ensure_ascii=False))
+    for label, count in report["per_intent"].items():
+        print(f"  {label}: {count}")
+
+
+if __name__ == "__main__":
+    main()

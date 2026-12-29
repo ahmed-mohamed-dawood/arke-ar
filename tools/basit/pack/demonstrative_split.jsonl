@@ -1,0 +1,28 @@
+{"text": "امسح ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "امسح الملف ده", "label": "trash", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "احذف ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "احذف الصورة دي", "label": "permanent_delete", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "شيل ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "شيل الفيديو ده", "label": "trash", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "امسح الزفت ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "امسح التقرير ده", "label": "trash", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "طير البتاع ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "طير المجلد ده", "label": "trash", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "نضف ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "نضف الفولدر ده", "label": "organize", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "رتب ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "رتب المجلد ده", "label": "organize", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "فضي ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "فضي التنزيلات", "label": "organize", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "انقل ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "انقل الملف ده للديسكتوب", "label": "move", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "حرك ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "حرك الصور دي للمجلد", "label": "move", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "ودي ده هناك", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "ودي التقرير للمستندات", "label": "move", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "انسخ ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "انسخ الملف ده", "label": "copy", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "كوبي ده", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "كوبي الصور دي على الديسكتوب", "label": "copy", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "شيل ده من المفضلة", "label": "__ask__", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}
+{"text": "شيل الملف ده من المفضلة", "label": "shelf_remove", "pack_tag": "demonstrative_split", "note": "pointer alone asks, pointer after a named thing acts"}

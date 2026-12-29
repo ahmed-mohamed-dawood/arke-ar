@@ -1008,6 +1008,9 @@ access.restore_all:
 access.empty_bin:
   en: "E"
   ar: "غ"
+access.convert_to:
+  en: "N"
+  ar: "و"
 menu.convert_to:
   en: "Convert to…"
   ar: "تحويل إلى…"

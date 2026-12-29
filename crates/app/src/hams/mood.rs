@@ -70,9 +70,9 @@ impl Mood {
         }
     }
 
-    /// How long until this mood could change on its own: the nearest threshold ahead, and no
-    /// less than [`LEAST`]. The window sleeps exactly this long, so a mood that cannot change for
-    /// three minutes costs nothing for three minutes.
+    /// How long until this mood could change on its own: the nearest threshold ahead. One that is
+    /// already due gets [`LEAST`], so it cannot spin the clock. The window sleeps exactly this
+    /// long, so a mood that cannot change for three minutes costs nothing for three minutes.
     pub(crate) fn next(self, quiet: Duration, held: Duration) -> Duration {
         let left = match self {
             Self::Waking => WAKING.saturating_sub(held),
@@ -83,7 +83,11 @@ impl Mood {
                 .min()
                 .unwrap_or(BORED_AFTER),
         };
-        left.max(LEAST)
+        if left.is_zero() {
+            LEAST
+        } else {
+            left
+        }
     }
 
     /// The mood a click leaves him in: pleased if he was up, woken if he was drifting, and not
@@ -161,7 +165,11 @@ mod tests {
         assert_eq!(Mood::Awake.next(quiet(0), quiet(0)), BORED_AFTER);
         assert_eq!(Mood::Awake.next(quiet(3 * 60 - 30), quiet(0)), quiet(30));
         assert_eq!(Mood::Pleased.next(quiet(0), quiet(0)), REACTION);
-        assert_eq!(Mood::Pleased.next(quiet(0), quiet(800)), quiet(100));
+        // A reaction lasts 900 ms: 800 of them gone leave 100.
+        assert_eq!(
+            Mood::Pleased.next(quiet(0), Duration::from_millis(800)),
+            Duration::from_millis(100)
+        );
         // a mood that is already due cannot spin the clock
         assert_eq!(Mood::Bored.next(quiet(60 * 60), quiet(0)), LEAST);
     }

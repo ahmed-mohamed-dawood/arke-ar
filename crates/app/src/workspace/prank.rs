@@ -533,7 +533,7 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
                     div()
                         .w(px(6.))
                         .h(px(6.))
-                        .rounded_full()
+                        .rounded(theme::R_FULL)
                         .bg(if live { theme::signal() } else { theme::text_subtle() }),
                 )
                 .child(div().text_color(if live { theme::text() } else { theme::text_muted() }).child(ip.clone()))
@@ -561,9 +561,9 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
         .child(
             div()
                 .h(px(4.))
-                .rounded_full()
+                .rounded(theme::R_FULL)
                 .bg(theme::wash_strong())
-                .child(div().h_full().w(px(percent as f32 * 2.8)).rounded_full().bg(theme::signal())),
+                .child(div().h_full().w(px(percent as f32 * 2.8)).rounded(theme::R_FULL).bg(theme::signal())),
         )
         .into_any_element();
 
@@ -676,14 +676,14 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
                             div()
                                 .w(px(26.))
                                 .h(px(24.))
-                                .rounded_full()
+                                .rounded(theme::R_FULL)
                                 .bg(theme::danger().opacity(0.85))
                                 .flex()
                                 .items_center()
                                 .justify_center()
                                 .gap(px(5.))
-                                .child(div().w(px(4.)).h(px(4.)).rounded_full().bg(theme::text()))
-                                .child(div().w(px(4.)).h(px(4.)).rounded_full().bg(theme::text())),
+                                .child(div().w(px(4.)).h(px(4.)).rounded(theme::R_FULL).bg(theme::text()))
+                                .child(div().w(px(4.)).h(px(4.)).rounded(theme::R_FULL).bg(theme::text())),
                         ),
                 )
                 .into_any_element()

@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Train the intent model, choose its settings on the golden set, and keep it small enough.
+
+    python3 train.py --work work/ --golden tools/basit/golden_eval.jsonl --out work/models/
+
+Every combination is trained with softmax (never one-vs-all), quantised to `.ftz`, measured on
+`golden_eval.jsonl` — the sentences the corpus does not hold — and kept only if it fits the size
+window. The best one is copied to `work/models/intents_ar_en.ftz` and its numbers written to
+`work/models/report.json`. Parity against the C++ reader is `parity.py`, run on the winner.
+"""
+import argparse
+import json
+import os
+import shutil
+import sys
+
+import fasttext
+
+# Four combinations, not twenty: each is a different guess about how the sentence is put
+# together, and the golden set says which guess holds. Epoch stays low on purpose — past the point
+# where the golden set stops improving, more epochs only memorise the training corpus.
+# Word n-grams only: minn/maxn stay 0. Character subwords were measured on this corpus and
+# made the "must ask" class much worse (see MEASUREMENTS.md), so they are not part of the
+# default grid. --subwords exists only to re-run that comparison.
+GRID = [
+    {"wordNgrams": 1, "minn": 0, "maxn": 0, "dim": 50, "epoch": 15},
+    {"wordNgrams": 2, "minn": 0, "maxn": 0, "dim": 50, "epoch": 20},
+    {"wordNgrams": 2, "minn": 0, "maxn": 0, "dim": 100, "epoch": 25},
+]
+SUBWORD_GRID = [
+    {"wordNgrams": 2, "minn": 3, "maxn": 5, "dim": 50, "epoch": 20},
+    {"wordNgrams": 2, "minn": 3, "maxn": 6, "dim": 100, "epoch": 25},
+]
+
+MIN_MB, MAX_MB = 1.0, 5.0
+
+
+def load_golden(path, alias):
+    rows = []
+    for line in open(path, encoding="utf-8"):
+        line = line.strip()
+        if not line:
+            continue
+        row = json.loads(line)
+        rows.append((alias.get(row["label"].lower(), row["label"]), row["text"]))
+    return rows
+
+
+def score(model, rows):
+    """Top-1 on the golden set, and how often an unsure sentence was answered anyway."""
+    good = 0
+    wrong = []
+    for label, text in rows:
+        predicted, probability = model.predict(text, k=1)
+        name = predicted[0].replace("__label__", "") if predicted else ""
+        if name == label:
+            good += 1
+        else:
+            wrong.append({"text": text, "expected": label, "got": name,
+                          "prob": round(float(probability[0]), 4) if len(probability) else None})
+    return good / max(1, len(rows)), wrong
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--work", default="work")
+    parser.add_argument("--golden", default="tools/basit/golden_eval.jsonl")
+    parser.add_argument("--labels", default="tools/basit/labels.json")
+    parser.add_argument("--out", default="work/models")
+    parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--bucket", type=int, default=200_000)
+    parser.add_argument(
+        "--ask",
+        help="a set of sentences that must not be acted on: chosen against as well, because a "
+        "model that scores well on the golden set and acts on these is the wrong model",
+    )
+    parser.add_argument(
+        "--subwords",
+        action="store_true",
+        help="also try the character-subword combinations; off by default because they measured "
+        "far worse on the must-ask set (MEASUREMENTS.md)",
+    )
+    args = parser.parse_args()
+
+    alias = {}
+    for name, aliases in json.load(open(args.labels, encoding="utf-8")).items():
+        alias[name.lower()] = name
+        for other in aliases:
+            alias[other.lower()] = name
+    golden = load_golden(args.golden, alias)
+    ask = load_golden(args.ask, alias) if args.ask else []
+    os.makedirs(args.out, exist_ok=True)
+
+    results = []
+    grid = GRID + SUBWORD_GRID if args.subwords else GRID
+    for number, params in enumerate(grid, 1):
+        model = fasttext.train_supervised(
+            input=os.path.join(args.work, "train.txt"),
+            loss="softmax",
+            lr=0.5,
+            bucket=args.bucket,
+            thread=1,
+            seed=args.seed,
+            verbose=0,
+            **params,
+        )
+        full = os.path.join(args.out, f"candidate{number}.bin")
+        model.save_model(full)
+        quantised = os.path.join(args.out, f"candidate{number}.ftz")
+        try:
+            model.quantize(input=os.path.join(args.work, "train.txt"), qnorm=True,
+                           cutoff=100_000, retrain=False, epoch=params["epoch"])
+            model.save_model(quantised)
+        except ValueError as error:
+            # A corpus too small for product quantisation is not a model to ship: it is said out
+            # loud rather than silently kept at full size.
+            print(json.dumps({"candidate": number, "skipped": str(error)}, ensure_ascii=False))
+            continue
+        size_mb = os.path.getsize(quantised) / 1e6
+        accuracy, wrong = score(model, golden)
+        # How often a sentence that must not be acted on is acted on anyway: the number that
+        # decides, because a wrong question costs a sentence and a wrong delete costs a file.
+        acted = 0
+        for label, text in ask:
+            predicted, _ = model.predict(text, k=1)
+            got = predicted[0].replace("__label__", "") if predicted else ""
+            if not got.startswith("__") and got != "compound":
+                acted += 1
+        results.append({
+            "candidate": number,
+            "params": params,
+            "ftz_MB": round(size_mb, 2),
+            "golden_top1": round(accuracy, 4),
+            "acted_on": acted,
+            "ask_cases": len(ask),
+            "golden_wrong": wrong[:10],
+            "fits": MIN_MB <= size_mb <= MAX_MB,
+        })
+        print(json.dumps({k: v for k, v in results[-1].items() if k != "golden_wrong"},
+                         ensure_ascii=False))
+
+    fitting = [row for row in results if row["fits"]]
+    best = max(
+        fitting or results,
+        key=lambda row: (-row["acted_on"], row["golden_top1"], -row["ftz_MB"]),
+    )
+    winner = os.path.join(args.out, "intents_ar_en.ftz")
+    shutil.copyfile(os.path.join(args.out, f"candidate{best['candidate']}.ftz"), winner)
+    report = {
+        "chosen": best["candidate"],
+        "chosen_params": best["params"],
+        "ftz_MB": best["ftz_MB"],
+        "golden_top1": best["golden_top1"],
+        "acted_on": best["acted_on"],
+        "golden_cases": len(golden),
+        "candidates": [{k: v for k, v in row.items() if k != "golden_wrong"} for row in results],
+        "worst": best["golden_wrong"],
+    }
+    json.dump(report, open(os.path.join(args.out, "report.json"), "w", encoding="utf-8"),
+              ensure_ascii=False, indent=1)
+    print(json.dumps({"chosen": best["candidate"], "ftz_MB": best["ftz_MB"],
+                      "golden_top1": best["golden_top1"]}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

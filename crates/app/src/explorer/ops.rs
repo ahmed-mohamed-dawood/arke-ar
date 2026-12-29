@@ -289,8 +289,12 @@ impl UndoHistory {
     /// [`Self::seed_from_log`] with the operations in hand, newest first. Read once: a second call
     /// adds nothing, so a window opened later doesn't put the same operations in twice.
     pub(crate) fn seed(cx: &mut App, recent: &[crate::op_log::Record]) {
-        if std::mem::take(&mut cx.default_global::<Self>().seeded) {
-            return;
+        {
+            let history = cx.default_global::<Self>();
+            if history.seeded {
+                return;
+            }
+            history.seeded = true;
         }
         // Newest first in `recent`, newest last in the history: the order Ctrl+Z walks it.
         for record in recent.iter().rev() {

@@ -279,6 +279,10 @@ const STAYS_LOCAL: &[&str] = &[
     // The About page's three cards: the page's own layout, drawn with `frame()` from the same
     // file, with no control in them (the buttons inside are `primary_button`/`text_button`).
     "workspace/settings_panel/about.rs cards",
+    // The heading of the About page's own card: `frame()` in the same file draws the card and this
+    // draws its title, a line of text and a decorative glyph (▣, ⟳) with nothing to press in it.
+    // The controls on those cards are `primary_button` and `text_button`, and the rows under them.
+    "workspace/settings_panel/about.rs card_title",
     // The layout editor's choices of the pane bar's states: one stop of its own keyboard walk
     // each (the editor takes every key), lit by its cursor, not focusable controls.
     "workspace/edit_layout.rs chip",
@@ -1053,6 +1057,11 @@ const SHARED_STATE: &[(&str, &str)] = &[
     (
         "custom_commands.rs KEPT",
         "the texts of keys, each kept once; only added to",
+    ),
+    (
+        "icon_pack.rs PACK",
+        "the icon pack in use: every icon is drawn from it, and every change of it forgets the \
+         pictures read so far and refreshes every window (`forget`)",
     ),
     (
         "explorer.rs CLAIMED",
@@ -2870,8 +2879,9 @@ const WINDOW_REFRESHES: &[(&str, usize, &str)] = &[
     ),
     (
         "follow_settings.rs",
-        2,
-        "the language, and Windows' names for file types: every text drawn can change",
+        7,
+        "the language, Windows' names for file types and what they open with, and the palette \
+         (the system's mode and the theme file): every text, icon and colour drawn can change",
     ),
     (
         "platform/linux/clipboard.rs",

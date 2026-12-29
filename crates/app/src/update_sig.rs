@@ -141,8 +141,9 @@ pub(crate) mod tests {
         let other = TestKey::new();
         let sig = key.sign(b"new atheer", "atheer-0.9.0.exe", "0.9.0");
         let public = key.public();
+        // A changed byte in what was downloaded.
         assert_eq!(
-            verify_with(&[&public], b"new atheer", &sig, "atheer-0.9.0.exe", "0.9.0"),
+            verify_with(&[&public], b"new atheer!", &sig, "atheer-0.9.0.exe", "0.9.0"),
             Err(SigError::Invalid)
         );
         let forged = other.sign(b"new atheer", "atheer-0.9.0.exe", "0.9.0");

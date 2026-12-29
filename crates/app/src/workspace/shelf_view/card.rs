@@ -398,6 +398,9 @@ impl Sidebar {
             .border_color(theme::line())
             .bg(theme::paper())
             .shadow(theme::elev_1())
+            // A column too short for the card squeezes it to half its height (`max_h` below); what
+            // does not fit is cut at the card's own edge, not drawn over the sidebar under it.
+            .overflow_hidden()
             .map(|d| match room {
                 Room::Column if items > 0 => d.flex_initial().min_h(least).max_h(relative(0.5)),
                 _ => d.flex_none(),
@@ -584,6 +587,10 @@ impl Sidebar {
             .flex()
             .flex_col()
             .flex_initial()
+            // The card's own words: it "gives way down to two of them". A flex child that may
+            // shrink gave way to nothing at all in a short column, so the list holds its two rows
+            // and the card cuts what is left instead.
+            .flex_shrink(0.)
             .min_h(least_list_h(items))
             .when_some(most, gpui::Styled::max_h)
             .child(list)

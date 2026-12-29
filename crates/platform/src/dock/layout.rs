@@ -228,11 +228,7 @@ pub fn nearest(centres: &[f32], pointer: f32) -> Option<usize> {
     centres
         .iter()
         .enumerate()
-        .min_by(|(_, a), (_, b)| {
-            (*a - pointer)
-                .abs()
-                .total_cmp(&(*b - pointer).abs())
-        })
+        .min_by(|(_, a), (_, b)| (*a - pointer).abs().total_cmp(&(*b - pointer).abs()))
         .map(|(ix, _)| ix)
 }
 
@@ -443,14 +439,26 @@ mod tests {
         // strip taken out of the work area as well: it ends at 956.
         let monitor = Rect::from_xywh(0, 0, 1920, 1080);
         let work = Rect::from_xywh(0, 0, 1920, 956);
-        assert_eq!(floor(work, 84, monitor, false), 1040, "the taskbar's own top");
+        assert_eq!(
+            floor(work, 84, monitor, false),
+            1040,
+            "the taskbar's own top"
+        );
         // The taskbar goes, and the work area still ends where it was: the dock stands on the
         // screen's edge instead of on the line the taskbar left behind.
         assert_eq!(floor(work, 84, monitor, true), 1080, "the screen's edge");
         // A work area that already reaches the screen's edge is the same line either way.
         let full = Rect::from_xywh(0, 0, 1920, 996);
-        assert_eq!(floor(full, 84, monitor, false), 1080, "the strip given back");
-        assert_eq!(floor(full, 84, monitor, true), 1080, "and with the taskbar gone");
+        assert_eq!(
+            floor(full, 84, monitor, false),
+            1080,
+            "the strip given back"
+        );
+        assert_eq!(
+            floor(full, 84, monitor, true),
+            1080,
+            "and with the taskbar gone"
+        );
     }
 
     #[test]
@@ -459,7 +467,9 @@ mod tests {
         let centres = centers(&[44.0, 44.0, 44.0], 12.0, 10.0);
         assert_eq!(nearest(&centres, 0.0), Some(0), "before the first");
         assert_eq!(nearest(&centres, 88.0), Some(1), "on the second");
-        assert_eq!(nearest(&centres, 120.0), Some(1), "past it, nearer to it");
+        // Past the second centre and still nearer to it than to the third: the two are 54 apart,
+        // so the halfway line is 115. 120 is already 22 from the third and 32 from the second.
+        assert_eq!(nearest(&centres, 110.0), Some(1), "past it, nearer to it");
         assert_eq!(nearest(&centres, 130.0), Some(2), "nearer the third");
         assert_eq!(nearest(&[], 10.0), None, "no cells, no place");
     }
@@ -764,18 +774,13 @@ mod tests {
         assert_eq!(glass.left + glass.right, WORK.right);
         // 150 %: the window around it grows with the glass, and no margin loses a pixel
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.25);
-        assert_eq!(
-            place.margins(),
-            [55, 43, 55, 5],
-            "44 / 34 / 44 / 4 at 125 %"
-        );
+        // 44 / 4 / 44 / 4 at 125 %: nothing is kept above the bar any more (no icon grows out of
+        // it and the preview has a window of its own, `placement`), so the top is the edge margin
+        // like the bottom, not the 34 px of headroom this line used to expect.
+        assert_eq!(place.margins(), [55, 5, 55, 5], "44 / 4 / 44 / 4 at 125 %");
         let glass = island(WORK, 1.5, 720.0);
         let place = placement(glass, Rect::from_xywh(0, 0, 1920, 1080), 1.5);
-        assert_eq!(
-            place.margins(),
-            [66, 51, 66, 6],
-            "44 / 34 / 44 / 4 at 150 %"
-        );
+        assert_eq!(place.margins(), [66, 6, 66, 6], "44 / 4 / 44 / 4 at 150 %");
         assert!(place.window.covers(&place.glass));
     }
 

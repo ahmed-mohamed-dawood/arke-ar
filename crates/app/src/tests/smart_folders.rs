@@ -31,8 +31,11 @@ fn two_rows(cx: &mut TestAppContext) {
         SettingsStore::global(cx).update(cx, |store, cx| {
             store.update(
                 |settings| {
+                    // The same name on the same folder, so a query the other row keeps would
+                    // make them one row. A query another row keeps under another folder is the
+                    // user's own business (`ext:pdf` in two folders).
                     settings.smart_folders = vec![
-                        ("PDFs".into(), r"C:\docs".into(), "ext:pdf".into()),
+                        ("Big".into(), r"D:\video".into(), "ext:pdf".into()),
                         ("Big".into(), r"D:\video".into(), "size:>1gb".into()),
                     ];
                 },
@@ -42,8 +45,8 @@ fn two_rows(cx: &mut TestAppContext) {
     });
 }
 
-/// A query another row already keeps is refused, and both rows stay as they were: the edit that
-/// would have merged them leaves the sidebar alone.
+/// A query that would make the row the one another row already is, on the same folder and with the
+/// same name, is refused: the edit that would have merged them leaves the sidebar alone.
 #[gpui::test]
 fn an_edited_query_that_another_row_keeps_changes_nothing(cx: &mut TestAppContext) {
     two_rows(cx);

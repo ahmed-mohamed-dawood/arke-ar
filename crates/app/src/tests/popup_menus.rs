@@ -1167,11 +1167,11 @@ fn icon_buttons_have_room_for_their_labels(cx: &mut TestAppContext) {
     );
 }
 
-/// In Chinese the icon buttons' text is the label alone, never "剪下(T)", which crowds them. The
-/// key shows beside the top of the icon once the underlines do, with a gap, without moving the
-/// button, and works whether it is shown or not (#422).
+/// The icon buttons' text is the label alone, never "قص(T)", which crowds them. The key is the
+/// letter inside the label, so nothing is drawn beside the icon and the button doesn't move when
+/// the underlines show; the letter works whether they show or not (#422).
 #[gpui::test]
-fn icon_buttons_show_their_key_beside_the_icon_only_with_the_underlines(cx: &mut TestAppContext) {
+fn icon_buttons_keep_their_letter_in_the_label(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\m", vec![file("a.txt", 1)]);
     let shell = Arc::new(FakeShell::default());
@@ -1199,30 +1199,18 @@ fn icon_buttons_show_their_key_beside_the_icon_only_with_the_underlines(cx: &mut
     let cut = drawn_in(&mut popup_cx, "menu-action-Cut").expect("Cut drawn");
     assert!(drawn_in(&mut popup_cx, "menu-action-key-Cut").is_none());
 
-    // A key pressed shows the underlines: the keys come beside the icons, the text stays the label
-    // and the button doesn't move or change size.
+    // A key pressed shows the underlines: the letter is the one inside the label ("قص"), so
+    // nothing is drawn beside the icon and the button doesn't move or change size.
     cx.simulate_keystrokes("z");
+    assert_eq!(icon_row(&view, cx), with([None; 4]));
+    assert!(
+        drawn_in(&mut popup_cx, "menu-action-key-Cut").is_none(),
+        "the key is in the label, not beside the icon"
+    );
     assert_eq!(
-        icon_row(&view, cx),
-        with([Some('T'), Some('C'), Some('M'), Some('D')])
-    );
-    let key = drawn_in(&mut popup_cx, "menu-action-key-Cut").expect("Cut's key drawn");
-    assert_eq!(drawn_in(&mut popup_cx, "menu-action-Cut"), Some(cut));
-    assert!(
-        key.is_contained_within(&cut),
-        "the key is in the button: {key:?} {cut:?}"
-    );
-    // The icon is centered at the button's top: the key starts past its right edge, with a gap,
-    // and sits by its upper half.
-    let icon = crate::theme::icon();
-    let icon_top = cut.top() + crate::theme::s_6();
-    assert!(
-        key.left() >= cut.center().x + icon / 2. + crate::theme::s_2(),
-        "the key is right of the icon: {key:?} {cut:?}"
-    );
-    assert!(
-        key.top() < icon_top + icon / 2.,
-        "the key is by the icon's top: {key:?} {cut:?}"
+        drawn_in(&mut popup_cx, "menu-action-Cut"),
+        Some(cut),
+        "the button doesn't move"
     );
     cx.simulate_keystrokes("escape");
     assert!(view.update(cx, |v, _| v.context_menu.open.is_none()));
@@ -1234,14 +1222,11 @@ fn icon_buttons_show_their_key_beside_the_icon_only_with_the_underlines(cx: &mut
     wait_shell_in(cx, "copied", || shell.clipboard().is_some_and(|c| !c.cut));
     assert!(view.update(cx, |v, _| v.context_menu.open.is_none()));
 
-    // And while it is: opened from the keyboard, T cuts.
+    // And while it is: opened from the keyboard, the label's own letter cuts.
     cx.simulate_keystrokes("shift-f10");
     cx.run_until_parked();
-    assert_eq!(
-        icon_row(&view, cx),
-        with([Some('T'), Some('C'), Some('M'), Some('D')])
-    );
-    cx.simulate_keystrokes("t");
+    assert_eq!(icon_row(&view, cx), with([None; 4]));
+    cx.simulate_keystrokes("ق");
     wait_shell_in(cx, "cut", || shell.clipboard().is_some_and(|c| c.cut));
     rust_i18n::set_locale("en");
 }

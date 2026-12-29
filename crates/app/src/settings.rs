@@ -5884,6 +5884,12 @@ mod tests {
         let rest = Settings {
             pinned: vec![PathBuf::from(r"D:\x")],
             show_extensions: false,
+            // A file of version 4 is migrated: the clock joins the dock's row (`migrate_to_7`).
+            dock_order: vec![
+                super::DockSlot::Apps,
+                super::DockSlot::Search,
+                super::DockSlot::Clock,
+            ],
             ..Settings::default()
         };
         let some = br#"{"version": 4, "show_hidden": "yes", "pinned": ["D:\\x"], "show_extensions": false}"#;
@@ -5994,7 +6000,17 @@ mod tests {
 
         let tmp_dir = tempfile::tempdir().unwrap();
         let path = tmp_dir.path().join("settings.json");
-        for (file, expected) in [(file_0_10, v0_10), (file_0_11, v0_11)] {
+        // What comes back is the file after the migrations: its dock row keeps what it says and
+        // the clock joins it (`migrate_to_7`), where a new file's row is the default's.
+        let migrated = |s: &Settings| Settings {
+            dock_order: vec![
+                super::DockSlot::Apps,
+                super::DockSlot::Search,
+                super::DockSlot::Clock,
+            ],
+            ..s.clone()
+        };
+        for (file, expected) in [(file_0_10, migrated(&v0_10)), (file_0_11, migrated(&v0_11))] {
             std::fs::write(&path, serde_json::to_vec_pretty(&file).unwrap()).unwrap();
             let loaded = load(&path).unwrap();
             assert_eq!(loaded, expected);

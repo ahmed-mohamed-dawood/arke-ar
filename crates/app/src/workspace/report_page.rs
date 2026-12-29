@@ -1039,8 +1039,9 @@ mod tests {
             true,
             super::WindowFacts::default(),
         );
+        // A window opens on Home page since #878, so that is what a report of the defaults says.
         assert!(
-            report.contains(", start Home\n"),
+            report.contains(", start HomePage\n"),
             "the start location (#116)"
         );
         assert!(

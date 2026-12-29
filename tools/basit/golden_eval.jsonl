@@ -1,0 +1,285 @@
+{"text": "انقل فولدر التقارير للديسكتوب", "label": "move"}
+{"text": "انسخ فولدر التقارير للديسكتوب", "label": "copy"}
+{"text": "امسح فولدر التقارير", "label": "trash"}
+{"text": "انقل الملفات اللي في الفولدر ده للصور", "label": "move"}
+{"text": "انسخ الملفات اللي في الفولدر ده للصور", "label": "copy"}
+{"text": "امسح الملفات اللي في الفولدر ده", "label": "trash"}
+{"text": "ودي الصور على الرف", "label": "move"}
+{"text": "اعمل نسخة من الصور على الرف", "label": "copy"}
+{"text": "شيل الصور من الرف", "label": "shelf_remove"}
+{"text": "انقل الفيديو للمستندات", "label": "move"}
+{"text": "كوبي الفيديو للمستندات", "label": "copy"}
+{"text": "حذف الفيديو", "label": "trash"}
+{"text": "امسح الملفات القديمة", "label": "__ask__"}
+{"text": "نضف الفولدر", "label": "__ask__"}
+{"text": "ظبط الصور", "label": "__ask__"}
+{"text": "رتب الحاجات", "label": "__ask__"}
+{"text": "شيل الحاجات اللي مش محتاجها", "label": "__ask__"}
+{"text": "اعمل اللي قلت عليه", "label": "__ask__"}
+{"text": "المساحة", "label": "__ask__"}
+{"text": "انقل الصور للدسكتوب", "label": "move"}
+{"text": "امسخ الصور", "label": "trash"}
+{"text": "انل الصور للديسكتوب", "label": "move"}
+{"text": "كوبى الملفات", "label": "copy"}
+{"text": "امسح الصور كلها", "label": "trash"}
+{"text": "انقل الصور المحددة كلها ما عدا الصورة دي", "label": "move"}
+{"text": "امسح الصور اللي محددة بس", "label": "trash"}
+{"text": "انسخ الصور المحددة للديسكتوب", "label": "copy"}
+{"text": "انقل كل الصور ما عدا الفيديو", "label": "move"}
+{"text": "كام صورة في الفولدر", "label": "count"}
+{"text": "عدد الملفات هنا", "label": "count"}
+{"text": "كام مساحة الصور", "label": "info"}
+{"text": "احسب لي الصور", "label": "count"}
+{"text": "اعرض الملفات", "label": "view"}
+{"text": "هات لي الصور", "label": "view"}
+{"text": "تراجع", "label": "undo"}
+{"text": "undo", "label": "undo"}
+{"text": "رجّع اللي عملته", "label": "undo"}
+{"text": "افتح التنزيلات", "label": "open"}
+{"text": "open downloads", "label": "open"}
+{"text": "فين الصورة اللي نزلتها", "label": "reveal"}
+{"text": "نظم الصور بالنوع", "label": "organize"}
+{"text": "رتب الملفات بالتاريخ", "label": "organize"}
+{"text": "اعمل فولدر اسمه مشاريع", "label": "create_folder"}
+{"text": "اعمل ملف جديد", "label": "create_file"}
+{"text": "اعمل فولدر باسم تقارير 2027", "label": "create_folder"}
+{"text": "غير اسم الملف لتقرير", "label": "rename"}
+{"text": "سمي الصورة صورة العيد", "label": "rename"}
+{"text": "رقم الصور", "label": "rename_seq"}
+{"text": "move the pictures to desktop", "label": "move"}
+{"text": "copy these files to documents", "label": "copy"}
+{"text": "delete the old reports", "label": "trash"}
+{"text": "how many pictures are there", "label": "count"}
+{"text": "list the files", "label": "view"}
+{"text": "open downloads folder", "label": "open"}
+{"text": "rename this file", "label": "rename"}
+{"text": "make a new folder called projects", "label": "create_folder"}
+{"text": "امسح ٣ ملفات", "label": "trash"}
+{"text": "اعمل خمس ملفات", "label": "create_file"}
+{"text": "انقل عشر صور", "label": "move"}
+{"text": "ازيك", "label": "__ask__"}
+{"text": "الجو حلو النهاردة", "label": "__ask__"}
+{"text": "ايه الأخبار", "label": "__ask__"}
+{"text": "انقل التقارير للمستندات", "label": "move"}
+{"text": "انقل كل الصور لفولدر الصور", "label": "move"}
+{"text": "ودي الملفات دي للديسكتوب", "label": "move"}
+{"text": "انقل الفيديوهات للفيديوهات", "label": "move"}
+{"text": "حط الملفات في فولدر الارشيف", "label": "move"}
+{"text": "انقل الملفات الكبيرة للهارد", "label": "move"}
+{"text": "انقلهم للتنزيلات", "label": "move"}
+{"text": "انقل الصورة دي للمستندات", "label": "move"}
+{"text": "حرك الملفات من هنا للصور", "label": "move"}
+{"text": "move the videos to the videos folder", "label": "move"}
+{"text": "انقل تقرير الشهر للارشيف", "label": "move"}
+{"text": "انقل الملف المضغوط للارشيف", "label": "move"}
+{"text": "انقل الملفات اللي في الفولدر ده للارشيف", "label": "move"}
+{"text": "ودي الصور كلها على الديسكتوب", "label": "move"}
+{"text": "انسخ التقارير للمستندات", "label": "copy"}
+{"text": "اعمل نسخة من الصور في الارشيف", "label": "copy"}
+{"text": "كوبي الملفات دي على الرف", "label": "copy"}
+{"text": "انسخ الفيديوهات للفيديوهات", "label": "copy"}
+{"text": "انسخ الملف المضغوط", "label": "copy"}
+{"text": "نسخة من التقرير للديسكتوب", "label": "copy"}
+{"text": "copy the report to documents", "label": "copy"}
+{"text": "انسخ الصورة دي في فولدر الصور", "label": "copy"}
+{"text": "اعمل نسخة احتياطية من الملفات", "label": "copy"}
+{"text": "انسخ الملفات الكبيرة للهارد الخارجي", "label": "copy"}
+{"text": "انسخهم للتنزيلات", "label": "copy"}
+{"text": "امسح التقرير", "label": "trash"}
+{"text": "احذف الملف المضغوط", "label": "trash"}
+{"text": "شيل الملف ده خالص", "label": "trash"}
+{"text": "امسح الفيديوهات القديمة", "label": "trash"}
+{"text": "امسح كل الملفات المؤقتة", "label": "trash"}
+{"text": "احذف الصورة دي", "label": "trash"}
+{"text": "delete the archive", "label": "trash"}
+{"text": "امسح الملفات المكررة", "label": "trash"}
+{"text": "شيل الملفات اللي مش محتاجها من الفولدر ده", "label": "trash"}
+{"text": "امسح التقرير القديم", "label": "trash"}
+{"text": "احذفهم كلهم", "label": "trash"}
+{"text": "امسح الملف المضغوط من التنزيلات", "label": "trash"}
+{"text": "شيل الصورة دي", "label": "trash"}
+{"text": "امسح الملفات اللي حجمها كبير", "label": "trash"}
+{"text": "كام ملف في الفولدر", "label": "count"}
+{"text": "عدد الصور كام", "label": "count"}
+{"text": "كام فيديو عندي", "label": "count"}
+{"text": "احسب عدد الملفات", "label": "count"}
+{"text": "how many files are here", "label": "count"}
+{"text": "كام ملف pdf في التنزيلات", "label": "count"}
+{"text": "عدد التقارير", "label": "count"}
+{"text": "كام صورة في فولدر الصور", "label": "count"}
+{"text": "كام ملف في الارشيف", "label": "count"}
+{"text": "احسب الصور", "label": "count"}
+{"text": "كام ملف مضغوط عندي", "label": "count"}
+{"text": "عدد الفيديوهات في الفولدر ده", "label": "count"}
+{"text": "اعرض الملفات اللي في الفولدر", "label": "view"}
+{"text": "وريني الملفات هنا", "label": "view"}
+{"text": "اعرض الفيديوهات", "label": "view"}
+{"text": "list the documents", "label": "view"}
+{"text": "هات الملفات المضغوطة", "label": "view"}
+{"text": "اعرض التقارير", "label": "view"}
+{"text": "وريني اللي في التنزيلات", "label": "view"}
+{"text": "حجم فولدر الصور قد ايه", "label": "info"}
+{"text": "كام مساحة الملفات دي", "label": "info"}
+{"text": "حجم التقرير", "label": "info"}
+{"text": "how big is this folder", "label": "info"}
+{"text": "المساحة اللي الفولدر ده واخدها", "label": "info"}
+{"text": "كام حجم الفيديوهات", "label": "info"}
+{"text": "حجم الملف المضغوط", "label": "info"}
+{"text": "مساحة الصور كلها", "label": "info"}
+{"text": "افتح فولدر الصور", "label": "open"}
+{"text": "افتح المستندات", "label": "open"}
+{"text": "open the documents folder", "label": "open"}
+{"text": "افتح الارشيف", "label": "open"}
+{"text": "افتح فولدر التقارير", "label": "open"}
+{"text": "افتح الديسكتوب", "label": "open"}
+{"text": "افتح الفيديوهات", "label": "open"}
+{"text": "open pictures", "label": "open"}
+{"text": "فين التقرير", "label": "reveal"}
+{"text": "وريني الصورة دي في المستكشف", "label": "reveal"}
+{"text": "فين الملف المضغوط", "label": "reveal"}
+{"text": "where is the report", "label": "reveal"}
+{"text": "فين فولدر الصور", "label": "reveal"}
+{"text": "وريني مكان الملف ده", "label": "reveal"}
+{"text": "فين التقرير اللي نزلته", "label": "reveal"}
+{"text": "where is the archive", "label": "reveal"}
+{"text": "غير اسم التقرير", "label": "rename"}
+{"text": "سمي الملف ده نهائي", "label": "rename"}
+{"text": "rename this file to final", "label": "rename"}
+{"text": "غير اسم الصورة", "label": "rename"}
+{"text": "خلي اسم الملف تقرير 2027", "label": "rename"}
+{"text": "سمي الفولدر مشاريع", "label": "rename"}
+{"text": "غير اسم الملف المضغوط", "label": "rename"}
+{"text": "rename the folder", "label": "rename"}
+{"text": "رقم الملفات في الفولدر ده", "label": "rename_seq"}
+{"text": "اعمل ترقيم للصور", "label": "rename_seq"}
+{"text": "رقم التقارير بالتسلسل", "label": "rename_seq"}
+{"text": "number the photos", "label": "rename_seq"}
+{"text": "رقم الفيديوهات", "label": "rename_seq"}
+{"text": "رقمهم من واحد", "label": "rename_seq"}
+{"text": "رقم الملفات المضغوطة", "label": "rename_seq"}
+{"text": "اعمل فولدر جديد", "label": "create_folder"}
+{"text": "اعمل مجلد اسمه ارشيف", "label": "create_folder"}
+{"text": "create a folder called archive", "label": "create_folder"}
+{"text": "اعمل فولدر للصور", "label": "create_folder"}
+{"text": "اعمل مجلد جديد في المستندات", "label": "create_folder"}
+{"text": "new folder", "label": "create_folder"}
+{"text": "اعمل فولدرين", "label": "create_folder"}
+{"text": "اعمل فولدر للفيديوهات", "label": "create_folder"}
+{"text": "اعمل ملف نصي", "label": "create_file"}
+{"text": "create a new file", "label": "create_file"}
+{"text": "اعمل ملف اسمه notes.txt", "label": "create_file"}
+{"text": "اعمل ملف فاضي", "label": "create_file"}
+{"text": "اعمل ملف html", "label": "create_file"}
+{"text": "اعمل ملفين", "label": "create_file"}
+{"text": "اعمل ملف اسمه todo", "label": "create_file"}
+{"text": "رتب الملفات حسب النوع", "label": "organize"}
+{"text": "organize by type", "label": "organize"}
+{"text": "نظم الفولدر بالنوع", "label": "organize"}
+{"text": "رتب الملفات في فولدرات حسب النوع", "label": "organize"}
+{"text": "نظم التنزيلات بالنوع", "label": "organize"}
+{"text": "organize the folder by kind", "label": "organize"}
+{"text": "نظم الملفات بالتاريخ", "label": "organize"}
+{"text": "رتب الصور حسب الشهر", "label": "organize"}
+{"text": "organize by date", "label": "organize"}
+{"text": "نظم التقارير بالسنة", "label": "organize"}
+{"text": "نظم التنزيلات بالتاريخ", "label": "organize"}
+{"text": "organize the photos by month", "label": "organize"}
+{"text": "حط الصور على الرف", "label": "shelf_add"}
+{"text": "ضيف الملفات دي للرف", "label": "shelf_add"}
+{"text": "add these to the shelf", "label": "shelf_add"}
+{"text": "حط التقارير على الرف", "label": "shelf_add"}
+{"text": "ارفع الصور على الرف", "label": "shelf_add"}
+{"text": "ضيفهم للرف", "label": "shelf_add"}
+{"text": "حط الملف المضغوط على الرف", "label": "shelf_add"}
+{"text": "شيل الصورة من الرف", "label": "shelf_remove"}
+{"text": "طلع التقرير من الرف", "label": "shelf_remove"}
+{"text": "take it off the shelf", "label": "shelf_remove"}
+{"text": "شيلهم من الرف", "label": "shelf_remove"}
+{"text": "شيل الملفات دي من الرف", "label": "shelf_remove"}
+{"text": "طلع الصور من الرف", "label": "shelf_remove"}
+{"text": "remove from the shelf", "label": "shelf_remove"}
+{"text": "فضي الرف", "label": "shelf_clear"}
+{"text": "امسح الرف", "label": "shelf_clear"}
+{"text": "empty the shelf", "label": "shelf_clear"}
+{"text": "فضي الرف كله", "label": "shelf_clear"}
+{"text": "clear the shelf", "label": "shelf_clear"}
+{"text": "امسح كل اللي على الرف", "label": "shelf_clear"}
+{"text": "تراجع عن اللي عملته", "label": "undo"}
+{"text": "undo the last thing", "label": "undo"}
+{"text": "الغي آخر عملية", "label": "undo"}
+{"text": "رجّع الملفات زي ما كانت", "label": "undo"}
+{"text": "تراجع عن النقل", "label": "undo"}
+{"text": "ارجع للي قبل كده", "label": "undo"}
+{"text": "الغي الحذف", "label": "undo"}
+{"text": "رتب الملفات بالحجم", "label": "sort"}
+{"text": "فلتر الملفات الكبيرة", "label": "sort"}
+{"text": "show only pdf", "label": "sort"}
+{"text": "رتب الصور بالتاريخ", "label": "sort"}
+{"text": "فلتر الصور اللي اتعدلت النهاردة", "label": "sort"}
+{"text": "sort by size", "label": "sort"}
+{"text": "وريني الملفات اللي أكبر من 10 ميجا", "label": "sort"}
+{"text": "رتب حسب الاسم", "label": "sort"}
+{"text": "امسح الملفات الكبيرة", "label": "__ask__"}
+{"text": "نضف الديسكتوب", "label": "__ask__"}
+{"text": "ظبط الفولدر", "label": "__ask__"}
+{"text": "رتب كل حاجة", "label": "__ask__"}
+{"text": "شيل الزيادة", "label": "__ask__"}
+{"text": "اعمل اللي شوفته مناسب", "label": "__ask__"}
+{"text": "المساحة قربت تخلص", "label": "__ask__"}
+{"text": "الجهاز بقى بطيء", "label": "__ask__"}
+{"text": "حاجاتي بقت كتير", "label": "__ask__"}
+{"text": "ساعدني", "label": "__ask__"}
+{"text": "عايز أرتب", "label": "__ask__"}
+{"text": "النظام محتاج تنضيف", "label": "__ask__"}
+{"text": "الملفات دي محتاجة حاجة", "label": "__ask__"}
+{"text": "اعمل اللازم", "label": "__ask__"}
+{"text": "امسح القديم", "label": "__ask__"}
+{"text": "انقل الجديد", "label": "__ask__"}
+{"text": "الملفات المهمة فين", "label": "__ask__"}
+{"text": "ظبطلي الدنيا", "label": "__ask__"}
+{"text": "رتبهم", "label": "__ask__"}
+{"text": "شوف الفولدر ده", "label": "__ask__"}
+{"text": "الملف ده", "label": "__ask__"}
+{"text": "الصور", "label": "__ask__"}
+{"text": "انقل", "label": "__ask__"}
+{"text": "امسح", "label": "__ask__"}
+{"text": "كام", "label": "__ask__"}
+{"text": "افتح", "label": "__ask__"}
+{"text": "اللي عملته امبارح", "label": "__ask__"}
+{"text": "الملفات اللي جبتها من الشغل", "label": "__ask__"}
+{"text": "النسخة الاحتياطية القديمة", "label": "__ask__"}
+{"text": "المشروع الجديد", "label": "__ask__"}
+{"text": "الاجتماع بتاع بكرة", "label": "__ask__"}
+{"text": "الفواتير", "label": "__ask__"}
+{"text": "حاجة غريبة حصلت في الفولدر", "label": "__ask__"}
+{"text": "انل التقرير للمستندات", "label": "move"}
+{"text": "امسخ الفيديو", "label": "trash"}
+{"text": "نقل الصور للدسكتوب", "label": "move"}
+{"text": "كوبى التقارير", "label": "copy"}
+{"text": "رتب الملفت", "label": "organize"}
+{"text": "افتح التنزيلت", "label": "open"}
+{"text": "كام ملف في الفولدرر", "label": "count"}
+{"text": "غير اسم الملفف", "label": "rename"}
+{"text": "اعمل فولدر جدييد", "label": "create_folder"}
+{"text": "ترجاع", "label": "undo"}
+{"text": "انقل الصور المحددة كلها", "label": "move"}
+{"text": "انسخ الملفات اللي محددة", "label": "copy"}
+{"text": "امسح اللي محددة بس", "label": "trash"}
+{"text": "انقل المحدد للديسكتوب", "label": "move"}
+{"text": "حط المحدد على الرف", "label": "shelf_add"}
+{"text": "شيل المحدد من الرف", "label": "shelf_remove"}
+{"text": "رقم الملفات المحددة", "label": "rename_seq"}
+{"text": "احسب الملفات المحددة", "label": "count"}
+{"text": "htjp hgjk.dghj", "label": "open"}
+{"text": "hkrg hgjk.dghj", "label": "move"}
+{"text": "hkso hgjk.dghj", "label": "copy"}
+{"text": "hlsp hgw,v", "label": "trash"}
+{"text": "huvq hgw,v", "label": "view"}
+{"text": "jvh[u", "label": "undo"}
+{"text": "htjp hgw,v", "label": "open"}
+{"text": "hkrg hglgthj", "label": "move"}
+{"text": "p' hgw,v ugn hgvt", "label": "shelf_add"}
+{"text": "tdk hgjrvdv", "label": "reveal"}
+{"text": "فين الصور يسطا", "label": "reveal", "origin": "owner_message"}
+{"text": "غير اسم الخزوق ده ل +18 بلعحرف اكتب علامه جمع ثم رقم 18", "label": "rename", "origin": "owner_message"}
+{"text": "شيل الصور بتاعه المشاريع خالص يسطا طالما مبوظه السايت", "label": "__ask__", "origin": "owner_message"}

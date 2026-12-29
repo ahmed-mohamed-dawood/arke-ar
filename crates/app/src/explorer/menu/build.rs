@@ -943,7 +943,9 @@ impl Explorer {
             ));
         }
         // "Convert to…" (Filee): one kind of file at a time, so the panel's formats are the ones
-        // every file picked can be made into (`atheer_core::convert`).
+        // every file picked can be made into (`atheer_core::convert`). It is the first row of the
+        // group that changes the files, before Compress.
+        let mut convert = false;
         let convertible = !targets.is_empty()
             && targets
                 .iter()
@@ -956,8 +958,7 @@ impl Explorer {
                 .iter()
                 .all(|(path, _)| atheer_core::convert::kind_of(path) == kind)
             {
-                entries.push(MenuEntry::Separator);
-                entries.push(item(t!("menu.convert_to"), None, C::Convert));
+                convert = true;
             }
         }
         if single && !*is_dir && is_backdrop_image(&name) {
@@ -981,6 +982,9 @@ impl Explorer {
         // Search results may span folders, so compress is only offered in the normal list.
         if !self.search.mode {
             entries.push(MenuEntry::Separator);
+            if convert {
+                entries.push(item(lab("convert_to", t!("menu.convert_to")), None, C::Convert));
+            }
             let zip = menu_name(&format!(
                 "{}.zip",
                 zip_stem_for_targets(self.current_path(), targets)

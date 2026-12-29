@@ -1,0 +1,125 @@
+{"text": "تراجع", "label": "undo"}
+{"text": "ارجع في آخر خطوة عملتها", "label": "undo"}
+{"text": "الغي اللي لسه عامله دلوقتي", "label": "undo"}
+{"text": "ctrl+z", "label": "undo"}
+{"text": "كنترول زد", "label": "undo"}
+{"text": "undo", "label": "undo"}
+{"text": "رجّع الملف اللي لسه نقله بالغلط", "label": "undo"}
+{"text": "لأ لأ استنى، رجع الاسم القديم للملف", "label": "undo"}
+{"text": "رجعلي اللي مسحته آخر مرة من السلة", "label": "undo"}
+{"text": "اعمل تراجع خطوة واحدة لورا", "label": "undo"}
+{"text": "تراجع آخر عمليتين", "label": "undo"}
+{"text": "فكك من الحركة الأخيرة ورجع كل حاجة زي ما كانت", "label": "undo"}
+{"text": "تراجح", "label": "undo"}
+{"text": "ارجع خطوه", "label": "undo"}
+{"text": "الغى اخر امر", "label": "undo"}
+{"text": "بلاش التعديل ده رجعها تاني", "label": "undo"}
+{"text": "undo last move", "label": "undo"}
+{"text": "اعمل اندو", "label": "undo"}
+{"text": "رجعني قبل ما أنقل الفولدر", "label": "undo"}
+{"text": "أنا غلطت، اعكس آخر حركة", "label": "undo"}
+{"text": "بطّل التغيير ده ورجّعه", "label": "undo"}
+{"text": "step back", "label": "undo"}
+{"text": "يا عم رجع الملف مكانه الأولاني", "label": "undo"}
+{"text": "اعكس اللي اتنفذ من شوية", "label": "undo"}
+{"text": "كنسل آخر عملية عملناها", "label": "undo"}
+{"text": "إعادة", "label": "redo"}
+{"text": "redo", "label": "redo"}
+{"text": "ctrl+y", "label": "redo"}
+{"text": "ctrl+shift+z", "label": "redo"}
+{"text": "كنترول واي", "label": "redo"}
+{"text": "رجع اللي تراجعت عنه", "label": "redo"}
+{"text": "تراجع عن التراجع", "label": "redo"}
+{"text": "نفذها تاني بعد التراجع", "label": "redo"}
+{"text": "اعمل ريدو", "label": "redo"}
+{"text": "لأ كمل، طبق الحركة اللي ألغيتها", "label": "redo"}
+{"text": "اطلع خطوة لقدام بعد ما رجعت", "label": "redo"}
+{"text": "رجع التغيير اللي لسه لاغيه", "label": "redo"}
+{"text": "عيد الخطوة اللي رجعنا فيها", "label": "redo"}
+{"text": "redo last action", "label": "redo"}
+{"text": "أعد تنفيذ العملية الأخيرة", "label": "redo"}
+{"text": "ریدو", "label": "redo"}
+{"text": "اعاده الخطوه", "label": "redo"}
+{"text": "apply again بعد الـ undo", "label": "redo"}
+{"text": "خطوة لقدام", "label": "redo"}
+{"text": "رجعلي التسمية اللي لغيتها بالتراجع", "label": "redo"}
+{"text": "لأ سوري كنت صح، نفّذها تاني", "label": "redo"}
+{"text": "عيدلي النقل اللي اتراجع", "label": "redo"}
+{"text": "reapply", "label": "redo"}
+{"text": "ارجع في التراجع", "label": "redo"}
+{"text": "كرر الخطوة اللي وقفتها", "label": "redo"}
+{"text": "لصق", "label": "paste"}
+{"text": "الزق هنا", "label": "paste"}
+{"text": "paste", "label": "paste"}
+{"text": "ctrl+v", "label": "paste"}
+{"text": "كنترول في", "label": "paste"}
+{"text": "حط اللي نسخته هنا", "label": "paste"}
+{"text": "انزل باللي في الحافظة في الفولدر ده", "label": "paste"}
+{"text": "الزق الملفات جوه مجلد الشغل", "label": "paste"}
+{"text": "paste here", "label": "paste"}
+{"text": "اعمل بيست", "label": "paste"}
+{"text": "اعمل لصق للملف اللي عملتله copy", "label": "paste"}
+{"text": "نزّل الملفات اللي قصيتها هنا", "label": "paste"}
+{"text": "فرغ الحافظة هنا", "label": "paste"}
+{"text": "حط النسخة هنا في المجلد المفتوح", "label": "paste"}
+{"text": "الصق في الديسكتوب", "label": "paste"}
+{"text": "الصق اللي معاك على بارتيشن E", "label": "paste"}
+{"text": "الزقهم", "label": "paste"}
+{"text": "لزق هنا لو سمحت", "label": "paste"}
+{"text": "لصق في فولدر التحميلات", "label": "paste"}
+{"text": "past here", "label": "paste"}
+{"text": "بست هنا", "label": "paste"}
+{"text": "رميهم هنا من الكليب بورد", "label": "paste"}
+{"text": "اسكب الملفات المنسوخة جوه مجلد الصور", "label": "paste"}
+{"text": "الزق الملف جوه مجلد الفواتير", "label": "paste"}
+{"text": "put clipboard items here", "label": "paste"}
+{"text": "افتح فولدر Downloads", "label": "open"}
+{"text": "افتح ملف الميزانية.xlsx", "label": "open"}
+{"text": "دور على ملف فاتورة_يونيو.pdf في بارتيشن D", "label": "search"}
+{"text": "ابحث عن كل ملفات pdf جوه فولدر الجامعة", "label": "search"}
+{"text": "رتب الملفات حسب الحجم من الكبير للصغير", "label": "sort"}
+{"text": "رتب المجلد ده بالتاريخ الأحدث الأول", "label": "sort"}
+{"text": "اعمل فولدر جديد اسمه مشاريع_2027", "label": "create_folder"}
+{"text": "اعمل شورت كات لملف التقرير.pdf على الديسكتوب", "label": "create_shortcut"}
+{"text": "انسخ ملف العقد.docx إلى فولدر النسخ_الاحتياطية", "label": "copy"}
+{"text": "انقل ملف invoice_09.pdf لفولدر فواتير_سبتمبر", "label": "move"}
+{"text": "افتح الديسكتوب", "label": "open"}
+{"text": "هاتلي أكبر 10 ملفات في فولدر الفيديو", "label": "search"}
+{"text": "اعرضلي الصور اللي اتصورت في شهر مايو", "label": "search"}
+{"text": "وريني الملفات اللي فتحتها النهارده", "label": "search"}
+{"text": "غيّر اسم ملف draft1.docx خليه نهائي.docx", "label": "rename"}
+{"text": "احسبلي مساحة فولدر التصاميم", "label": "info"}
+{"text": "افتحلي مكان ملف script.py في الإكسبلورر", "label": "reveal"}
+{"text": "اعمل ملف نصي جديد اسمه checklist.txt هنا", "label": "create_file"}
+{"text": "شغل ملف song.mp3", "label": "open"}
+{"text": "انسخ المسار بتاع ملف app.exe", "label": "copy"}
+{"text": "صنف الصور في الفولدر حسب الاسم", "label": "sort"}
+{"text": "اعمل مجلد فاضي باسم أرشيف_أكتوبر في E:", "label": "create_folder"}
+{"text": "افتح قائمة كل ملفات word على الجهاز", "label": "search"}
+{"text": "وريني حجم ملف presentation.pptx", "label": "info"}
+{"text": "دورلي على أي ملف فيه كلمة عقد جوه المستندات", "label": "search"}
+{"text": "شيل أيقونة المتصفح من الدوك بس متمسحوش من الجهاز", "label": "ui_remove"}
+{"text": "خفي الفولدر ده من الواجهة بتاعة أثير", "label": "ui_remove"}
+{"text": "شيل المجلد من المفضلة بس سيبه مكانه", "label": "ui_remove"}
+{"text": "أزل العنصر من الشاشة مش من الهارد", "label": "ui_remove"}
+{"text": "unpin الملف ده من الـ dock", "label": "ui_remove"}
+{"text": "حجم فولدر الألعاب كام جيجا؟", "label": "info"}
+{"text": "آخر تعديل على شيت الدرجات.xlsx إمتى؟", "label": "info"}
+{"text": "جوه المجلد ده كام ملف pdf؟", "label": "info"}
+{"text": "معلومات الهارد D لو سمحت", "label": "info"}
+{"text": "الطول بتاع الفيديو ده كام دقيقة؟", "label": "info"}
+{"text": "غيّر اسم ملف video_raw.mp4 إلى حلقة_01.mp4", "label": "rename"}
+{"text": "زود _v2 في آخر اسم ملف العرض.pptx", "label": "rename"}
+{"text": "شيل كلمة copy من اسم الصورة دي", "label": "rename"}
+{"text": "بدل اسم مجلد الشغل لـ عملاء_2027", "label": "rename"}
+{"text": "سمّي الملف ده فاتورة_أبريل", "label": "rename"}
+{"text": "افتحلي المجلد اللي متخزن فيه ملف rules.json", "label": "reveal"}
+{"text": "ظلّل ملف invoice_22.pdf في الإكسبلورر بدون ما تفتحه", "label": "reveal"}
+{"text": "وديني مكان الاختصار ده الأصلي فين", "label": "reveal"}
+{"text": "show file in explorer بتاع photo_01.jpg", "label": "reveal"}
+{"text": "قف عند ملف thesis.docx في الفولدر بتاعه", "label": "reveal"}
+{"text": "اعمللي ملف txt فاضي باسم مهام_الأسبوع.txt", "label": "create_file"}
+{"text": "أنشئ شيت إكسل جديد اسمه مرتبات.xlsx", "label": "create_file"}
+{"text": "create empty file app.config هنا", "label": "create_file"}
+{"text": "ملف markdown جديد باسم changelog.md في المشروع", "label": "create_file"}
+{"text": "جهز ملف وورد جديد فاضي باسم ملخص_اجتماع.docx", "label": "create_file"}

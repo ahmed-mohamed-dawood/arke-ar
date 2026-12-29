@@ -1,0 +1,21 @@
+{
+  "move": ["move_file", "movefiles", "نقل", "انقل"],
+  "copy": ["copy_file", "copyfiles", "نسخ", "انسخ", "كوبي"],
+  "trash": ["move_to_trash", "delete", "remove", "حذف", "امسح", "مسح"],
+  "rename": ["rename_file", "تسمية", "سمي", "غير الاسم"],
+  "batch_rename": ["rename_numbered", "renamenumbered", "ترقيم", "رقم"],
+  "create_folder": ["new_folder", "newfolder", "mkdir", "فولدر", "مجلد جديد"],
+  "create_file": ["new_file", "newfile", "ملف جديد"],
+  "organize_by_category": ["organize_category", "تنظيم بالنوع", "نظم بالنوع"],
+  "organize_by_date": ["organize_date", "تنظيم بالتاريخ", "نظم بالتاريخ"],
+  "open": ["open_folder", "openfolder", "افتح", "فتح"],
+  "reveal": ["show_in_explorer", "where_is", "whereis", "فين", "وريني مكان"],
+  "stage_to_shelf": ["shelf_add", "add_to_shelf", "shelfadd", "الرف", "حط على الرف"],
+  "shelf_remove": ["shelf_off", "remove_from_shelf", "شيل من الرف"],
+  "shelf_clear": ["clear_shelf", "فضي الرف"],
+  "count": ["count_files", "عدد", "كام", "احسب"],
+  "list": ["list_files", "اعرض", "هات لي"],
+  "sort_filter": ["filter", "sort", "فلتر", "رتب"],
+  "show_size": ["size", "المساحة", "حجم"],
+  "undo": ["تراجع", "رجوع"]
+}

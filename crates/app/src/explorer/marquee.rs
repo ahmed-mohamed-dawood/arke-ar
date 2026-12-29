@@ -815,10 +815,11 @@ mod tests {
         let (x0, x1) = (px(145.), px(170.));
         assert_eq!(columns_in_span(x0, x1, left, pitch, tile, cols), Some((1, 1)));
         assert_eq!(span_from_start(x0, x1, width, false), (x0, x1));
-        // Right to left that column is drawn at the mirror of its place, and the box over the
-        // same tiles reaches it once its span is measured from the right.
-        let (m0, m1) = span_from_start(x0, x1, width, true);
-        assert_eq!((m0, m1), (px(430.), px(455.)));
+        // Right to left the columns are drawn from the right edge, so the box over that same
+        // column sits at its mirror: 360..460 there is 140..240 measured from the right, the
+        // column the box above takes.
+        let (m0, m1) = span_from_start(px(360.), px(460.), width, true);
+        assert_eq!((m0, m1), (px(140.), px(240.)));
         assert_eq!(columns_in_span(m0, m1, left, pitch, tile, cols), Some((1, 1)));
         // The rightmost column is the first tile right to left, and the last left to right.
         let (r0, r1) = span_from_start(px(480.), px(500.), width, true);
