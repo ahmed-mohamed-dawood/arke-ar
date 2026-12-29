@@ -230,11 +230,15 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
 
     // The identity and the author's lines are one column, and it is the column that takes the free
     // room beside the portrait — never a fixed width, so nothing is squeezed out of the card.
+    // The identity starts at the card's own top edge, level with the portrait beside it, and the
+    // author's lines end at its foot: centred, the mark and the name hung under the card's top with
+    // empty card above them and nothing tying them to the picture on their left.
     let mut text = div()
         .min_w_0()
         .flex()
         .flex_col()
-        .justify_center()
+        .justify_start()
+        .pt(theme::scaled_px(24.))
         .gap(theme::s_12())
         .child(identity)
         .child(author);
@@ -343,7 +347,9 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
         // tall as the text needs (never less than the drawn height), and the portrait sits on its
         // bottom edge: if the text ever takes one line more, the card grows under the photo
         // instead of the text spilling past its border.
-        let row = card.h(hero_h()).flex_row().items_end();
+        // The text column starts at the card's top edge (its own inset is the padding above),
+        // level with the portrait, instead of hanging under a band of empty card.
+        let row = card.h(hero_h()).flex_row().items_start();
         if rtl {
             row.child(photo).child(text)
         } else {
