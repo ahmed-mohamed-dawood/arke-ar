@@ -16,6 +16,7 @@ narrative written afterwards:
 import argparse
 import collections
 import json
+import os
 
 import fasttext
 
@@ -44,6 +45,69 @@ def destructive(model, text):
     return top(model, text) in DESTRUCTIVE
 
 
+# The classes with the fewest rows: a mistake here is a class the model barely saw, and it is
+# read on its own rather than inside the whole corpus.
+SMALL_CLASSES = {"shelf_add", "shelf_remove", "shelf_view", "shelf_clear", "tabs",
+                 "create_shortcut"}
+KINDS = ("small_class", "typo", "franco", "other")
+
+
+def kind_of(text, got):
+    """Which kind of wrong a row is: a small class, a typo, franco, or none of those."""
+    if got in SMALL_CLASSES:
+        return "small_class"
+    if _franco(text):
+        return "franco"
+    if _typo(text):
+        return "typo"
+    return "other"
+
+
+def _franco(text):
+    """Franco-Arabic: Latin letters carrying the digits that stand for Arabic sounds."""
+    has_digit_letter = any(ch in "234579" for ch in text) and any(ch.isalpha() for ch in text)
+    latin = sum(1 for ch in text if "a" <= ch.lower() <= "z")
+    arabic = sum(1 for ch in text if "\u0600" <= ch <= "\u06ff")
+    return has_digit_letter and latin >= 2 and latin >= arabic
+
+
+def _typo(text):
+    """A word next to a word of the golden sets: one letter changed, added or dropped."""
+    words = [w for w in text.split() if len(w) > 2]
+    for known in _KNOWN_WORDS:
+        for word in words:
+            if word == known or abs(len(word) - len(known)) > 1:
+                continue
+            if _close(word, known):
+                return True
+    return False
+
+
+def _close(a, b):
+    """Levenshtein distance 1, without building the table."""
+    if a == b:
+        return False
+    if len(a) == len(b):
+        return sum(1 for x, y in zip(a, b) if x != y) == 1
+    short, long = (a, b) if len(a) < len(b) else (b, a)
+    for i in range(len(long)):
+        if long[:i] + long[i + 1:] == short:
+            return True
+    return False
+
+
+_KNOWN_WORDS = set()
+
+
+def load_known_words():
+    """Every word the golden sets already hold: a word near one of them is a typo, not a new one."""
+    for path in ("tools/basit/golden_eval.jsonl", "tools/basit/golden_ask.jsonl"):
+        for row in load(path):
+            for word in row[0].split():
+                if len(word) > 2:
+                    _KNOWN_WORDS.add(word)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -58,8 +122,13 @@ def main():
         "--dump-wrong",
         help="write every ask row the new model acted on, with the label it gave it",
     )
+    parser.add_argument(
+        "--dump-wrong-dir",
+        help="also write the wrong rows apart: small classes, typos, franco, and the rest",
+    )
     args = parser.parse_args()
 
+    load_known_words()
     golden, ask, held = load(args.golden), load(args.ask), load(args.held)
     # The must-ask rows of the golden set: the 43 that every earlier table called "the 43".
     must43 = [(t, y) for t, y in golden if y == "__ask__"]
@@ -74,18 +143,30 @@ def main():
     # The rows behind the numbers: a count says how many ask sentences were acted on, and only the
     # rows say whether that is the model's threshold or a sentence that is not a question at all.
     if args.dump_wrong:
+        wrong = []
+        for name, rows in (("golden43", must43), ("ask71", ask), ("held", must_held)):
+            for text, want in rows:
+                got = top(new, text)
+                if acted(new, text):
+                    wrong.append({"set": name, "text": text, "want": want, "got": got,
+                                  "kind": kind_of(text, got)})
         with open(args.dump_wrong, "w", encoding="utf-8") as out:
-            for name, rows in (("golden43", must43), ("ask71", ask), ("held", must_held)):
-                for text, want in rows:
-                    got = top(new, text)
-                    if acted(new, text):
-                        out.write(
-                            json.dumps(
-                                {"set": name, "text": text, "want": want, "got": got},
-                                ensure_ascii=False,
-                            )
-                            + "\n"
-                        )
+            for row in wrong:
+                out.write(json.dumps(row, ensure_ascii=False) + "\n")
+        # The 1168 rows are not one body of evidence: a class with eight rows and a sentence with
+        # a typo fail for different reasons, and a single count hides both. Written apart, so the
+        # small classes are read on their own instead of inside a number that is mostly `move`.
+        if args.dump_wrong_dir:
+            os.makedirs(args.dump_wrong_dir, exist_ok=True)
+            for kind in KINDS:
+                rows = [row for row in wrong if row["kind"] == kind]
+                path = os.path.join(args.dump_wrong_dir, f"{kind}.jsonl")
+                with open(path, "w", encoding="utf-8") as out:
+                    for row in rows:
+                        out.write(json.dumps(row, ensure_ascii=False) + "\n")
+            print(f"wrong rows apart: " + ", ".join(
+                f"{kind} {sum(1 for row in wrong if row['kind'] == kind)}" for kind in KINDS
+            ))
     report = {}
     compared = [("new", new)] if old is None else [("old", old), ("new", new)]
     for name, model in compared:

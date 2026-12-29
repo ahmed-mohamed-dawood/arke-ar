@@ -132,6 +132,16 @@ def main():
             continue
         kept.setdefault(text, set()).add(mapped[0])
 
+    # A row whose label is not in the list is a row this corpus and this list disagree about, and
+    # dropping it quietly is how a model ends up trained on less than the corpus says it was. The
+    # count in the report is not enough: the run stops, and the labels that did it are named.
+    if report["unknown_label"]:
+        named = ", ".join(f"{label} x{count}" for label, count in sorted(report["unknown_label"].items()))
+        raise SystemExit(
+            f"{args.input}: {sum(report['unknown_label'].values())} rows carry a label that is not "
+            f"in {args.labels}: {named}. Nothing was written."
+        )
+
     pairs = []
     for text, labels in kept.items():
         if len(labels) > 1:

@@ -108,7 +108,15 @@ jobs:
           OLD=""
           if [ -f work/models_old/intents_ar_en.ftz ]; then OLD="--old work/models_old/intents_ar_en.ftz"; fi
           python tools/basit/measure.py $OLD --new work/models/intents_ar_en.ftz \
-            --dump-wrong work/wrong.jsonl 2>&1 | tee work/measure.log
+            --dump-wrong work/wrong.jsonl --dump-wrong-dir work/wrong \
+            2>&1 | tee work/measure.log
+
+      - name: what was trained, with its hash
+        run: |
+          set -euo pipefail
+          sha256sum work/models/intents_ar_en.ftz work/models/*.bin 2>/dev/null \
+            | tee work/models.sha256 || true
+          ls -l work/models | tee work/models.list
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -116,8 +124,14 @@ jobs:
           name: basit-models-${{ github.run_id }}
           path: |
             work/wrong.jsonl
+            work/wrong/*.jsonl
             work/parity.log
             work/measure.log
+            work/rules.sample
+            work/models.sha256
+            work/models.list
             work/models/report.json
+            work/models/*.bin
+            work/models/*.ftz
           if-no-files-found: warn
           retention-days: 14
