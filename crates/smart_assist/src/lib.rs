@@ -23,6 +23,9 @@ pub mod regex_samples;
 pub mod registry;
 pub mod safety;
 pub mod settings;
+// The answer to a question: one slot read out of what the user said. Not wired to the card or the
+// plan yet — see the module's own limits.
+pub mod slots;
 pub mod tools;
 
 pub use plan::{Action, Plan, PlanItem};
