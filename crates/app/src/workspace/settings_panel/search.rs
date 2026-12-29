@@ -706,6 +706,31 @@ impl SettingsPanel {
 
 #[cfg(test)]
 mod tests {
+
+    fn about_page() -> Vec<Row> {
+        vec![Row {
+            page: 0,
+            title: "settings.about".into(),
+            desc: None,
+            keywords: &[],
+            whole_page: true,
+        }]
+    }
+
+    /// The About page is registered by its key, and it has to be found by what the page says — in
+    /// an Arabic UI as well as an English one. It used to be found by `about` only: «حول» was in no
+    /// index, so the settings search said "لا توجد عناصر مطابقة" for the page's own name.
+    #[test]
+    fn a_page_registered_by_its_key_is_found_in_arabic_and_in_english() {
+        rust_i18n::set_locale("ar");
+        for query in ["حول", "about"] {
+            let hits = matches(&about_page(), query, &english);
+            assert_eq!(hits.len(), 1, "«{query}» did not find the About page");
+        }
+        rust_i18n::set_locale("en");
+        let hits = matches(&about_page(), "about", &english);
+        assert_eq!(hits.len(), 1, "«about» did not find the About page in English");
+    }
     use super::*;
 
     fn row(page: usize, title: &str, desc: Option<&str>) -> Row {
@@ -813,37 +838,3 @@ mod tests {
     }
 }
 
-#[cfg(test)]
-#[expect(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "a test that cannot set up its own data should fail loudly, not return early"
-)]
-mod tests {
-    use super::*;
-
-    fn about_page() -> Vec<Row> {
-        vec![Row {
-            page: 0,
-            title: "settings.about".into(),
-            desc: None,
-            keywords: &[],
-            whole_page: true,
-        }]
-    }
-
-    /// The About page is registered by its key, and it has to be found by what the page says — in
-    /// an Arabic UI as well as an English one. It used to be found by `about` only: «حول» was in no
-    /// index, so the settings search said "لا توجد عناصر مطابقة" for the page's own name.
-    #[test]
-    fn a_page_registered_by_its_key_is_found_in_arabic_and_in_english() {
-        rust_i18n::set_locale("ar");
-        for query in ["حول", "about"] {
-            let hits = matches(&about_page(), query, &english);
-            assert_eq!(hits.len(), 1, "«{query}» did not find the About page");
-        }
-        rust_i18n::set_locale("en");
-        let hits = matches(&about_page(), "about", &english);
-        assert_eq!(hits.len(), 1, "«about» did not find the About page in English");
-    }
-}
