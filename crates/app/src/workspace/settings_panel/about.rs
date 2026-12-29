@@ -297,7 +297,7 @@ pub(super) fn cards(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
         cards.h(card_h())
     };
     cards
-        .child(changes_card())
+        .child(changes_card(cx))
         .child(updates_card(p, cx))
         .child(source_card())
         .into_any_element()
@@ -428,7 +428,7 @@ fn primary_button(
 
 /// "What changed in Atheer": the three lines of this version's work, and the link to the whole
 /// list (What's New).
-fn changes_card() -> AnyElement {
+fn changes_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
     frame("about-changes")
         .child(card_title("✦", t!("settings.about_changed").into_owned()))
         .child(
@@ -453,13 +453,24 @@ fn changes_card() -> AnyElement {
                 )),
         )
         .child(div().flex_1())
+        // "See all" opens the page it promises: this version and the ones before, the same page
+        // the update's notes open.
         .child(
             div()
+                .id("whats-new-show")
+                .debug_selector(|| "whats-new-show".to_owned())
                 .flex()
                 .items_center()
                 .gap(theme::s_4())
                 .text_size(theme::fs_12())
                 .text_color(theme::text_muted())
+                .cursor_pointer()
+                .hover(|s| s.text_color(theme::text()))
+                .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                    cx.emit(super::SettingsEvent::WhatsNew(
+                        crate::workspace::whats_new_page::Mode::Browse,
+                    ));
+                }))
                 .child(readable(t!("settings.about_see_all").into_owned()))
                 .child(readable("‹".to_owned())),
         )

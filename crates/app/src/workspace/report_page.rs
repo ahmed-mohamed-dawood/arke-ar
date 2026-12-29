@@ -784,6 +784,15 @@ impl Workspace {
     clippy::too_many_lines,
     reason = "The card reads top to bottom: what is sent, the options, the exact text, the actions"
 )]
+/// The "Report a problem" page in Settings: the card, open, with its text box scrolling inside
+/// the page (`Page::report_scroll`).
+pub(crate) fn report(
+    p: &super::settings_panel::Page<'_>,
+    cx: &mut Context<SettingsPanel>,
+) -> gpui::AnyElement {
+    report_card(true, &p.panel.report_scroll, &p.panel.report_scrollbar, cx)
+}
+
 pub(super) fn report_card(
     open: bool,
     scroll: &gpui::ScrollHandle,

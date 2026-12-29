@@ -545,7 +545,8 @@ fn opens_again_from_settings_about(cx: &mut TestAppContext) {
     settings_category(cx, &t!("settings.about"));
     cx.run_until_parked();
     assert!(!shown(cx));
-    click(cx, "setup-guide-open");
+    // The About page's own button for it (`about-reopen-welcome`).
+    click(cx, "about-reopen-welcome");
     assert!(shown(cx));
     assert!(welcome_tab(cx));
     let before = chosen(cx);

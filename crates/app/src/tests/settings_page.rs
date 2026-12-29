@@ -881,11 +881,10 @@ fn the_report_card_copies_the_support_address(cx: &mut TestAppContext) {
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(2400.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
-    settings_category(cx, &t!("settings.about"));
+    settings_category(cx, &t!("report.title"));
     // The report is there already: written in the background, it would move the button when it
     // comes in.
     cx.update(|_, cx| Workspace::set_report_text_for_test("report".to_owned(), cx));
-    expand_card(cx, &t!("report.title"));
     let copy = cx
         .debug_bounds("report-email-copy")
         .expect("the address has a Copy button");
@@ -909,7 +908,7 @@ fn a_long_report_is_copied_as_far_as_it_fits(cx: &mut TestAppContext) {
     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(2400.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
-    settings_category(cx, &t!("settings.about"));
+    settings_category(cx, &t!("report.title"));
     let report_of = |lines: u32| {
         let line = |i| format!("[12:00] 第 {i} 行記錄，一段文字\n");
         let log: String = (0..lines).map(line).collect();
@@ -917,7 +916,6 @@ fn a_long_report_is_copied_as_far_as_it_fits(cx: &mut TestAppContext) {
     };
     let report = report_of(2000);
     cx.update(|_, cx| Workspace::set_report_text_for_test(report.clone(), cx));
-    expand_card(cx, &t!("report.title"));
     let copied = |cx: &mut VisualTestContext| {
         *shell.clipboard_text.lock() = None;
         let copy = cx.debug_bounds("report-copy").expect("Copy report");
@@ -948,8 +946,7 @@ fn the_wheel_over_the_report_scrolls_the_report_first(cx: &mut TestAppContext) {
     cx.simulate_resize(gpui::size(px(1200.), px(600.)));
     cx.dispatch_action(crate::workspace::OpenSettings);
     cx.run_until_parked();
-    settings_category(cx, &t!("settings.about"));
-    expand_card(cx, &t!("report.title"));
+    settings_category(cx, &t!("report.title"));
     let report: Vec<String> = (0..200).map(|i| format!("- line {i}")).collect();
     cx.update(|_, cx| Workspace::set_report_text_for_test(report.join("\n"), cx));
     cx.run_until_parked();
