@@ -1,0 +1,130 @@
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index 7cc07b1..e26a81c 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -19,10 +19,29 @@ const AT: &str = r"C:\one";
+ /// Presses the element with `id` on the page, as a click does. The id is `'static`: the page keeps
+ /// its own selector for as long as it draws.
+ fn press(cx: &mut VisualTestContext, id: &'static str) {
++    press_at(cx, id, false);
++}
++
++/// Presses the control at the right end of its row: the run button is laid out against the right
++/// edge, and the element the selector names is the row, not the button.
++fn press_right(cx: &mut VisualTestContext, id: &'static str) {
++    press_at(cx, id, true);
++}
++
++/// Presses the selector named `id`. The point is taken from the left (or right) end of what the
++/// selector covers rather than its centre: a row stretches the width of the page while the control
++/// inside it sits at one end, so the centre of a row is empty space.
++fn press_at(cx: &mut VisualTestContext, id: &'static str, right: bool) {
+     let bounds = cx
+         .debug_bounds(id)
+         .unwrap_or_else(|| panic!("no \"{id}\" on the page"));
+-    cx.simulate_click(bounds.center(), gpui::Modifiers::none());
++    let x = if right {
++        bounds.right() - gpui::px(6.0)
++    } else {
++        bounds.left() + gpui::px(6.0)
++    };
++    let point = gpui::point(x, bounds.center().y);
++    cx.simulate_click(point, gpui::Modifiers::none());
+     cx.run_until_parked();
+ }
+ 
+@@ -125,7 +144,7 @@ fn a_shelf_of_two_asks_before_it_is_emptied(cx: &mut TestAppContext) {
+     assert!(plan(cx).needs_confirmation(), "two items ask");
+     assert_eq!(held(cx), 2, "nothing is emptied until the box is ticked");
+     press(cx, "basit-confirm");
+-    press(cx, "basit-run");
++    press_right(cx, "basit-run");
+     assert_eq!(held(cx), 0, "the shelf is emptied from the card");
+     assert!(said(cx).is_none(), "the page does not report a failure");
+ }
+@@ -146,7 +165,7 @@ fn a_shelf_of_three_asks_before_it_is_emptied(cx: &mut TestAppContext) {
+ 
+     assert!(plan(cx).needs_confirmation(), "three items ask");
+     press(cx, "basit-confirm");
+-    press(cx, "basit-run");
++    press_right(cx, "basit-run");
+     assert_eq!(held(cx), 0);
+ }
+ 
+@@ -184,7 +203,7 @@ fn moving_every_picture_goes_to_the_folder_in_front(cx: &mut TestAppContext) {
+     }
+     // The run itself is the explorer's queue: what this test is about is the plan the card shows
+     // before it runs, and the destination in it.
+-    press(cx, "basit-run");
++    press_right(cx, "basit-run");
+ }
+ 
+ #[gpui::test]
+@@ -372,7 +391,7 @@ fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
+         ),
+         "back is its own row"
+     );
+-    press(cx, "basit-run");
++    press_right(cx, "basit-run");
+     let here = cx.update(|_, cx| view.read(cx).current_path().map(|path| path.to_path_buf()));
+     assert_eq!(here, Some(PathBuf::from(r"C:\one")), "the pane went back");
+ }
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+index 11340a4..fcfff3f 100644
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -298,7 +298,13 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                         store.update(cx, |_, cx| crate::basit::run(batch, env, cx));
+                     }
+                 });
+-            body = body.child(div().flex().justify_end().child(run));
++            body = body.child(
++                div()
++                    .flex()
++                    .justify_end()
++                    .debug_selector(|| "basit-run".to_owned())
++                    .child(run),
++            );
+             // The step of its own. It sits under the button in the tab order, so tabbing down to
+             // the button never lands on it; it starts unticked, and every change to the batch or a
+             // run puts it back to unticked. The button above is dead until it is ticked, so Enter
+@@ -316,7 +322,9 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                                 .child(SharedString::from(confirm_reason(&plan, ticked))),
+                         )
+                         .child(
+-                            Checkbox::new(
++                            div()
++                                .debug_selector(|| "basit-confirm".to_owned())
++                                .child(Checkbox::new(
+                                 SharedString::from("basit-confirm"),
+                                 t!("basit.confirm_box").into_owned(),
+                                 confirmed,
+@@ -324,7 +332,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                             .on_toggle(move |value, _window, cx: &mut App| {
+                                 BasitStore::global(cx)
+                                     .update(cx, |store, cx| store.confirm(value, cx));
+-                            }),
++                            })),
+                         ),
+                 );
+             }
+@@ -394,11 +402,14 @@ fn plan_card(plan: &Plan, ticked: usize, cx: &mut Context<SettingsPanel>) -> Any
+             continue;
+         }
+         card = card.child(
+-            Checkbox::new(SharedString::from(format!("basit-tick-{ix}")), line, on).on_toggle(
+-                move |value, _window, cx: &mut App| {
+-                    BasitStore::global(cx).update(cx, |store, cx| store.tick(ix, value, cx));
+-                },
+-            ),
++            div()
++                .debug_selector(move || format!("basit-tick-{ix}"))
++                .child(
++                    Checkbox::new(SharedString::from(format!("basit-tick-{ix}")), line, on)
++                        .on_toggle(move |value, _window, cx: &mut App| {
++                            BasitStore::global(cx).update(cx, |store, cx| store.tick(ix, value, cx));
++                        }),
++                ),
+         );
+     }
+     card.into_any_element()
