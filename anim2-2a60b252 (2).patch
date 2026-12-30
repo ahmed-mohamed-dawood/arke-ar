@@ -1,0 +1,54 @@
+--- a/crates/ui/src/motion/pack.rs
++++ b/crates/ui/src/motion/pack.rs
+@@ -743,6 +743,51 @@
+         }
+     }
+ 
++    /// The pose a keyframe names, as the app would draw it there.
++    fn pose(keyframe: &Keyframe) -> Track {
++        let transform = Transform::parse(&keyframe.transform);
++        Track {
++            translate_x: transform.translate_x,
++            translate_y: transform.translate_y,
++            scale: transform.scale,
++            rotate_deg: transform.rotate_deg,
++            opacity: keyframe.opacity,
++            blur: blur_of(&keyframe.filter),
++        }
++    }
++
++    /// A motion that enters must not be over before its last keyframe.
++    ///
++    /// The catalog used to carry the arrival pose on a keyframe at 0.40-0.65 of the timeline and
++    /// then hold it to the end, so a 340 ms move was finished in 62 ms and a 420 ms one in 67, and
++    /// every pack read as the same animation. The generator that writes this catalog lives outside
++    /// this repository, and a regeneration can put those offsets back; this is the line that stops
++    /// it, and it is here rather than in the generator because this repository is what ships.
++    #[test]
++    fn an_entering_motion_does_not_arrive_before_its_last_keyframe() {
++        for pack in packs() {
++            for event in [Event::Move, Event::Copy, Event::Maximize] {
++                let anim = pack.motion(event).expect("every pack has every motion");
++                let last = anim.keyframes.last().expect("a last keyframe");
++                let end = pose(last);
++                for keyframe in anim.keyframes.iter().rev().skip(1) {
++                    let earlier = pose(keyframe);
++                    let already_there = (earlier.translate_x - end.translate_x).abs() < 1e-3
++                        && (earlier.translate_y - end.translate_y).abs() < 1e-3
++                        && (earlier.scale - end.scale).abs() < 1e-3
++                        && (earlier.opacity - end.opacity).abs() < 1e-3
++                        && (earlier.blur - end.blur).abs() < 1e-3;
++                    assert!(
++                        !already_there,
++                        "{}/{}: at offset {} it already sits where it ends and holds to {}; \
++                         the motion is over in the first part of its {} ms",
++                        pack.id, anim.id, keyframe.offset, last.offset, anim.duration_ms
++                    );
++                }
++            }
++        }
++    }
++
+     #[test]
+     fn the_catalog_this_build_carries_is_whole() {
+         let catalog = catalog();
