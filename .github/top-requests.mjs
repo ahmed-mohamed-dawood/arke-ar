@@ -129,14 +129,29 @@ async function load(repo) {
 
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY;
-  const ranked = rank(await load(repo));
-  // An empty list means something went wrong reading, not that nobody wants anything.
-  if (ranked.length === 0) throw new Error('no request has enough votes; leaving the issue as it is');
+  const issues = await load(repo);
+  // Reading no issue at all is a broken read, not a quiet repo.
+  if (issues.length === 0) throw new Error('no issue was read; leaving the issue as it is');
+  const ranked = rank(issues);
+  // A repo whose issues have no votes yet is quiet, not broken: the list stays as it is until
+  // something has the votes to be on it. (A fork that has just been made is exactly this.)
+  if (ranked.length === 0) {
+    console.log(`no request has ${MIN_VOTES} votes yet; leaving the issue as it is`);
+    return;
+  }
   const body = render(ranked, new Date().toISOString().slice(0, 10));
   console.log(body);
   if (process.env.DRY_RUN === 'true') return;
-  const { data: now } = await github('GET', `/repos/${repo}/issues/${PINNED}`);
-  if (sameList(now.body ?? '', body)) {
+  const now = await github('GET', `/repos/${repo}/issues/${PINNED}`).catch((error) => {
+    // A fork that never had the pinned issue: nothing to write, and nothing broken.
+    if (/\b404\b/.test(String(error))) return null;
+    throw error;
+  });
+  if (!now) {
+    console.log(`issue #${PINNED} is not in this repository; nothing written`);
+    return;
+  }
+  if (sameList(now.data.body ?? '', body)) {
     console.log('the list is the same as on the issue; nothing written');
     return;
   }
