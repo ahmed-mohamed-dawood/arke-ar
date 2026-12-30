@@ -1,0 +1,7 @@
+diff --git a/docs/push-race-a.md b/docs/push-race-a.md
+new file mode 100644
+index 00000000..226cda24
+--- /dev/null
++++ b/docs/push-race-a.md
+@@ -0,0 +1 @@
++push race test A
