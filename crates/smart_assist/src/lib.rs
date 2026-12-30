@@ -20,6 +20,7 @@ pub mod local;
 pub mod plan;
 pub mod prompt;
 pub mod regex_samples;
+pub mod reader;
 pub mod registry;
 pub mod safety;
 pub mod settings;
