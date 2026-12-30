@@ -51,6 +51,14 @@ public static class A {
   [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; }
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint f, IntPtr e);
+  // SetForegroundWindow is refused unless the process just had input: a tap on Alt counts. Without
+  // it the second run's Ctrl+, went to whatever still had the focus and the settings never opened.
+  public static void Front(IntPtr h) {
+    keybd_event(0x12, 0, 0, IntPtr.Zero); keybd_event(0x12, 0, 2, IntPtr.Zero);
+    SetForegroundWindow(h);
+  }
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
@@ -163,7 +171,9 @@ function Key($k) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -M
 
 $script:window = FindWindow
 if ($script:window -eq [IntPtr]::Zero) { throw 'no Atheer window at launch' }
-[A]::SetForegroundWindow($script:window) | Out-Null; Start-Sleep 2
+[A]::Front($script:window); Start-Sleep 2
+# The keys below go to whatever has the focus: say so now rather than photographing the desktop.
+if ([A]::GetForegroundWindow() -ne $script:window) { throw 'the Atheer window did not take the focus: the keys would go somewhere else' }
 # The page has two layouts and the wide one starts at 1100 px. A window clamped to a smaller screen
 # draws the narrow one, and a picture of the narrow page is not the page that was asked for: it stops
 # the run instead of being saved.
