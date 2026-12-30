@@ -1,0 +1,11 @@
+diff --git a/crates/basit/Cargo.toml b/crates/basit/Cargo.toml
+index 2be9aef5..a77a10ad 100644
+--- a/crates/basit/Cargo.toml
++++ b/crates/basit/Cargo.toml
+@@ -15,3 +15,6 @@ path = "src/lib.rs"
+ [[bin]]
+ name = "rules"
+ path = "src/bin/rules.rs"
++
++[lints]
++workspace = true
