@@ -1,0 +1,17 @@
+diff --git a/.github/workflows/merge-release.yml b/.github/workflows/merge-release.yml
+index 8e1178c4..bc64419a 100644
+--- a/.github/workflows/merge-release.yml
++++ b/.github/workflows/merge-release.yml
+@@ -42,6 +42,12 @@ on:
+ permissions:
+   contents: write
+ 
++# One run at a time per target branch: two runs that start from the same base race each other,
++# and the one that pushes second is refused as a non-fast-forward.
++concurrency:
++  group: merge-release-${{ inputs.target }}
++  cancel-in-progress: false
++
+ jobs:
+   release-line:
+     name: apply and report
