@@ -1,0 +1,13 @@
+diff --git a/crates/app/src/update.rs b/crates/app/src/update.rs
+index b83dabd..016a379 100644
+--- a/crates/app/src/update.rs
++++ b/crates/app/src/update.rs
+@@ -229,7 +229,7 @@ fn worth_taking(
+     best: Option<&Version>,
+ ) -> bool {
+     version.channel() <= channel
+-        && version > *current
++        && version > current
+         && !best.is_some_and(|best| *best >= *version)
+ }
+ 
