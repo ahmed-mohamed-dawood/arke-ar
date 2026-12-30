@@ -161,7 +161,11 @@ jobs:
           path: target/release/atheer.exe
           if-no-files-found: error
           retention-days: 14
+      # A release is published from the release line only. Any other ref still builds and uploads
+      # the artifact above, so a branch a feature is tried on answers "does this compile", and
+      # takes no version number and no public page with it.
       - name: Create and publish stable update release
+        if: github.ref == 'refs/heads/feat/atheer-ar' || startsWith(github.ref, 'refs/tags/')
         id: release
         shell: pwsh
         env:
