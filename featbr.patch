@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 8685c094..02908239 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -2,7 +2,7 @@ name: ci
+ 
+ on:
+   push:
+-    branches: [main]
++    branches: [main, "feat/**"]
+   pull_request:
+   schedule:
+     - cron: "0 19 * * *" # nightly run catches new advisories and records coverage
