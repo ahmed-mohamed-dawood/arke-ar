@@ -1,0 +1,78 @@
+diff --git a/.github/workflows/basit-route.yml b/.github/workflows/basit-route.yml
+new file mode 100644
+index 00000000..af93ca58
+--- /dev/null
++++ b/.github/workflows/basit-route.yml
+@@ -0,0 +1,59 @@
++name: basit route
++
++# `route_full`: the sentence gate, measured on the sentences rather than on the model's labels.
++# `atheer-app` builds on Windows, and the predictions the test reads are written by a `basit
++# models` run, so this job takes that run's artifact and asks the app's own reader what it would
++# do with each sentence. Run by hand, or by a push to a ci/ branch.
++on:
++  push:
++    branches:
++      - "ci/**"
++  workflow_dispatch:
++
++permissions:
++  contents: read
++  actions: read
++
++jobs:
++  route:
++    name: route_full on the sentences
++    runs-on: windows-latest
++    timeout-minutes: 90
++    env:
++      RUSTC_WRAPPER: sccache
++      SCCACHE_GHA_ENABLED: "true"
++    steps:
++      - uses: actions/checkout@v4
++        with:
++          persist-credentials: false
++
++      - uses: Swatinem/rust-cache@v2
++        with:
++          shared-key: full-gate
++
++      - uses: mozilla-actions/sccache-action@v0.0.11
++
++      # The predictions one known `basit models` run wrote (52626253047, tree 49cee8db), so the
++      # numbers below are the gate's reading of one fixed set of sentences rather than of
++      # whatever ran last.
++      - uses: actions/download-artifact@v4
++        with:
++          name: basit-models-52626253047
++          path: work
++          run-id: 52626253047
++          github-token: ${{ secrets.GITHUB_TOKEN }}
++
++      - name: the gate on the sentence
++        env:
++          # Absolute: `cargo test` runs in the package's directory, not at the workspace root.
++          BASIT_PREDICTIONS: ${{ github.workspace }}/work/predictions.jsonl
++        run: |
++          cargo test -q -p atheer-app route_full -- --nocapture 2>&1 | tee work/route-full.log
++
++      - uses: actions/upload-artifact@v4
++        if: always()
++        with:
++          name: basit-route-full
++          path: work/route-full.log
++          if-no-files-found: warn
++          retention-days: 14
+diff --git a/.github/workflows/window-shots.yml b/.github/workflows/window-shots.yml
+index ce1a1b57..a505b292 100644
+--- a/.github/workflows/window-shots.yml
++++ b/.github/workflows/window-shots.yml
+@@ -8,7 +8,7 @@ on:
+   # The screenshots of a release candidate run from its own branch: the workflow file has to be on
+   # the default branch to be dispatched by hand, and this one is only on the release branches.
+   push:
+-    branches: [ci/rel-0170, ci/dock-2]
++    branches: [ci/rel-0170, ci/dock-2, ci/basit-ambiguous]
+   workflow_dispatch:
+     inputs:
+       theme:
