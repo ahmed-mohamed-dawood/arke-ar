@@ -373,6 +373,6 @@ fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
         "back is its own row"
     );
     press(cx, "basit-run");
-    let here = view.read(cx).current_path().map(|path| path.to_path_buf());
+    let here = cx.update(|_, cx| view.read(cx).current_path().map(|path| path.to_path_buf()));
     assert_eq!(here, Some(PathBuf::from(r"C:\one")), "the pane went back");
 }
