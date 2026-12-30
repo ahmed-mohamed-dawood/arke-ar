@@ -39,6 +39,7 @@ mod archive_out;
 mod archive_password;
 mod archives;
 mod arrange;
+mod basit_page;
 mod blank_disc;
 mod check_over_thumbnail;
 mod click_parity;
