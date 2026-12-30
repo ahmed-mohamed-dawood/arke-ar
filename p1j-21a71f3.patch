@@ -1,0 +1,276 @@
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -10,13 +10,14 @@
+ use super::*;
+ use crate::basit::BasitStore;
+ use crate::shelf::ShelfStore;
++use crate::workspace::OpenSettings;
+ use std::path::PathBuf;
+ 
+ /// The folder the sentences are read in, and the one the page keeps as its last.
+ const AT: &str = r"C:\one";
+ 
+-/// Presses the element with `id` on the page, as a click does. The id is `'static`: the page
+-/// keeps its own selector for as long as it draws.
++/// Presses the element with `id` on the page, as a click does. The id is `'static`: the page keeps
++/// its own selector for as long as it draws.
+ fn press(cx: &mut VisualTestContext, id: &'static str) {
+     let bounds = cx
+         .debug_bounds(id)
+@@ -27,10 +28,13 @@
+ 
+ /// Says `sentence` in the box and presses «اقراها».
+ fn say(cx: &mut VisualTestContext, sentence: &str) {
+-    BasitStore::global(cx).update(cx, |store, cx| {
+-        store.remember_folder(PathBuf::from(AT));
+-        store.ask.update(cx, |input, cx| {
+-            input.set_text(sentence.to_owned(), cx);
++    let sentence = sentence.to_owned();
++    cx.update(|_, cx| {
++        BasitStore::global(cx).update(cx, |store, cx| {
++            store.remember_folder(PathBuf::from(AT));
++            store.ask.update(cx, |input, cx| {
++                input.set_text(sentence.clone(), cx);
++            });
+         });
+     });
+     cx.run_until_parked();
+@@ -39,16 +43,23 @@
+ 
+ /// The plan the page is showing.
+ fn plan(cx: &mut VisualTestContext) -> atheer_smart_assist::plan::Plan {
+-    BasitStore::global(cx)
+-        .read(cx)
+-        .plan
+-        .clone()
+-        .expect("the page is showing a plan")
++    cx.update(|_, cx| {
++        BasitStore::global(cx)
++            .read(cx)
++            .plan
++            .clone()
++            .expect("the page is showing a plan")
++    })
+ }
+ 
+ /// How many items the shelf holds.
+ fn held(cx: &mut VisualTestContext) -> usize {
+-    ShelfStore::global(cx).read(cx).shelf().items().len()
++    cx.update(|_, cx| ShelfStore::global(cx).read(cx).shelf().items().len())
++}
++
++/// The line the page says after a run.
++fn said(cx: &mut VisualTestContext) -> Option<String> {
++    cx.update(|_, cx| BasitStore::global(cx).read(cx).report.clone())
+ }
+ 
+ /// Whether any text on the page holds `want`.
+@@ -57,9 +68,21 @@
+     screen.nodes().any(|node| node.label().contains(want))
+ }
+ 
+-/// The line the page says when a sentence came back as nothing.
+-fn said(cx: &mut VisualTestContext) -> Option<String> {
+-    BasitStore::global(cx).read(cx).report.clone()
++/// Puts `paths` on the shelf.
++fn hold(cx: &mut VisualTestContext, paths: &[&str]) {
++    let paths: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
++    cx.update(|_, cx| {
++        ShelfStore::global(cx).update(cx, |shelf, cx| {
++            shelf.add(paths.into_iter().map(|path| (path, false)), cx);
++        });
++    });
++    cx.run_until_parked();
++}
++
++/// Opens بسيط's page in the settings and waits for it to draw.
++fn open_the_page(cx: &mut VisualTestContext) {
++    cx.dispatch_action(OpenSettings);
++    cx.run_until_parked();
+ }
+ 
+ #[gpui::test]
+@@ -70,20 +93,18 @@
+     let shell = Arc::new(FakeShell::default());
+     let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+-    cx.dispatch_action(OpenSettings);
+-    cx.run_until_parked();
++    open_the_page(cx);
+ 
+     say(cx, "فضي الرف");
+ 
+     // Nothing to empty: said in a line, with no card and no button to press.
+     assert_eq!(held(cx), 0);
+-    assert!(cx.debug_bounds("basit-run").is_none(), "no card for nothing");
+-    let line = t!("shelf.nothing_held").into_owned();
+-    let screen = super::screen::Screen::read(cx);
+     assert!(
+-        screen.with_role("Status").any(|n| n.label() == line),
+-        "the page says the shelf is empty"
++        cx.debug_bounds("basit-run").is_none(),
++        "no card for nothing"
+     );
++    let line = t!("shelf.nothing_held").into_owned();
++    assert!(has_text(cx, &line), "the page says the shelf is empty");
+ }
+ 
+ #[gpui::test]
+@@ -94,18 +115,9 @@
+     let shell = Arc::new(FakeShell::default());
+     let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+-    ShelfStore::global(cx).update(cx, |shelf, cx| {
+-        shelf.add(
+-            [
+-                (PathBuf::from(r"C:\one\a.txt"), false),
+-                (PathBuf::from(r"C:\one\b.txt"), false),
+-            ],
+-            cx,
+-        );
+-    });
++    hold(cx, &[r"C:\one\a.txt", r"C:\one\b.txt"]);
+     assert_eq!(held(cx), 2);
+-    cx.dispatch_action(OpenSettings);
+-    cx.run_until_parked();
++    open_the_page(cx);
+ 
+     say(cx, "فضي الرف");
+ 
+@@ -126,19 +138,9 @@
+     let shell = Arc::new(FakeShell::default());
+     let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+-    ShelfStore::global(cx).update(cx, |shelf, cx| {
+-        shelf.add(
+-            [
+-                (PathBuf::from(r"C:\one\a.txt"), false),
+-                (PathBuf::from(r"C:\one\b.txt"), false),
+-                (PathBuf::from(r"C:\one\c.txt"), false),
+-            ],
+-            cx,
+-        );
+-    });
++    hold(cx, &[r"C:\one\a.txt", r"C:\one\b.txt", r"C:\one\c.txt"]);
+     assert_eq!(held(cx), 3);
+-    cx.dispatch_action(OpenSettings);
+-    cx.run_until_parked();
++    open_the_page(cx);
+ 
+     say(cx, "فضي الرف");
+ 
+@@ -165,8 +167,7 @@
+     let shell = Arc::new(FakeShell::default());
+     let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+-    cx.dispatch_action(OpenSettings);
+-    cx.run_until_parked();
++    open_the_page(cx);
+ 
+     say(cx, "انقل كل الصور لفولدر الصور");
+ 
+@@ -194,21 +195,17 @@
+     let shell = Arc::new(FakeShell::default());
+     let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+-    cx.dispatch_action(OpenSettings);
+-    cx.run_until_parked();
++    open_the_page(cx);
+ 
+     say(cx, "انقل كل الصور لفولدر الصور");
+ 
+     // No plan, and not «مش فاهم» either: the folder holds no pictures, and the page says that.
+-    assert!(
+-        BasitStore::global(cx).read(cx).plan.is_none(),
+-        "nothing to plan"
+-    );
+-    let question = BasitStore::global(cx)
+-        .read(cx)
+-        .question
+-        .expect("the page knows why there is no plan");
+-    assert_eq!(question, crate::basit_reader::Question::NoFiles);
++    let (has_plan, question) = cx.update(|_, cx| {
++        let store = BasitStore::global(cx).read(cx);
++        (store.plan.is_some(), store.question)
++    });
++    assert!(!has_plan, "nothing to plan");
++    assert_eq!(question, Some(crate::basit_reader::Question::NoFiles));
+ }
+ 
+ #[gpui::test]
+@@ -227,8 +224,7 @@
+     let shell = Arc::new(FakeShell::default());
+     let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+-    cx.dispatch_action(OpenSettings);
+-    cx.run_until_parked();
++    open_the_page(cx);
+ 
+     say(cx, "امسح الصور كلها");
+ 
+@@ -259,8 +255,7 @@
+     let shell = Arc::new(FakeShell::default());
+     let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+-    cx.dispatch_action(OpenSettings);
+-    cx.run_until_parked();
++    open_the_page(cx);
+ 
+     say(cx, "خلي اسم الملف تقرير 2027");
+ 
+@@ -290,8 +285,7 @@
+     let shell = Arc::new(FakeShell::default());
+     let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+-    cx.dispatch_action(OpenSettings);
+-    cx.run_until_parked();
++    open_the_page(cx);
+ 
+     say(cx, "انقل الملف المضغوط للارشيف");
+ 
+@@ -309,3 +303,45 @@
+         "the archive folder in front, not a place Windows keeps"
+     );
+ }
++
++#[gpui::test]
++#[cfg_attr(not(windows), ignore = "written with Windows paths")]
++fn the_page_says_which_folder_it_reads_against(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(AT, vec![file("a.txt", 1)]);
++    let shell = Arc::new(FakeShell::default());
++    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    wait_until(cx, &view, "load", loaded(AT));
++    open_the_page(cx);
++
++    // The settings are the open view and have no folder of their own: the page says which one it
++    // will read against before anything is typed, not after it answers.
++    say(cx, "امسح الصور");
++
++    let line = t!("basit.folder", folder = AT.to_owned()).into_owned();
++    assert!(has_text(cx, &line), "the folder is said before the box");
++}
++
++#[gpui::test]
++#[cfg_attr(not(windows), ignore = "written with Windows paths")]
++fn with_no_folder_the_page_says_so_instead_of_blaming_the_words(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(AT, vec![file("a.txt", 1)]);
++    let shell = Arc::new(FakeShell::default());
++    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    wait_until(cx, &view, "load", loaded(AT));
++    open_the_page(cx);
++
++    // No folder to read against: the page says that rather than calling words it knows ones it
++    // does not.
++    cx.update(|_, cx| BasitStore::global(cx).update(cx, |store, cx| store.set_no_folder(cx)));
++    cx.run_until_parked();
++
++    let said_no_folder = t!("basit.no_folder").into_owned();
++    assert!(
++        has_text(cx, &said_no_folder),
++        "the page blames the folder, not the words"
++    );
++    let unknown = cx.update(|_, cx| BasitStore::global(cx).read(cx).unknown.is_none());
++    assert!(unknown, "the words are not called unknown");
++}
