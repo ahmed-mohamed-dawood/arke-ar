@@ -1,0 +1,9 @@
+diff --git a/ci-baseline.md b/ci-baseline.md
+new file mode 100644
+index 0000000..aa6117b
+--- /dev/null
++++ b/ci-baseline.md
+@@ -0,0 +1,3 @@
++# CI baseline
++
++The merge-release workflow needs one patch to dispatch; this file exists so a run can be started from the base commit before the merge.
