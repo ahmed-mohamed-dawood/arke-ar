@@ -37,7 +37,7 @@ pub(super) fn header(_p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> AnyElem
 /// The box a sentence goes into, and the plan it came back with: the card the ticks are on.
 pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let store = BasitStore::global(cx);
-    let (box_, plan, unknown, report, confirmed) = {
+    let (box_, plan, unknown, report, confirmed, no_folder, remembered) = {
         let read = store.read(cx);
         (
             read.ask.clone(),
@@ -45,9 +45,14 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             read.unknown.clone(),
             read.report.clone(),
             read.confirmed,
+            read.no_folder,
+            read.last_folder.clone(),
         )
     };
-    let folder = p.open_folder(cx);
+    // The settings are the open view, so they have no folder of their own: the last file tab's is
+    // used instead, and with none anywhere the page says so.
+    let open = p.open_folder(cx);
+    let folder = crate::basit::folder_for(open, remembered.as_ref());
     let shelf = crate::shelf::ShelfStore::global_ref(cx)
         .map_or(0, |shelf| shelf.shelf().items().len());
     let understand = Button::new(
@@ -63,13 +68,30 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             if said.is_empty() {
                 return;
             }
-            let plan = folder
-                .as_deref()
-                .and_then(|folder| crate::basit::read(&said, folder, shelf));
+            let Some(folder) = folder.as_deref() else {
+                BasitStore::global(cx).update(cx, |store, cx| store.set_no_folder(cx));
+                return;
+            };
+            BasitStore::global(cx)
+                .update(cx, |store, _| store.remember_folder(folder.to_path_buf()));
+            let plan = crate::basit::read(&said, folder, shelf);
             BasitStore::global(cx).update(cx, |store, cx| store.set_plan(plan, said, cx));
         }
     });
     let mut body = div().flex().flex_col().gap(theme::s_8());
+    // The folder the sentence will be read against, said before the box: a person should see what
+    // بسيط is working on before typing, not after it answers.
+    body = body.child(
+        div()
+            .text_size(theme::fs_12())
+            .text_color(theme::text_muted())
+            .child(SharedString::from(match folder.as_ref() {
+                Some(folder) => {
+                    t!("basit.folder", folder = folder.display().to_string()).into_owned()
+                }
+                None => t!("basit.no_folder").into_owned(),
+            })),
+    );
     body = body.child(
         div()
             .flex()
@@ -79,7 +101,15 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             .child(div().flex_1().min_w_0().child(command_field((&box_, false))))
             .child(understand),
     );
-    if let Some(unknown) = unknown {
+    if no_folder {
+        // Not a sentence the reader did not understand: there was no folder to read it against.
+        body = body.child(
+            div()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(SharedString::from(t!("basit.no_folder").into_owned())),
+        );
+    } else if let Some(unknown) = unknown {
         // A sentence that asks for files and names none is one the reader understood and would not
         // pick a target for: the card asks the question the sentence left open ("which files?"),
         // and there is no plan under it to tick.
