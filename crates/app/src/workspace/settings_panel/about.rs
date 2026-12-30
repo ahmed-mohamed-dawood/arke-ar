@@ -54,10 +54,22 @@ fn png(bytes: &'static [u8]) -> Arc<Image> {
     Arc::new(Image::from_bytes(ImageFormat::Png, bytes.to_vec()))
 }
 
-// Hero card: 280 px tall at 100%: the design's 241 left the portrait small and a band of the card
-// empty under the text, so the room the three cards below did not need went to the hero.
+// Hero card: 388 px tall at 100%: the design's 241 left the portrait small and a band of the card
+// empty under the text, so the room the three cards below did not need went to the hero. The number
+// is the tallest the card's text needs (1200 px wide, where the identity column wraps most), and it
+// is a floor rather than the text's own height: the picture is a fixed size and its foot is tied to
+// the card's foot, so a card that shrank with its text on a wider window would pull the picture down
+// and its head would stop standing over the top edge. One height at every width keeps the picture's
+// 52 px over the top and 10 px under the bottom the same everywhere.
 fn hero_h() -> gpui::Pixels {
-    theme::scaled_px(280.)
+    theme::scaled_px(388.)
+}
+// The picture: the card's 388 px, plus the 52 its head stands over the top edge and the 10 its chest
+// leaves under the bottom one. One number rather than the card's height plus a slack, because the
+// picture's foot is tied to the card's foot and the two ends that leave the card must not change with
+// the window.
+fn photo_h() -> gpui::Pixels {
+    theme::scaled_px(450.)
 }
 fn card_h() -> gpui::Pixels {
     theme::scaled_px(285.)
@@ -321,7 +333,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
                         (false, true) => AUTHOR_EN_BW.clone(),
                         (false, false) => AUTHOR_EN.clone(),
                     })
-                    .h(theme::scaled_px(348.))
+                    .h(photo_h())
                     .flex_none()
                     .debug_selector(|| "about-photo".to_owned()),
                 ),
