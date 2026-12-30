@@ -130,7 +130,7 @@ jobs:
   # runs on all of them. Each architecture on its own kind of runner: bundle.sh runs the program
   # it packages (for its menu entry).
   build-linux:
-    if: contains(github.ref_name, '-rc.') || vars.LINUX_STABLE == 'true'
+    if: vars.LINUX_STABLE == 'true'
     strategy:
       matrix:
         include:
