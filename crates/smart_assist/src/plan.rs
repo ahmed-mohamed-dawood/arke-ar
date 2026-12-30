@@ -532,8 +532,10 @@ impl Plan {
             // A shelf whose count the plan does not carry is a shelf we know nothing about, and
             // "nothing" is not "empty": an unknown count asks, because the alternative is emptying
             // a list somebody was working on without a second step.
+            // Any item on the shelf is a list somebody was working on, so emptying it always takes
+            // the second step — one item or three. Zero is a count and not losing anything.
             ActionKind::ClearShelf => {
-                (self.shelf_count.map_or(true, |count| count >= 3)).then_some(BigReason::ShelfCount)
+                (self.shelf_count.map_or(true, |count| count >= 1)).then_some(BigReason::ShelfCount)
             }
             ActionKind::MoveFile => {
                 let moving = self
@@ -806,17 +808,19 @@ mod tests {
     }
 
     #[test]
-    fn a_shelf_of_three_asks_and_a_shelf_of_two_does_not() {
+    fn a_shelf_with_anything_on_it_asks() {
         let shelf = |count: usize| Plan {
             items: vec![row(ActionKind::ClearShelf, r"C:\")],
             shelf_count: Some(count),
             ..Plan::default()
         };
-        assert_eq!(shelf(2).confirmation(), None);
-        assert_eq!(
-            shelf(3).confirmation(),
-            Some(Confirmation::Big(BigReason::ShelfCount))
-        );
+        for count in 1..=3 {
+            assert_eq!(
+                shelf(count).confirmation(),
+                Some(Confirmation::Big(BigReason::ShelfCount)),
+                "a shelf of {count} asks before it is emptied"
+            );
+        }
     }
 
     #[test]

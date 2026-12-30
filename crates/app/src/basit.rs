@@ -377,6 +377,7 @@ impl BasitStore {
             plan: None,
             confirmed: false,
             unknown: None,
+            question: None,
             report: None,
             last_folder: None,
             no_folder: false,

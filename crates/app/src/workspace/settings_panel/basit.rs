@@ -130,6 +130,8 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             Some(crate::basit_reader::Question::Shelf) => t!("basit.q_shelf").into_owned(),
             Some(crate::basit_reader::Question::NotMine) => t!("basit.q_not_mine").into_owned(),
             Some(crate::basit_reader::Question::More) => t!("basit.q_more").into_owned(),
+            Some(crate::basit_reader::Question::NoFiles) => t!("basit.q_no_files").into_owned(),
+            Some(crate::basit_reader::Question::NoWhere) => t!("basit.q_no_where").into_owned(),
             None if atheer_smart_assist::registry::asks_which_files(&unknown) => {
                 t!("basit.ask_which_files").into_owned()
             }
@@ -142,7 +144,18 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                 .child(SharedString::from(line)),
         );
     }
-    if let Some(plan) = plan {
+    // An empty shelf has nothing to empty: said in one line, with no card and no button. The
+    // reader still reads the sentence, so this is the answer to «فضي الرف» and not a refusal.
+    let empty_shelf = plan.as_ref().is_some_and(empties_an_empty_shelf);
+    if empty_shelf {
+        body = body.child(
+            div()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .child(SharedString::from(t!("shelf.nothing_held").into_owned())),
+        );
+    }
+    if let Some(plan) = plan.filter(|_| !empty_shelf) {
         let ticked = plan.items.iter().filter(|item| item.runnable()).count();
         body = body.child(plan_card(&plan, ticked, cx));
         // One button, and it runs what is ticked and nothing else: there is no "run all" here.
@@ -347,13 +360,27 @@ fn confirm_reason(plan: &Plan, ticked: usize) -> String {
             // A plan whose shelf count is unknown asks without a number: "0" would be a number
             // nobody counted, and the card would be saying the shelf is empty while asking about
             // emptying it.
+            // Arabic counts in words for one and two and in the plural from three: «عنصر واحد»,
+            // «عنصرين», «٣ عناصر».
             BigReason::ShelfCount => match plan.shelf_count {
+                Some(1) => t!("basit.confirm_shelf_one").into_owned(),
+                Some(2) => t!("basit.confirm_shelf_two").into_owned(),
                 Some(count) => t!("basit.confirm_shelf", count = count).into_owned(),
                 None => t!("basit.confirm_shelf_unknown").into_owned(),
             },
         },
         None => String::new(),
     }
+}
+
+/// Whether the plan is nothing but emptying a shelf that holds nothing.
+fn empties_an_empty_shelf(plan: &Plan) -> bool {
+    plan.shelf_count == Some(0)
+        && !plan.items.is_empty()
+        && plan
+            .items
+            .iter()
+            .all(|item| item.action.kind == ActionKind::ClearShelf)
 }
 
 /// One row of the plan, as the card reads it: what it acts on, and what it becomes.

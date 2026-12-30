@@ -62,9 +62,36 @@ impl Basit {
             atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, _)) => {
                 Some(question_key(&reason))
             }
+            // The sentence read as a change to files, and still made no plan: the folder holds
+            // nothing of the kind, or the destination is not a folder this PC has. Said in words,
+            // because neither is a sentence the reader failed to understand.
+            atheer_smart_assist::reader::Reading::Grammar(Decision::Full(ir)) => {
+                no_plan_reason(&ir, folder)
+            }
             _ => None,
         }
     }
+}
+
+/// Why a sentence that read as a change to files made no plan, in the page's words.
+fn no_plan_reason(ir: &Ir, folder: &Path) -> Option<Question> {
+    let exec = ir.exec_id.as_deref()?;
+    if !matches!(exec, "move_file" | "move_to_trash" | "rename_file") {
+        return None;
+    }
+    // Counted with the rule that takes every file of a kind: a rename of several is still several
+    // files the sentence is about.
+    let found = files_for(ir, folder, ActionKind::MoveFile);
+    let Some(found) = found else {
+        return Some(Question::NoFiles);
+    };
+    if exec == "rename_file" && found.len() > 1 {
+        return Some(Question::Which);
+    }
+    if exec == "move_file" && destination(ir, folder).is_none() {
+        return Some(Question::NoWhere);
+    }
+    None
 }
 
 /// What a question the reader asked is about: the one thing the person has to answer. The reader
@@ -84,6 +111,10 @@ pub(crate) enum Question {
     NotMine,
     /// Something the sentence left out that no single answer settles.
     More,
+    /// The folder holds nothing of the kind the sentence names.
+    NoFiles,
+    /// The destination the sentence names is not in this folder and is no place this PC has.
+    NoWhere,
 }
 
 impl Question {
@@ -96,6 +127,8 @@ impl Question {
             Self::Shelf => "basit.q_shelf",
             Self::NotMine => "basit.q_not_mine",
             Self::More => "basit.q_more",
+            Self::NoFiles => "basit.q_no_files",
+            Self::NoWhere => "basit.q_no_where",
         }
     }
 }
@@ -192,7 +225,7 @@ fn items_for(ir: &Ir, folder: &Path) -> Option<Vec<PlanItem>> {
             name: None,
         })]);
     }
-    let targets = files_for(ir, folder)?;
+    let targets = files_for(ir, folder, kind)?;
     let to = destination(ir, folder);
     let mut items = Vec::new();
     for path in targets {
@@ -242,14 +275,49 @@ fn destination(ir: &Ir, folder: &Path) -> Option<PathBuf> {
     let target = ir.target.first()?;
     match target.as_str() {
         "recycle" => None,
-        other => Some(folder.join(other.strip_prefix("folder.").unwrap_or(other))),
+        other => {
+            let name = other.strip_prefix("folder.").unwrap_or(other);
+            // A folder in front of the person wins over the one Windows keeps: «لفولدر الصور»
+            // said in a folder that holds «الصور» means that one. With no such folder the place
+            // the word names is the real one (Pictures, Documents), and only then is the word
+            // taken as a name inside this folder.
+            if let Some(local) = folder_named(folder, name) {
+                return Some(local);
+            }
+            if let Some(place) = atheer_smart_assist::registry::place_named(name, folder) {
+                return Some(place);
+            }
+            // Nothing of that name in front of the person and no place of that name either: a row
+            // pointing at a folder this PC does not have is not a plan, it is a question.
+            None
+        }
     }
+}
+
+/// The folder in `folder` whose name is `name`, compared the way the grammar reads Arabic: «الصور»
+/// finds «الصور», and «صور» finds it too.
+fn folder_named(folder: &Path, name: &str) -> Option<PathBuf> {
+    let wanted = basit::norm(name);
+    if wanted.is_empty() {
+        return None;
+    }
+    let entries = std::fs::read_dir(folder).ok()?;
+    for entry in entries.flatten() {
+        if !entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false) {
+            continue;
+        }
+        let own = entry.file_name().to_string_lossy().into_owned();
+        if basit::norm(&own) == wanted {
+            return Some(entry.path());
+        }
+    }
+    None
 }
 
 /// The files the sentence names, exactly: one name, one extension, or one type. A sentence that
 /// could mean several files is not read here: the model (or a question) does that better than a
 /// guess that touches the wrong file.
-fn files_for(ir: &Ir, folder: &Path) -> Option<Vec<PathBuf>> {
+fn files_for(ir: &Ir, folder: &Path, kind: ActionKind) -> Option<Vec<PathBuf>> {
     let entries = std::fs::read_dir(folder).ok()?;
     let names: Vec<PathBuf> = entries
         .filter_map(|entry| entry.ok())
@@ -282,7 +350,7 @@ fn files_for(ir: &Ir, folder: &Path) -> Option<Vec<PathBuf>> {
         }
     }
     let extensions = extensions_for(ir)?;
-    let found: Vec<PathBuf> = names
+    let mut found: Vec<PathBuf> = names
         .into_iter()
         .filter(|path| {
             path.extension()
@@ -290,7 +358,15 @@ fn files_for(ir: &Ir, folder: &Path) -> Option<Vec<PathBuf>> {
                 .is_some_and(|ext| extensions.iter().any(|wanted| *wanted == ext))
         })
         .collect();
-    (found.len() == 1).then_some(found)
+    found.sort();
+    // A kind is every file of that kind: «انقل الصور» is the pictures in this folder, and «كل»,
+    // «كلها» and «جميع» say the same thing in other words, so all of them are the plan. A rename
+    // is the one that stays a single file: one new name over several files is a guess at what the
+    // person meant, and the card cannot show which one wins.
+    if kind == ActionKind::RenameFile {
+        return (found.len() == 1).then_some(found);
+    }
+    (!found.is_empty()).then_some(found)
 }
 
 /// The extensions a selector stands for. A type the app has no list for is not a filter this

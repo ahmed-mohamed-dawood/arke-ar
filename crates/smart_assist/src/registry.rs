@@ -448,7 +448,7 @@ fn home() -> Option<PathBuf> {
 }
 
 /// The places everybody has, and the drives: the folder a sentence sends the pane to.
-fn place_named(said: &str, folder: &Path) -> Option<PathBuf> {
+pub fn place_named(said: &str, folder: &Path) -> Option<PathBuf> {
     const PLACES: [(&[&str], &str); 6] = [
         (&["التنزيلات", "تنزيلات", "downloads", "download"], "Downloads"),
         (&["سطح المكتب", "desktop"], "Desktop"),

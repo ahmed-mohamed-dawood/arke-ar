@@ -1978,6 +1978,12 @@ basit.q_not_mine:
 basit.q_more:
   en: "Say a little more: which files, and what to do with them."
   ar: "قولّي أكتر شوية: أنهي ملفات، وأعمل فيها إيه."
+basit.q_no_files:
+  en: "There is nothing of that kind in this folder."
+  ar: "مفيش ملفات من النوع ده في الفولدر ده."
+basit.q_no_where:
+  en: "There is no folder with that name here, and no such place on this PC: name a folder that exists."
+  ar: "مفيش فولدر بالاسم ده هنا، ومفيش مكان بالاسم ده على الجهاز: اكتب اسم فولدر موجود."
 basit.group_rules:
   en: "What it may do"
   ar: "بيعمل إيه"
@@ -2005,6 +2011,12 @@ basit.confirm_system:
 basit.confirm_shelf:
   en: "The shelf holds %{count} items, and emptying it loses the list."
   ar: "عدد عناصر الرف: %{count}. تفضيته بتضيّع القايمة."
+basit.confirm_shelf_one:
+  en: "The shelf holds one item, and emptying it loses the list."
+  ar: "الرف فيه عنصر واحد، وتفضيته بتضيّع القايمة."
+basit.confirm_shelf_two:
+  en: "The shelf holds two items, and emptying it loses the list."
+  ar: "الرف فيه عنصرين، وتفضيته بتضيّع القايمة."
 basit.confirm_shelf_unknown:
   en: "The shelf holds items, and emptying it loses the list."
   ar: "الرف فيه عناصر، وتفضيته بتضيّع القايمة."
