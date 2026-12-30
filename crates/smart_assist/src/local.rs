@@ -454,7 +454,7 @@ fn narrowed(count: usize, asked: &Asked, lang: crate::settings::Lang, seed: &str
             let said = match ext {
                 // An extension is named as it is: "٥ ملفات pdf", not "٥ pdf".
                 Some(ext) if count > 2 => format!("{count} ملفات {ext}"),
-                Some(ext) if count == 2 => "ملفين".to_owned(),
+                Some(_ext) if count == 2 => "ملفين".to_owned(),
                 Some(ext) => format!("ملف {ext} واحد"),
                 None => counted(count, what),
             };
@@ -935,7 +935,7 @@ fn asked_for(said: &str, tally: &crate::prompt::Tally) -> Option<Asked> {
     let mut exts: Vec<&String> = tally.ext.keys().collect();
     exts.sort();
     for ext in exts {
-        if said.contains(ext.as_str()) || fuzzy_has(&said, ext) {
+        if said.contains(ext) || fuzzy_has(&said, ext) {
             return Some(Asked::Ext(ext.clone()));
         }
     }
@@ -969,7 +969,7 @@ fn asks_how_many(said: &str) -> bool {
     let whole = ["كم", "عد"];
     if said
         .split_whitespace()
-        .any(|token| whole.iter().any(|word| token == *word))
+        .any(|token| whole.contains(&token))
     {
         return true;
     }
@@ -1303,7 +1303,7 @@ fn asks_who_or_opinion(said: &str) -> bool {
 fn squeeze(word: &str) -> String {
     let mut out = String::with_capacity(word.len());
     for ch in word.chars() {
-        if out.chars().next_back() != Some(ch) {
+        if !out.ends_with(ch) {
             out.push(ch);
         }
     }
@@ -1925,6 +1925,7 @@ fn breakdown(tally: &crate::prompt::Tally, lang: crate::settings::Lang) -> Strin
     reason = "a test that cannot set up its own data should fail loudly, not return early"
 )]
 mod tests {
+    #![allow(clippy::print_stdout)]
     use super::*;
     use crate::plan::{Action, ActionKind, PlanItem};
 

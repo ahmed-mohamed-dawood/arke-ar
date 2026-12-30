@@ -791,6 +791,7 @@ fn home() -> Option<PathBuf> {
     reason = "a test that cannot set up its own data should fail loudly, not return early"
 )]
 mod tests {
+    #![allow(clippy::print_stdout)]
     use super::*;
 
     /// The folder the tests stand in, so a name that comes from the open folder is predictable.

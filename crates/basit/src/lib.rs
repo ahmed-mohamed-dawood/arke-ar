@@ -226,10 +226,8 @@ fn safety(raw: &str, decision: Decision) -> Decision {
             .action
             .as_deref()
             .is_some_and(|action| REMOVING.contains(&action));
-    if removing {
-        if !names_its_target(&text, &words, typed_extension) {
-            return ask("delete_without_target", ir);
-        }
+    if removing && !names_its_target(&text, &words, typed_extension) {
+        return ask("delete_without_target", ir);
     }
     {
         // A sentence that says "except this" and then deletes is a delete that has to know what it
@@ -490,6 +488,13 @@ impl Parser {
             if name.trim().is_empty() {
                 continue;
             }
+            // A folder named after a kind of file is not a name this pass freezes: with «الصور»
+            // in the folder, «انقل كل الصور لفولدر الصور» had both words quoted into one name —
+            // no kind to move and no destination — and the page said «مش فاهم» to a sentence the
+            // grammar knows.
+            if Self::is_kind_word(name) {
+                continue;
+            }
             let quoted = format!("«{}»", name);
             if text.contains(&quoted) {
                 continue;
@@ -517,6 +522,15 @@ impl Parser {
         }
         self.parse(&text)
     }
+
+/// Whether a displayed name is one of the words the grammar reads as a kind of file, or as a
+/// folder: those are the sentence's own words, not a name to freeze. Both the bare word and the
+/// one with «ال» are the same word here, as they are to the grammar.
+fn is_kind_word(name: &str) -> bool {
+    let word = name.trim();
+    let bare = word.strip_prefix("ال").unwrap_or(word);
+    FILE_NOUNS.contains(&word) || FILE_NOUNS.contains(&bare)
+}
 
     /// A whole voice note, or a sentence: the command inside it is answered, not the wrapping.    /// A whole voice note, or a sentence: the command inside it is answered, not the wrapping.
     ///
@@ -557,8 +571,10 @@ impl Parser {
                     return Decision::Full(steps.pop().unwrap());
                 }
                 if !whole_full && unclear > 0 {
-                    let mut ir = Ir::default();
-                    ir.leftover = pieces.clone();
+                    let ir = Ir {
+                        leftover: pieces.clone(),
+                        ..Ir::default()
+                    };
                     return ask("part_unclear", ir);
                 }
             }
@@ -2600,7 +2616,7 @@ impl Parser {
             }
             places = moved;
         }
-        let mut src: Vec<String> = places
+        let src: Vec<String> = places
             .iter()
             .filter(|(p, _)| p.as_deref() == Some("من"))
             .map(|(_, id)| id.clone())
@@ -4775,6 +4791,24 @@ mod safety_tests {
 
     fn acted(sentence: &str, action: &str) -> bool {
         matches!(safety(sentence, removing(action)), Decision::Full(..))
+    }
+
+    #[test]
+    fn a_folder_named_after_a_kind_keeps_the_kind() {
+        let p = Parser::embedded().expect("embedded tables");
+        // The open folder holds a folder called «الصور»: the sentence is still about the pictures,
+        // and the name is not frozen over the kind it is spelled with.
+        let names = vec!["الصور".to_string()];
+        let d = p.parse_with("انقل كل الصور لفولدر الصور", &names, &[]);
+        assert_eq!(d.state(), "full", "the sentence still reads as a plan");
+        assert!(
+            d.ir()
+                .selector
+                .iter()
+                .any(|slot| matches!(slot, Slot::Type(kind) if kind == "image")),
+            "the pictures are still the kind: {:?}",
+            d.ir().selector
+        );
     }
 
     #[test]

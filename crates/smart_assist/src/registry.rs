@@ -249,7 +249,7 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
 }
 
 /// The rows themselves, before the plan is told where it was read.
-fn read_row(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+fn read_row(text: &str, folder: &Path, _host: &dyn Host) -> Option<Plan> {
     let said = normalise(text);
     // "ومتحذفوش" is the opposite of an order: a sentence that says not to is never carried out,
     // and a sentence that points at another drive is not about this folder.
@@ -383,8 +383,7 @@ fn read_row(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
                 .map(|(at, path)| {
                     let ext = path
                         .extension()
-                        .map(|ext| format!(".{}", ext.to_string_lossy()))
-                        .unwrap_or_default();
+                        .map_or_else(String::new, |ext| format!(".{}", ext.to_string_lossy()));
                     let name = format!("{stem} {:03}{ext}", at + 1);
                     item(ActionKind::RenameFile, path, None, Some(name))
                 })
@@ -580,8 +579,7 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
             .filter(|path| {
                 let own = path
                     .file_name()
-                    .map(|name| normalise(&name.to_string_lossy()))
-                    .unwrap_or_default();
+                    .map_or_else(String::new, |name| normalise(&name.to_string_lossy()));
                 names.iter().any(|name| own.contains(name))
             })
             .collect()
@@ -603,8 +601,7 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
             .filter(|path| {
                 let own = path
                     .file_name()
-                    .map(|name| normalise(&name.to_string_lossy()))
-                    .unwrap_or_default();
+                    .map_or_else(String::new, |name| normalise(&name.to_string_lossy()));
                 !kept_out.iter().any(|name| own.contains(name))
             })
             .collect();
@@ -637,15 +634,14 @@ fn files_of(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
     let entries = std::fs::read_dir(folder).ok()?;
     let wanted = kind_exts(said);
     let mut files: Vec<PathBuf> = entries
-        .filter_map(|entry| entry.ok())
+        .filter_map(std::result::Result::ok)
         .map(|entry| entry.path())
         .filter(|path| path.is_file())
         .filter(|path| match &wanted {
             None => true,
             Some(exts) => path
                 .extension()
-                .map(|ext| exts.contains(&ext.to_string_lossy().to_lowercase()))
-                .unwrap_or(false),
+                .is_some_and(|ext| exts.contains(&ext.to_string_lossy().to_lowercase())),
         })
         .collect();
     files.sort();

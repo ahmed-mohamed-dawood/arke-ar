@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
+// A measurement test prints its table where a person runs it, and the workspace denies that
+// everywhere else: the numbers are the point of the run, not a side effect.
+#![allow(clippy::print_stdout)]
+
 //! The local layer, measured against a corpus of sentences as people type them.
 //!
 //! Every row is a sentence, what the local layer is expected to do with it, and whether a typo

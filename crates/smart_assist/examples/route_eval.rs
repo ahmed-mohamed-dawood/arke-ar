@@ -1,3 +1,11 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+// The tool's own progress goes to stderr, and the workspace denies that everywhere else: a
+// measurement run says what it is doing without touching the table it writes to stdout.
+#![allow(clippy::print_stderr)]
+
 //! `route_eval`: the gate's tiers, and the model's answers measured through them.
 //!
 //! The numbers that decide whether a model may ship are not the model's own: a sentence that must
@@ -88,16 +96,13 @@ const LABELS: &[&str] = &[
 fn kind_of(label: &str) -> Option<ActionKind> {
     ActionKind::parse(label).or_else(|| {
         ActionKind::parse(match label {
-            "trash" => "move_to_trash",
+            "trash" | "ui_remove" | "empty_trash" | "permanent_delete" => "move_to_trash",
             "copy" => "copy_file",
-            "move" => "move_file",
+            "move" | "organize" | "sort" => "move_file",
             "rename" | "rename_seq" => "rename_file",
             "shelf_add" => "add_to_shelf",
             "shelf_remove" => "remove_from_shelf",
             "shelf_clear" => "clear_shelf",
-            "organize" | "sort" => "move_file",
-            "ui_remove" => "move_to_trash",
-            "empty_trash" | "permanent_delete" => "move_to_trash",
             _ => return None,
         })
     })
