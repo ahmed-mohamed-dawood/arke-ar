@@ -26,13 +26,7 @@
        "filter": "blur(6px)"
       },
       {
-       "offset": 0.62,
-       "transform": "translateX(0px) scale(1.004)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -78,13 +72,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.65,
-       "transform": "translateX(0px) translateY(0px) scale(1)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -104,13 +92,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.6,
-       "transform": "translateX(0px) translateY(-3.3px) scale(1)",
-       "opacity": 0.9,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -194,13 +176,7 @@
        "filter": "blur(2px)"
       },
       {
-       "offset": 0.62,
-       "transform": "translateX(0px) scale(1.004)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -246,13 +222,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.65,
-       "transform": "translateX(0px) translateY(0px) scale(1)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -272,13 +242,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.6,
-       "transform": "translateX(0px) translateY(-2.4px) scale(1)",
-       "opacity": 0.9,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -362,13 +326,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.62,
-       "transform": "translateX(0px) scale(1.004)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -414,13 +372,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.65,
-       "transform": "translateX(0px) translateY(0px) scale(1)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -440,13 +392,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.6,
-       "transform": "translateX(0px) translateY(-1.5px) scale(1)",
-       "opacity": 0.9,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -530,13 +476,13 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.62,
-       "transform": "translateX(0px) scale(1.004)",
-       "opacity": 1,
+       "offset": 0.85,
+       "transform": "translateX(3px) scale(1)",
+       "opacity": 1.0,
        "filter": "blur(0px)"
       },
       {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -582,13 +528,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.65,
-       "transform": "translateX(0px) translateY(0px) scale(1)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -608,13 +548,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.6,
-       "transform": "translateX(0px) translateY(-3.9px) scale(1)",
-       "opacity": 0.9,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -698,13 +632,7 @@
        "filter": "blur(10px)"
       },
       {
-       "offset": 0.62,
-       "transform": "translateX(0px) scale(1.004)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -750,13 +678,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.65,
-       "transform": "translateX(0px) translateY(0px) scale(1)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -776,13 +698,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.6,
-       "transform": "translateX(0px) translateY(-4.5px) scale(1)",
-       "opacity": 0.9,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -866,13 +782,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.62,
-       "transform": "translateX(0px) scale(1.004)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -918,13 +828,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.65,
-       "transform": "translateX(0px) translateY(0px) scale(1)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -944,13 +848,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.6,
-       "transform": "translateX(0px) translateY(-5.1px) scale(1)",
-       "opacity": 0.9,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1034,13 +932,7 @@
        "filter": "blur(2px)"
       },
       {
-       "offset": 0.62,
-       "transform": "translateX(0px) scale(1.004)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1086,13 +978,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.65,
-       "transform": "translateX(0px) translateY(0px) scale(1)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1112,13 +998,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.6,
-       "transform": "translateX(0px) translateY(-2.7px) scale(1)",
-       "opacity": 0.9,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1202,13 +1082,7 @@
        "filter": "blur(14px)"
       },
       {
-       "offset": 0.62,
-       "transform": "translateX(0px) scale(1.004)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1254,13 +1128,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.65,
-       "transform": "translateX(0px) translateY(0px) scale(1)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1280,13 +1148,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.6,
-       "transform": "translateX(0px) translateY(-1.8px) scale(1)",
-       "opacity": 0.9,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1370,13 +1232,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.62,
-       "transform": "translateX(0px) scale(1.004)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1422,13 +1278,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.65,
-       "transform": "translateX(0px) translateY(0px) scale(1)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1448,13 +1298,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.6,
-       "transform": "translateX(0px) translateY(-2.7px) scale(1)",
-       "opacity": 0.9,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1538,13 +1382,7 @@
        "filter": "blur(3px)"
       },
       {
-       "offset": 0.62,
-       "transform": "translateX(0px) scale(1.004)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1590,13 +1428,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.65,
-       "transform": "translateX(0px) translateY(0px) scale(1)",
-       "opacity": 1,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
@@ -1616,13 +1448,7 @@
        "filter": "blur(0px)"
       },
       {
-       "offset": 0.6,
-       "transform": "translateX(0px) translateY(-2.1px) scale(1)",
-       "opacity": 0.9,
-       "filter": "blur(0px)"
-      },
-      {
-       "offset": 1,
+       "offset": 1.0,
        "transform": "translateX(0px) translateY(0px) scale(1)",
        "opacity": 1,
        "filter": "blur(0px)"
