@@ -53,6 +53,25 @@ pub fn read_stage(parser: &Parser, text: &str, folder: &Path, host: &dyn Host) -
     if crate::local::is_question(text) {
         return Reading::Question;
     }
+    // A sentence that carves something out of what it names is not carried out as if it had not:
+    // "امسح كل حاجة ما عدا التقرير" is a question about the report, never a delete of it. It is
+    // read before the table, so no row of the folder can take the sentence first.
+    if crate::registry::says_exception(text) {
+        return Reading::Question;
+    }
+    // "رقم" is a question as often as an order, and neither is carried out on its own: the question
+    // is answered with a count, the order asks which files and which numbering first. It is read
+    // here, before the table and before the grammar, because the grammar reads "رقم الملفات" as a
+    // rename too — a rename of every file in the folder, made from a word that may have asked how
+    // many there are.
+    if crate::registry::asks_numbering(text) {
+        return Reading::Question;
+    }
+    // The shelf is a tray, not a folder, and it is read before the folder's own rows: "امسح كل اللي
+    // على الرف" empties the shelf and never deletes the files of the folder on screen.
+    if let Some(plan) = crate::registry::shelf_read(text, folder, host) {
+        return Reading::Registry(plan);
+    }
     // The commands the crate knows by rule: one row each in its table, so a later batch grows
     // the list without touching this file.
     if let Some(plan) = crate::registry::read(text, folder, host) {

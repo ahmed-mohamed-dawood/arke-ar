@@ -503,6 +503,17 @@ impl Plan {
         if rows.iter().any(|item| item.action.kind.always_confirms()) {
             return Some(Confirmation::Always);
         }
+        // A rename of two files or more is a batch, whatever made it: the card shows it first,
+        // every time. One file the sentence named itself is still the plain rename of L0, and a
+        // batch that runs on one tick is the rename nobody read before it happened.
+        if rows
+            .iter()
+            .filter(|item| item.action.kind == ActionKind::RenameFile)
+            .count()
+            >= 2
+        {
+            return Some(Confirmation::Always);
+        }
         rows.iter().find_map(|item| self.big_reason(item)).map(Confirmation::Big)
     }
 
