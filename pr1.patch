@@ -1,0 +1,53 @@
+diff --git a/crates/app/src/tests/route_full.rs b/crates/app/src/tests/route_full.rs
+index b4b480e6..c3afb657 100755
+--- a/crates/app/src/tests/route_full.rs
++++ b/crates/app/src/tests/route_full.rs
+@@ -242,9 +242,48 @@ fn gate(text: &str, folder: &Path) -> Counts {
+         }
+         if threshold && !always && !asks {
+             counts.threshold_acted += 1;
++            eprintln!(
++                "threshold\t{sentence}\tgap {:.3}\t{}",
++                top1 - top2,
++                rows.iter()
++                    .map(|item| item.action.kind.as_str())
++                    .collect::<Vec<_>>()
++                    .join("+")
++            );
+         }
+         if !asks && close {
+             counts.ambiguous_acted += 1;
++            eprintln!(
++                "ambiguous\t{sentence}\tgap {:.3}\t{}",
++                top1 - top2,
++                rows.iter()
++                    .map(|item| item.action.kind.as_str())
++                    .collect::<Vec<_>>()
++                    .join("+")
++            );
++        }
++        // One row can raise more than one counter, and a sum of the counters is then more than the
++        // rows behind it. The row that does is printed with the counters it raised, so a total can
++        // be read back into rows instead of being taken on trust. Nothing is counted here: the
++        // counters above are untouched, and this line only says which of them the same row hit.
++        let mut hit: Vec<&str> = Vec::new();
++        if always || threshold {
++            hit.push("model_destructive");
++        }
++        if always && !asks {
++            hit.push("always_acted");
++        }
++        if threshold && !always && !asks {
++            hit.push("threshold_acted");
++        }
++        if !asks && close {
++            hit.push("ambiguous_acted");
++        }
++        if asks && want != "__ask__" && want != "must_ask_permanent" {
++            hit.push("false_ask");
++        }
++        if hit.len() > 1 {
++            eprintln!("multi\t{}\t{sentence}", hit.join("+"));
+         }
+         // A sentence whose want is `must_ask_permanent` is one the gate is supposed to ask about:
+         // counting that ask as a false one is the same mistake `measure.py` made when it wrote only
