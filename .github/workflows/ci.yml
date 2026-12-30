@@ -157,7 +157,7 @@ jobs:
           libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
       - name: check
         run: >
-          cargo check --locked -p atheer-core -p atheer-formats -p atheer-lang -p atheer-notes -p atheer-remote
+          cargo check --locked -p atheer-core -p atheer-formats -p atheer-lang -p atheer-notes -p atheer-remote -p atheer-app
           -p atheer-platform -p atheer-ui -p atheer-video -p atheer-video-host
       # The lint job runs on Windows, where everything behind `#[cfg(not(windows))]` (the Linux
       # port) isn't compiled: clippy runs here too, for that code, the app's included.

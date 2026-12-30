@@ -39,9 +39,11 @@ pub mod stay;
 #[cfg(windows)]
 pub use crate::windows::dock::system;
 
-/// The same names and signatures, answering with nothing: it lets the type checker see the dock's
-/// Windows code on every system (`--features dock-typecheck`). Never part of a real build.
-#[cfg(all(not(windows), feature = "dock-typecheck"))]
+/// The same names and signatures, answering with nothing. Every system that is not Windows builds
+/// it: the dock's own code is `cfg(windows)`, but two things outside the dock — the mascot's
+/// window and the Start menu shortcut — name these functions without a `cfg` of their own, and a
+/// stand-in that answers with nothing is what lets them compile there. It runs nothing.
+#[cfg(not(windows))]
 pub mod system;
 
 /// The taskbar while the dock is up: `crate::windows::dock::taskbar`.
