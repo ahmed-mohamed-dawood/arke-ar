@@ -1,7 +1,3 @@
-// Copyright (C) 2026 Koimsurai
-// SPDX-License-Identifier: AGPL-3.0-only
-// Additional terms under section 7 of the license: see NOTICE.
-
 //! `route_eval`: the gate's tiers, and the model's answers measured through them.
 //!
 //! The numbers that decide whether a model may ship are not the model's own: a sentence that must
