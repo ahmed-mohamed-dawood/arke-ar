@@ -228,12 +228,27 @@ pub(crate) fn batch_of(plan: &Plan) -> Batch {
             // Paste and redo are the window's own actions: the explorer does them, with its own
             // clipboard and its own undo history. They are not file operations of this batch, and
             // they are not unsupported either.
-            atheer_smart_assist::plan::ActionKind::RunCommand
-                if matches!(action.name.as_deref(), Some("paste") | Some("redo")) => {}
-            // The shelf is not a change to a file: emptying it is the sidebar's own command, run
-            // at the call site so it lands exactly as its button does. Not a row this batch can
-            // carry out, and not one to call unsupported either.
-            atheer_smart_assist::plan::ActionKind::ClearShelf => {}
+            // The window's own commands: paste and redo go through the explorer, and any other is
+            // the app's command by id. One this build does not have is named, not guessed at.
+            atheer_smart_assist::plan::ActionKind::RunCommand => {
+                if crate::commands::find(action.name.as_deref().unwrap_or_default()).is_none() {
+                    unsupported.push(name(&action.path));
+                }
+            }
+            // The shelf is not a change to a file: putting a row on it, taking one off and
+            // emptying it are the sidebar's own commands, run at the call site so they land
+            // exactly as its buttons do. Not rows this batch can carry out, and not ones to call
+            // unsupported either.
+            atheer_smart_assist::plan::ActionKind::ClearShelf
+            | atheer_smart_assist::plan::ActionKind::AddToShelf
+            | atheer_smart_assist::plan::ActionKind::RemoveFromShelf
+            // Navigation, a shell verb and the app's own commands are the page's work too, run at
+            // the call site through the same paths their own buttons use. Every kind in
+            // `ActionKind` is now either a file operation of this batch or carried out there: the
+            // `_` arm is left for a kind added later, which is a row to name and not to guess at.
+            | atheer_smart_assist::plan::ActionKind::OpenFolder
+            | atheer_smart_assist::plan::ActionKind::GoBack
+            | atheer_smart_assist::plan::ActionKind::ShellVerb => {}
             // Not a change to a file: a folder that opens is navigation, and any other command or
             // shell verb is the window's own work.
             _ => unsupported.push(name(&action.path)),

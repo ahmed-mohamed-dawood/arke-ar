@@ -200,16 +200,82 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                         // The shelf is the window's own store, not a file operation: emptying it
                         // runs the sidebar's own command, so it lands exactly as its button does.
                         let mut cleared = false;
+                        let mut shelf_rows = 0usize;
+                        let mut handled = 0usize;
                         for item in plan.runnable() {
-                            if item.action.kind == ActionKind::ClearShelf {
-                                workspace.update(cx, |workspace, cx| workspace.clear_shelf(cx));
-                                cleared = true;
+                            match item.action.kind {
+                                ActionKind::ClearShelf => {
+                                    workspace.update(cx, |workspace, cx| workspace.clear_shelf(cx));
+                                    cleared = true;
+                                    shelf_rows += 1;
+                                }
+                                ActionKind::AddToShelf => {
+                                    let path = item.action.path.clone();
+                                    let folder = path.is_dir();
+                                    let shelf = crate::shelf::ShelfStore::global(cx);
+                                    shelf.update(cx, |shelf, cx| {
+                                        shelf.add([(path, folder)], cx);
+                                    });
+                                    shelf_rows += 1;
+                                }
+                                ActionKind::RemoveFromShelf => {
+                                    let path = item.action.path.clone();
+                                    let shelf = crate::shelf::ShelfStore::global(cx);
+                                    shelf.update(cx, |shelf, cx| shelf.remove(&path, cx));
+                                    shelf_rows += 1;
+                                }
+                                // A folder that opens is navigation, not a change to a file: it
+                                // goes through the same navigate a double-click does.
+                                ActionKind::OpenFolder => {
+                                    let path = item.action.path.clone();
+                                    view.update(cx, |explorer, cx| {
+                                        explorer.navigate(
+                                            path,
+                                            atheer_core::history::NavKind::New,
+                                            cx,
+                                        )
+                                    });
+                                    handled += 1;
+                                }
+                                // Back is history's, not the disk's: the same go-back Alt+Left is.
+                                ActionKind::GoBack => {
+                                    view.update(cx, |explorer, cx| {
+                                        explorer.go_back(&crate::explorer::GoBack, window, cx)
+                                    });
+                                    handled += 1;
+                                }
+                                // The system runs the verb, exactly as the context menu's own item
+                                // would: the plan's `name` is the verb.
+                                ActionKind::ShellVerb => {
+                                    let verb = item.action.name.clone().unwrap_or_default();
+                                    let path = item.action.path.clone();
+                                    let shell = view.read(cx).services.shell.clone();
+                                    let _ = crate::shell::run_menu_verb(
+                                        shell.as_ref(),
+                                        &[path],
+                                        &verb,
+                                        None,
+                                    );
+                                    handled += 1;
+                                }
+                                // The app's own command, by the id the card names: the same
+                                // dispatch the command palette uses.
+                                ActionKind::RunCommand => {
+                                    let name = item.action.name.clone().unwrap_or_default();
+                                    if let Some(command) = crate::commands::find(&name) {
+                                        workspace.update(cx, |workspace, cx| {
+                                            workspace.api_run(command, window, cx);
+                                        });
+                                        handled += 1;
+                                    }
+                                }
+                                _ => {}
                             }
                         }
                         let env = view.update(cx, |explorer, cx| explorer.job_env(true, cx));
                         let batch = crate::basit::batch_of(&plan);
                         let store = BasitStore::global(cx);
-                        if cleared {
+                        if shelf_rows > 0 || handled > 0 {
                             // The list it emptied is the whole plan: there is nothing left to tick.
                             store.update(cx, |store, cx| {
                                 store.plan = None;
@@ -221,7 +287,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                             // Said here and not from inside `run`: the store is being updated right
                             // now, and updating it again from there is the double borrow that hung
                             // the page.
-                            if !cleared {
+                            if shelf_rows == 0 && handled == 0 {
                                 store.update(cx, |store, cx| {
                                     store.report = Some(t!("basit.nothing_ticked").into_owned());
                                     cx.notify();
