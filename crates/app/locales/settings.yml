@@ -1948,6 +1948,12 @@ basit.ask_placeholder:
 basit.understand:
   en: "Read it"
   ar: "اقراها"
+basit.folder:
+  en: "Folder: %{folder}"
+  ar: "الفولدر: %{folder}"
+basit.no_folder:
+  en: "No folder is open: open a folder first, then read the sentence."
+  ar: "مفيش فولدر مفتوح: افتح فولدر الأول، وبعدين اقرا الجملة."
 basit.not_understood:
   en: "I don't understand this sentence: %{said}"
   ar: "مش فاهم الجملة دي: %{said}"

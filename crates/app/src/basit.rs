@@ -46,6 +46,13 @@ pub(crate) struct BasitStore {
     /// after every run: the confirmation is for the batch in front of the person, not for the last
     /// one.
     pub(crate) confirmed: bool,
+    /// The last folder a file tab was looking at. The settings are the open view while بسيط's page
+    /// is drawn, and a view of its own has no folder: without this the page had nothing to read a
+    /// sentence against and called every sentence one it did not understand.
+    pub(crate) last_folder: Option<PathBuf>,
+    /// The last sentence was not read at all because no folder was open: the page says that, and
+    /// not "not understood", which blames the words.
+    pub(crate) no_folder: bool,
 }
 
 /// The app-wide store, once it has been set up.
@@ -99,6 +106,13 @@ impl Host for Folder<'_> {
     fn shelf_count(&self) -> usize {
         self.shelf
     }
+}
+
+/// The folder a sentence is read against: the open tab's, or the last folder a file tab was
+/// looking at. `None` when neither exists, which is the one case the page reports as "no folder"
+/// rather than as a sentence it did not understand. Pure.
+pub(crate) fn folder_for(open: Option<PathBuf>, remembered: Option<&PathBuf>) -> Option<PathBuf> {
+    open.or_else(|| remembered.cloned())
 }
 
 /// One sentence, read without a model and without the network: the plan it asks for, or `None`
@@ -346,6 +360,8 @@ impl BasitStore {
             confirmed: false,
             unknown: None,
             report: None,
+            last_folder: None,
+            no_folder: false,
         });
         cx.set_global(GlobalBasit(store.clone()));
         json_store::open(&store, dir.map(|dir| dir.join(FILE)), cx);
@@ -374,8 +390,24 @@ impl BasitStore {
     pub(crate) fn set_plan(&mut self, plan: Option<Plan>, said: String, cx: &mut Context<Self>) {
         self.plan = plan;
         self.confirmed = false;
+        self.no_folder = false;
         self.unknown = self.plan.is_none().then_some(said);
         cx.notify();
+    }
+
+    /// The sentence was not read at all: there is no folder to read it against. Said as its own
+    /// state, so the page does not blame words the reader may well know.
+    pub(crate) fn set_no_folder(&mut self, cx: &mut Context<Self>) {
+        self.plan = None;
+        self.confirmed = false;
+        self.unknown = None;
+        self.no_folder = true;
+        cx.notify();
+    }
+
+    /// Remembers the folder a sentence was read against, for while the settings are the open view.
+    pub(crate) fn remember_folder(&mut self, folder: PathBuf) {
+        self.last_folder = Some(folder);
     }
 
     /// The words the box shows while it is empty, read again in the interface's own language. The
@@ -464,5 +496,22 @@ impl JsonStore for BasitStore {
     fn was_read(&mut self, read: Settings, cx: &mut Context<Self>) {
         self.settings = read;
         json_store::loaded(self, cx);
+    }
+}
+
+#[cfg(test)]
+mod folder_tests {
+    use super::folder_for;
+    use std::path::PathBuf;
+
+    /// The settings are the open view, so they have no folder of their own: the last file tab's is
+    /// used, and with no folder anywhere the page gets `None` and says so.
+    #[test]
+    fn the_last_folder_is_used_while_the_settings_are_open() {
+        let last = PathBuf::from(r"C:\Users\u\Pictures");
+        let open = PathBuf::from(r"C:\Users\u\Desktop");
+        assert_eq!(folder_for(None, Some(&last)), Some(last.clone()));
+        assert_eq!(folder_for(None, None), None);
+        assert_eq!(folder_for(Some(open.clone()), Some(&last)), Some(open));
     }
 }
