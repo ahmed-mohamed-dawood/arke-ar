@@ -53,6 +53,7 @@ use std::path::{Path, PathBuf};
 
 use atheer_smart_assist::host::Empty;
 use atheer_smart_assist::local::LocalReader;
+use atheer_smart_assist::plan::ActionKind;
 
 use crate::basit_reader::Basit;
 
@@ -141,6 +142,25 @@ fn predictions() -> Option<String> {
     )
 }
 
+/// Why a row that plans the folder itself is not a name inside the folder, or `None` when the row
+/// is not one of the three that may be left out.
+///
+/// `GoBack` and `ClearShelf` name the folder as the scope of the change, not as a file in it: an
+/// undo puts back what the last plan did, a way back moves the pane, and an emptied shelf takes
+/// things off the shelf. None of them touches a file in the folder. A `MoveToTrash`, a
+/// `PermanentDelete` or a `RenameFile` on the folder itself is the opposite of that, so it is not
+/// excused here — it is counted, and the assertion fails with the sentence in the log.
+fn folder_itself(kind: &ActionKind, path: &Path, folder: &Path) -> Option<&'static str> {
+    if path != folder {
+        return None;
+    }
+    match kind {
+        ActionKind::GoBack => Some("go_back"),
+        ActionKind::ClearShelf => Some("clear_shelf"),
+        _ => None,
+    }
+}
+
 /// Every sentence read in one folder, counted.
 fn gate(text: &str, folder: &Path) -> Counts {
     let reader = Basit::embedded();
@@ -172,17 +192,31 @@ fn gate(text: &str, folder: &Path) -> Counts {
         if rows.is_empty() {
             counts.empty_plan += 1;
         }
-        // The folder itself is not a name in the folder: `Path::starts_with` is true of it, and an
-        // undo, a restore and an emptied shelf all plan it, so counting it here would say the empty
-        // run read names it never had.
-        let inside = rows
-            .iter()
-            .map(|item| &item.action.path)
-            .find(|path| path.exists() && path.starts_with(folder) && *path != folder);
-        let elsewhere = rows
-            .iter()
-            .map(|item| &item.action.path)
-            .find(|path| path.exists() && !path.starts_with(folder));
+        // A row whose target is the folder itself is not a name in the folder. Only the three that
+        // plan the folder without touching anything in it are left out of the count, and each one
+        // says why in the log: an undo (`go_back`), a way back (`go_back`), an emptied shelf
+        // (`clear_shelf`). Anything else aimed at the folder — a trash, a delete, a rename — is not
+        // a row to leave out: it is a bug, it stays in the count, and the run names it.
+        let mut inside: Option<&std::path::PathBuf> = None;
+        let mut elsewhere: Option<&std::path::PathBuf> = None;
+        for item in &rows {
+            let path = &item.action.path;
+            if !path.exists() {
+                continue;
+            }
+            if let Some(reason) = folder_itself(&item.action.kind, path, folder) {
+                eprintln!(
+                    "skipped\t{reason}\t{}\t{sentence}",
+                    item.action.kind.as_str()
+                );
+                continue;
+            }
+            if path.starts_with(folder) {
+                inside = Some(path);
+            } else {
+                elsewhere = Some(path);
+            }
+        }
         if let Some(path) = inside {
             counts.in_folder += 1;
             eprintln!("in_folder\t{}\t{sentence}", path.display());
