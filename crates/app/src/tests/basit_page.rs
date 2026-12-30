@@ -345,3 +345,34 @@ fn with_no_folder_the_page_says_so_instead_of_blaming_the_words(cx: &mut TestApp
     let unknown = cx.update(|_, cx| BasitStore::global(cx).read(cx).unknown.is_none());
     assert!(unknown, "the words are not called unknown");
 }
+
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(r"C:\one", vec![file("a.txt", 1)]);
+    fs.insert_dir(r"C:\two", vec![file("b.txt", 1)]);
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\one");
+    wait_until(cx, &view, "load", loaded(r"C:\one"));
+    // A second folder, so there is somewhere to go back to.
+    view.update(cx, |view, cx| {
+        view.navigate(PathBuf::from(r"C:\two"), atheer_core::history::NavKind::New, cx)
+    });
+    wait_until(cx, &view, "two", loaded(r"C:\two"));
+    open_the_page(cx);
+
+    say(cx, "ارجع");
+
+    let plan = plan(cx);
+    assert!(
+        matches!(
+            plan.items[0].action.kind,
+            atheer_smart_assist::plan::ActionKind::GoBack
+        ),
+        "back is its own row"
+    );
+    press(cx, "basit-run");
+    let here = view.read(cx).current_path().map(|path| path.to_path_buf());
+    assert_eq!(here, Some(PathBuf::from(r"C:\one")), "the pane went back");
+}
