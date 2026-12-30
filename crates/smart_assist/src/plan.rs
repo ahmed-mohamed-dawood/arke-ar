@@ -529,7 +529,12 @@ impl Plan {
         match item.action.kind {
             // Emptying a shelf of three is losing a list somebody was working on; one or two is
             // not worth a second step.
-            ActionKind::ClearShelf => (self.shelf_count.unwrap_or(0) >= 3).then_some(BigReason::ShelfCount),
+            // A shelf whose count the plan does not carry is a shelf we know nothing about, and
+            // "nothing" is not "empty": an unknown count asks, because the alternative is emptying
+            // a list somebody was working on without a second step.
+            ActionKind::ClearShelf => {
+                (self.shelf_count.map_or(true, |count| count >= 3)).then_some(BigReason::ShelfCount)
+            }
             ActionKind::MoveFile => {
                 let moving = self
                     .items
@@ -810,6 +815,34 @@ mod tests {
         assert_eq!(shelf(2).confirmation(), None);
         assert_eq!(
             shelf(3).confirmation(),
+            Some(Confirmation::Big(BigReason::ShelfCount))
+        );
+    }
+
+    #[test]
+    fn an_empty_shelf_asks_nothing() {
+        // Zero is a count, and a shelf of nothing is not losing a list: the card shows it and one
+        // tick runs it.
+        let plan = Plan {
+            items: vec![row(ActionKind::ClearShelf, r"C:\")],
+            shelf_count: Some(0),
+            ..Plan::default()
+        };
+        assert_eq!(plan.confirmation(), None);
+    }
+
+    #[test]
+    fn a_shelf_that_does_not_say_how_many_asks_anyway() {
+        // `None` is not zero. A plan built without the count (an older saved plan, a tool that did
+        // not fill it in) must not read as "the shelf is empty" — that is the fail-closed side of
+        // the same number.
+        let plan = Plan {
+            items: vec![row(ActionKind::ClearShelf, r"C:\")],
+            shelf_count: None,
+            ..Plan::default()
+        };
+        assert_eq!(
+            plan.confirmation(),
             Some(Confirmation::Big(BigReason::ShelfCount))
         );
     }

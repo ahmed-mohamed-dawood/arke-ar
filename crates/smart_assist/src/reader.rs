@@ -80,7 +80,13 @@ pub fn read_stage(parser: &Parser, text: &str, folder: &Path, host: &dyn Host) -
     // A name the sentence gives: "افتح فولدر المسلسل". The whole machine is asked, not this
     // folder: the folder named is rarely the one on screen. One match is opened; more than one
     // is the card, and the next message picks one.
-    if let Some((name, folders_only)) = name_asked(&said_of(text)) {
+    // A sentence whose own verb is something other than "open" is a command, and a name it
+    // happens to carry must not turn it into an open: "امسح فولدر المشاريع" deletes, it does not
+    // open. The grammar's own reading says what the verb is; a sentence it reads with no verb at
+    // all is still a name being asked for.
+    if let Some((name, folders_only)) =
+        name_asked(&said_of(text)).filter(|_| asks_for_nothing_else(parser, text))
+    {
         let mut found = host.find_name(&name, folders_only);
         found.truncate(9);
         match found.len() {
@@ -243,7 +249,23 @@ fn name_asked(said: &str) -> Option<(String, bool)> {
         .collect::<Vec<_>>()
         .join(" ");
     let name = name.trim().to_owned();
-    (!name.is_empty()).then_some((name, folders_only))
+    // A name has to be a part of the sentence, not the whole of it. A sentence the stripping left
+    // untouched is a verb the tables do not know next to a noun ("روق الفولدر"), and looking that
+    // up on the machine is how a command becomes an open.
+    if name.is_empty() || name == said.trim() {
+        return None;
+    }
+    Some((name, folders_only))
+}
+
+/// Whether the sentence asks for nothing but the name: the grammar reads no verb at all, or reads
+/// one of the two that mean "go there" (`open` for a file, `go_to_folder` for a folder). Anything
+/// else is a command that happens to carry a name, and a command is not an open.
+fn asks_for_nothing_else(parser: &Parser, text: &str) -> bool {
+    matches!(
+        parser.parse_with(text, &[], &[]).ir().action.as_deref(),
+        None | Some("open") | Some("go_to_folder")
+    )
 }
 
 /// How a place is opened: a folder in the pane, a file by the program Windows opens it with.
@@ -266,4 +288,37 @@ fn context_names(folder: &Path) -> Vec<String> {
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
         .take(500)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::asks_for_nothing_else;
+
+    use basit::Parser;
+
+    #[test]
+    fn a_name_in_a_command_does_not_turn_it_into_an_open() {
+        let parser = Parser::embedded().expect("the embedded basit tables are checked in");
+        // A name on its own is still a name being asked for.
+        assert!(asks_for_nothing_else(&parser, "فولدر المشاريع"));
+        assert!(asks_for_nothing_else(&parser, "افتح فولدر المشاريع"));
+        // The grammar reads "افتح فولدر" and "روح فولدر" as `go_to_folder`, not `open`: both are
+        // ways of asking for a place, and both have to stay open-by-name.
+        assert!(asks_for_nothing_else(&parser, "روح فولدر المشاريع"));
+        // A command that carries a name is a command.
+        assert!(!asks_for_nothing_else(&parser, "امسح فولدر المشاريع"));
+        assert!(!asks_for_nothing_else(&parser, "انقل ملف التقرير للديسكتوب"));
+    }
+
+    #[test]
+    fn a_sentence_that_strips_to_itself_names_nothing() {
+        // "روق" is not a verb the tables know, so the grammar reads no verb at all — and the
+        // stripping leaves the sentence whole. A name that is the whole sentence is not a name.
+        assert_eq!(super::name_asked("روق الفولدر"), None);
+        assert_eq!(super::name_asked("فضي المجلد"), None);
+        assert_eq!(
+            super::name_asked("فولدر المشاريع").map(|(name, _)| name),
+            Some("المشاريع".to_owned())
+        );
+    }
 }
