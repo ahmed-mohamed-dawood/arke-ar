@@ -1,0 +1,51 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 8685c094..d7a85d85 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -157,7 +157,7 @@ jobs:
+           libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+       - name: check
+         run: >
+-          cargo check --locked -p atheer-core -p atheer-formats -p atheer-lang -p atheer-notes -p atheer-remote
++          cargo check --locked -p atheer-core -p atheer-formats -p atheer-lang -p atheer-notes -p atheer-remote -p atheer-app
+           -p atheer-platform -p atheer-ui -p atheer-video -p atheer-video-host
+       # The lint job runs on Windows, where everything behind `#[cfg(not(windows))]` (the Linux
+       # port) isn't compiled: clippy runs here too, for that code, the app's included.
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 819c33af..9249ad65 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -112,8 +112,14 @@ mod dock;
+ mod dock_menu;
+ #[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock_preview;
++// The dock's own parts, on the same terms as the dock itself: the search box reads the bar's
++// bounds, the taskbar half moves the system's taskbar, and the picker opens from the bar. Off
++// Windows none of the three has anything to talk to, so none of them is built.
++#[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock_search;
++#[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock_taskbar;
++#[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock_theme_picker;
+ mod drive_check;
+ mod drive_looks;
+diff --git a/crates/platform/src/dock.rs b/crates/platform/src/dock.rs
+index acc4e75b..f5994160 100644
+--- a/crates/platform/src/dock.rs
++++ b/crates/platform/src/dock.rs
+@@ -39,9 +39,11 @@ pub mod stay;
+ #[cfg(windows)]
+ pub use crate::windows::dock::system;
+ 
+-/// The same names and signatures, answering with nothing: it lets the type checker see the dock's
+-/// Windows code on every system (`--features dock-typecheck`). Never part of a real build.
+-#[cfg(all(not(windows), feature = "dock-typecheck"))]
++/// The same names and signatures, answering with nothing. Every system that is not Windows builds
++/// it: the dock's own code is `cfg(windows)`, but two things outside the dock — the mascot's
++/// window and the Start menu shortcut — name these functions without a `cfg` of their own, and a
++/// stand-in that answers with nothing is what lets them compile there. It runs nothing.
++#[cfg(not(windows))]
+ pub mod system;
+ 
+ /// The taskbar while the dock is up: `crate::windows::dock::taskbar`.
