@@ -256,7 +256,28 @@ fn read_row(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
     if negated(&said) || elsewhere(&said) {
         return None;
     }
+    // The shelf is a tray, not a folder: a sentence about it is read by `shelf_read` and by no row
+    // of this table, so "امسح كل اللي على الرف" empties the shelf and never deletes the files of
+    // the folder on screen. Its scope is the shelf itself (Ahmed, 30 Dec 2026).
+    if says_shelf(&said) {
+        return None;
+    }
+    // Fail-closed: a word that narrows the target and that no row here binds (the old ones, the
+    // duplicates, the temporary ones) means no plan at all, not a plan over everything.
+    if unbound(&said).is_some() {
+        return None;
+    }
     let row = named(&said)?;
+    // A carve-out belongs to the rows that pick a target out of the folder. A sentence that carves
+    // something out of a command with no target is not a sentence this table reads.
+    if says_exception(&said)
+        && !matches!(
+            row.does,
+            Does::Trash | Does::Rename | Does::RenameNumbered | Does::ShelfAdd | Does::ShelfOff
+        )
+    {
+        return None;
+    }
     match row.does {
         Does::Back => Some(one("رجوع", ActionKind::GoBack, folder.to_path_buf(), None, None)),
         Does::Up => {
@@ -341,6 +362,15 @@ fn read_row(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
             (!items.is_empty()).then(|| plan("تسمية", items))
         }
         Does::RenameNumbered => {
+            // "رقم" is a question as often as it is an order: "رقم الملفات في الفولدر ده" asks how
+            // many, "رقّم الملفات" says number them, and folding the diacritics makes the two the
+            // same word. Neither is carried out on its own — the question is answered with a
+            // count, the order asks which files and which numbering first (`asks_numbering`). A
+            // scheme and a target in the sentence are what make a rename of every file a plan,
+            // and the plan asks before it runs (`Plan::confirmation`, batch rename).
+            if !names_a_scheme(&said) || (named_things(&said).is_empty() && !names_a_kind(&said)) {
+                return None;
+            }
             let mut files = files_of(folder, &said)?;
             if files.len() < 2 {
                 return None;
@@ -532,7 +562,16 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
     if files.is_empty() {
         return None;
     }
-    let all = says(said, "كل") || says(said, "all") || says(said, "جميع");
+    // "ما عدا التقرير" carves a name out of what the sentence names. Dropping the word deletes the
+    // report; reading it as the target deletes only the report. Both are the wrong change, so the
+    // carve-out is subtracted from the rows here, and a carve-out this folder cannot answer is no
+    // plan at all — the card asks instead of guessing.
+    let (body, kept_out) = match split_exception(said) {
+        None => (said.to_owned(), Vec::new()),
+        Some((body, names)) if !names.is_empty() => (body, names),
+        Some(_) => return None,
+    };
+    let said = body.as_str();
     let kind = kind_exts(said);
     let names = named_things(said);
     let chosen: Vec<PathBuf> = if !names.is_empty() {
@@ -546,10 +585,35 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
                 names.iter().any(|name| own.contains(name))
             })
             .collect()
-    } else if kind.is_some() || all {
+    } else if kind.is_some() && !names_files_only(said) {
+        // The kind the sentence named, "كل" over it or not: a kind is a target.
         files
     } else {
+        // A sentence that names nothing narrower than "files" is not a target the reader may pick:
+        // "امسح كل ملفات السيستم القديمة" would take every document in the folder with it, and a
+        // plan over them is one the person has to read their way out of. No plan: the card asks
+        // which files instead (`asks_which_files`).
         return None;
+    };
+    let chosen: Vec<PathBuf> = if kept_out.is_empty() {
+        chosen
+    } else {
+        let kept: Vec<PathBuf> = chosen
+            .into_iter()
+            .filter(|path| {
+                let own = path
+                    .file_name()
+                    .map(|name| normalise(&name.to_string_lossy()))
+                    .unwrap_or_default();
+                !kept_out.iter().any(|name| own.contains(name))
+            })
+            .collect();
+        // Nothing left once the carve-out is taken out is not "change nothing": it is a sentence
+        // this reader did not understand well enough to change anything.
+        if kept.is_empty() {
+            return None;
+        }
+        kept
     };
     (!chosen.is_empty()).then_some(chosen)
 }
@@ -590,6 +654,11 @@ fn files_of(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
 
 /// The extensions the sentence names, or `None` when it names no kind and means them all.
 fn kind_exts(said: &str) -> Option<Vec<String>> {
+    // An extension said by name is the kind: "امسح الـ PDF" is about the PDFs in the folder. Read
+    // first, so "فيديوهات mp4" narrows to the mp4s rather than taking every video.
+    if let Some(ext) = named_extension(said) {
+        return Some(vec![ext.to_owned()]);
+    }
     const TABLE: [(&[&str], &[&str]); 5] = [
         (&["صور", "صورة", "صوره", "images", "photos"], &["jpg", "jpeg", "png", "gif", "webp", "bmp", "heic"]),
         (&["فيديو", "فيديوهات", "videos"], &["mp4", "mkv", "mov", "avi", "webm"]),
@@ -603,6 +672,61 @@ fn kind_exts(said: &str) -> Option<Vec<String>> {
         }
     }
     None
+}
+
+/// The extension a sentence says by name: "pdf", "docx", "png". `None` when it names none. Every
+/// extension the kinds above carry, and the ones people say on their own.
+fn named_extension(said: &str) -> Option<&'static str> {
+    const EXTENSIONS: [&str; 32] = [
+        "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md", "jpg", "jpeg",
+        "png", "gif", "webp", "bmp", "heic", "mp4", "mkv", "mov", "avi", "webm", "mp3", "wav",
+        "m4a", "flac", "ogg", "zip", "rar", "7z", "tar", "gz",
+    ];
+    EXTENSIONS.into_iter().find(|ext| says(said, ext))
+}
+
+/// Whether the sentence names a kind in so many words: "الصور", "المستندات", "الفيديوهات", "الـ PDF".
+/// "ملفات" is not one of them: it is the word for every file in the folder, so a target it names is
+/// the reader picking for the person.
+fn names_a_kind(said: &str) -> bool {
+    const KINDS: [&[&str]; 5] = [
+        &["صور", "صوره", "images", "photos"],
+        &["فيديو", "فيديوهات", "videos"],
+        &["صوت", "اغاني", "audio"],
+        &["مستندات", "documents"],
+        &["ضغط", "ارشيف", "archives"],
+    ];
+    KINDS
+        .iter()
+        .any(|words| words.iter().any(|word| says(said, word)))
+        || named_extension(said).is_some()
+}
+
+/// The sentence asks for "files" and names nothing narrower: no name, no kind, no extension.
+fn names_files_only(said: &str) -> bool {
+    const FILES: [&str; 4] = ["ملفات", "ملف", "files", "file"];
+    named_things(said).is_empty()
+        && !names_a_kind(said)
+        && FILES.iter().any(|word| says(said, word))
+}
+
+/// Whether the card should ask which files instead of showing a plan: the sentence asks for files
+/// and names none. `read` makes no plan of it, and this says why, so the card asks the question the
+/// sentence left open rather than "I don't understand this sentence".
+pub fn asks_which_files(text: &str) -> bool {
+    let said = normalise(text);
+    if negated(&said) || elsewhere(&said) {
+        return false;
+    }
+    let Some(row) = named(&said) else {
+        return false;
+    };
+    // Only the rows that take their target out of the folder: a sentence about opening a place is
+    // not the one this question is for.
+    matches!(
+        row.does,
+        Does::Trash | Does::ShelfAdd | Does::ShelfOff | Does::Rename
+    ) && names_files_only(&said)
 }
 
 /// The name a sentence gives a new folder: the word after "اسمه"/"باسم", or the words that are
@@ -646,6 +770,207 @@ fn rename_stem(text: &str) -> String {
         }
     }
     "ملف".to_owned()
+}
+
+/// Whether the sentence is about the shelf itself. The word alone is not enough — a file called
+/// "الرف" is a file — so it is the scope form that says the shelf ("على الرف", "من الرف", "في
+/// الرف"), or one of the shelf's own verbs beside it. Read over the whole sentence, not the first
+/// two words: the scope comes after the order ("امسح كل اللي على الرف").
+pub fn says_shelf(text: &str) -> bool {
+    const SCOPE: [&str; 8] = [
+        "على الرف",
+        "من الرف",
+        "في الرف",
+        "على الشيلف",
+        "من الشيلف",
+        "على الشيلت",
+        "من الشيلت",
+        "في الشيلت",
+    ];
+    const VERBS: [&str; 6] = [
+        "فضي الرف",
+        "فضّي الرف",
+        "فرغ الرف",
+        "شيل من الرف",
+        "طلع من الرف",
+        "حط على الرف",
+    ];
+    let said = normalise(text);
+    SCOPE.iter().any(|phrase| says(&said, phrase)) || VERBS.iter().any(|phrase| says(&said, phrase))
+}
+
+/// The shelf's own commands, read before any row of the folder: emptying it, taking something off
+/// it, putting something on it. `None` when the sentence is not about the shelf, so the caller goes
+/// on to the rest of the table; and `None` for a shelf sentence that names nothing this folder
+/// holds, because an empty card is not an answer.
+pub fn shelf_read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+    let said = normalise(text);
+    if !says_shelf(&said) || negated(&said) || elsewhere(&said) {
+        return None;
+    }
+    // Emptying it: "فضّي الرف", "امسح كل اللي على الرف". A clear verb plus the shelf is the shelf
+    // being emptied, and never the folder's files being deleted.
+    const CLEAR: [&str; 9] = [
+        "فضي", "فضّي", "فرغ", "فره", "امسح", "احذف", "نضف", "clear", "empty",
+    ];
+    if CLEAR.iter().any(|word| says(&said, word)) {
+        let mut plan = one(
+            "فضّي الرف",
+            ActionKind::ClearShelf,
+            folder.to_path_buf(),
+            None,
+            None,
+        );
+        plan.folder = Some(folder.to_path_buf());
+        plan.shelf_count = Some(host.shelf_count());
+        return Some(plan);
+    }
+    // Taking something off it. The object sits between the verb and the scope ("شيل الصورة من
+    // الرف"), so the verb and the scope are matched apart, not as one run of words.
+    const OFF: [&str; 6] = [
+        "شيل من الرف",
+        "شيلهم من الرف",
+        "طلع من الرف",
+        "take off the shelf",
+        "remove from the shelf",
+        "شيل من الشيلف",
+    ];
+    const REMOVE_VERBS: [&str; 7] = ["شيل", "طلع", "اخرج", "نزل", "اسحب", "remove", "take"];
+    const FROM: [&str; 4] = ["من الرف", "من الشيلف", "من الشيلت", "from the shelf"];
+    let off = OFF.iter().any(|word| says(&said, word))
+        || (FROM.iter().any(|place| says(&said, place))
+            && REMOVE_VERBS.iter().any(|verb| says(&said, verb)));
+    if off {
+        let items: Vec<PlanItem> = targets(folder, &said)?
+            .into_iter()
+            .map(|path| item(ActionKind::RemoveFromShelf, path, None, None))
+            .collect();
+        let mut plan = plan("شيل من الرف", items);
+        plan.folder = Some(folder.to_path_buf());
+        plan.shelf_count = Some(host.shelf_count());
+        return Some(plan);
+    }
+    // Putting something on it.
+    let items: Vec<PlanItem> = targets(folder, &said)?
+        .into_iter()
+        .map(|path| item(ActionKind::AddToShelf, path, None, None))
+        .collect();
+    let mut plan = plan("إضافة للرف", items);
+    plan.folder = Some(folder.to_path_buf());
+    plan.shelf_count = Some(host.shelf_count());
+    Some(plan)
+}
+
+/// The words that carve something out of what a sentence names.
+const EXCEPT: [&str; 8] = [
+    "ما عدا",
+    "ماعدا",
+    "ما عادا",
+    "الا",
+    "بدون",
+    "من غير",
+    "سيب",
+    "خلي",
+];
+
+/// Whether the sentence carves something out of what it names.
+pub fn says_exception(text: &str) -> bool {
+    split_exception(&normalise(text)).is_some()
+}
+
+/// The sentence split at its carve-out: the words before it, and the names after it. `None` when
+/// the sentence carves nothing out.
+fn split_exception(said: &str) -> Option<(String, Vec<String>)> {
+    let tokens: Vec<&str> = said.split_whitespace().collect();
+    let mut at = None;
+    let mut marker = 0usize;
+    'look: for (index, token) in tokens.iter().enumerate() {
+        for (order, words) in EXCEPT.iter().enumerate() {
+            if words.split_whitespace().next() != Some(*token) {
+                continue;
+            }
+            let parts: Vec<&str> = words.split_whitespace().collect();
+            let ends = index + parts.len();
+            if ends <= tokens.len() && tokens[index..ends] == parts[..] {
+                at = Some(index);
+                marker = order;
+                break 'look;
+            }
+        }
+    }
+    let at = at?;
+    // "خلي اسم الملف تقرير" is a rename, not a carve-out: the marker only carves something out
+    // when what follows it names a thing, not when it is the naming word itself.
+    const NAMING: [&str; 4] = ["اسم", "الاسم", "name", "called"];
+    if matches!(EXCEPT[marker], "خلي" | "غير")
+        && tokens
+            .get(at + 1)
+            .is_some_and(|next| NAMING.contains(next))
+    {
+        return None;
+    }
+    let body = tokens[..at].join(" ");
+    let names: Vec<String> = tokens[at + EXCEPT[marker].split_whitespace().count()..]
+        .iter()
+        .map(|token| normalise(token))
+        .filter(|token| !token.is_empty() && !NOISE.contains(&token.as_str()))
+        .collect();
+    Some((body, names))
+}
+
+/// The words a numbering has to be said in before a numbered rename is a plan: "بالتسلسل",
+/// "بالترقيم". The bare "رقم" is the question and the order at once, and neither is a plan.
+fn names_a_scheme(said: &str) -> bool {
+    const SCHEME: [&str; 8] = [
+        "بالتسلسل",
+        "تسلسل",
+        "بالترقيم",
+        "ترقيم",
+        "بالارقام",
+        "sequence",
+        "numbered",
+        "by number",
+    ];
+    SCHEME.iter().any(|word| says(said, word))
+}
+
+/// Whether the card should ask which files and which numbering instead of showing a plan: the
+/// sentence said "رقم" and nothing that says what to number or how. `read` makes no plan of it, and
+/// this says why, so the card asks the question the sentence left open.
+pub fn asks_numbering(text: &str) -> bool {
+    let said = normalise(text);
+    if negated(&said) || elsewhere(&said) || says_shelf(&said) || says_exception(&said) {
+        return false;
+    }
+    let Some(row) = named(&said) else {
+        return false;
+    };
+    row.does == Does::RenameNumbered
+        && (!names_a_scheme(&said) || (named_things(&said).is_empty() && !names_a_kind(&said)))
+}
+
+/// The words that narrow what a sentence names and that no row of this table binds: the old ones,
+/// the temporary ones, the duplicates, the big ones. The gate is fail-closed — a plan made from a
+/// sentence that said one of them is a plan over more than the sentence named, so there is no plan
+/// at all and the sentence is left to the grammar or to a question.
+fn unbound(said: &str) -> Option<&'static str> {
+    const NARROWING: [&str; 14] = [
+        "المؤقتة",
+        "المؤقته",
+        "المكررة",
+        "المكرره",
+        "القديمة",
+        "القديمه",
+        "الكبيرة",
+        "الكبيره",
+        "الجديدة",
+        "الجديده",
+        "الصغيرة",
+        "الصغيره",
+        "المشابهة",
+        "المشابهه",
+    ];
+    NARROWING.iter().find(|word| says(said, word)).copied()
 }
 
 #[cfg(test)]
@@ -799,6 +1124,132 @@ mod tests {
                 matches!(row.does, Does::Atheer("prank_stop")),
                 "{said} did not close"
             );
+        }
+    }
+
+    /// "ملفات" is every document in the folder, so a sentence that names nothing narrower gets no
+    /// plan: the card asks which files, and nothing is deleted.
+    #[test]
+    fn the_word_files_alone_is_a_question_not_a_plan() {
+        let temp = Temp::new("vague");
+        for said in [
+            "امسح كل ملفات السيستم القديمة",
+            "احذف ملفات النظام اللي ملهاش لازمة",
+            "امسح الملفات القديمة",
+            "امسح كل الملفات",
+            "delete all the files",
+        ] {
+            assert!(read(said, &temp.0, &NoHost).is_none(), "{said} made a plan");
+            assert!(asks_which_files(said), "{said} is not the question");
+        }
+    }
+
+    /// A sentence that names a kind, an extension or a file is a target: the plan is made, and the
+    /// card's confirmation is in front of it.
+    #[test]
+    fn a_named_target_still_makes_its_plan() {
+        let temp = Temp::new("named-target");
+        for said in [
+            "امسح الصور",
+            "امسح المستندات",
+            "امسح الـ txt",
+            "امسح note.txt",
+            "delete the png files",
+        ] {
+            let plan = read(said, &temp.0, &NoHost).unwrap_or_else(|| panic!("no plan for {said}"));
+            assert_eq!(plan.items[0].action.kind, ActionKind::MoveToTrash, "{said}");
+            assert!(!asks_which_files(said), "{said} asked instead of planning");
+        }
+    }
+
+    /// The extension the sentence names is the filter: the PDFs are the PDFs, not every document.
+    #[test]
+    fn an_extension_said_by_name_narrows_the_plan_to_it() {
+        let temp = Temp::new("extension");
+        let txt = read("امسح الـ txt", &temp.0, &NoHost).expect("a plan");
+        assert_eq!(txt.items.len(), 1, "one txt in the folder");
+        assert!(txt.items[0].action.path.ends_with("note.txt"));
+        let png = read("امسح الـ PNG", &temp.0, &NoHost).expect("a plan");
+        assert_eq!(png.items.len(), 2, "two pngs in the folder");
+    }
+
+    /// A vague sentence that does not even say "files" is not the which-files question: the card
+    /// still says it did not understand, and nothing is planned either way.
+    #[test]
+    fn the_word_number_is_never_a_silent_rename() {
+        let temp = Temp::new("number");
+        for said in [
+            "رقم الملفات في الفولدر ده",
+            "رقّم الملفات",
+            "رقم الصور",
+            "رقم الملفات في الفولدر ده؟",
+        ] {
+            assert!(read(said, &temp.0, &NoHost).is_none(), "{said} made a plan");
+            assert!(asks_numbering(said), "{said} did not ask");
+        }
+        // The sentence that says both things is a plan, and it asks before it runs.
+        let plan = read("رقّم الصور بالتسلسل", &temp.0, &NoHost).expect("a plan");
+        assert!(plan.items.len() >= 2);
+        assert_eq!(plan.confirmation(), Some(crate::plan::Confirmation::Always));
+    }
+
+    #[test]
+    fn an_exception_is_never_dropped() {
+        let temp = Temp::new("except");
+        // The carve-out names something this folder does not hold: no plan at all.
+        assert!(read("امسح كل حاجة ما عدا التقرير", &temp.0, &NoHost).is_none());
+        assert!(says_exception("امسح كل حاجة ما عدا التقرير"));
+        // A carve-out the folder can answer takes that file out of the rows, and only that file.
+        let plan = read("امسح الصور ما عدا one.png", &temp.0, &NoHost).expect("a plan");
+        assert!(
+            plan.items
+                .iter()
+                .all(|item| !item.action.path.ends_with("one.png")),
+            "the carved-out file is in the rows"
+        );
+        assert_eq!(plan.items.len(), 1, "two.png is the only picture left");
+        // And the sentence that names every file with one carved out is not a plan over the rest.
+        assert!(read("امسح الملفات ما عدا note.txt", &temp.0, &NoHost).is_none());
+    }
+
+    #[test]
+    fn the_shelf_is_never_this_folder() {
+        let temp = Temp::new("shelf-scope");
+        let plan = shelf_read("امسح كل اللي على الرف", &temp.0, &NoHost).expect("a plan");
+        assert_eq!(plan.items.len(), 1);
+        assert_eq!(plan.items[0].action.kind, ActionKind::ClearShelf);
+        assert!(
+            plan.items
+                .iter()
+                .all(|item| item.action.kind != ActionKind::MoveToTrash),
+            "the folder's files are in a shelf sentence's rows"
+        );
+        // The table itself never reads a shelf sentence as a change to this folder.
+        assert!(read("امسح كل اللي على الرف", &temp.0, &NoHost).is_none());
+        assert!(says_shelf("امسح كل اللي على الرف"));
+    }
+
+    #[test]
+    fn a_word_that_narrows_the_target_with_no_row_to_read_it_makes_no_plan() {
+        let temp = Temp::new("narrow");
+        for said in [
+            "امسح الملفات القديمة",
+            "امسح الصور المكررة",
+            "احذف الملفات المؤقتة",
+            "امسح الصور الكبيرة",
+        ] {
+            assert!(read(said, &temp.0, &NoHost).is_none(), "{said} made a plan");
+        }
+        // The same sentence with nothing narrowing it is still a plan.
+        assert!(read("امسح الصور", &temp.0, &NoHost).is_some());
+    }
+
+    #[test]
+    fn a_vague_sentence_that_names_no_files_is_still_no_plan() {
+        let temp = Temp::new("vague-other");
+        for said in ["امسح كل حاجة", "احذف القديم"] {
+            assert!(read(said, &temp.0, &NoHost).is_none(), "{said} made a plan");
+            assert!(!asks_which_files(said), "{said} is the which-files question");
         }
     }
 }

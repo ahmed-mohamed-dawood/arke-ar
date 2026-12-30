@@ -727,6 +727,7 @@ dependencies = [
 name = "atheer-smart-assist"
 version = "0.17.54"
 dependencies = [
+ "basit",
  "log",
  "parking_lot",
  "regex",

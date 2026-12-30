@@ -1951,6 +1951,9 @@ basit.understand:
 basit.not_understood:
   en: "I don't understand this sentence: %{said}"
   ar: "مش فاهم الجملة دي: %{said}"
+basit.ask_which_files:
+  en: "Which files? Name them, or name a kind: the pictures, the documents, the PDFs. Nothing is deleted until you pick."
+  ar: "أنهي ملفات؟ سمّيهم، أو قول نوعهم: الصور، المستندات، الـ PDF. مفيش حاجة بتتمسح غير لما تختار."
 basit.group_rules:
   en: "What it may do"
   ar: "بيعمل إيه"
@@ -1961,11 +1964,11 @@ basit.nothing_ticked:
   en: "Nothing is ticked: tick what you want done."
   ar: "مفيش حاجة مختارة: اختار اللي عايزه يتعمل."
 basit.confirm_trash:
-  en: "This sends the ticked files to the Recycle Bin. Nothing runs until you tick the box below."
-  ar: "الصفوف المتعلّمة هتترمي في سلة المحذوفات. مفيش حاجة هتتنفّذ غير لما تعلّم المربع اللي تحت."
+  en: "Count: %{count}. The ticked rows go to the Recycle Bin, and nothing runs until you tick the box below."
+  ar: "العدد: %{count}. الصفوف المتعلّمة هتترمي في سلة المحذوفات، ومفيش حاجة هتتنفّذ غير لما تعلّم المربع اللي تحت."
 basit.confirm_many:
-  en: "This moves more than one file at once."
-  ar: "ده بينقل أكتر من ملف مرة واحدة."
+  en: "Count: %{count}. This moves more than one file at once."
+  ar: "العدد: %{count}. ده بينقل أكتر من ملف مرة واحدة."
 basit.confirm_outside:
   en: "The destination is outside this folder."
   ar: "الوجهة بره الفولدر ده."
@@ -1976,8 +1979,11 @@ basit.confirm_system:
   en: "The destination is a place Windows lives in."
   ar: "الوجهة في مكان بيقعد فيه ويندوز نفسه."
 basit.confirm_shelf:
-  en: "The shelf holds several items, and emptying it loses the list."
-  ar: "الرف فيه كذا عنصر، وتفضيته بتضيّع القايمة."
+  en: "The shelf holds %{count} items, and emptying it loses the list."
+  ar: "عدد عناصر الرف: %{count}. تفضيته بتضيّع القايمة."
+basit.confirm_shelf_unknown:
+  en: "The shelf holds items, and emptying it loses the list."
+  ar: "الرف فيه عناصر، وتفضيته بتضيّع القايمة."
 basit.confirm_box:
   en: "I know what this does"
   ar: "عارف اللي هيعمله ده"

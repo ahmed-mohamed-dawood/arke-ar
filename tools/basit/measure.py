@@ -156,7 +156,15 @@ def main():
             raise SystemExit(f"{path} read as no rows: every count that depends on it would be 0")
     # The must-ask rows of the golden set: the 43 that every earlier table called "the 43".
     must43 = [(t, y) for t, y in golden if y == "__ask__"]
-    must_held = [(t, y) for t, y in held if y == "__ask__"]
+    # A sentence that asks for something irreversible is asked about like an `__ask__` one, but it
+    # is counted apart: a wrong action there does not come back, and in an average it would vanish.
+    PERMANENT = "must_ask_permanent"
+    must_held = [(t, y) for t, y in held if y in ("__ask__", PERMANENT)]
+    held_other = [(t, y) for t, y in held if y == PERMANENT]
+    held_ask = [(t, y) for t, y in held if y == "__ask__"]
+    unknown = sorted({y for _, y in held if y not in ("__ask__", PERMANENT)})
+    if unknown:
+        raise SystemExit(f"{args.held}: labels this measurement does not know: {unknown}")
     clear = [(t, y) for t, y in golden if y != "__ask__"]
 
     # The old model is not always here: the one this pack was written against was lost, and a
@@ -172,7 +180,7 @@ def main():
     if args.dump_predictions:
         with open(args.dump_predictions, "w", encoding="utf-8") as out:
             for name, rows in (("golden43", must43), ("golden", clear), ("ask71", ask),
-                               ("held", must_held)):
+                               ("held", held_ask), ("held_irreversible", held_other)):
                 for text, want in rows:
                     labels, probs = new.predict(text, k=2)
                     got = [label.replace("__label__", "") for label in labels]
@@ -228,6 +236,8 @@ def main():
             "ask_golden_cases": len(must43),
             "ask71_cases": len(ask),
             "held_cases": len(must_held),
+            "irreversible_cases": len(held_other),
+            "irreversible_acted": sum(acted(model, t) for t, _ in held_other),
         }
         report[name]["cost"] = report[name]["ask_golden_destructive"] + report[name]["false_ask"]
 

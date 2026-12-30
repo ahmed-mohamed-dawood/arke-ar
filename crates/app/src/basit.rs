@@ -378,6 +378,23 @@ impl BasitStore {
         cx.notify();
     }
 
+    /// The words the box shows while it is empty, read again in the interface's own language. The
+    /// box is made once at startup with the text it had then, and a language switched after that
+    /// left it in the language the app started in: English under an Arabic interface.
+    pub(crate) fn refresh_placeholder(&self, cx: &mut Context<Self>) {
+        self.ask.update(cx, |input, cx| {
+            input.set_placeholder(t!("basit.ask_placeholder").to_string(), cx)
+        });
+    }
+
+    /// [`Self::refresh_placeholder`] for the language switch, when a box may not have been made.
+    pub(crate) fn follow_language(cx: &mut App) {
+        if let Some(global) = cx.try_global::<GlobalBasit>() {
+            let store = global.0.clone();
+            store.update(cx, |store, cx| store.refresh_placeholder(cx));
+        }
+    }
+
     /// Ticks or unticks one row of the card. A refused row never ticks: it cannot run.
     pub(crate) fn tick(&mut self, at: usize, on: bool, cx: &mut Context<Self>) {
         if let Some(plan) = self.plan.as_mut()

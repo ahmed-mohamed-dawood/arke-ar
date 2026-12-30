@@ -1,0 +1,36 @@
+{
+ "threshold": 0.5,
+ "rows": 456,
+ "clear": {
+  "model_only": {
+   "rows": 267,
+   "asked": 58,
+   "false_ask": 58,
+   "acted": 209,
+   "destructive": 59
+  },
+  "rules_first": {
+   "rows": 267,
+   "asked": 47,
+   "false_ask": 47,
+   "acted": 220,
+   "destructive": 76
+  }
+ },
+ "must": {
+  "model_only": {
+   "rows": 189,
+   "asked": 147,
+   "false_ask": 0,
+   "acted": 42,
+   "destructive": 13
+  },
+  "rules_first": {
+   "rows": 189,
+   "asked": 140,
+   "false_ask": 0,
+   "acted": 49,
+   "destructive": 21
+  }
+ }
+}

@@ -80,16 +80,24 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             .child(understand),
     );
     if let Some(unknown) = unknown {
+        // A sentence that asks for files and names none is one the reader understood and would not
+        // pick a target for: the card asks the question the sentence left open ("which files?"),
+        // and there is no plan under it to tick.
+        let line = if atheer_smart_assist::registry::asks_which_files(&unknown) {
+            t!("basit.ask_which_files").into_owned()
+        } else {
+            t!("basit.not_understood", said = unknown).into_owned()
+        };
         body = body.child(
             div()
                 .text_size(theme::fs_12())
                 .text_color(theme::text_muted())
-                .child(SharedString::from(t!("basit.not_understood", said = unknown).into_owned())),
+                .child(SharedString::from(line)),
         );
     }
     if let Some(plan) = plan {
         let ticked = plan.items.iter().filter(|item| item.runnable()).count();
-        body = body.child(plan_card(&plan, cx));
+        body = body.child(plan_card(&plan, ticked, cx));
         // One button, and it runs what is ticked and nothing else: there is no "run all" here.
         if ticked > 0 {
             // Nothing runs from a plan that needs a confirmation until that confirmation is given:
@@ -150,7 +158,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                             div()
                                 .text_size(theme::fs_12())
                                 .text_color(theme::text_muted())
-                                .child(SharedString::from(confirm_reason(&plan))),
+                                .child(SharedString::from(confirm_reason(&plan, ticked))),
                         )
                         .child(
                             Checkbox::new(
@@ -186,7 +194,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
 
 /// The plan as the card shows it: one row each, a tick, and what it would do. Nothing runs from
 /// here without a tick, and a refused row says why instead of offering one.
-fn plan_card(plan: &Plan, cx: &mut Context<SettingsPanel>) -> AnyElement {
+fn plan_card(plan: &Plan, ticked: usize, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let mut card = div()
         .id("basit-plan")
         .debug_selector(|| "basit-plan".to_owned())
@@ -247,15 +255,26 @@ fn workspace_of(cx: &App) -> Option<gpui::Entity<crate::workspace::Workspace>> {
 }
 
 /// What the card says before it asks: why this batch is not one tick away from running.
-fn confirm_reason(plan: &Plan) -> String {
+/// What the card says before it asks: why this batch is not one tick away from running.
+///
+/// `ticked` is the same count the Run button is built from — one number, read once, so unticking a
+/// row changes the sentence and the button together. A shelf sentence counts the shelf, not the
+/// rows: the rows are what is ticked, and what is lost is what the shelf holds.
+fn confirm_reason(plan: &Plan, ticked: usize) -> String {
     match plan.confirmation() {
-        Some(Confirmation::Always) => t!("basit.confirm_trash").into_owned(),
+        Some(Confirmation::Always) => t!("basit.confirm_trash", count = ticked).into_owned(),
         Some(Confirmation::Big(reason)) => match reason {
-            BigReason::ManyFiles => t!("basit.confirm_many").into_owned(),
+            BigReason::ManyFiles => t!("basit.confirm_many", count = ticked).into_owned(),
             BigReason::OutsideFolder => t!("basit.confirm_outside").into_owned(),
             BigReason::OtherDrive => t!("basit.confirm_drive").into_owned(),
             BigReason::SystemPlace => t!("basit.confirm_system").into_owned(),
-            BigReason::ShelfCount => t!("basit.confirm_shelf").into_owned(),
+            // A plan whose shelf count is unknown asks without a number: "0" would be a number
+            // nobody counted, and the card would be saying the shelf is empty while asking about
+            // emptying it.
+            BigReason::ShelfCount => match plan.shelf_count {
+                Some(count) => t!("basit.confirm_shelf", count = count).into_owned(),
+                None => t!("basit.confirm_shelf_unknown").into_owned(),
+            },
         },
         None => String::new(),
     }

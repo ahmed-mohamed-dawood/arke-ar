@@ -16,6 +16,7 @@ use std::sync::Arc;
 use atheer_smart_assist::host::Host;
 use atheer_smart_assist::local::LocalReader;
 use atheer_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
+use atheer_smart_assist::reader::folder_is_asked_for;
 use basit::tables::Slot;
 use basit::{Decision, Ir, Parser};
 
@@ -35,137 +36,59 @@ impl Basit {
 
 impl LocalReader for Basit {
     fn read(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
-        // A sentence that asks for several things at once comes first: it has its own test for a
-        // question, one that reads the words whole — "ملفين" holds "فين" and is not one.
-        if let Some(plan) = atheer_smart_assist::compound::read(text, folder) {
-            return Some(plan);
-        }
-        // A question is not a change. Planning one turns the user's own words into a row with a
-        // verb glued on, which is worse than saying nothing and letting the assistant answer.
-        if atheer_smart_assist::local::is_question(text) {
-            return None;
-        }
-        // The sentences this reader knows: the shelf, a copy from a folder the user names, a
-        // numbered rename, a folder, a move, a trash, the system's own verbs, a command and the
-        // way back up. Each is a change, so each is a plan the card asks about first.
-        // The commands the crate knows by rule: one row each in its table, so a later batch grows
-        // the list without touching this file.
-        if let Some(plan) = atheer_smart_assist::registry::read(text, folder, host) {
-            return Some(plan);
-        }
-        // A name the sentence gives: "افتح فولدر المسلسل". The whole machine is asked, not this
-        // folder: the folder named is rarely the one on screen. One match is opened; more than one
-        // is the card, and the next message picks one.
-        if let Some((name, folders_only)) = name_asked(&said_of(text)) {
-            let mut found = host.find_name(&name, folders_only);
-            found.truncate(9);
-            match found.len() {
-                0 => {}
-                1 => {
-                    let path = found.remove(0);
-                    let (kind, name) = opened(&path);
-                    return Some(Plan {
-                        summary: format!("فتح {}", path.display()),
-                        items: vec![row(kind, path, None, name)],
-                        folder: Some(folder.to_path_buf()),
-                        shelf_count: Some(host.shelf_count()),
-                        ..Plan::default()
-                    });
-                }
-                many => {
-                    let items = found
-                        .iter()
-                        .map(|path| {
-                            let (kind, name) = opened(path);
-                            PlanItem {
-                                action: Action {
-                                    kind,
-                                    path: path.clone(),
-                                    to: None,
-                                    name,
-                                },
-                                selected: false,
-                                clash: None,
-                                refused: None,
-                            }
-                        })
-                        .collect();
-                    return Some(Plan {
-                        summary: format!("{many} نتيجة — اختار واحد"),
-                        items,
-                        choices: found,
-                        folder: Some(folder.to_path_buf()),
-                        shelf_count: Some(host.shelf_count()),
-                        ..Plan::default()
-                    });
-                }
+        // The order is `atheer_smart_assist::reader`, the same one `read_eval` measures: one copy,
+        // so a measurement cannot describe an order the app no longer reads.
+        match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
+            atheer_smart_assist::reader::Reading::Grammar(decision) => {
+                grammar(decision, text, folder, host)
             }
+            reading => reading.plan(),
         }
-        // The shelf is not a folder: a sentence about it that the rules above did not take is
-        // left to the assistant, never read as "make a folder called the shelf".
-        if mentions_the_shelf(text) {
-            return None;
-        }
-        let names = context_names(folder);
-        let decision = self.parser.parse_with(text, &names, &[]);
-        let steps: Vec<&Ir> = match &decision {
-            Decision::Full(ir) => vec![ir],
-            Decision::Plan(steps) => steps.iter().collect(),
-            // A question is the assistant's to answer in words, and a request for something
-            // outside the app is not a change to files.
-            Decision::Question(..) | Decision::Out(..) => return None,
-        };
-        let mut items = Vec::new();
-        for ir in steps {
-            // Only a change to files is this reader's work: a command, a tool and a menu are the
-            // app's own, and they stay on the assistant's path.
-            if ir.exec_kind.as_deref() != Some("plan") {
-                return None;
-            }
-            // A folder is only made when the sentence asks for one in words the user typed.
-            if ir.exec_id.as_deref() == Some("create_folder")
-                && !folder_is_asked_for(text, named(ir))
-            {
-                return None;
-            }
-            items.extend(items_for(ir, folder)?);
-        }
-        if items.is_empty() {
-            return None;
-        }
-        // A move with nowhere to go is not a plan: the card would read "move to" and then the
-        // file, with the destination missing.
-        if items
-            .iter()
-            .any(|item| item.action.kind == ActionKind::MoveFile && item.action.to.is_none())
-        {
-            return None;
-        }
-        Some(Plan {
-            summary: String::new(),
-            items,
-            // The folder the sentence was read in and what the shelf holds: the card's second step
-            // reads both, and a sentence read here always knows them.
-            folder: Some(folder.to_path_buf()),
-            shelf_count: Some(host.shelf_count()),
-            ..Plan::default()
-        })
     }
 }
 
-/// One row of a plan, ticked: the card shows it and the gate decides whether it runs.
-fn row(kind: ActionKind, path: PathBuf, to: Option<PathBuf>, name: Option<String>) -> PlanItem {
-    PlanItem {
-        action: Action {
-            kind,
-            path,
-            to,
-            name,
-        },
-        selected: true,
-        clash: None,
-        refused: None,
+/// What the grammar's own reading becomes: the app's rows, or nothing.
+fn grammar(decision: Decision, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+    let steps: Vec<&Ir> = match &decision {
+        Decision::Full(ir) => vec![ir],
+        Decision::Plan(steps) => steps.iter().collect(),
+        // A question is the assistant's to answer in words, and a request for something outside
+        // the app is not a change to files.
+        Decision::Question(..) | Decision::Out(..) => return None,
+    };
+    let mut items = Vec::new();
+    for ir in steps {
+        // Only a change to files is this reader's work: a command, a tool and a menu are the
+        // app's own, and they stay on the assistant's path.
+        if ir.exec_kind.as_deref() != Some("plan") {
+            return None;
+        }
+        // A folder is only made when the sentence asks for one in words the user typed.
+        if ir.exec_id.as_deref() == Some("create_folder") && !folder_is_asked_for(text, named(ir)) {
+            return None;
+        }
+        items.extend(items_for(ir, folder)?);
     }
+    if items.is_empty() {
+        return None;
+    }
+    // A move with nowhere to go is not a plan: the card would read "move to" and then the file,
+    // with the destination missing.
+    if items
+        .iter()
+        .any(|item| item.action.kind == ActionKind::MoveFile && item.action.to.is_none())
+    {
+        return None;
+    }
+    Some(Plan {
+        summary: String::new(),
+        items,
+        // The folder the sentence was read in and what the shelf holds: the card's second step
+        // reads both, and a sentence read here always knows them.
+        folder: Some(folder.to_path_buf()),
+        shelf_count: Some(host.shelf_count()),
+        ..Plan::default()
+    })
 }
 
 fn item(action: Action) -> PlanItem {
@@ -175,96 +98,6 @@ fn item(action: Action) -> PlanItem {
         clash: None,
         refused: None,
     }
-}
-
-/// The verbs that ask for a folder, as people write them.
-const CREATE_VERBS: [&str; 11] = [
-    "اعمل",
-    "انشئ",
-    "إنشئ",
-    "نشئ",
-    "جديد",
-    "جديده",
-    "ضيف",
-    "سوي",
-    "سوّي",
-    "new folder",
-    "create",
-];
-
-/// The words for the shelf, which is a tray for one later operation and never a folder.
-const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
-
-/// Whether the sentence mentions the shelf. A sentence about it that the table did not take is
-/// left to the assistant, never read as "make a folder called the shelf".
-fn mentions_the_shelf(text: &str) -> bool {
-    let said = text.to_lowercase();
-    SHELF_WORDS.iter().any(|word| said.contains(word))
-}
-
-/// Whether the sentence asks for a folder in words the user typed: a create verb, and a name that
-/// is in the sentence itself. A name that was assembled from somewhere else makes a folder nobody
-/// asked for.
-fn folder_is_asked_for(text: &str, name: Option<&str>) -> bool {
-    let said = text.to_lowercase();
-    if !CREATE_VERBS.iter().any(|verb| said.contains(verb)) {
-        return false;
-    }
-    let Some(name) = name.map(str::trim).filter(|name| !name.is_empty()) else {
-        return false;
-    };
-    text.contains(name)
-}
-
-/// The sentence as the reader compares it.
-fn said_of(text: &str) -> String {
-    text.to_lowercase()
-}
-
-/// The name a sentence gives for something to open, and whether it wants a folder: "افتح فولدر
-/// المسلسل" is a folder called المسلسل, "افتح ملف التقرير" a file. `None` when the sentence names
-/// nothing of its own — an order about this folder, not about a name on the machine.
-fn name_asked(said: &str) -> Option<(String, bool)> {
-    const FOLDER_WORDS: [&str; 5] = ["فولدر", "فولدر", "مجلد", "folder", "directory"];
-    const FILE_WORDS: [&str; 2] = ["ملف", "file"];
-    const NOISE: [&str; 22] = [
-        "افتح", "فتح", "روح", "اذهب", "لي", "على", "فولدر", "فولدر", "مجلد", "ملف", "اسمه",
-        "اسمها", "باسم", "اسم", "اللي", "بتاع", "open", "go", "to", "folder", "file", "named",
-    ];
-    let folders_only = FOLDER_WORDS.iter().any(|word| said.contains(word));
-    let files_only = FILE_WORDS.iter().any(|word| said.contains(word));
-    if !folders_only && !files_only {
-        return None;
-    }
-    let name = said
-        .split_whitespace()
-        .filter(|word| !NOISE.contains(word))
-        .collect::<Vec<_>>()
-        .join(" ");
-    let name = name.trim().to_owned();
-    (!name.is_empty()).then_some((name, folders_only))
-}
-
-/// How a place is opened: a folder in the pane, a file by the program Windows opens it with.
-fn opened(path: &Path) -> (ActionKind, Option<String>) {
-    if path.is_dir() {
-        (ActionKind::OpenFolder, None)
-    } else {
-        (ActionKind::ShellVerb, Some("open".to_owned()))
-    }
-}
-
-/// The folder's own names, which the reader treats as things rather than as verbs: a folder
-/// called "مسح" in "افتح مسح" is the folder.
-fn context_names(folder: &Path) -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return Vec::new();
-    };
-    entries
-        .filter_map(|entry| entry.ok())
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
-        .take(500)
-        .collect()
 }
 
 /// One step as the card's rows, or `None` when the step cannot be made into files this PC can
@@ -417,7 +250,7 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{folder_is_asked_for, mentions_the_shelf};
+    use atheer_smart_assist::reader::{folder_is_asked_for, mentions_the_shelf};
 
     #[test]
     fn a_shelf_sentence_never_becomes_a_plan() {
