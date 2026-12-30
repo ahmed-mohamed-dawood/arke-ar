@@ -1,0 +1,118 @@
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -50,6 +50,12 @@
+     ShelfStore::global(cx).read(cx).shelf().items().len()
+ }
+ 
++/// Whether any text on the page holds `want`.
++fn has_text(cx: &mut VisualTestContext, want: &str) -> bool {
++    let screen = super::screen::Screen::read(cx);
++    screen.nodes().any(|node| node.label().contains(want))
++}
++
+ /// The line the page says when a sentence came back as nothing.
+ fn said(cx: &mut VisualTestContext) -> Option<String> {
+     BasitStore::global(cx).read(cx).report.clone()
+@@ -203,3 +209,102 @@
+         .expect("the page knows why there is no plan");
+     assert_eq!(question, crate::basit_reader::Question::NoFiles);
+ }
++
++#[gpui::test]
++#[cfg_attr(not(windows), ignore = "written with Windows paths")]
++fn deleting_every_picture_counts_down_as_rows_are_unticked(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(
++        AT,
++        vec![
++            file("a.jpg", 10),
++            file("b.jpg", 10),
++            file("c.png", 10),
++            file("تقرير.txt", 10),
++        ],
++    );
++    let shell = Arc::new(FakeShell::default());
++    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    wait_until(cx, &view, "load", loaded(AT));
++    cx.dispatch_action(OpenSettings);
++    cx.run_until_parked();
++
++    say(cx, "امسح الصور كلها");
++
++    // Three pictures, and the card says three before anything goes to the bin.
++    assert_eq!(plan(cx).items.len(), 3);
++    assert!(
++        has_text(cx, &t!("basit.confirm_trash", count = 3).into_owned()),
++        "the card counts three"
++    );
++    // Unticking a row is the number dropping as it happens, not only when the run starts.
++    press(cx, "basit-tick-2");
++    assert!(
++        has_text(cx, &t!("basit.confirm_trash", count = 2).into_owned()),
++        "two left after one is unticked"
++    );
++    press(cx, "basit-tick-1");
++    assert!(
++        has_text(cx, &t!("basit.confirm_trash", count = 1).into_owned()),
++        "one left after another is unticked"
++    );
++}
++
++#[gpui::test]
++#[cfg_attr(not(windows), ignore = "written with Windows paths")]
++fn renaming_a_named_file_is_one_row_with_the_new_name(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(AT, vec![file("تقرير.txt", 10), file("b.txt", 10)]);
++    let shell = Arc::new(FakeShell::default());
++    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    wait_until(cx, &view, "load", loaded(AT));
++    cx.dispatch_action(OpenSettings);
++    cx.run_until_parked();
++
++    say(cx, "خلي اسم الملف تقرير 2027");
++
++    let plan = plan(cx);
++    assert_eq!(plan.items.len(), 1, "one file is renamed");
++    assert!(
++        matches!(
++            plan.items[0].action.kind,
++            atheer_smart_assist::plan::ActionKind::RenameFile
++        ),
++        "a rename, not a move"
++    );
++    assert!(
++        plan.items[0].action.name.is_some(),
++        "the card carries the new name"
++    );
++}
++
++#[gpui::test]
++#[cfg_attr(not(windows), ignore = "written with Windows paths")]
++fn moving_the_archive_goes_to_the_archive_folder_in_front(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(
++        AT,
++        vec![file("backup.zip", 10), file("تقرير.txt", 10), dir("الارشيف")],
++    );
++    let shell = Arc::new(FakeShell::default());
++    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    wait_until(cx, &view, "load", loaded(AT));
++    cx.dispatch_action(OpenSettings);
++    cx.run_until_parked();
++
++    say(cx, "انقل الملف المضغوط للارشيف");
++
++    let plan = plan(cx);
++    assert_eq!(plan.items.len(), 1, "one archive");
++    let to = plan.items[0]
++        .action
++        .to
++        .as_deref()
++        .expect("a destination")
++        .to_path_buf();
++    assert_eq!(
++        to.file_name().map(|name| name.to_string_lossy().into_owned()),
++        Some("الارشيف".to_owned()),
++        "the archive folder in front, not a place Windows keeps"
++    );
++}
