@@ -1,0 +1,186 @@
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index b51dd0ef..cc3ed029 100755
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1948,6 +1948,12 @@ basit.ask_placeholder:
+ basit.understand:
+   en: "Read it"
+   ar: "اقراها"
++basit.folder:
++  en: "Folder: %{folder}"
++  ar: "الفولدر: %{folder}"
++basit.no_folder:
++  en: "No folder is open: open a folder first, then read the sentence."
++  ar: "مفيش فولدر مفتوح: افتح فولدر الأول، وبعدين اقرا الجملة."
+ basit.not_understood:
+   en: "I don't understand this sentence: %{said}"
+   ar: "مش فاهم الجملة دي: %{said}"
+diff --git a/crates/app/src/basit.rs b/crates/app/src/basit.rs
+index 7b1931f1..46753c58 100755
+--- a/crates/app/src/basit.rs
++++ b/crates/app/src/basit.rs
+@@ -46,6 +46,13 @@ pub(crate) struct BasitStore {
+     /// after every run: the confirmation is for the batch in front of the person, not for the last
+     /// one.
+     pub(crate) confirmed: bool,
++    /// The last folder a file tab was looking at. The settings are the open view while بسيط's page
++    /// is drawn, and a view of its own has no folder: without this the page had nothing to read a
++    /// sentence against and called every sentence one it did not understand.
++    pub(crate) last_folder: Option<PathBuf>,
++    /// The last sentence was not read at all because no folder was open: the page says that, and
++    /// not "not understood", which blames the words.
++    pub(crate) no_folder: bool,
+ }
+ 
+ /// The app-wide store, once it has been set up.
+@@ -101,6 +108,13 @@ impl Host for Folder<'_> {
+     }
+ }
+ 
++/// The folder a sentence is read against: the open tab's, or the last folder a file tab was
++/// looking at. `None` when neither exists, which is the one case the page reports as "no folder"
++/// rather than as a sentence it did not understand. Pure.
++pub(crate) fn folder_for(open: Option<PathBuf>, remembered: Option<&PathBuf>) -> Option<PathBuf> {
++    open.or_else(|| remembered.cloned())
++}
++
+ /// One sentence, read without a model and without the network: the plan it asks for, or `None`
+ /// when it is not a change this PC can carry out (a question, or words the reader does not know).
+ pub(crate) fn read(text: &str, folder: &Path, shelf: usize) -> Option<Plan> {
+@@ -346,6 +360,8 @@ impl BasitStore {
+             confirmed: false,
+             unknown: None,
+             report: None,
++            last_folder: None,
++            no_folder: false,
+         });
+         cx.set_global(GlobalBasit(store.clone()));
+         json_store::open(&store, dir.map(|dir| dir.join(FILE)), cx);
+@@ -374,10 +390,26 @@ impl BasitStore {
+     pub(crate) fn set_plan(&mut self, plan: Option<Plan>, said: String, cx: &mut Context<Self>) {
+         self.plan = plan;
+         self.confirmed = false;
++        self.no_folder = false;
+         self.unknown = self.plan.is_none().then_some(said);
+         cx.notify();
+     }
+ 
++    /// The sentence was not read at all: there is no folder to read it against. Said as its own
++    /// state, so the page does not blame words the reader may well know.
++    pub(crate) fn set_no_folder(&mut self, cx: &mut Context<Self>) {
++        self.plan = None;
++        self.confirmed = false;
++        self.unknown = None;
++        self.no_folder = true;
++        cx.notify();
++    }
++
++    /// Remembers the folder a sentence was read against, for while the settings are the open view.
++    pub(crate) fn remember_folder(&mut self, folder: PathBuf) {
++        self.last_folder = Some(folder);
++    }
++
+     /// The words the box shows while it is empty, read again in the interface's own language. The
+     /// box is made once at startup with the text it had then, and a language switched after that
+     /// left it in the language the app started in: English under an Arabic interface.
+@@ -466,3 +498,20 @@ impl JsonStore for BasitStore {
+         json_store::loaded(self, cx);
+     }
+ }
++
++#[cfg(test)]
++mod folder_tests {
++    use super::folder_for;
++    use std::path::PathBuf;
++
++    /// The settings are the open view, so they have no folder of their own: the last file tab's is
++    /// used, and with no folder anywhere the page gets `None` and says so.
++    #[test]
++    fn the_last_folder_is_used_while_the_settings_are_open() {
++        let last = PathBuf::from(r"C:\Users\u\Pictures");
++        let open = PathBuf::from(r"C:\Users\u\Desktop");
++        assert_eq!(folder_for(None, Some(&last)), Some(last.clone()));
++        assert_eq!(folder_for(None, None), None);
++        assert_eq!(folder_for(Some(open.clone()), Some(&last)), Some(open));
++    }
++}
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+index ffcecc63..7e479b06 100755
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -37,7 +37,7 @@ pub(super) fn header(_p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> AnyElem
+ /// The box a sentence goes into, and the plan it came back with: the card the ticks are on.
+ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let store = BasitStore::global(cx);
+-    let (box_, plan, unknown, report, confirmed) = {
++    let (box_, plan, unknown, report, confirmed, no_folder, remembered) = {
+         let read = store.read(cx);
+         (
+             read.ask.clone(),
+@@ -45,9 +45,14 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+             read.unknown.clone(),
+             read.report.clone(),
+             read.confirmed,
++            read.no_folder,
++            read.last_folder.clone(),
+         )
+     };
+-    let folder = p.open_folder(cx);
++    // The settings are the open view, so they have no folder of their own: the last file tab's is
++    // used instead, and with none anywhere the page says so.
++    let open = p.open_folder(cx);
++    let folder = crate::basit::folder_for(open, remembered.as_ref());
+     let shelf = crate::shelf::ShelfStore::global_ref(cx)
+         .map_or(0, |shelf| shelf.shelf().items().len());
+     let understand = Button::new(
+@@ -63,13 +68,30 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+             if said.is_empty() {
+                 return;
+             }
+-            let plan = folder
+-                .as_deref()
+-                .and_then(|folder| crate::basit::read(&said, folder, shelf));
++            let Some(folder) = folder.as_deref() else {
++                BasitStore::global(cx).update(cx, |store, cx| store.set_no_folder(cx));
++                return;
++            };
++            BasitStore::global(cx)
++                .update(cx, |store, _| store.remember_folder(folder.to_path_buf()));
++            let plan = crate::basit::read(&said, folder, shelf);
+             BasitStore::global(cx).update(cx, |store, cx| store.set_plan(plan, said, cx));
+         }
+     });
+     let mut body = div().flex().flex_col().gap(theme::s_8());
++    // The folder the sentence will be read against, said before the box: a person should see what
++    // بسيط is working on before typing, not after it answers.
++    body = body.child(
++        div()
++            .text_size(theme::fs_12())
++            .text_color(theme::text_muted())
++            .child(SharedString::from(match folder.as_ref() {
++                Some(folder) => {
++                    t!("basit.folder", folder = folder.display().to_string()).into_owned()
++                }
++                None => t!("basit.no_folder").into_owned(),
++            })),
++    );
+     body = body.child(
+         div()
+             .flex()
+@@ -79,7 +101,15 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+             .child(div().flex_1().min_w_0().child(command_field((&box_, false))))
+             .child(understand),
+     );
+-    if let Some(unknown) = unknown {
++    if no_folder {
++        // Not a sentence the reader did not understand: there was no folder to read it against.
++        body = body.child(
++            div()
++                .text_size(theme::fs_12())
++                .text_color(theme::text_muted())
++                .child(SharedString::from(t!("basit.no_folder").into_owned())),
++        );
++    } else if let Some(unknown) = unknown {
+         // A sentence that asks for files and names none is one the reader understood and would not
+         // pick a target for: the card asks the question the sentence left open ("which files?"),
+         // and there is no plan under it to tick.
