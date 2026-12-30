@@ -1,0 +1,32 @@
+diff --git a/.github/workflows/merge-release.yml b/.github/workflows/merge-release.yml
+index 41f2be59..8e1178c4 100644
+--- a/.github/workflows/merge-release.yml
++++ b/.github/workflows/merge-release.yml
+@@ -106,15 +106,18 @@ jobs:
+           # refused for a new branch, and the caller should not have to know that.
+           branch="${TARGET#refs/heads/}"
+           remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+-          git fetch "$remote" "+refs/heads/${branch}:refs/remotes/origin/${branch}"
+-          # Two dispatches started from the same base race each other, and the one that pushes
+-          # second is refused as a non-fast-forward. Put this run's commit on top of what the
+-          # branch is now, so the second one lands too instead of failing on nothing.
+-          if ! git merge-base --is-ancestor "origin/${branch}" HEAD; then
+-            echo "::notice::${branch} moved while this run was building; rebasing onto it"
+-            if ! git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com rebase "origin/${branch}"; then
+-              echo "::error::${branch} moved and this run's commit does not sit on the new head; re-run from the current head of ${branch}"
+-              exit 1
++          # A branch that is not there yet has nothing to fetch: that is the new-branch case, and
++          # the push below creates it.
++          if git fetch "$remote" "+refs/heads/${branch}:refs/remotes/origin/${branch}" 2>/dev/null; then
++            # Two dispatches started from the same base race each other, and the one that pushes
++            # second is refused as a non-fast-forward. Put this run's commit on top of what the
++            # branch is now, so the second one lands too instead of failing on nothing.
++            if ! git merge-base --is-ancestor "origin/${branch}" HEAD; then
++              echo "::notice::${branch} moved while this run was building; rebasing onto it"
++              if ! git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com rebase "origin/${branch}"; then
++                echo "::error::${branch} moved and this run's commit does not sit on the new head; re-run from the current head of ${branch}"
++                exit 1
++              fi
+             fi
+           fi
+           git push "$remote" "HEAD:refs/heads/${branch}"
