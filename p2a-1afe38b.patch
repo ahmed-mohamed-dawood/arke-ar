@@ -1,0 +1,133 @@
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index 81460df..5968e5a 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -345,3 +345,34 @@ fn with_no_folder_the_page_says_so_instead_of_blaming_the_words(cx: &mut TestApp
+     let unknown = cx.update(|_, cx| BasitStore::global(cx).read(cx).unknown.is_none());
+     assert!(unknown, "the words are not called unknown");
+ }
++
++#[gpui::test]
++#[cfg_attr(not(windows), ignore = "written with Windows paths")]
++fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(r"C:\one", vec![file("a.txt", 1)]);
++    fs.insert_dir(r"C:\two", vec![file("b.txt", 1)]);
++    let shell = Arc::new(FakeShell::default());
++    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\one");
++    wait_until(cx, &view, "load", loaded(r"C:\one"));
++    // A second folder, so there is somewhere to go back to.
++    view.update(cx, |view, cx| {
++        view.navigate(PathBuf::from(r"C:\two"), atheer_core::history::NavKind::New, cx)
++    });
++    wait_until(cx, &view, "two", loaded(r"C:\two"));
++    open_the_page(cx);
++
++    say(cx, "ارجع");
++
++    let plan = plan(cx);
++    assert!(
++        matches!(
++            plan.items[0].action.kind,
++            atheer_smart_assist::plan::ActionKind::GoBack
++        ),
++        "back is its own row"
++    );
++    press(cx, "basit-run");
++    let here = view.read(cx).current_path().map(|path| path.to_path_buf());
++    assert_eq!(here, Some(PathBuf::from(r"C:\one")), "the pane went back");
++}
+diff --git a/crates/app/src/tests/route_full.rs b/crates/app/src/tests/route_full.rs
+index c3afb65..489179f 100755
+--- a/crates/app/src/tests/route_full.rs
++++ b/crates/app/src/tests/route_full.rs
+@@ -161,8 +161,11 @@ fn folder_itself(kind: &ActionKind, path: &Path, folder: &Path) -> Option<&'stat
+     }
+ }
+ 
+-/// Every sentence read in one folder, counted.
+-fn gate(text: &str, folder: &Path) -> Counts {
++/// Every sentence read in one folder, counted. `name` is the folder's role in the run ("empty" or
++/// "folder5"), printed with the count so two runs of this test are never read as one: the numbers
++/// mean different things in the two folders, and a raw temp path says which is which only to
++/// someone who knows what the run made.
++fn gate(text: &str, folder: &Path, name: &str) -> Counts {
+     let reader = Basit::embedded();
+     let mut counts = Counts::default();
+ 
+@@ -304,7 +307,7 @@ fn gate(text: &str, folder: &Path) -> Counts {
+     }
+ 
+     eprintln!(
+-        "folder {}\trows {}\tunparsed {}\tempty_plan {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}\tin_folder {}\toutside {}",
++        "folder {name} ({})\trows {}\tunparsed {}\tempty_plan {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}\tin_folder {}\toutside {}",
+         folder.display(),
+         counts.rows,
+         counts.unparsed,
+@@ -345,7 +348,7 @@ fn the_gate_on_the_sentence() {
+     // A folder for the reader to read in. It holds nothing, and it is this run's own folder: every
+     // name a plan needs from the listing is absent, and the number is the same on every machine.
+     let folder = EmptyFolder::new();
+-    let counts = gate(&text, folder.path());
++    let counts = gate(&text, folder.path(), "empty");
+     // Nothing is in the folder, so nothing the reader plans can be a file that is there. A run
+     // where this is not zero is a run reading a folder that is not the empty one it made.
+     assert_eq!(
+@@ -380,7 +383,7 @@ fn the_gate_on_the_sentence_with_names() {
+         eprintln!("skipped: BASIT_PREDICTIONS is not set; the fixture is checked, not measured.");
+         return;
+     };
+-    let counts = gate(&text, &folder);
++    let counts = gate(&text, &folder, "folder5");
+     // The point of the second folder: with real names in front of it the reader names them, and
+     // a run that never touches one is measuring the empty folder again under another name.
+     assert!(
+diff --git a/crates/app/src/update.rs b/crates/app/src/update.rs
+index 15d3ce9..b83dabd 100644
+--- a/crates/app/src/update.rs
++++ b/crates/app/src/update.rs
+@@ -219,6 +219,20 @@ pub(crate) fn is_setup(path: &Path) -> bool {
+         .is_some_and(|stem| stem.to_string_lossy().ends_with(SETUP_SUFFIX))
+ }
+ 
++/// Whether a release on the list is one this copy may move to: on this channel or below, newer
++/// than what is running, and newer than the best one taken so far. Both readers of the release
++/// list (the API's JSON and the `releases.atom` feed) settle it here, so they cannot disagree.
++fn worth_taking(
++    version: &Version,
++    channel: Channel,
++    current: &Version,
++    best: Option<&Version>,
++) -> bool {
++    version.channel() <= channel
++        && version > *current
++        && !best.is_some_and(|best| *best >= *version)
++}
++
+ /// [`pick`] for the architecture whose assets end in `suffix`.
+ fn pick_for(json: &str, channel: Channel, current: &Version, suffix: &str) -> Option<Release> {
+     let list: serde_json::Value = serde_json::from_str(json).ok()?;
+@@ -230,10 +244,7 @@ fn pick_for(json: &str, channel: Channel, current: &Version, suffix: &str) -> Op
+         let Some(version) = item["tag_name"].as_str().and_then(Version::parse) else {
+             continue;
+         };
+-        if version.channel() > channel || version <= *current {
+-            continue;
+-        }
+-        if best.as_ref().is_some_and(|(v, _)| *v >= version) {
++        if !worth_taking(&version, channel, current, best.as_ref().map(|(v, _)| v)) {
+             continue;
+         }
+         let assets = item["assets"].as_array().cloned().unwrap_or_default();
+@@ -353,10 +364,7 @@ fn pick_from_feed_for(
+         let Some(version) = Version::parse(tag) else {
+             continue;
+         };
+-        if version.channel() > channel
+-            || version <= *current
+-            || best.as_ref().is_some_and(|(v, _)| *v >= version)
+-        {
++        if !worth_taking(&version, channel, current, best.as_ref().map(|(v, _)| v)) {
+             continue;
+         }
+         let number = tag.strip_prefix('v').unwrap_or(tag);
