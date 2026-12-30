@@ -1,0 +1,36 @@
+diff --git a/crates/basit/src/bin/rules.rs b/crates/basit/src/bin/rules.rs
+index b448c658..328be674 100644
+--- a/crates/basit/src/bin/rules.rs
++++ b/crates/basit/src/bin/rules.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! `rules`: the fold the assistant itself applies, one sentence to a line.
+ //!
+ //! The training corpus has to be spelled the way the app spells a sentence it is given, or the
+diff --git a/crates/smart_assist/examples/read_eval.rs b/crates/smart_assist/examples/read_eval.rs
+index 607f9f31..732daf42 100644
+--- a/crates/smart_assist/examples/read_eval.rs
++++ b/crates/smart_assist/examples/read_eval.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ // The tool's own progress goes to stderr, and the workspace denies that everywhere else: a
+ // measurement run says what it is doing without touching the table it writes to stdout.
+ #![allow(clippy::print_stderr)]
+diff --git a/crates/smart_assist/examples/route_eval.rs b/crates/smart_assist/examples/route_eval.rs
+index 7a04daee..8f4fec2f 100644
+--- a/crates/smart_assist/examples/route_eval.rs
++++ b/crates/smart_assist/examples/route_eval.rs
+@@ -1,3 +1,7 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
+ //! `route_eval`: the gate's tiers, and the model's answers measured through them.
+ //!
+ //! The numbers that decide whether a model may ship are not the model's own: a sentence that must
