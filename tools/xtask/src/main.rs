@@ -1645,6 +1645,9 @@ fn cmd_publish(args: &[String]) -> Result<()> {
                 "name": format!("Atheer {version}"),
                 "body": release_page(&repo, &version, &packaged, &notes),
                 "prerelease": channel != "stable",
+                // A candidate is never "latest": a stable install reads the tag and the SemVer
+                // order, and the latest mark is what a person's browser lands on.
+                "make_latest": (channel == "stable").to_string(),
                 "draft": true,
             })),
         )?,
