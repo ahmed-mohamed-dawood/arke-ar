@@ -361,7 +361,9 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
         // when the interface is Arabic, so the text is on the right and the portrait on the left
         // there, and the other way round in English. Swapping them here as well mirrored the
         // Arabic page twice, which put the portrait back on the right.
-        card.h(hero_h())
+        // A minimum, not a height: at 1200 the identity column wraps to more lines than 241 px hold,
+        // and a fixed height let the tagline write over the page's own title above the card.
+        card.min_h(hero_h())
             .flex_row()
             .items_end()
             .child(text)
