@@ -1,0 +1,223 @@
+--- a/crates/app/src/basit.rs
++++ b/crates/app/src/basit.rs
+@@ -40,6 +40,10 @@
+     /// The sentence that was read and came back as nothing: said on the page, so a person knows
+     /// the words were not understood rather than ignored.
+     pub(crate) unknown: Option<String>,
++    /// The question the sentence asked, when it asked one: the key of the page's line for it, so
++    /// «مش فاهم» is not what a person gets for a sentence the reader understood and needed an
++    /// answer to (which files, where to, what name).
++    pub(crate) question: Option<crate::basit_reader::Question>,
+     /// What the last run did: how many of the ticked rows went through, and what stopped it.
+     pub(crate) report: Option<String>,
+     /// Whether the box under the run button is ticked. Off whenever the plan or a tick changes and
+@@ -122,6 +126,18 @@
+     reader().read(text, folder, &host)
+ }
+ 
++/// The question the sentence asked, as the key of the page's line for it: the same reading `read`
++/// makes, kept instead of thrown away. `read` answers `None` for every question, so the page used
++/// to say «مش فاهم» to a sentence the reader understood and needed an answer to.
++pub(crate) fn question(
++    text: &str,
++    folder: &Path,
++    shelf: usize,
++) -> Option<crate::basit_reader::Question> {
++    let host = Folder { folder, shelf };
++    reader().question(text, folder, &host)
++}
++
+ /// What the plan's ticked rows become: the queue's operations, the undo for the batch, and the
+ /// rows that cannot run at all. Pure.
+ pub(crate) struct Batch {
+@@ -389,11 +405,18 @@
+     }
+ 
+     /// The sentence was read: the plan the card shows, and the words if it came back as nothing.
+-    pub(crate) fn set_plan(&mut self, plan: Option<Plan>, said: String, cx: &mut Context<Self>) {
++    pub(crate) fn set_plan(
++        &mut self,
++        plan: Option<Plan>,
++        said: String,
++        question: Option<crate::basit_reader::Question>,
++        cx: &mut Context<Self>,
++    ) {
+         self.plan = plan;
+         self.confirmed = false;
+         self.no_folder = false;
+         self.unknown = self.plan.is_none().then_some(said);
++        self.question = question;
+         cx.notify();
+     }
+ 
+@@ -403,6 +426,7 @@
+         self.plan = None;
+         self.confirmed = false;
+         self.unknown = None;
++        self.question = None;
+         self.no_folder = true;
+         cx.notify();
+     }
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -47,6 +47,76 @@
+     }
+ }
+ 
++impl Basit {
++    /// The question the sentence asked, as the key of the page's line for it, or `None` when it
++    /// asked none. A question is not a plan: `read` answers `None` for every one of them, and the
++    /// page then called a sentence it had understood one it had not («مش فاهم»). This is the same
++    /// reading, kept so the page can ask the question in words.
++    pub(crate) fn question(
++        &self,
++        text: &str,
++        folder: &Path,
++        host: &dyn Host,
++    ) -> Option<Question> {
++        match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
++            atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, _)) => {
++                Some(question_key(&reason))
++            }
++            _ => None,
++        }
++    }
++}
++
++/// What a question the reader asked is about: the one thing the person has to answer. The reader
++/// has 42 reasons and the page needs one line for each of them, so they are grouped by the answer
++/// that settles them.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(crate) enum Question {
++    /// Which files: the sentence named none, or named more than one thing at once.
++    Which,
++    /// Where: the destination is missing, unclear, or is not a place this PC can take a file to.
++    Where,
++    /// What name: a rename with no new name, or two names where one was needed.
++    NewName,
++    /// The shelf: it is the sidebar's, and this page only empties it.
++    Shelf,
++    /// Not this page's work at all: something that is not a file, or a change this page never makes.
++    NotMine,
++    /// Something the sentence left out that no single answer settles.
++    More,
++}
++
++impl Question {
++    /// The page's line for it, as a key of the interface texts.
++    pub(crate) fn key(self) -> &'static str {
++        match self {
++            Self::Which => "basit.q_which",
++            Self::Where => "basit.q_where",
++            Self::NewName => "basit.q_new_name",
++            Self::Shelf => "basit.q_shelf",
++            Self::NotMine => "basit.q_not_mine",
++            Self::More => "basit.q_more",
++        }
++    }
++}
++
++fn question_key(reason: &str) -> Question {
++    match reason {
++        "object_or_filter_missing" | "delete_without_target" | "needs_focused_item"
++        | "source_multiple" | "scope_multiple" | "multiple_files_same_rename" | "part_unclear"
++        | "top_of_list_or_move" => Question::Which,
++        "destination_missing" | "multiple_destinations" | "new_folder_or_existing"
++        | "invalid_disk_destination" => Question::Where,
++        "rename_target_missing" | "rename_new_name_missing" | "rename_payload_missing"
++        | "rename_affix_literal_missing" | "rename_replace_needs_two_literals"
++        | "rename_verb_with_delete" => Question::NewName,
++        "shelf_panel_only" | "shelf_as_source" | "shelf_action_ambiguous" => Question::Shelf,
++        "non_file_object" | "global_mutation_not_allowed" | "favorite_cue_with_file_change"
++        | "prior_results_needs_context" => Question::NotMine,
++        _ => Question::More,
++    }
++}
++
+ /// What the grammar's own reading becomes: the app's rows, or nothing.
+ fn grammar(decision: Decision, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+     let steps: Vec<&Ir> = match &decision {
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -37,12 +37,13 @@
+ /// The box a sentence goes into, and the plan it came back with: the card the ticks are on.
+ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let store = BasitStore::global(cx);
+-    let (box_, plan, unknown, report, confirmed, no_folder, remembered) = {
++    let (box_, plan, unknown, question, report, confirmed, no_folder, remembered) = {
+         let read = store.read(cx);
+         (
+             read.ask.clone(),
+             read.plan.clone(),
+             read.unknown.clone(),
++            read.question,
+             read.report.clone(),
+             read.confirmed,
+             read.no_folder,
+@@ -75,7 +76,14 @@
+             BasitStore::global(cx)
+                 .update(cx, |store, _| store.remember_folder(folder.to_path_buf()));
+             let plan = crate::basit::read(&said, folder, shelf);
+-            BasitStore::global(cx).update(cx, |store, cx| store.set_plan(plan, said, cx));
++            // A sentence that came back as no plan may still have been understood: the reader asks
++            // which files, where to, or what name, and the page says that instead of «مش فاهم».
++            let question = match plan {
++                Some(_) => None,
++                None => crate::basit::question(&said, folder, shelf),
++            };
++            BasitStore::global(cx)
++                .update(cx, |store, cx| store.set_plan(plan, said, question, cx));
+         }
+     });
+     let mut body = div().flex().flex_col().gap(theme::s_8());
+@@ -113,10 +121,19 @@
+         // A sentence that asks for files and names none is one the reader understood and would not
+         // pick a target for: the card asks the question the sentence left open ("which files?"),
+         // and there is no plan under it to tick.
+-        let line = if atheer_smart_assist::registry::asks_which_files(&unknown) {
+-            t!("basit.ask_which_files").into_owned()
+-        } else {
+-            t!("basit.not_understood", said = unknown).into_owned()
++        // The question the sentence asked, in the page's own words: the reader understood it and
++        // needs one answer (which files, where to, what name), so it is not «مش فاهم».
++        let line = match question {
++            Some(crate::basit_reader::Question::Which) => t!("basit.q_which").into_owned(),
++            Some(crate::basit_reader::Question::Where) => t!("basit.q_where").into_owned(),
++            Some(crate::basit_reader::Question::NewName) => t!("basit.q_new_name").into_owned(),
++            Some(crate::basit_reader::Question::Shelf) => t!("basit.q_shelf").into_owned(),
++            Some(crate::basit_reader::Question::NotMine) => t!("basit.q_not_mine").into_owned(),
++            Some(crate::basit_reader::Question::More) => t!("basit.q_more").into_owned(),
++            None if atheer_smart_assist::registry::asks_which_files(&unknown) => {
++                t!("basit.ask_which_files").into_owned()
++            }
++            None => t!("basit.not_understood", said = unknown).into_owned(),
+         };
+         body = body.child(
+             div()
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -1960,6 +1960,24 @@
+ basit.ask_which_files:
+   en: "Which files? Name them, or name a kind: the pictures, the documents, the PDFs. Nothing is deleted until you pick."
+   ar: "أنهي ملفات؟ سمّيهم، أو قول نوعهم: الصور، المستندات، الـ PDF. مفيش حاجة بتتمسح غير لما تختار."
++basit.q_which:
++  en: "Which files? Name them, or name a kind: the pictures, the documents, the PDFs."
++  ar: "أنهي ملفات؟ سمّيهم، أو قول نوعهم: الصور، المستندات، الـ PDF."
++basit.q_where:
++  en: "Where to? Name a folder: \"الصور\", \"المستندات\", or a folder inside this one."
++  ar: "أودّيها فين؟ اكتب اسم فولدر: \"الصور\"، \"المستندات\"، أو فولدر جوّه الفولدر ده."
++basit.q_new_name:
++  en: "What is the new name? Say it in the sentence: \"خلي اسم الملف تقرير 2027\"."
++  ar: "الاسم الجديد إيه؟ اكتبه في الجملة: \"خلي اسم الملف تقرير 2027\"."
++basit.q_shelf:
++  en: "The shelf is the sidebar's: empty it from there, or say which files to put on it."
++  ar: "الرف بتاع الشريط الجانبي: فضّيه من هناك، أو قول أنهي ملفات تحطها عليه."
++basit.q_not_mine:
++  en: "That is not something this page does: it changes files in the open folder, nothing else."
++  ar: "دي حاجة الصفحة دي مش بتعملها: هي بتغيّر ملفات الفولدر المفتوح وبس."
++basit.q_more:
++  en: "Say a little more: which files, and what to do with them."
++  ar: "قولّي أكتر شوية: أنهي ملفات، وأعمل فيها إيه."
+ basit.group_rules:
+   en: "What it may do"
+   ar: "بيعمل إيه"
