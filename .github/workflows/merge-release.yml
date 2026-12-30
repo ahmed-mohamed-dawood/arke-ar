@@ -42,6 +42,12 @@ on:
 permissions:
   contents: write
 
+# One run at a time per target branch: two runs that start from the same base race each other,
+# and the one that pushes second is refused as a non-fast-forward.
+concurrency:
+  group: merge-release-${{ inputs.target }}
+  cancel-in-progress: false
+
 jobs:
   release-line:
     name: apply and report
