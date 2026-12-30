@@ -40,6 +40,10 @@ pub(crate) struct BasitStore {
     /// The sentence that was read and came back as nothing: said on the page, so a person knows
     /// the words were not understood rather than ignored.
     pub(crate) unknown: Option<String>,
+    /// The question the sentence asked, when it asked one: the key of the page's line for it, so
+    /// «مش فاهم» is not what a person gets for a sentence the reader understood and needed an
+    /// answer to (which files, where to, what name).
+    pub(crate) question: Option<crate::basit_reader::Question>,
     /// What the last run did: how many of the ticked rows went through, and what stopped it.
     pub(crate) report: Option<String>,
     /// Whether the box under the run button is ticked. Off whenever the plan or a tick changes and
@@ -120,6 +124,18 @@ pub(crate) fn folder_for(open: Option<PathBuf>, remembered: Option<&PathBuf>) ->
 pub(crate) fn read(text: &str, folder: &Path, shelf: usize) -> Option<Plan> {
     let host = Folder { folder, shelf };
     reader().read(text, folder, &host)
+}
+
+/// The question the sentence asked, as the key of the page's line for it: the same reading `read`
+/// makes, kept instead of thrown away. `read` answers `None` for every question, so the page used
+/// to say «مش فاهم» to a sentence the reader understood and needed an answer to.
+pub(crate) fn question(
+    text: &str,
+    folder: &Path,
+    shelf: usize,
+) -> Option<crate::basit_reader::Question> {
+    let host = Folder { folder, shelf };
+    reader().question(text, folder, &host)
 }
 
 /// What the plan's ticked rows become: the queue's operations, the undo for the batch, and the
@@ -389,11 +405,18 @@ impl BasitStore {
     }
 
     /// The sentence was read: the plan the card shows, and the words if it came back as nothing.
-    pub(crate) fn set_plan(&mut self, plan: Option<Plan>, said: String, cx: &mut Context<Self>) {
+    pub(crate) fn set_plan(
+        &mut self,
+        plan: Option<Plan>,
+        said: String,
+        question: Option<crate::basit_reader::Question>,
+        cx: &mut Context<Self>,
+    ) {
         self.plan = plan;
         self.confirmed = false;
         self.no_folder = false;
         self.unknown = self.plan.is_none().then_some(said);
+        self.question = question;
         cx.notify();
     }
 
@@ -403,6 +426,7 @@ impl BasitStore {
         self.plan = None;
         self.confirmed = false;
         self.unknown = None;
+        self.question = None;
         self.no_folder = true;
         cx.notify();
     }

@@ -47,6 +47,76 @@ impl LocalReader for Basit {
     }
 }
 
+impl Basit {
+    /// The question the sentence asked, as the key of the page's line for it, or `None` when it
+    /// asked none. A question is not a plan: `read` answers `None` for every one of them, and the
+    /// page then called a sentence it had understood one it had not («مش فاهم»). This is the same
+    /// reading, kept so the page can ask the question in words.
+    pub(crate) fn question(
+        &self,
+        text: &str,
+        folder: &Path,
+        host: &dyn Host,
+    ) -> Option<Question> {
+        match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
+            atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, _)) => {
+                Some(question_key(&reason))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// What a question the reader asked is about: the one thing the person has to answer. The reader
+/// has 42 reasons and the page needs one line for each of them, so they are grouped by the answer
+/// that settles them.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Question {
+    /// Which files: the sentence named none, or named more than one thing at once.
+    Which,
+    /// Where: the destination is missing, unclear, or is not a place this PC can take a file to.
+    Where,
+    /// What name: a rename with no new name, or two names where one was needed.
+    NewName,
+    /// The shelf: it is the sidebar's, and this page only empties it.
+    Shelf,
+    /// Not this page's work at all: something that is not a file, or a change this page never makes.
+    NotMine,
+    /// Something the sentence left out that no single answer settles.
+    More,
+}
+
+impl Question {
+    /// The page's line for it, as a key of the interface texts.
+    pub(crate) fn key(self) -> &'static str {
+        match self {
+            Self::Which => "basit.q_which",
+            Self::Where => "basit.q_where",
+            Self::NewName => "basit.q_new_name",
+            Self::Shelf => "basit.q_shelf",
+            Self::NotMine => "basit.q_not_mine",
+            Self::More => "basit.q_more",
+        }
+    }
+}
+
+fn question_key(reason: &str) -> Question {
+    match reason {
+        "object_or_filter_missing" | "delete_without_target" | "needs_focused_item"
+        | "source_multiple" | "scope_multiple" | "multiple_files_same_rename" | "part_unclear"
+        | "top_of_list_or_move" => Question::Which,
+        "destination_missing" | "multiple_destinations" | "new_folder_or_existing"
+        | "invalid_disk_destination" => Question::Where,
+        "rename_target_missing" | "rename_new_name_missing" | "rename_payload_missing"
+        | "rename_affix_literal_missing" | "rename_replace_needs_two_literals"
+        | "rename_verb_with_delete" => Question::NewName,
+        "shelf_panel_only" | "shelf_as_source" | "shelf_action_ambiguous" => Question::Shelf,
+        "non_file_object" | "global_mutation_not_allowed" | "favorite_cue_with_file_change"
+        | "prior_results_needs_context" => Question::NotMine,
+        _ => Question::More,
+    }
+}
+
 /// What the grammar's own reading becomes: the app's rows, or nothing.
 fn grammar(decision: Decision, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
     let steps: Vec<&Ir> = match &decision {

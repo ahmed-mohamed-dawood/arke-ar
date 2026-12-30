@@ -1960,6 +1960,24 @@ basit.not_understood:
 basit.ask_which_files:
   en: "Which files? Name them, or name a kind: the pictures, the documents, the PDFs. Nothing is deleted until you pick."
   ar: "أنهي ملفات؟ سمّيهم، أو قول نوعهم: الصور، المستندات، الـ PDF. مفيش حاجة بتتمسح غير لما تختار."
+basit.q_which:
+  en: "Which files? Name them, or name a kind: the pictures, the documents, the PDFs."
+  ar: "أنهي ملفات؟ سمّيهم، أو قول نوعهم: الصور، المستندات، الـ PDF."
+basit.q_where:
+  en: "Where to? Name a folder: \"الصور\", \"المستندات\", or a folder inside this one."
+  ar: "أودّيها فين؟ اكتب اسم فولدر: \"الصور\"، \"المستندات\"، أو فولدر جوّه الفولدر ده."
+basit.q_new_name:
+  en: "What is the new name? Say it in the sentence: \"خلي اسم الملف تقرير 2027\"."
+  ar: "الاسم الجديد إيه؟ اكتبه في الجملة: \"خلي اسم الملف تقرير 2027\"."
+basit.q_shelf:
+  en: "The shelf is the sidebar's: empty it from there, or say which files to put on it."
+  ar: "الرف بتاع الشريط الجانبي: فضّيه من هناك، أو قول أنهي ملفات تحطها عليه."
+basit.q_not_mine:
+  en: "That is not something this page does: it changes files in the open folder, nothing else."
+  ar: "دي حاجة الصفحة دي مش بتعملها: هي بتغيّر ملفات الفولدر المفتوح وبس."
+basit.q_more:
+  en: "Say a little more: which files, and what to do with them."
+  ar: "قولّي أكتر شوية: أنهي ملفات، وأعمل فيها إيه."
 basit.group_rules:
   en: "What it may do"
   ar: "بيعمل إيه"

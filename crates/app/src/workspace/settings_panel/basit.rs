@@ -37,12 +37,13 @@ pub(super) fn header(_p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> AnyElem
 /// The box a sentence goes into, and the plan it came back with: the card the ticks are on.
 pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let store = BasitStore::global(cx);
-    let (box_, plan, unknown, report, confirmed, no_folder, remembered) = {
+    let (box_, plan, unknown, question, report, confirmed, no_folder, remembered) = {
         let read = store.read(cx);
         (
             read.ask.clone(),
             read.plan.clone(),
             read.unknown.clone(),
+            read.question,
             read.report.clone(),
             read.confirmed,
             read.no_folder,
@@ -75,7 +76,14 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             BasitStore::global(cx)
                 .update(cx, |store, _| store.remember_folder(folder.to_path_buf()));
             let plan = crate::basit::read(&said, folder, shelf);
-            BasitStore::global(cx).update(cx, |store, cx| store.set_plan(plan, said, cx));
+            // A sentence that came back as no plan may still have been understood: the reader asks
+            // which files, where to, or what name, and the page says that instead of «مش فاهم».
+            let question = match plan {
+                Some(_) => None,
+                None => crate::basit::question(&said, folder, shelf),
+            };
+            BasitStore::global(cx)
+                .update(cx, |store, cx| store.set_plan(plan, said, question, cx));
         }
     });
     let mut body = div().flex().flex_col().gap(theme::s_8());
@@ -113,10 +121,19 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         // A sentence that asks for files and names none is one the reader understood and would not
         // pick a target for: the card asks the question the sentence left open ("which files?"),
         // and there is no plan under it to tick.
-        let line = if atheer_smart_assist::registry::asks_which_files(&unknown) {
-            t!("basit.ask_which_files").into_owned()
-        } else {
-            t!("basit.not_understood", said = unknown).into_owned()
+        // The question the sentence asked, in the page's own words: the reader understood it and
+        // needs one answer (which files, where to, what name), so it is not «مش فاهم».
+        let line = match question {
+            Some(crate::basit_reader::Question::Which) => t!("basit.q_which").into_owned(),
+            Some(crate::basit_reader::Question::Where) => t!("basit.q_where").into_owned(),
+            Some(crate::basit_reader::Question::NewName) => t!("basit.q_new_name").into_owned(),
+            Some(crate::basit_reader::Question::Shelf) => t!("basit.q_shelf").into_owned(),
+            Some(crate::basit_reader::Question::NotMine) => t!("basit.q_not_mine").into_owned(),
+            Some(crate::basit_reader::Question::More) => t!("basit.q_more").into_owned(),
+            None if atheer_smart_assist::registry::asks_which_files(&unknown) => {
+                t!("basit.ask_which_files").into_owned()
+            }
+            None => t!("basit.not_understood", said = unknown).into_owned(),
         };
         body = body.child(
             div()
