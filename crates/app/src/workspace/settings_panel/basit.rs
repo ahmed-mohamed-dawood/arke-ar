@@ -167,10 +167,39 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                                 _ => {}
                             }
                         }
+                        // The shelf is the window's own store, not a file operation: emptying it
+                        // runs the sidebar's own command, so it lands exactly as its button does.
+                        let mut cleared = false;
+                        for item in plan.runnable() {
+                            if item.action.kind == ActionKind::ClearShelf {
+                                workspace.update(cx, |workspace, cx| workspace.clear_shelf(cx));
+                                cleared = true;
+                            }
+                        }
                         let env = view.update(cx, |explorer, cx| explorer.job_env(true, cx));
                         let batch = crate::basit::batch_of(&plan);
                         let store = BasitStore::global(cx);
-                        store.update(cx, |_, cx| crate::basit::run(batch, env, store.clone(), cx));
+                        if cleared {
+                            // The list it emptied is the whole plan: there is nothing left to tick.
+                            store.update(cx, |store, cx| {
+                                store.plan = None;
+                                store.confirmed = false;
+                                cx.notify();
+                            });
+                        }
+                        if batch.ops.is_empty() {
+                            // Said here and not from inside `run`: the store is being updated right
+                            // now, and updating it again from there is the double borrow that hung
+                            // the page.
+                            if !cleared {
+                                store.update(cx, |store, cx| {
+                                    store.report = Some(t!("basit.nothing_ticked").into_owned());
+                                    cx.notify();
+                                });
+                            }
+                            return;
+                        }
+                        store.update(cx, |_, cx| crate::basit::run(batch, env, cx));
                     }
                 });
             body = body.child(div().flex().justify_end().child(run));

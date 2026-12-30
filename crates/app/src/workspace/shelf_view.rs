@@ -119,6 +119,12 @@ impl Workspace {
             .update(cx, |e, cx| e.shelf_to_here(&paths, is_move, cx));
     }
 
+    /// Empties the shelf from a page that is not the sidebar (the بسيط card's own row): the same
+    /// command its button runs, so the list is emptied the one way.
+    pub(crate) fn clear_shelf(&mut self, cx: &mut Context<Self>) {
+        self.shelf_command(&SidebarAction::ShelfClear, cx);
+    }
+
     /// "Copy here", "Move here" or "Clear shelf" as a command (#2203): the same as its button, and
     /// says why when there is nothing to do. A copy or move says what it did as any other does.
     pub(super) fn shelf_command(&mut self, action: &SidebarAction, cx: &mut Context<Self>) {

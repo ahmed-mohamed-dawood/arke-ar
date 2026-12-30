@@ -214,8 +214,12 @@ pub(crate) fn batch_of(plan: &Plan) -> Batch {
             // they are not unsupported either.
             atheer_smart_assist::plan::ActionKind::RunCommand
                 if matches!(action.name.as_deref(), Some("paste") | Some("redo")) => {}
-            // Not a change to a file: the shelf is its own store, a folder that opens is
-            // navigation, and any other command or shell verb is the window's own work.
+            // The shelf is not a change to a file: emptying it is the sidebar's own command, run
+            // at the call site so it lands exactly as its button does. Not a row this batch can
+            // carry out, and not one to call unsupported either.
+            atheer_smart_assist::plan::ActionKind::ClearShelf => {}
+            // Not a change to a file: a folder that opens is navigation, and any other command or
+            // shell verb is the window's own work.
             _ => unsupported.push(name(&action.path)),
         }
     }
@@ -238,16 +242,14 @@ pub(crate) fn batch_of(plan: &Plan) -> Batch {
 pub(crate) fn run(
     batch: Batch,
     env: crate::explorer::ops::JobEnv,
-    store: Entity<BasitStore>,
     cx: &mut Context<BasitStore>,
 ) {
     let Batch { ops, undo, .. } = batch;
     let total = ops.len();
+    // The batch is never empty here: the page checks `batch.ops` before calling and says the
+    // nothing-ticked line itself. Updating the store from inside its own update is what hung the
+    // page on «نفذ المختار».
     if ops.is_empty() {
-        store.update(cx, |store, cx| {
-            store.report = Some(t!("basit.nothing_ticked").into_owned());
-            cx.notify();
-        });
         return;
     }
     let progress = Arc::new(crate::shell::OpProgress::default());
