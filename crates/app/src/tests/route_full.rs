@@ -186,8 +186,12 @@ fn gate(text: &str, folder: &Path) -> Counts {
         counts.rows += 1;
         let Some(plan) = reader.read(sentence, folder, &Empty) else {
             counts.unparsed += 1;
+            // One line per row, in `read_eval`'s shape (`stage <TAB> sentence`): a count says how
+            // many sentences the reader made no plan of, and only the rows say which.
+            eprintln!("unparsed\t{sentence}");
             continue;
         };
+        eprintln!("plan\t{sentence}");
         let rows = plan.runnable();
         if rows.is_empty() {
             counts.empty_plan += 1;
