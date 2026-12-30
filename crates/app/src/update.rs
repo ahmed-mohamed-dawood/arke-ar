@@ -229,7 +229,7 @@ fn worth_taking(
     best: Option<&Version>,
 ) -> bool {
     version.channel() <= channel
-        && version > *current
+        && version > current
         && !best.is_some_and(|best| *best >= *version)
 }
 
