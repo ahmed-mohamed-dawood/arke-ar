@@ -1,0 +1,990 @@
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index 819c33af..9209c819 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -79,9 +79,9 @@ mod api;
+ mod api_host;
+ mod app_windows;
+ mod archive_password;
++mod assets;
+ mod basit;
+ mod basit_reader;
+-mod assets;
+ mod bench;
+ mod bench_index;
+ mod bench_list;
+@@ -175,6 +175,7 @@ mod quarantine_sweep;
+ mod scheduled_sync;
+ // Where Atheer keeps its files; part of the platform layer (`platform/src/paths.rs`)
+ use platform::paths;
++mod pick;
+ mod pick_file;
+ mod place_names;
+ mod platform;
+@@ -220,10 +221,7 @@ mod thumb_host {
+     use atheer_core::thumbs::Thumbnail;
+     use std::path::Path;
+ 
+-    pub(crate) fn video_thumbnail(
+-        _path: &Path,
+-        _max_side: u32,
+-    ) -> Result<Option<Thumbnail>, ()> {
++    pub(crate) fn video_thumbnail(_path: &Path, _max_side: u32) -> Result<Option<Thumbnail>, ()> {
+         Ok(None)
+     }
+ }
+@@ -370,7 +368,9 @@ pub fn run() -> std::process::ExitCode {
+             // Home, This PC and Quick access are where File Explorer starts from Start or the
+             // taskbar: File Explorer started on purpose stays File Explorer unless Win+E is meant to
+             // open Atheer too.
+-            atheer_core::takeover::Route::Atheer(Target::Home) if !settings::home_opens_atheer() => {
++            atheer_core::takeover::Route::Atheer(Target::Home)
++                if !settings::home_opens_atheer() =>
++            {
+                 hand_to_explorer(target);
+                 return std::process::ExitCode::SUCCESS;
+             }
+diff --git a/crates/app/src/pick/mod.rs b/crates/app/src/pick/mod.rs
+new file mode 100644
+index 00000000..c7f911a5
+--- /dev/null
++++ b/crates/app/src/pick/mod.rs
+@@ -0,0 +1,194 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The in-app picker: Atheer's own "Open" over the window, instead of Windows' dialog.
++//!
++//! One picker is open per app, drawn over everything else (`Workspace::render` draws it last), so a
++//! Browse button inside Settings, a network sign-in and the duplicates page all get the same one.
++//! The caller hands a [`PickRequest`] and a callback; the callback runs on the UI thread with the
++//! path the user chose, exactly as the native dialog's did — so no call site changes.
++//!
++//! The rules of the request and the keyboard are [`state::PickState`]; the window is `view.rs`.
++//! Nothing here reads a folder: `DirService` lists it off the UI thread and hands the rows in, as
++//! every other list in Atheer does.
++
++// The call sites land in the next patch (Settings' Browse first, then the other four), so nothing
++// calls into this module yet: the allowance goes with that patch.
++#![allow(dead_code, unused_imports)]
++
++use std::path::PathBuf;
++
++use gpui::{AnyElement, App, Context, Entity, FocusHandle, Global};
++
++use atheer_core::{Fs, Gen};
++use std::sync::Arc;
++
++use crate::shell::PickRequest;
++
++mod service;
++pub(crate) mod state;
++mod view;
++
++/// What the picker does with its answer, on the UI thread: the call site's own closure, wrapped so
++/// it can be kept until the picker closes.
++pub(crate) type Picked = Box<dyn FnOnce(&mut App, PathBuf)>;
++
++/// The app's one picker: the open one, what to do with its answer, and an answer waiting to be
++/// handed over (see [`PickHost::finish`]).
++pub(crate) struct PickHost {
++    open: Option<Open>,
++    /// An answer the view produced: handed to its callback by the next frame, where a `&mut App`
++    /// is in hand.
++    pending: Option<(Picked, PathBuf)>,
++    /// The dialog's keyboard, which the dialog's keys are scoped to.
++    focus: FocusHandle,
++    /// The listing, made the first time a picker opens.
++    listing: Option<service::PickListing>,
++    /// The file system the listing reads through, kept until the first picker opens.
++    fs: Option<Arc<dyn Fs>>,
++}
++
++struct Open {
++    state: state::PickState,
++    /// Taken when the picker closes with an answer, and dropped when it is cancelled.
++    done: Picked,
++}
++
++/// The picker's entity, made the first time one opens and kept for the app's life.
++struct PickHostGlobal(Entity<PickHost>);
++
++impl Global for PickHostGlobal {}
++
++impl PickHost {
++    fn new(cx: &mut Context<Self>) -> Self {
++        Self {
++            open: None,
++            pending: None,
++            focus: cx.focus_handle(),
++            listing: None,
++            fs: None,
++        }
++    }
++
++    /// Whether a picker is open: the window's own keys stay out while one is.
++    pub(crate) fn is_open(&self) -> bool {
++        self.open.is_some()
++    }
++
++    /// Opens a picker for `request`; `done` runs with the path it closes with. A picker already
++    /// open is replaced, its answer dropped: Windows' dialog is one at a time too.
++    fn open(&mut self, request: PickRequest, done: Picked, cx: &mut Context<Self>) {
++        let start = request.folder.clone();
++        self.open = Some(Open {
++            state: state::PickState::new(request),
++            done,
++        });
++        self.pending = None;
++        if let Some(dir) = start {
++            self.show(dir, cx);
++        }
++        cx.notify();
++    }
++
++    /// Lists `dir`: the rows arrive from the service, on this context.
++    pub(crate) fn show(&mut self, dir: std::path::PathBuf, cx: &mut Context<Self>) {
++        if self.listing.is_none() {
++            let Some(fs) = self.fs.take() else {
++                return;
++            };
++            self.listing = Some(service::PickListing::new(fs, cx));
++        }
++        if let Some(listing) = self.listing.as_mut() {
++            listing.show(dir);
++        }
++        cx.notify();
++    }
++
++    /// Whether `generation` is the folder asked for last: an event from an older one is stale.
++    pub(crate) fn listing_is(&self, generation: Gen) -> bool {
++        self.listing
++            .as_ref()
++            .is_some_and(|listing| listing.generation() == generation)
++    }
++
++    /// Closes the picker with nothing chosen.
++    pub(crate) fn cancel(&mut self, cx: &mut Context<Self>) {
++        if self.open.take().is_some() {
++            cx.notify();
++        }
++    }
++
++    /// Closes the picker with `path` as the answer. The callback runs on the next frame, from
++    /// [`PickHost::take_pending`], where a `&mut App` is in hand.
++    pub(crate) fn finish(&mut self, path: PathBuf, cx: &mut Context<Self>) {
++        let Some(open) = self.open.take() else {
++            return;
++        };
++        self.pending = Some((open.done, path));
++        cx.notify();
++    }
++
++    /// The picker's state while it is open.
++    pub(crate) fn state(&self) -> Option<&state::PickState> {
++        self.open.as_ref().map(|open| &open.state)
++    }
++
++    /// The picker's state, to change it: the listing, the keyboard, the name box.
++    pub(crate) fn state_mut(&mut self) -> Option<&mut state::PickState> {
++        self.open.as_mut().map(|open| &mut open.state)
++    }
++
++    /// The dialog's keyboard.
++    pub(crate) fn focus(&self) -> &FocusHandle {
++        &self.focus
++    }
++
++    /// Takes the answer the last frame produced, with its callback, so the frame that has a
++    /// `&mut App` can run it.
++    fn take_pending(&mut self) -> Option<(Picked, PathBuf)> {
++        self.pending.take()
++    }
++}
++
++/// Opens the picker for `request`, with `done` for its answer. Makes the picker's entity the first
++/// time, so no startup code has to know about it.
++pub(crate) fn open(request: PickRequest, fs: Arc<dyn Fs>, done: Picked, cx: &mut App) {
++    let host = host(cx);
++    host.update(cx, |host, cx| {
++        host.fs = Some(fs);
++        host.open(request, done, cx);
++    });
++}
++
++/// Whether a picker is open: the window's keys are its own while one is.
++pub(crate) fn is_open(cx: &App) -> bool {
++    cx.try_global::<PickHostGlobal>()
++        .is_some_and(|global| global.0.read(cx).is_open())
++}
++
++/// The open picker, drawn over the window, or `None` when none is. An answer produced by the last
++/// frame is handed to its callback here, where the frame holds a `&mut App`.
++pub(crate) fn render(cx: &mut App) -> Option<AnyElement> {
++    let host = cx.try_global::<PickHostGlobal>()?.0.clone();
++    let drawn = host.update(cx, |host, cx| {
++        if !host.is_open() {
++            return None;
++        }
++        Some(view::render(host, cx))
++    });
++    if let Some((done, path)) = host.update(cx, PickHost::take_pending) {
++        done(cx, path);
++    }
++    drawn
++}
++
++/// The picker's entity, made now if it isn't yet.
++fn host(cx: &mut App) -> Entity<PickHost> {
++    if let Some(global) = cx.try_global::<PickHostGlobal>() {
++        return global.0.clone();
++    }
++    let host = cx.new(PickHost::new);
++    cx.set_global(PickHostGlobal(host.clone()));
++    host
++}
+diff --git a/crates/app/src/pick/service.rs b/crates/app/src/pick/service.rs
+new file mode 100644
+index 00000000..31b6a052
+--- /dev/null
++++ b/crates/app/src/pick/service.rs
+@@ -0,0 +1,83 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! Listing the folder the picker shows: one `DirService`, off the UI thread, its events into the
++//! picker's state. The same pattern as the details tree (`explorer/tree.rs`): a generation per
++//! folder asked for, and an event from an older one is a folder the picker has already left.
++
++use std::path::PathBuf;
++use std::sync::Arc;
++
++use atheer_core::{DirService, Fs, Gen, IoEvent, ListOptions, SortSpec};
++use gpui::Context;
++
++use super::PickHost;
++
++/// The picker's listing: the folder it shows now, and the service reading it.
++pub(crate) struct PickListing {
++    service: DirService,
++    /// The folder asked for last: an event from any other generation is stale.
++    generation: Gen,
++}
++
++impl PickListing {
++    /// A listing whose events land in `host`'s state. Made once, the first time a picker opens.
++    pub(crate) fn new(fs: Arc<dyn Fs>, cx: &mut Context<PickHost>) -> Self {
++        let (tx, rx) = flume::unbounded::<IoEvent>();
++        let service = DirService::new(
++            fs,
++            Arc::new(move |event: IoEvent| {
++                let _ = tx.send(event);
++            }),
++        );
++        cx.spawn(async move |host, cx| {
++            while let Ok(event) = rx.recv_async().await {
++                let IoEvent::Listing {
++                    generation,
++                    path,
++                    entries,
++                    ..
++                } = event
++                else {
++                    continue;
++                };
++                let _ = host.update(cx, |host, cx| {
++                    if !host.listing_is(generation) {
++                        return;
++                    }
++                    if let Some(state) = host.state_mut() {
++                        state.set_listing(path, &entries);
++                    }
++                    cx.notify();
++                });
++            }
++        })
++        .detach();
++        Self {
++            service,
++            generation: 0,
++        }
++    }
++
++    /// Shows `dir`: its rows arrive through the service, on the host's context.
++    pub(crate) fn show(&mut self, dir: PathBuf) {
++        self.generation = self.service.navigate(dir, options());
++    }
++
++    /// The generation of the folder asked for last.
++    pub(crate) fn generation(&self) -> Gen {
++        self.generation
++    }
++}
++
++/// What the picker lists with: the app's usual order, no hidden items, no watching (a picker is
++/// open for a moment), and a folder shortcut answered with its target's contents.
++fn options() -> ListOptions {
++    ListOptions {
++        sort: SortSpec::default(),
++        show_hidden: false,
++        watch: false,
++        follow_shortcut: true,
++    }
++}
+diff --git a/crates/app/src/pick/state.rs b/crates/app/src/pick/state.rs
+new file mode 100644
+index 00000000..d68084db
+--- /dev/null
++++ b/crates/app/src/pick/state.rs
+@@ -0,0 +1,510 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The in-app picker's state: which folder it shows, which rows it offers, where the keyboard is,
++//! and the rules the caller gave in its [`PickRequest`] (files or folders, and which extensions).
++//!
++//! Nothing here reads a folder: the view hands the listing in ([`PickState::set_listing`]), so the
++//! picker keeps the same rule as the rest of Atheer — a folder is read off the UI thread, by
++//! `DirService`, and never twice. The state is plain data, so the rules of the request (the
++//! extension filter, a folder's own rows, the folder that may be chosen) are tested without a
++//! window.
++
++use std::path::{Path, PathBuf};
++use std::sync::Arc;
++
++use atheer_core::entry::Entry;
++
++use crate::shell::PickRequest;
++
++/// One line of the list: a folder or a file of the folder being shown.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) struct Row {
++    /// The name as the folder lists it (original case).
++    pub(crate) name: Arc<str>,
++    /// A folder, or a link to one: Enter opens it instead of choosing it.
++    pub(crate) is_dir: bool,
++    /// The request's filter lets this row be chosen. A row that is not offered is shown dimmed
++    /// and the keyboard steps over it.
++    pub(crate) offered: bool,
++}
++
++/// What Enter does on the row the keyboard is on.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub(crate) enum Entered {
++    /// A folder: the list goes into it.
++    Into(PathBuf),
++    /// The answer the caller asked for.
++    Chosen(PathBuf),
++    /// Nothing to do on this row (a file the filter does not offer, or an empty list).
++    Nothing,
++}
++
++/// The state of one open picker.
++pub(crate) struct PickState {
++    /// What the caller asked for: its title, files or folders, and its filter.
++    request: PickRequest,
++    /// The folder the list shows; `None` until the first listing arrives.
++    dir: Option<PathBuf>,
++    /// The folder's rows, in the listing's own order.
++    rows: Vec<Row>,
++    /// The row the keyboard is on, in `rows`. Always a row `is_offered`, unless no row is.
++    cursor: usize,
++    /// Why the folder could not be listed, when it could not.
++    error: Option<String>,
++    /// The text in the name box (files mode): a name typed rather than clicked.
++    typed: String,
++}
++
++impl PickState {
++    /// A picker for `request`, showing `request.folder` (or the caller's default) once its listing
++    /// arrives.
++    pub(crate) fn new(request: PickRequest) -> Self {
++        Self {
++            dir: request.folder.clone(),
++            request,
++            rows: Vec::new(),
++            cursor: 0,
++            error: None,
++            typed: String::new(),
++        }
++    }
++
++    /// The dialog's title, from the caller.
++    pub(crate) fn title(&self) -> &str {
++        &self.request.title
++    }
++
++    /// Whether a folder is being chosen rather than a file (the filter says nothing then).
++    pub(crate) fn folders(&self) -> bool {
++        self.request.folders
++    }
++
++    /// The folder the list shows.
++    pub(crate) fn dir(&self) -> Option<&Path> {
++        self.dir.as_deref()
++    }
++
++    /// Why the last folder could not be listed.
++    pub(crate) fn error(&self) -> Option<&str> {
++        self.error.as_deref()
++    }
++
++    /// The rows, in the order the list shows them.
++    pub(crate) fn rows(&self) -> &[Row] {
++        &self.rows
++    }
++
++    /// The row the keyboard is on.
++    pub(crate) fn cursor(&self) -> usize {
++        self.cursor
++    }
++
++    /// The name typed in the name box.
++    pub(crate) fn typed(&self) -> &str {
++        &self.typed
++    }
++
++    /// Sets the name box's text (files mode).
++    pub(crate) fn set_typed(&mut self, text: impl Into<String>) {
++        self.typed = text.into();
++    }
++
++    /// Takes the listing of `dir`: its rows, with the request's filter applied, and the keyboard on
++    /// the first one that may be chosen.
++    pub(crate) fn set_listing(&mut self, dir: PathBuf, entries: &[Entry]) {
++        self.dir = Some(dir);
++        self.error = None;
++        self.rows = entries
++            .iter()
++            .map(|entry| {
++                let is_dir = entry.is_dir_like();
++                Row {
++                    name: Arc::clone(&entry.name),
++                    is_dir,
++                    offered: self.offers(&entry.name, is_dir),
++                }
++            })
++            .collect();
++        self.cursor = self.first_offered().unwrap_or(0);
++    }
++
++    /// The folder could not be read: the list is empty and the reason is kept for the dialog.
++    pub(crate) fn set_error(&mut self, dir: PathBuf, error: impl Into<String>) {
++        self.dir = Some(dir);
++        self.rows.clear();
++        self.cursor = 0;
++        self.error = Some(error.into());
++    }
++
++    /// Whether the request lets `name` be chosen: a folder always (files mode opens it, folders mode
++    /// chooses it), a file only when the filter's patterns match it.
++    pub(crate) fn offers(&self, name: &str, is_dir: bool) -> bool {
++        is_dir || (!self.request.folders && matches_patterns(&self.request.patterns, name))
++    }
++
++    /// Moves the keyboard `delta` rows, over the rows that may be chosen, and stops at the ends
++    /// (the list does not wrap, like the explorer's own).
++    pub(crate) fn move_cursor(&mut self, delta: isize) {
++        if self.rows.is_empty() {
++            return;
++        }
++        let mut at = self.cursor;
++        let mut left = delta.unsigned_abs();
++        while left > 0 {
++            let next = if delta > 0 {
++                (at + 1..self.rows.len()).find(|&i| self.rows[i].offered)
++            } else {
++                (0..at).rev().find(|&i| self.rows[i].offered)
++            };
++            match next {
++                Some(i) => {
++                    at = i;
++                    left -= 1;
++                }
++                None => break,
++            }
++        }
++        self.cursor = at;
++    }
++
++    /// Puts the keyboard on `index`, when that row may be chosen.
++    pub(crate) fn set_cursor(&mut self, index: usize) {
++        if self.rows.get(index).is_some_and(|row| row.offered) {
++            self.cursor = index;
++        }
++    }
++
++    /// What Enter does on the row the keyboard is on: a folder is opened, a file is the answer, and
++    /// in folders mode there is no file to answer with.
++    pub(crate) fn enter(&self) -> Entered {
++        let Some(row) = self.rows.get(self.cursor).filter(|row| row.offered) else {
++            return Entered::Nothing;
++        };
++        let Some(dir) = self.dir.as_deref() else {
++            return Entered::Nothing;
++        };
++        let path = dir.join(row.name.as_ref());
++        if row.is_dir {
++            if self.request.folders {
++                Entered::Chosen(path)
++            } else {
++                Entered::Into(path)
++            }
++        } else {
++            Entered::Chosen(path)
++        }
++    }
++
++    /// The folder this picker would answer with, in folders mode: the one it shows. `None` for a
++    /// file picker, which has nothing to answer with until a file is chosen.
++    pub(crate) fn choose_here(&self) -> Option<PathBuf> {
++        if !self.request.folders {
++            return None;
++        }
++        self.dir.clone()
++    }
++
++    /// The folder above this one, for the "up" button and Backspace.
++    pub(crate) fn up(&self) -> Option<PathBuf> {
++        self.dir
++            .as_deref()
++            .and_then(Path::parent)
++            .map(Path::to_path_buf)
++    }
++
++    /// The path the name box names, in files mode: the text resolved against the folder shown. A
++    /// name the filter does not offer is not an answer.
++    pub(crate) fn choose_typed(&self) -> Option<PathBuf> {
++        if self.request.folders {
++            return None;
++        }
++        let typed = self.typed.trim();
++        if typed.is_empty() {
++            return None;
++        }
++        let dir = self.dir.as_deref()?;
++        let path = dir.join(typed);
++        let name = path.file_name()?.to_string_lossy().into_owned();
++        self.offers(&name, false).then_some(path)
++    }
++
++    /// The folders from the root to the one shown, for the breadcrumb: each with the path to go
++    /// back to.
++    pub(crate) fn breadcrumb(&self) -> Vec<(Arc<str>, PathBuf)> {
++        let Some(dir) = self.dir.as_deref() else {
++            return Vec::new();
++        };
++        let mut trail: Vec<(Arc<str>, PathBuf)> = Vec::new();
++        let mut at = Some(dir);
++        while let Some(path) = at {
++            let name: Arc<str> = match path.file_name() {
++                Some(name) => name.to_string_lossy().into_owned().into(),
++                // A drive or a share has no name of its own: its whole path is its name.
++                None => path.to_string_lossy().into_owned().into(),
++            };
++            trail.push((name, path.to_path_buf()));
++            at = path.parent();
++        }
++        trail.reverse();
++        trail
++    }
++
++    /// The first row the keyboard may sit on.
++    fn first_offered(&self) -> Option<usize> {
++        self.rows.iter().position(|row| row.offered)
++    }
++}
++
++/// Whether a file's `name` matches the request's `patterns`: `;`-separated (`*.png;*.jpg`), a `*`
++/// standing for any run of characters, and `*.*` or an empty pattern for everything. Matching is
++/// case-insensitive, as Windows' own dialogs are.
++pub(crate) fn matches_patterns(patterns: &str, name: &str) -> bool {
++    let patterns = patterns.trim();
++    if patterns.is_empty() || patterns == "*" || patterns == "*.*" {
++        return true;
++    }
++    let name = name.to_lowercase();
++    patterns
++        .split(';')
++        .map(str::trim)
++        .filter(|pattern| !pattern.is_empty())
++        .any(|pattern| matches_pattern(&pattern.to_lowercase(), &name))
++}
++
++/// One pattern: `*` anywhere, everything else literal.
++fn matches_pattern(pattern: &str, name: &str) -> bool {
++    if pattern == "*" || pattern == "*.*" {
++        return true;
++    }
++    match pattern.split_once('*') {
++        // No wildcard: the whole name.
++        None => pattern == name,
++        Some((before, after)) => {
++            name.len() >= before.len() + after.len()
++                && name.starts_with(before)
++                && name.ends_with(after)
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use atheer_core::entry::EntryKind;
++
++    /// A folder entry, as a listing hands it over.
++    fn dir(name: &str) -> Entry {
++        Entry::new(name, EntryKind::Dir, 0, None, 0)
++    }
++
++    /// A file entry, as a listing hands it over.
++    fn file(name: &str) -> Entry {
++        Entry::new(name, EntryKind::File, 0, None, 0)
++    }
++
++    fn request(folders: bool, patterns: &str) -> PickRequest {
++        PickRequest {
++            folders,
++            title: "Open".to_owned(),
++            filter_name: "Images".to_owned(),
++            patterns: patterns.to_owned(),
++            folder: Some(PathBuf::from("/one")),
++        }
++    }
++
++    fn rows(state: &PickState) -> Vec<(&str, bool, bool)> {
++        state
++            .rows()
++            .iter()
++            .map(|row| (row.name.as_ref(), row.is_dir, row.offered))
++            .collect()
++    }
++
++    /// `*.*` and an empty filter offer every file, as Windows' dialogs do.
++    #[test]
++    fn everything_matches_all_and_an_empty_filter() {
++        for patterns in ["*.*", "*", "", "  "] {
++            assert!(matches_patterns(patterns, "notes.txt"), "{patterns:?}");
++            assert!(matches_patterns(patterns, "no extension"), "{patterns:?}");
++        }
++    }
++
++    /// The patterns are a list, and each one is its own rule.
++    #[test]
++    fn a_list_matches_any_of_its_patterns() {
++        assert!(matches_patterns("*.png;*.jpg", "photo.PNG"));
++        assert!(matches_patterns("*.png;*.jpg", "photo.jpg"));
++        assert!(!matches_patterns("*.png;*.jpg", "photo.gif"));
++        // Spaces around a pattern are not part of it.
++        assert!(matches_patterns("*.png ; *.jpg", "a.jpg"));
++    }
++
++    /// A pattern's `*` is the only wildcard, and it stands for any run of characters.
++    #[test]
++    fn a_star_is_the_only_wildcard() {
++        assert!(matches_patterns("readme*", "readme.md"));
++        assert!(matches_patterns("*report*", "annual-report-2026.pdf"));
++        assert!(!matches_patterns("readme*", "a-readme.md"));
++        assert!(
++            !matches_patterns("*.p?g", "a.png"),
++            "? is literal, not a wildcard"
++        );
++        assert!(matches_patterns("exact.txt", "exact.txt"));
++        assert!(!matches_patterns("exact.txt", "exact.txt.bak"));
++    }
++
++    /// A folder may always be chosen or opened; a file only when the filter offers it, and not at
++    /// all when a folder is what was asked for.
++    #[test]
++    fn the_request_decides_which_rows_may_be_chosen() {
++        let mut files = PickState::new(request(false, "*.png"));
++        files.set_listing(
++            PathBuf::from("/one"),
++            &[dir("pictures"), file("photo.png"), file("notes.txt")],
++        );
++        assert_eq!(
++            rows(&files),
++            [
++                ("pictures", true, true),
++                ("photo.png", false, true),
++                ("notes.txt", false, false),
++            ]
++        );
++
++        let mut folders = PickState::new(request(true, "*.png"));
++        folders.set_listing(PathBuf::from("/one"), &[dir("pictures"), file("photo.png")]);
++        assert_eq!(
++            rows(&folders),
++            [("pictures", true, true), ("photo.png", false, false)],
++            "a folder is what is being chosen: a file is never an answer"
++        );
++    }
++
++    /// The keyboard starts on the first row that may be chosen, and steps over the others without
++    /// wrapping at either end.
++    #[test]
++    fn the_keyboard_steps_over_the_rows_it_may_not_choose() {
++        let mut state = PickState::new(request(false, "*.png"));
++        state.set_listing(
++            PathBuf::from("/one"),
++            &[
++                file("notes.txt"),
++                file("photo.png"),
++                file("readme.md"),
++                file("second.png"),
++            ],
++        );
++        assert_eq!(state.cursor(), 1, "the first file the filter offers");
++
++        state.move_cursor(1);
++        assert_eq!(state.cursor(), 3);
++        state.move_cursor(1);
++        assert_eq!(state.cursor(), 3, "the end of the list does not wrap");
++        state.move_cursor(-1);
++        assert_eq!(
++            state.cursor(),
++            1,
++            "and the file it may not choose is stepped over"
++        );
++        state.move_cursor(-1);
++        assert_eq!(state.cursor(), 1, "the start does not wrap either");
++
++        // A row the filter does not offer cannot be put under the keyboard by a click.
++        state.set_cursor(0);
++        assert_eq!(state.cursor(), 1);
++    }
++
++    /// Enter opens a folder and answers with a file; in folders mode a folder is the answer.
++    #[test]
++    fn enter_opens_folders_and_chooses_files() {
++        let mut files = PickState::new(request(false, "*.png"));
++        files.set_listing(PathBuf::from("/one"), &[dir("pictures"), file("photo.png")]);
++        assert_eq!(files.enter(), Entered::Into(PathBuf::from("/one/pictures")));
++        files.move_cursor(1);
++        assert_eq!(
++            files.enter(),
++            Entered::Chosen(PathBuf::from("/one/photo.png"))
++        );
++        assert_eq!(
++            files.choose_here(),
++            None,
++            "a file picker answers with a file"
++        );
++
++        let mut folders = PickState::new(request(true, ""));
++        folders.set_listing(PathBuf::from("/one"), &[dir("pictures"), file("photo.png")]);
++        assert_eq!(
++            folders.enter(),
++            Entered::Chosen(PathBuf::from("/one/pictures")),
++            "the folder under the keyboard is chosen, not opened"
++        );
++        assert_eq!(folders.choose_here(), Some(PathBuf::from("/one")));
++    }
++
++    /// Up goes to the parent folder and stops at the root.
++    #[test]
++    fn up_stops_at_the_root() {
++        let mut state = PickState::new(request(false, ""));
++        state.set_listing(PathBuf::from("/one/two"), &[]);
++        assert_eq!(state.up(), Some(PathBuf::from("/one")));
++        state.set_listing(PathBuf::from("/"), &[]);
++        assert_eq!(state.up(), None);
++    }
++
++    /// The breadcrumb runs from the root to the folder shown, each with the path back to it.
++    #[test]
++    fn the_breadcrumb_runs_from_the_root() {
++        let mut state = PickState::new(request(false, ""));
++        state.set_listing(PathBuf::from("/one/two/three"), &[]);
++        let trail: Vec<(String, PathBuf)> = state
++            .breadcrumb()
++            .into_iter()
++            .map(|(name, path)| (name.to_string(), path))
++            .collect();
++        assert_eq!(
++            trail,
++            [
++                ("/".to_owned(), PathBuf::from("/")),
++                ("one".to_owned(), PathBuf::from("/one")),
++                ("two".to_owned(), PathBuf::from("/one/two")),
++                ("three".to_owned(), PathBuf::from("/one/two/three")),
++            ]
++        );
++    }
++
++    /// A name typed in the box is an answer only when the filter offers it, and never in folders
++    /// mode.
++    #[test]
++    fn a_typed_name_is_an_answer_only_when_it_may_be_chosen() {
++        let mut state = PickState::new(request(false, "*.png"));
++        state.set_listing(PathBuf::from("/one"), &[]);
++        state.set_typed("photo.png");
++        assert_eq!(state.choose_typed(), Some(PathBuf::from("/one/photo.png")));
++        state.set_typed("notes.txt");
++        assert_eq!(state.choose_typed(), None);
++        state.set_typed("   ");
++        assert_eq!(state.choose_typed(), None);
++
++        let mut folders = PickState::new(request(true, ""));
++        folders.set_listing(PathBuf::from("/one"), &[]);
++        folders.set_typed("pictures");
++        assert_eq!(folders.choose_typed(), None);
++    }
++
++    /// A folder that could not be read keeps the reason for the dialog and offers no rows.
++    #[test]
++    fn a_folder_that_cannot_be_read_keeps_its_reason() {
++        let mut state = PickState::new(request(false, ""));
++        state.set_listing(PathBuf::from("/one"), &[file("a.txt")]);
++        state.set_error(PathBuf::from("/locked"), "access denied");
++        assert_eq!(state.error(), Some("access denied"));
++        assert!(state.rows().is_empty());
++        assert_eq!(state.cursor(), 0);
++        assert_eq!(state.enter(), Entered::Nothing);
++        // The next folder that reads clears it.
++        state.set_listing(PathBuf::from("/one"), &[file("a.txt")]);
++        assert_eq!(state.error(), None);
++    }
++}
+diff --git a/crates/app/src/pick/view.rs b/crates/app/src/pick/view.rs
+new file mode 100644
+index 00000000..4a60f1b2
+--- /dev/null
++++ b/crates/app/src/pick/view.rs
+@@ -0,0 +1,133 @@
++// Copyright (C) 2026 Koimsurai
++// SPDX-License-Identifier: AGPL-3.0-only
++// Additional terms under section 7 of the license: see NOTICE.
++
++//! The picker's window: the title the caller gave, the folder it shows with its breadcrumb, the
++//! rows, and the two buttons — drawn with the app's own [`Dialog`], so it is the same veil, panel,
++//! type and buttons as every other dialog in Atheer, and Arabic runs right to left with them.
++//!
++//! **Not finished on purpose.** What is here is what can be written without a folder listing: the
++//! title, the breadcrumb, the rows and the buttons. Missing, in this order:
++//!
++//! 1. **The listing**: the picker's own `DirService` (the pattern is `explorer/tree.rs`: one
++//!    service per folder, `navigate()` for a generation, its events through a channel into the
++//!    host's `Context`), so opening a folder shows its rows. Until then a click on a folder has
++//!    nothing to open.
++//! 2. **The name box** (files mode): the app's `text_input` field, with the typed name going
++//!    through [`super::state::PickState::choose_typed`].
++//! 3. **The keyboard**: arrows through `move_cursor`, Enter through `enter`, Backspace through
++//!    `up`, Esc through `cancel`, bound in the picker's own key context.
++//!
++//! The state already carries all three (see `state.rs`), so this file is the last mile, not a
++//! redesign.
++
++use gpui::{
++    AnyElement, ClickEvent, Context, IntoElement, ParentElement, SharedString, Styled, div, px,
++};
++use rust_i18n::t;
++
++use crate::components::{Button, Dialog, DialogButtons, DialogWidth};
++use crate::theme;
++
++use super::PickHost;
++
++/// The picker over the window.
++pub(crate) fn render(host: &mut PickHost, cx: &mut Context<PickHost>) -> AnyElement {
++    let Some(state) = host.state() else {
++        return div().into_any_element();
++    };
++    let title: SharedString = state.title().to_owned().into();
++    let folder: SharedString = match state.dir() {
++        Some(dir) => dir.to_string_lossy().into_owned().into(),
++        None => t!("pick.loading").into_owned().into(),
++    };
++    let folders = state.folders();
++    let cursor = state.cursor();
++
++    let crumb: Vec<AnyElement> = state
++        .breadcrumb()
++        .into_iter()
++        .map(|(name, _path)| {
++            div()
++                .text_color(theme::text_muted())
++                .child(SharedString::from(name.to_string()))
++                .into_any_element()
++        })
++        .collect();
++
++    let rows: Vec<AnyElement> = state
++        .rows()
++        .iter()
++        .enumerate()
++        .map(|(index, row)| {
++            let name: SharedString = row.name.to_string().into();
++            let under_cursor = index == cursor;
++            let offered = row.offered;
++            div()
++                .id(SharedString::from(format!("pick-row-{index}")))
++                .flex()
++                .items_center()
++                .gap(theme::s_6())
++                .px(theme::s_4())
++                .py(theme::s_4())
++                .rounded(theme::r_8())
++                .when(under_cursor, |d| d.bg(theme::overlay()))
++                .text_color(if offered {
++                    theme::text()
++                } else {
++                    theme::text_subtle()
++                })
++                .child(div().w(px(14.)).child(if row.is_dir { "▸" } else { "" }))
++                .child(div().flex_1().min_w_0().child(name))
++                .into_any_element()
++        })
++        .collect();
++
++    let here = host.state().and_then(|state| state.choose_here());
++
++    let cancel = Button::new("pick-cancel", t!("confirm.cancel").into_owned())
++        .on_click(cx.listener(|host, _: &ClickEvent, _, cx| host.cancel(cx)));
++    let ok_label = if folders {
++        t!("pick.choose_folder").into_owned()
++    } else {
++        t!("pick.open").into_owned()
++    };
++    let ok = Button::new("pick-open", ok_label).on_click(cx.listener(
++        move |host, _: &ClickEvent, _, cx| {
++            if let Some(path) = here.clone() {
++                host.finish(path, cx);
++            }
++        },
++    ));
++
++    Dialog::new("pick-dialog", title)
++        .width(DialogWidth::Form)
++        .message(folder)
++        .focus_scope(host.focus())
++        .on_dismiss(cx.listener(|host, _: &gpui::MouseDownEvent, _, cx| host.cancel(cx)))
++        .child(
++            div()
++                .flex()
++                .items_center()
++                .gap(theme::s_4())
++                .children(crumb),
++        )
++        .child(
++            div()
++                .id("pick-list")
++                .flex()
++                .flex_col()
++                .gap(px(2.))
++                .max_h(px(340.))
++                .overflow_y_scroll()
++                .children(rows),
++        )
++        .child(
++            theme::type_caption(div()).child(match host.state().and_then(|s| s.error()) {
++                Some(error) => SharedString::from(error.to_owned()),
++                None => SharedString::from(""),
++            }),
++        )
++        .buttons(DialogButtons::new(cancel, ok))
++        .into_any_element()
++}
