@@ -80,11 +80,19 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             .child(understand),
     );
     if let Some(unknown) = unknown {
+        // A sentence that asks for files and names none is one the reader understood and would not
+        // pick a target for: the card asks the question the sentence left open ("which files?"),
+        // and there is no plan under it to tick.
+        let line = if atheer_smart_assist::registry::asks_which_files(&unknown) {
+            t!("basit.ask_which_files").into_owned()
+        } else {
+            t!("basit.not_understood", said = unknown).into_owned()
+        };
         body = body.child(
             div()
                 .text_size(theme::fs_12())
                 .text_color(theme::text_muted())
-                .child(SharedString::from(t!("basit.not_understood", said = unknown).into_owned())),
+                .child(SharedString::from(line)),
         );
     }
     if let Some(plan) = plan {

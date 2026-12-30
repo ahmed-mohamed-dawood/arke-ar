@@ -1933,6 +1933,9 @@ basit.understand:
 basit.not_understood:
   en: "I don't understand this sentence: %{said}"
   ar: "مش فاهم الجملة دي: %{said}"
+basit.ask_which_files:
+  en: "Which files? Name them, or name a kind: the pictures, the documents, the PDFs. Nothing is deleted until you pick."
+  ar: "أنهي ملفات؟ سمّيهم، أو قول نوعهم: الصور، المستندات، الـ PDF. مفيش حاجة بتتمسح غير لما تختار."
 basit.group_rules:
   en: "What it may do"
   ar: "بيعمل إيه"

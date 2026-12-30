@@ -47,6 +47,16 @@ jobs:
         with:
           shared-key: window-shots
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # A script with an Arabic literal outside a comment is read as ANSI by PowerShell 5.1 and types
+      # mojibake: the word for "About" arrives as garbage, the settings search finds nothing, and the
+      # run ends up photographing the wrong page. This is the check that stops that before a run
+      # spends twenty minutes on a build. Scripts only: the interface's own texts are Arabic on
+      # purpose and are read as UTF-8 by the app, so they are not this check's business.
+      - name: no non-ASCII in the scripts
+        shell: powershell
+        run: |
+          ./tools/check-ps1-ascii.ps1 -SelfTest
+          ./tools/check-ps1-ascii.ps1
       - name: Build
         run: cargo build -p atheer-app
       # The dock on a real Windows: `atheer.exe --dock` opens it above the taskbar, the script
@@ -75,6 +85,16 @@ jobs:
         with:
           shared-key: window-shots
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # A script with an Arabic literal outside a comment is read as ANSI by PowerShell 5.1 and types
+      # mojibake: the word for "About" arrives as garbage, the settings search finds nothing, and the
+      # run ends up photographing the wrong page. This is the check that stops that before a run
+      # spends twenty minutes on a build. Scripts only: the interface's own texts are Arabic on
+      # purpose and are read as UTF-8 by the app, so they are not this check's business.
+      - name: no non-ASCII in the scripts
+        shell: powershell
+        run: |
+          ./tools/check-ps1-ascii.ps1 -SelfTest
+          ./tools/check-ps1-ascii.ps1
       - name: Build
         run: cargo build -p atheer-app
       - name: Screenshots

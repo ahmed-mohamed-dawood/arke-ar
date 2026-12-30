@@ -664,6 +664,9 @@ fn apply_language(locale: &str, cx: &mut App) {
         // in the language the app had then, so they are read again now that it has the new one.
         // Without this the sidebar keeps the old language until a restart.
         workspace::reload_places_everywhere(cx);
+        // بسيط's box is made once, with the words it had at the time: its placeholder is a text
+        // like any other, and it is read again here for the same reason.
+        crate::basit::BasitStore::follow_language(cx);
         cx.refresh_windows();
     }
 }
