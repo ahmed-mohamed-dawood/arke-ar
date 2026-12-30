@@ -79,9 +79,9 @@ mod api;
 mod api_host;
 mod app_windows;
 mod archive_password;
+mod assets;
 mod basit;
 mod basit_reader;
-mod assets;
 mod bench;
 mod bench_index;
 mod bench_list;
@@ -175,6 +175,7 @@ mod quarantine_sweep;
 mod scheduled_sync;
 // Where Atheer keeps its files; part of the platform layer (`platform/src/paths.rs`)
 use platform::paths;
+mod pick;
 mod pick_file;
 mod place_names;
 mod platform;
@@ -220,10 +221,7 @@ mod thumb_host {
     use atheer_core::thumbs::Thumbnail;
     use std::path::Path;
 
-    pub(crate) fn video_thumbnail(
-        _path: &Path,
-        _max_side: u32,
-    ) -> Result<Option<Thumbnail>, ()> {
+    pub(crate) fn video_thumbnail(_path: &Path, _max_side: u32) -> Result<Option<Thumbnail>, ()> {
         Ok(None)
     }
 }
@@ -370,7 +368,9 @@ pub fn run() -> std::process::ExitCode {
             // Home, This PC and Quick access are where File Explorer starts from Start or the
             // taskbar: File Explorer started on purpose stays File Explorer unless Win+E is meant to
             // open Atheer too.
-            atheer_core::takeover::Route::Atheer(Target::Home) if !settings::home_opens_atheer() => {
+            atheer_core::takeover::Route::Atheer(Target::Home)
+                if !settings::home_opens_atheer() =>
+            {
                 hand_to_explorer(target);
                 return std::process::ExitCode::SUCCESS;
             }
