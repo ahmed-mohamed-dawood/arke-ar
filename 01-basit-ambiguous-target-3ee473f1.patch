@@ -1,0 +1,164 @@
+diff --git a/crates/smart_assist/src/registry.rs b/crates/smart_assist/src/registry.rs
+index 29ebbfc..42a475d 100644
+--- a/crates/smart_assist/src/registry.rs
++++ b/crates/smart_assist/src/registry.rs
+@@ -532,7 +532,6 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
+     if files.is_empty() {
+         return None;
+     }
+-    let all = says(said, "كل") || says(said, "all") || says(said, "جميع");
+     let kind = kind_exts(said);
+     let names = named_things(said);
+     let chosen: Vec<PathBuf> = if !names.is_empty() {
+@@ -546,9 +545,14 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
+                 names.iter().any(|name| own.contains(name))
+             })
+             .collect()
+-    } else if kind.is_some() || all {
++    } else if kind.is_some() && !names_files_only(said) {
++        // The kind the sentence named, "كل" over it or not: a kind is a target.
+         files
+     } else {
++        // A sentence that names nothing narrower than "files" is not a target the reader may pick:
++        // "امسح كل ملفات السيستم القديمة" would take every document in the folder with it, and a
++        // plan over them is one the person has to read their way out of. No plan: the card asks
++        // which files instead (`asks_which_files`).
+         return None;
+     };
+     (!chosen.is_empty()).then_some(chosen)
+@@ -590,6 +594,11 @@ fn files_of(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
+ 
+ /// The extensions the sentence names, or `None` when it names no kind and means them all.
+ fn kind_exts(said: &str) -> Option<Vec<String>> {
++    // An extension said by name is the kind: "امسح الـ PDF" is about the PDFs in the folder. Read
++    // first, so "فيديوهات mp4" narrows to the mp4s rather than taking every video.
++    if let Some(ext) = named_extension(said) {
++        return Some(vec![ext.to_owned()]);
++    }
+     const TABLE: [(&[&str], &[&str]); 5] = [
+         (&["صور", "صورة", "صوره", "images", "photos"], &["jpg", "jpeg", "png", "gif", "webp", "bmp", "heic"]),
+         (&["فيديو", "فيديوهات", "videos"], &["mp4", "mkv", "mov", "avi", "webm"]),
+@@ -605,6 +614,61 @@ fn kind_exts(said: &str) -> Option<Vec<String>> {
+     None
+ }
+ 
++/// The extension a sentence says by name: "pdf", "docx", "png". `None` when it names none. Every
++/// extension the kinds above carry, and the ones people say on their own.
++fn named_extension(said: &str) -> Option<&'static str> {
++    const EXTENSIONS: [&str; 32] = [
++        "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md", "jpg", "jpeg",
++        "png", "gif", "webp", "bmp", "heic", "mp4", "mkv", "mov", "avi", "webm", "mp3", "wav",
++        "m4a", "flac", "ogg", "zip", "rar", "7z", "tar", "gz",
++    ];
++    EXTENSIONS.into_iter().find(|ext| says(said, ext))
++}
++
++/// Whether the sentence names a kind in so many words: "الصور", "المستندات", "الفيديوهات", "الـ PDF".
++/// "ملفات" is not one of them: it is the word for every file in the folder, so a target it names is
++/// the reader picking for the person.
++fn names_a_kind(said: &str) -> bool {
++    const KINDS: [&[&str]; 5] = [
++        &["صور", "صوره", "images", "photos"],
++        &["فيديو", "فيديوهات", "videos"],
++        &["صوت", "اغاني", "audio"],
++        &["مستندات", "documents"],
++        &["ضغط", "ارشيف", "archives"],
++    ];
++    KINDS
++        .iter()
++        .any(|words| words.iter().any(|word| says(said, word)))
++        || named_extension(said).is_some()
++}
++
++/// The sentence asks for "files" and names nothing narrower: no name, no kind, no extension.
++fn names_files_only(said: &str) -> bool {
++    const FILES: [&str; 4] = ["ملفات", "ملف", "files", "file"];
++    named_things(said).is_empty()
++        && !names_a_kind(said)
++        && FILES.iter().any(|word| says(said, word))
++}
++
++/// Whether the card should ask which files instead of showing a plan: the sentence asks for files
++/// and names none. `read` makes no plan of it, and this says why, so the card asks the question the
++/// sentence left open rather than "I don't understand this sentence".
++pub fn asks_which_files(text: &str) -> bool {
++    let said = normalise(text);
++    if negated(&said) || elsewhere(&said) {
++        return false;
++    }
++    let Some(row) = named(&said) else {
++        return false;
++    };
++    // Only the rows that take their target out of the folder: a sentence about opening a place is
++    // not the one this question is for.
++    matches!(
++        row.does,
++        Does::Trash | Does::ShelfAdd | Does::ShelfOff | Does::Rename
++    ) && names_files_only(&said)
++}
++
+ /// The name a sentence gives a new folder: the word after "اسمه"/"باسم", or the words that are
+ /// left once the verb and the noise are gone. `None` when it names nothing.
+ fn folder_named(text: &str) -> Option<String> {
+@@ -801,4 +865,61 @@ mod tests {
+             );
+         }
+     }
++
++    /// "ملفات" is every document in the folder, so a sentence that names nothing narrower gets no
++    /// plan: the card asks which files, and nothing is deleted.
++    #[test]
++    fn the_word_files_alone_is_a_question_not_a_plan() {
++        let temp = Temp::new("vague");
++        for said in [
++            "امسح كل ملفات السيستم القديمة",
++            "احذف ملفات النظام اللي ملهاش لازمة",
++            "امسح الملفات القديمة",
++            "امسح كل الملفات",
++            "delete all the files",
++        ] {
++            assert!(read(said, &temp.0, &NoHost).is_none(), "{said} made a plan");
++            assert!(asks_which_files(said), "{said} is not the question");
++        }
++    }
++
++    /// A sentence that names a kind, an extension or a file is a target: the plan is made, and the
++    /// card's confirmation is in front of it.
++    #[test]
++    fn a_named_target_still_makes_its_plan() {
++        let temp = Temp::new("named-target");
++        for said in [
++            "امسح الصور",
++            "امسح المستندات",
++            "امسح الـ txt",
++            "امسح note.txt",
++            "delete the png files",
++        ] {
++            let plan = read(said, &temp.0, &NoHost).unwrap_or_else(|| panic!("no plan for {said}"));
++            assert_eq!(plan.items[0].action.kind, ActionKind::MoveToTrash, "{said}");
++            assert!(!asks_which_files(said), "{said} asked instead of planning");
++        }
++    }
++
++    /// The extension the sentence names is the filter: the PDFs are the PDFs, not every document.
++    #[test]
++    fn an_extension_said_by_name_narrows_the_plan_to_it() {
++        let temp = Temp::new("extension");
++        let txt = read("امسح الـ txt", &temp.0, &NoHost).expect("a plan");
++        assert_eq!(txt.items.len(), 1, "one txt in the folder");
++        assert!(txt.items[0].action.path.ends_with("note.txt"));
++        let png = read("امسح الـ PNG", &temp.0, &NoHost).expect("a plan");
++        assert_eq!(png.items.len(), 2, "two pngs in the folder");
++    }
++
++    /// A vague sentence that does not even say "files" is not the which-files question: the card
++    /// still says it did not understand, and nothing is planned either way.
++    #[test]
++    fn a_vague_sentence_that_names_no_files_is_still_no_plan() {
++        let temp = Temp::new("vague-other");
++        for said in ["امسح كل حاجة", "احذف القديم"] {
++            assert!(read(said, &temp.0, &NoHost).is_none(), "{said} made a plan");
++            assert!(!asks_which_files(said), "{said} is the which-files question");
++        }
++    }
+ }
