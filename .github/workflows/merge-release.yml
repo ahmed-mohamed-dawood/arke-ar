@@ -98,7 +98,24 @@ jobs:
         if: success() && inputs.dry_run != 'true'
         env:
           TOKEN: ${{ secrets.PUSH_TOKEN }}
+          TARGET: ${{ inputs.target }}
         run: |
           set -euo pipefail
-          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:${{ inputs.target }}
-          echo "::notice::pushed ${{ inputs.target }}: $(git rev-parse --short HEAD)"
+          # The ref is written the way git wants it (`refs/heads/...`), so a branch that does not
+          # exist yet is created by the same line that updates one that does: `HEAD:name` is
+          # refused for a new branch, and the caller should not have to know that.
+          branch="${TARGET#refs/heads/}"
+          remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch "$remote" "+refs/heads/${branch}:refs/remotes/origin/${branch}"
+          # Two dispatches started from the same base race each other, and the one that pushes
+          # second is refused as a non-fast-forward. Put this run's commit on top of what the
+          # branch is now, so the second one lands too instead of failing on nothing.
+          if ! git merge-base --is-ancestor "origin/${branch}" HEAD; then
+            echo "::notice::${branch} moved while this run was building; rebasing onto it"
+            if ! git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com rebase "origin/${branch}"; then
+              echo "::error::${branch} moved and this run's commit does not sit on the new head; re-run from the current head of ${branch}"
+              exit 1
+            fi
+          fi
+          git push "$remote" "HEAD:refs/heads/${branch}"
+          echo "::notice::pushed ${branch}: $(git rev-parse --short HEAD)"
