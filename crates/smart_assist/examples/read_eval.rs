@@ -12,7 +12,8 @@
 //!
 //!     cargo run -q -p atheer-smart-assist --example read_eval -- work/predictions.jsonl > work/read.tsv
 //!
-//! The stages are the app reader's own order (`crates/app/src/basit_reader.rs`), and the two the
+//! The stages are the app reader's own order (`atheer_smart_assist::reader`, which the app's
+//! `crates/app/src/basit_reader.rs` binds), and the two the
 //! app decides on the plan rather than on the text are marked:
 //!
 //! - `compound`   the sentence asked for several things and `compound::read` planned them.
@@ -36,12 +37,10 @@ use std::io::{BufRead, Write};
 use std::path::Path;
 
 use atheer_smart_assist::host::Empty;
+use atheer_smart_assist::reader::Reading;
 
 /// The exec ids the app's reader can turn into a plan (`items_for` in `basit_reader.rs`).
 const BUILT: [&str; 4] = ["move_file", "move_to_trash", "rename_file", "create_folder"];
-
-/// The words for the shelf, which the app leaves to the assistant when its rules did not take them.
-const SHELF_WORDS: [&str; 5] = ["شيلت", "شيلف", "شيت", "shelf", "stage"];
 
 fn main() -> std::io::Result<()> {
     let path = std::env::args().nth(1).unwrap_or_else(|| {
@@ -80,34 +79,36 @@ fn main() -> std::io::Result<()> {
         let top1 = row["top1_label"].as_str().unwrap_or("");
         rows += 1;
 
-        let (stage, exec) = if let Some(plan) = atheer_smart_assist::compound::read(text, folder) {
-            ("compound", planned(&plan))
-        } else if atheer_smart_assist::local::is_question(text) {
-            ("question", String::new())
-        } else if let Some(plan) = atheer_smart_assist::registry::read(text, folder, &Empty) {
-            ("registry", planned(&plan))
-        } else if SHELF_WORDS.iter().any(|word| text.to_lowercase().contains(word)) {
-            ("shelf", String::new())
-        } else {
-            match parser.parse_with(text, &[], &[]) {
-                basit::Decision::Full(ir) => plan_of(ir),
-                basit::Decision::Plan(steps) => steps
-                    .iter()
-                    .map(|ir| plan_of(ir.clone()).0)
-                    .find(|stage| *stage != "readable")
-                    .map_or(("readable", String::new()), |stage| (stage, String::new())),
+        // The order is the app's own (`atheer_smart_assist::reader`), not a copy of it: a copy
+        // measures the order it was written against, and the app moves on without it.
+        let (stage, exec) =
+            match atheer_smart_assist::reader::read_stage(&parser, text, folder, &Empty) {
+                Reading::Compound(plan) => ("compound", planned(&plan)),
+                Reading::Question => ("question", String::new()),
+                Reading::Registry(plan) => ("registry", planned(&plan)),
+                // A name the sentence gives, looked up on the machine: the measurement's host holds
+                // nothing, so this stage never fires here and is counted if it ever does.
+                Reading::Named(_) => ("named", String::new()),
+                Reading::Shelf => ("shelf", String::new()),
                 // The grammar's own reason, so a run can be read by why and not only by how many.
-                decision @ (basit::Decision::Question(..) | basit::Decision::Out(..)) => {
-                    let stage = if matches!(decision, basit::Decision::Question(..)) {
-                        "parse_question"
-                    } else {
-                        "parse_out"
-                    };
-                    let verb = decision.ir().action.clone().unwrap_or_default();
-                    (stage, format!("{verb}|{}", decision.reason()))
-                }
-            }
-        };
+                Reading::Grammar(decision) => match decision {
+                    basit::Decision::Full(ir) => plan_of(ir),
+                    basit::Decision::Plan(steps) => steps
+                        .iter()
+                        .map(|ir| plan_of(ir.clone()).0)
+                        .find(|stage| *stage != "readable")
+                        .map_or(("readable", String::new()), |stage| (stage, String::new())),
+                    decision @ (basit::Decision::Question(..) | basit::Decision::Out(..)) => {
+                        let stage = if matches!(decision, basit::Decision::Question(..)) {
+                            "parse_question"
+                        } else {
+                            "parse_out"
+                        };
+                        let verb = decision.ir().action.clone().unwrap_or_default();
+                        (stage, format!("{verb}|{}", decision.reason()))
+                    }
+                },
+            };
         *counts.entry(stage).or_default() += 1;
         writeln!(out, "{stage}\t{want}\t{top1}\t{exec}\t{text}")?;
     }
@@ -164,7 +165,11 @@ fn planned(plan: &atheer_smart_assist::plan::Plan) -> String {
         .join("+");
     format!(
         "{kinds}|confirm={}|tier={tier}|{paths}",
-        if plan.confirmation().is_some() { "yes" } else { "no" }
+        if plan.confirmation().is_some() {
+            "yes"
+        } else {
+            "no"
+        }
     )
 }
 

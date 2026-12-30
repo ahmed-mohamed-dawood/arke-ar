@@ -50,10 +50,25 @@ jobs:
         run: |
           cargo test -q -p atheer-app route_full -- --nocapture 2>&1 | tee work/route-full.log
 
+      # `read_eval` reads the same predictions through the same reader and prints the stage that
+      # refused each sentence: the count `route_full` prints says how many, this says why. Both
+      # folders are run, so the two readers are compared on the same rows in the same folder.
+      - name: read_eval, the empty folder and the fixture
+        if: always()
+        shell: bash
+        env:
+          BASIT_PREDICTIONS: ${{ github.workspace }}/work/predictions.jsonl
+        run: |
+          cargo run -q -p atheer-smart-assist --example read_eval -- "$BASIT_PREDICTIONS" 2>&1 | tee work/read-empty.tsv
+          cargo run -q -p atheer-smart-assist --example read_eval -- "$BASIT_PREDICTIONS" crates/app/tests/fixtures/folder5 2>&1 | tee work/read-folder5.tsv
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: basit-route-full
-          path: work/route-full.log
+          path: |
+            work/route-full.log
+            work/read-empty.tsv
+            work/read-folder5.tsv
           if-no-files-found: warn
           retention-days: 14
