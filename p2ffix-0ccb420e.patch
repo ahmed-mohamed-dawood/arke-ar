@@ -1,0 +1,248 @@
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index cb984bf..0bb2047 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -16,50 +16,68 @@ use std::path::PathBuf;
+ /// The folder the sentences are read in, and the one the page keeps as its last.
+ const AT: &str = r"C:\one";
+ 
+-/// Presses the element with `id` on the page, as a click does. The id is `'static`: the page keeps
+-/// its own selector for as long as it draws.
+-fn press(cx: &mut VisualTestContext, id: &'static str) {
+-    press_at(cx, id, false);
++/// The window's accessibility tree, as the debug JSON GPUI keeps of the last frame: the same
++/// route `a11y_tree` uses, because a control is found there by what a screen reader reads, not by
++/// a selector the page has to remember to set.
++fn tree(cx: &mut VisualTestContext) -> serde_json::Value {
++    for _ in 0..3 {
++        cx.update(|window, _| window.refresh());
++        cx.run_until_parked();
++    }
++    let json = cx
++        .update(|window, _| window.debug_a11y_tree_json())
++        .expect("the tree is built once a screen reader is connected");
++    serde_json::from_str(&json).unwrap()
++}
++
++fn nodes(tree: &serde_json::Value) -> impl Iterator<Item = &serde_json::Value> {
++    tree["nodes"].as_object().unwrap().values()
++}
++
++fn role(node: &serde_json::Value) -> &str {
++    node["aria"]["role"].as_str().unwrap_or_default()
++}
++
++fn label(node: &serde_json::Value) -> &str {
++    node["aria"]["label"].as_str().unwrap_or_default()
+ }
+ 
+-/// Presses the control at the right end of its row: the run button is laid out against the right
+-/// edge, and the element the selector names is the row, not the button.
+-fn press_right(cx: &mut VisualTestContext, id: &'static str) {
+-    press_at(cx, id, true);
++fn node_id(node: &serde_json::Value) -> accesskit::NodeId {
++    accesskit::NodeId(node["accesskit_id"].as_str().unwrap().parse().unwrap())
+ }
+ 
+-/// Presses the selector named `id`. The point is taken from the left (or right) end of what the
+-/// selector covers rather than its centre: a row stretches the width of the page while the control
+-/// inside it sits at one end, so the centre of a row is empty space.
+-fn press_at(cx: &mut VisualTestContext, id: &'static str, right: bool) {
+-    let bounds = match cx.debug_bounds(id) {
+-        Some(bounds) => bounds,
+-        // A missing selector is the one failure that says nothing about what is on the page, so
+-        // the message carries the whole picture: which of the page's own selectors were found.
+-        None => {
+-            let known = [
+-                "basit-understand",
+-                "basit-plan",
+-                "basit-run",
+-                "basit-confirm",
+-                "basit-tick-0",
+-                "basit-tick-1",
+-                "basit-tick-2",
+-            ];
+-            let found: Vec<&str> = known
+-                .into_iter()
+-                .filter(|name| cx.debug_bounds(*name).is_some())
++/// Presses the control a screen reader reads as `name`. A name that is not on the page says what
++/// is, so a failing run is a diagnosis and not a guess.
++fn press_named(cx: &mut VisualTestContext, name: &str) {
++    let tree = tree(cx);
++    let node = nodes(&tree)
++        .find(|node| label(node) == name)
++        .unwrap_or_else(|| {
++            let shown: Vec<String> = nodes(&tree)
++                .filter(|node| !label(node).trim().is_empty())
++                .map(|node| format!("{} {:?}", role(node), label(node)))
+                 .collect();
+-            panic!("no \"{id}\" on the page; the page shows {found:?}");
+-        }
+-    };
+-    let x = if right {
+-        bounds.right() - gpui::px(6.0)
+-    } else {
+-        bounds.left() + gpui::px(6.0)
+-    };
+-    let point = gpui::point(x, bounds.center().y);
+-    cx.simulate_click(point, gpui::Modifiers::none());
++            panic!("no control named {name:?}; the page shows {shown:?}");
++        });
++    cx.simulate_a11y_action(node_id(node), gpui::AccessibleAction::Click);
++    cx.run_until_parked();
++}
++
++/// Presses the checkbox at `ix` in tree order: the rows of the card have no name of their own, and
++/// what a row says is the line the plan wrote.
++fn press_checkbox(cx: &mut VisualTestContext, ix: usize) {
++    let tree = tree(cx);
++    let boxes: Vec<_> = nodes(&tree)
++        .filter(|node| role(node) == "CheckBox")
++        .collect();
++    let node = boxes.get(ix).unwrap_or_else(|| {
++        panic!(
++            "{} checkboxes on the page, wanted #{ix}: {:?}",
++            boxes.len(),
++            boxes.iter().map(|node| label(node)).collect::<Vec<_>>()
++        )
++    });
++    cx.simulate_a11y_action(node_id(node), gpui::AccessibleAction::Click);
+     cx.run_until_parked();
+ }
+ 
+@@ -75,7 +93,7 @@ fn say(cx: &mut VisualTestContext, sentence: &str) {
+         });
+     });
+     cx.run_until_parked();
+-    press(cx, "basit-understand");
++    press_named(cx, &t!("basit.understand"));
+ }
+ 
+ /// The plan the page is showing.
+@@ -161,8 +179,8 @@ fn a_shelf_of_two_asks_before_it_is_emptied(cx: &mut TestAppContext) {
+     // One item on the shelf is a list somebody was working on: the card asks before it is gone.
+     assert!(plan(cx).needs_confirmation(), "two items ask");
+     assert_eq!(held(cx), 2, "nothing is emptied until the box is ticked");
+-    press(cx, "basit-confirm");
+-    press_right(cx, "basit-run");
++    press_named(cx, &t!("basit.confirm_box"));
++    press_named(cx, &t!("basit.run"));
+     assert_eq!(held(cx), 0, "the shelf is emptied from the card");
+     assert!(said(cx).is_none(), "the page does not report a failure");
+ }
+@@ -182,8 +200,8 @@ fn a_shelf_of_three_asks_before_it_is_emptied(cx: &mut TestAppContext) {
+     say(cx, "فضي الرف");
+ 
+     assert!(plan(cx).needs_confirmation(), "three items ask");
+-    press(cx, "basit-confirm");
+-    press_right(cx, "basit-run");
++    press_named(cx, &t!("basit.confirm_box"));
++    press_named(cx, &t!("basit.run"));
+     assert_eq!(held(cx), 0);
+ }
+ 
+@@ -221,7 +239,7 @@ fn moving_every_picture_goes_to_the_folder_in_front(cx: &mut TestAppContext) {
+     }
+     // The run itself is the explorer's queue: what this test is about is the plan the card shows
+     // before it runs, and the destination in it.
+-    press_right(cx, "basit-run");
++    press_named(cx, &t!("basit.run"));
+ }
+ 
+ #[gpui::test]
+@@ -272,12 +290,12 @@ fn deleting_every_picture_counts_down_as_rows_are_unticked(cx: &mut TestAppConte
+         "the card counts three"
+     );
+     // Unticking a row is the number dropping as it happens, not only when the run starts.
+-    press(cx, "basit-tick-2");
++    press_checkbox(cx, 2);
+     assert!(
+         has_text(cx, &t!("basit.confirm_trash", count = 2).into_owned()),
+         "two left after one is unticked"
+     );
+-    press(cx, "basit-tick-1");
++    press_checkbox(cx, 1);
+     assert!(
+         has_text(cx, &t!("basit.confirm_trash", count = 1).into_owned()),
+         "one left after another is unticked"
+@@ -409,7 +427,7 @@ fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
+         ),
+         "back is its own row"
+     );
+-    press_right(cx, "basit-run");
++    press_named(cx, &t!("basit.run"));
+     let here = cx.update(|_, cx| view.read(cx).current_path().map(|path| path.to_path_buf()));
+     assert_eq!(here, Some(PathBuf::from(r"C:\one")), "the pane went back");
+ }
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+index 6b96605..11340a4 100644
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -107,11 +107,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+             .items_center()
+             .gap(theme::s_8())
+             .child(div().flex_1().min_w_0().child(command_field((&box_, false))))
+-            .child(
+-                div()
+-                    .debug_selector(|| "basit-understand".to_owned())
+-                    .child(understand),
+-            ),
++            .child(understand),
+     );
+     if no_folder {
+         // Not a sentence the reader did not understand: there was no folder to read it against.
+@@ -302,13 +298,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                         store.update(cx, |_, cx| crate::basit::run(batch, env, cx));
+                     }
+                 });
+-            body = body.child(
+-                div()
+-                    .flex()
+-                    .justify_end()
+-                    .debug_selector(|| "basit-run".to_owned())
+-                    .child(run),
+-            );
++            body = body.child(div().flex().justify_end().child(run));
+             // The step of its own. It sits under the button in the tab order, so tabbing down to
+             // the button never lands on it; it starts unticked, and every change to the batch or a
+             // run puts it back to unticked. The button above is dead until it is ticked, so Enter
+@@ -326,9 +316,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                                 .child(SharedString::from(confirm_reason(&plan, ticked))),
+                         )
+                         .child(
+-                            div()
+-                                .debug_selector(|| "basit-confirm".to_owned())
+-                                .child(Checkbox::new(
++                            Checkbox::new(
+                                 SharedString::from("basit-confirm"),
+                                 t!("basit.confirm_box").into_owned(),
+                                 confirmed,
+@@ -336,7 +324,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                             .on_toggle(move |value, _window, cx: &mut App| {
+                                 BasitStore::global(cx)
+                                     .update(cx, |store, cx| store.confirm(value, cx));
+-                            })),
++                            }),
+                         ),
+                 );
+             }
+@@ -406,14 +394,11 @@ fn plan_card(plan: &Plan, ticked: usize, cx: &mut Context<SettingsPanel>) -> Any
+             continue;
+         }
+         card = card.child(
+-            div()
+-                .debug_selector(move || format!("basit-tick-{ix}"))
+-                .child(
+-                    Checkbox::new(SharedString::from(format!("basit-tick-{ix}")), line, on)
+-                        .on_toggle(move |value, _window, cx: &mut App| {
+-                            BasitStore::global(cx).update(cx, |store, cx| store.tick(ix, value, cx));
+-                        }),
+-                ),
++            Checkbox::new(SharedString::from(format!("basit-tick-{ix}")), line, on).on_toggle(
++                move |value, _window, cx: &mut App| {
++                    BasitStore::global(cx).update(cx, |store, cx| store.tick(ix, value, cx));
++                },
++            ),
+         );
+     }
+     card.into_any_element()
