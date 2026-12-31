@@ -10,6 +10,7 @@
 
 use atheer_smart_assist::plan::{ActionKind, BigReason, Confirmation, Plan};
 use atheer_smart_assist::settings::{PermissionMode, Settings};
+use atheer_ui::a11y::A11yExt as _;
 use atheer_ui::components::button::Button;
 use atheer_ui::components::checkbox::Checkbox;
 use atheer_ui::components::segmented::segment;
