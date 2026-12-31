@@ -1,0 +1,26 @@
+From dffa2e8c47fdec54166c7b715f48808bf464490c Mon Sep 17 00:00:00 2001
+From: Ahmed Dawood <ahmed.mohamed.dawood@gmail.com>
+Date: Thu, 31 Dec 2026 21:51:29 +0200
+Subject: [PATCH] fmt: the rename row's then() on one line
+
+---
+ crates/app/src/basit_reader.rs | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index 855aca32..629d0249 100755
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -304,8 +304,7 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+                 .extension()
+                 .map(|ext| ext.to_string_lossy().into_owned())
+                 .unwrap_or_default();
+-            (!stem.is_empty() && new_name.contains(&stem))
+-                .then(|| (folder.join(&entry.name), ext))
++            (!stem.is_empty() && new_name.contains(&stem)).then(|| (folder.join(&entry.name), ext))
+         })
+         .collect();
+     if found.len() != 1 {
+-- 
+2.34.1
+
