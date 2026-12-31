@@ -404,9 +404,31 @@ fn folder_in_front(folder: &Path, text: &str, host: &dyn Host) -> Option<PathBuf
         .filter(|entry| entry.folder)
         .find(|entry| {
             let name = basit::norm(&entry.name);
-            !name.is_empty() && said.contains(&name)
+            if name.is_empty() {
+                return false;
+            }
+            // A spoken sentence glues the article and the preposition to the name:
+            // «الارشيف» in the listing is «للارشيف» in the sentence. Compare the bare name too.
+            let stem = bare_name(&name);
+            said.contains(&name) || (stem.chars().count() >= 2 && said.contains(&stem))
         })
         .map(|entry| folder.join(&entry.name))
+}
+
+/// The name without the article and the preposition a spoken sentence puts in front of it.
+fn bare_name(name: &str) -> String {
+    let mut s = name;
+    loop {
+        let rest = s
+            .strip_prefix("لل")
+            .or_else(|| s.strip_prefix("ال"))
+            .or_else(|| s.strip_prefix('ل'));
+        match rest {
+            Some(r) if !r.is_empty() => s = r,
+            _ => break,
+        }
+    }
+    s.to_string()
 }
 
 /// The files the sentence names, exactly: one name, one extension, or one type. A sentence that
