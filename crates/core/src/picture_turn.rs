@@ -41,6 +41,7 @@ impl Turn {
     }
 
     /// The same turn taken back: half is its own.
+    #[must_use]
     pub const fn back(self) -> Self {
         match self {
             Self::Right => Self::Left,
@@ -62,6 +63,7 @@ pub fn turn(picture: &DynamicImage, turn: Turn) -> DynamicImage {
 impl crate::thumbs::Thumbnail {
     /// The picture turned (#22): what the preview shows once the reader asks, and what saving
     /// writes. A buffer that isn't the size it says comes back as it was.
+    #[must_use]
     pub fn turned(&self, turn: Turn) -> Self {
         let (width, height) = (self.width, self.height);
         let whole = usize::try_from(u64::from(width) * u64::from(height) * 4).unwrap_or(usize::MAX);

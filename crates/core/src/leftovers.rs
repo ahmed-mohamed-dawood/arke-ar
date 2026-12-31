@@ -95,7 +95,14 @@ impl Leftovers {
 #[must_use]
 pub fn is_partial_download(name: &str) -> bool {
     let lower = name.to_lowercase();
-    lower.ends_with(".part") || lower.ends_with(".tmp")
+    // The name is lowercased above, and the extension is compared whole: a name that is exactly
+    // ".part" is a partial download too, which a `Path::extension` would call a stem.
+    matches!(extension_of(&lower), "part" | "tmp")
+}
+
+/// What follows the last dot of a lowercased name, the whole name when it starts with the dot.
+fn extension_of(name: &str) -> &str {
+    name.rsplit_once('.').map_or("", |(_, extension)| extension)
 }
 
 /// The target a `.url` file names: `URL=` in its `[InternetShortcut]` section, as written (a
@@ -170,15 +177,12 @@ fn percent_decoded(text: &str) -> String {
                 let digit = |byte: u8| (byte as char).to_digit(16).map(|d| d as u8);
                 Some(digit(high)? * 16 + digit(low)?)
             });
-        match hex {
-            Some(byte) => {
-                out.push(byte);
-                ix += 3;
-            }
-            None => {
-                out.push(bytes[ix]);
-                ix += 1;
-            }
+        if let Some(byte) = hex {
+            out.push(byte);
+            ix += 3;
+        } else {
+            out.push(bytes[ix]);
+            ix += 1;
         }
     }
     String::from_utf8_lossy(&out).into_owned()
@@ -198,12 +202,11 @@ enum Shortcut {
 fn shortcut(fs: &dyn Fs, path: &Path, resolve: &dyn Fn(&Path) -> Option<PathBuf>) -> Shortcut {
     let name = path
         .file_name()
-        .map(|name| name.to_string_lossy().to_lowercase())
-        .unwrap_or_default();
-    if name.ends_with(".lnk") {
+        .map_or_else(String::new, |name| name.to_string_lossy().to_lowercase());
+    if extension_of(&name) == "lnk" {
         return resolve(path).map_or(Shortcut::Unreadable, Shortcut::Target);
     }
-    if !name.ends_with(".url") {
+    if extension_of(&name) != "url" {
         return Shortcut::NotOne;
     }
     let Ok(bytes) = fs.read(path, MAX_URL_FILE) else {
