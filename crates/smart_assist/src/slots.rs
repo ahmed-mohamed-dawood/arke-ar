@@ -282,7 +282,11 @@ mod tests {
     #[test]
     fn a_refusal_stops_the_question() {
         for said in ["بلاش", "لا", "سيبها", "متعملش"] {
-            assert_eq!(read(Asked::Destination, said, &[]), Some(Slot::Refused), "{said}");
+            assert_eq!(
+                read(Asked::Destination, said, &[]),
+                Some(Slot::Refused),
+                "{said}"
+            );
         }
     }
 
@@ -291,7 +295,10 @@ mod tests {
     #[test]
     fn a_command_is_not_an_answer() {
         assert_eq!(read(Asked::Destination, "امسح الصور", &[]), None);
-        assert_eq!(read(Asked::Destination, "انقل الملفات للديسكتوب", &[]), None);
+        assert_eq!(
+            read(Asked::Destination, "انقل الملفات للديسكتوب", &[]),
+            None
+        );
     }
 
     /// Nothing said is nothing to read.

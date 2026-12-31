@@ -13,7 +13,9 @@
 //! than no answer, so `wrong` must be zero. `missed` is the room to grow.
 
 use atheer_smart_assist::host::Listed;
-use atheer_smart_assist::local::{count_answer, is_question, list_answer, name_answer, where_answer};
+use atheer_smart_assist::local::{
+    count_answer, is_question, list_answer, name_answer, where_answer,
+};
 use atheer_smart_assist::prompt::Tally;
 use atheer_smart_assist::settings::Lang;
 
@@ -121,12 +123,9 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
     let mut typos_total = 0;
     for line in CORPUS.lines().skip(1) {
         let mut parts = line.split('\t');
-        let (Some(_section), Some(sentence), Some(label), Some(typo)) = (
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-        ) else {
+        let (Some(_section), Some(sentence), Some(label), Some(typo)) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
             continue;
         };
         if label.starts_with("plan:") {
