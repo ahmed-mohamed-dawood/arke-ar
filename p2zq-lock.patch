@@ -1,0 +1,13 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 460b0bc..87a6263 100755
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -728,8 +728,6 @@ name = "atheer-smart-assist"
+ version = "0.17.54"
+ dependencies = [
+  "basit",
+- "log",
+- "parking_lot",
+  "regex",
+  "serde",
+  "serde_json",
