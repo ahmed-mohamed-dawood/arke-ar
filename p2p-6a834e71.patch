@@ -1,0 +1,57 @@
+diff --git a/crates/video-host/src/main.rs b/crates/video-host/src/main.rs
+--- a/crates/video-host/src/main.rs
++++ b/crates/video-host/src/main.rs
+@@ -76,7 +76,9 @@
+             )
+         }
+         _ => {
+-            say("usage: atheer-video-host [--details <file> | --thumbnail <file> <out.png> <size>]");
++            say(
++                "usage: atheer-video-host [--details <file> | --thumbnail <file> <out.png> <size>]",
++            );
+             ExitCode::from(2)
+         }
+     }
+diff --git a/tools/genicon/src/main.rs b/tools/genicon/src/main.rs
+--- a/tools/genicon/src/main.rs
++++ b/tools/genicon/src/main.rs
+@@ -114,7 +114,8 @@
+     for size in LINUX_ICON_SIZES {
+         let png = render(tree, size);
+         let image = ico::IconImage::from_rgba_data(size, size, straight_rgba(&png));
+-        let file = std::fs::File::create(out.join(format!("atheer-{size}.png"))).expect("write PNG");
++        let file =
++            std::fs::File::create(out.join(format!("atheer-{size}.png"))).expect("write PNG");
+         image.write_png(file).expect("write PNG");
+     }
+ }
+diff --git a/tools/xtask/src/i18n.rs b/tools/xtask/src/i18n.rs
+--- a/tools/xtask/src/i18n.rs
++++ b/tools/xtask/src/i18n.rs
+@@ -464,7 +464,11 @@
+             found.push(format!("{} has no English text", entry.key));
+             continue;
+         };
+-        for (lang, text) in entry.langs.iter().filter(|(l, _)| l != atheer_lang::FALLBACK) {
++        for (lang, text) in entry
++            .langs
++            .iter()
++            .filter(|(l, _)| l != atheer_lang::FALLBACK)
++        {
+             let Some(known) = atheer_lang::find(lang) else {
+                 found.push(format!(
+                     "{}: has a text in {lang}, which is not in crates/lang/src/lib.rs",
+diff --git a/tools/xtask/src/main.rs b/tools/xtask/src/main.rs
+--- a/tools/xtask/src/main.rs
++++ b/tools/xtask/src/main.rs
+@@ -2147,9 +2147,7 @@
+     fn highlights_need_titles_pictures_and_room() {
+         let untitled = "---\ndefault: minor\nhighlight: 2\nmedia: big\n---\n\n# Big\nBig one\n\n<!-- ar -->\nكبير\n";
+         let many = |place: u8| {
+-            format!(
+-                "---\ndefault: minor\nhighlight: {place}\n---\n\n# T\nX\n<!-- ar -->\n# T\nX\n"
+-            )
++            format!("---\ndefault: minor\nhighlight: {place}\n---\n\n# T\nX\n<!-- ar -->\n# T\nX\n")
+         };
+         let (three, again, four) = (many(3), many(3), many(4));
+         let dir = checkout(
