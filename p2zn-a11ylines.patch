@@ -1,0 +1,68 @@
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+index cdc9c6b..f95caeb 100644
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -130,16 +130,21 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let mut body = div().flex().flex_col().gap(theme::s_8());
+     // The folder the sentence will be read against, said before the box: a person should see what
+     // بسيط is working on before typing, not after it answers.
++    // A line is read out as well as drawn: a screen reader has no other way to hear what the page
++    // says, and a page whose answers are only pixels answers nobody using one.
++    let folder_line = match folder.as_ref() {
++        Some(folder) => t!("basit.folder", folder = folder.display().to_string()).into_owned(),
++        None => t!("basit.no_folder").into_owned(),
++    };
+     body = body.child(
+         div()
+             .text_size(theme::fs_12())
+             .text_color(theme::text_muted())
+-            .child(SharedString::from(match folder.as_ref() {
+-                Some(folder) => {
+-                    t!("basit.folder", folder = folder.display().to_string()).into_owned()
+-                }
+-                None => t!("basit.no_folder").into_owned(),
+-            })),
++            .a11y_text_only({
++                let line = folder_line.clone();
++                move || line.clone()
++            })
++            .child(SharedString::from(folder_line)),
+     );
+     body = body.child(
+         div()
+@@ -157,11 +162,16 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     );
+     if no_folder {
+         // Not a sentence the reader did not understand: there was no folder to read it against.
++        let line = t!("basit.no_folder").into_owned();
+         body = body.child(
+             div()
+                 .text_size(theme::fs_12())
+                 .text_color(theme::text_muted())
+-                .child(SharedString::from(t!("basit.no_folder").into_owned())),
++                .a11y_text_only({
++                    let line = line.clone();
++                    move || line.clone()
++                })
++                .child(SharedString::from(line)),
+         );
+     } else if let Some(unknown) = unknown {
+         // A sentence that asks for files and names none is one the reader understood and would not
+@@ -194,11 +204,16 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     // reader still reads the sentence, so this is the answer to «فضي الرف» and not a refusal.
+     let empty_shelf = plan.as_ref().is_some_and(empties_an_empty_shelf);
+     if empty_shelf {
++        let line = t!("shelf.nothing_held").into_owned();
+         body = body.child(
+             div()
+                 .text_size(theme::fs_12())
+                 .text_color(theme::text_muted())
+-                .child(SharedString::from(t!("shelf.nothing_held").into_owned())),
++                .a11y_text_only({
++                    let line = line.clone();
++                    move || line.clone()
++                })
++                .child(SharedString::from(line)),
+         );
+     }
+     if let Some(plan) = plan.filter(|_| !empty_shelf) {
