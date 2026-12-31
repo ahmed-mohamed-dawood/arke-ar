@@ -107,7 +107,11 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             .items_center()
             .gap(theme::s_8())
             .child(div().flex_1().min_w_0().child(command_field((&box_, false))))
-            .child(understand),
+            .child(
+                div()
+                    .debug_selector(|| "basit-understand".to_owned())
+                    .child(understand),
+            ),
     );
     if no_folder {
         // Not a sentence the reader did not understand: there was no folder to read it against.

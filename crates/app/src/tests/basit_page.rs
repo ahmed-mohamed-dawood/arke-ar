@@ -32,9 +32,27 @@ fn press_right(cx: &mut VisualTestContext, id: &'static str) {
 /// selector covers rather than its centre: a row stretches the width of the page while the control
 /// inside it sits at one end, so the centre of a row is empty space.
 fn press_at(cx: &mut VisualTestContext, id: &'static str, right: bool) {
-    let bounds = cx
-        .debug_bounds(id)
-        .unwrap_or_else(|| panic!("no \"{id}\" on the page"));
+    let bounds = match cx.debug_bounds(id) {
+        Some(bounds) => bounds,
+        // A missing selector is the one failure that says nothing about what is on the page, so
+        // the message carries the whole picture: which of the page's own selectors were found.
+        None => {
+            let known = [
+                "basit-understand",
+                "basit-plan",
+                "basit-run",
+                "basit-confirm",
+                "basit-tick-0",
+                "basit-tick-1",
+                "basit-tick-2",
+            ];
+            let found: Vec<&str> = known
+                .into_iter()
+                .filter(|name| cx.debug_bounds(*name).is_some())
+                .collect();
+            panic!("no \"{id}\" on the page; the page shows {found:?}");
+        }
+    };
     let x = if right {
         bounds.right() - gpui::px(6.0)
     } else {
