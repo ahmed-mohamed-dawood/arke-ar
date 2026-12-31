@@ -262,14 +262,16 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                     }
                     // The shelf is the window's own store, not a file operation: emptying it
                     // runs the sidebar's own command, so it lands exactly as its button does.
-                    let mut cleared = false;
                     let mut shelf_rows = 0usize;
                     let mut handled = 0usize;
                     for item in plan.runnable() {
                         match item.action.kind {
                             ActionKind::ClearShelf => {
-                                workspace.update(cx, |workspace, cx| workspace.clear_shelf(cx));
-                                cleared = true;
+                                // The store's own clear, like the two rows under it: the page is
+                                // drawn inside the workspace, so updating the workspace from here
+                                // reads a window that is already on the stack.
+                                let shelf = crate::shelf::ShelfStore::global(cx);
+                                shelf.update(cx, |shelf, cx| shelf.clear(cx));
                                 shelf_rows += 1;
                             }
                             ActionKind::AddToShelf => {
@@ -368,12 +370,18 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                         .flex()
                         .flex_col()
                         .gap(theme::s_4())
-                        .child(
+                        .child({
+                            let reason = confirm_reason(&plan, ticked);
                             div()
+                                .id("basit-confirm-line")
                                 .text_size(theme::fs_12())
                                 .text_color(theme::text_muted())
-                                .child(SharedString::from(confirm_reason(&plan, ticked))),
-                        )
+                                .a11y_text_only({
+                                    let reason = reason.clone();
+                                    move || reason.clone()
+                                })
+                                .child(SharedString::from(reason))
+                        })
                         .child(
                             Checkbox::new(
                                 SharedString::from("basit-confirm"),
