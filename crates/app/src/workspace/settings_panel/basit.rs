@@ -107,11 +107,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             .items_center()
             .gap(theme::s_8())
             .child(div().flex_1().min_w_0().child(command_field((&box_, false))))
-            .child(
-                div()
-                    .debug_selector(|| "basit-understand".to_owned())
-                    .child(understand),
-            ),
+            .child(understand),
     );
     if no_folder {
         // Not a sentence the reader did not understand: there was no folder to read it against.
@@ -302,13 +298,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                         store.update(cx, |_, cx| crate::basit::run(batch, env, cx));
                     }
                 });
-            body = body.child(
-                div()
-                    .flex()
-                    .justify_end()
-                    .debug_selector(|| "basit-run".to_owned())
-                    .child(run),
-            );
+            body = body.child(div().flex().justify_end().child(run));
             // The step of its own. It sits under the button in the tab order, so tabbing down to
             // the button never lands on it; it starts unticked, and every change to the batch or a
             // run puts it back to unticked. The button above is dead until it is ticked, so Enter
@@ -326,9 +316,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                                 .child(SharedString::from(confirm_reason(&plan, ticked))),
                         )
                         .child(
-                            div()
-                                .debug_selector(|| "basit-confirm".to_owned())
-                                .child(Checkbox::new(
+                            Checkbox::new(
                                 SharedString::from("basit-confirm"),
                                 t!("basit.confirm_box").into_owned(),
                                 confirmed,
@@ -336,7 +324,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                             .on_toggle(move |value, _window, cx: &mut App| {
                                 BasitStore::global(cx)
                                     .update(cx, |store, cx| store.confirm(value, cx));
-                            })),
+                            }),
                         ),
                 );
             }
@@ -406,14 +394,11 @@ fn plan_card(plan: &Plan, ticked: usize, cx: &mut Context<SettingsPanel>) -> Any
             continue;
         }
         card = card.child(
-            div()
-                .debug_selector(move || format!("basit-tick-{ix}"))
-                .child(
-                    Checkbox::new(SharedString::from(format!("basit-tick-{ix}")), line, on)
-                        .on_toggle(move |value, _window, cx: &mut App| {
-                            BasitStore::global(cx).update(cx, |store, cx| store.tick(ix, value, cx));
-                        }),
-                ),
+            Checkbox::new(SharedString::from(format!("basit-tick-{ix}")), line, on).on_toggle(
+                move |value, _window, cx: &mut App| {
+                    BasitStore::global(cx).update(cx, |store, cx| store.tick(ix, value, cx));
+                },
+            ),
         );
     }
     card.into_any_element()
