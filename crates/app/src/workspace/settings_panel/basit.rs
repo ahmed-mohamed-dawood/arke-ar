@@ -8,6 +8,8 @@
 //! network, so everything it can be told is here — the mode it works in, whether a change may run
 //! without its card, whether the bin may be offered, and whether it may read a file's contents.
 
+use std::sync::Arc;
+
 use atheer_smart_assist::plan::{ActionKind, BigReason, Confirmation, Plan};
 use atheer_smart_assist::settings::{PermissionMode, Settings};
 use atheer_ui::a11y::A11yExt as _;
@@ -57,6 +59,16 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let folder = crate::basit::folder_for(open, remembered.as_ref());
     let shelf = crate::shelf::ShelfStore::global_ref(cx)
         .map_or(0, |shelf| shelf.shelf().items().len());
+    // The entries the window is showing for that folder: the reader reads the sentence against
+    // what the person sees, and nothing on this page reads the disk on the window's thread.
+    let listed = p.panel.workspace.upgrade().and_then(|workspace| {
+        let view = workspace.read(cx).active_view().clone();
+        let view = view.read(cx);
+        view.model
+            .as_ref()
+            .filter(|model| Some(model.path.as_path()) == folder.as_deref())
+            .map(|model| Arc::clone(&model.entries))
+    });
     let understand = Button::new(
         SharedString::from("basit-understand"),
         t!("basit.understand").into_owned(),
@@ -64,6 +76,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     .on_click({
         let box_ = box_.clone();
         let folder = folder.clone();
+        let listed = listed.clone();
         move |_, _, cx| {
             let said = box_.read(cx).text().to_owned();
             let said = said.trim().to_owned();
@@ -76,12 +89,13 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             };
             BasitStore::global(cx)
                 .update(cx, |store, _| store.remember_folder(folder.to_path_buf()));
-            let plan = crate::basit::read(&said, folder, shelf);
+            let entries = listed.as_deref().map_or(&[][..], |entries| entries.as_slice());
+            let plan = crate::basit::read(&said, folder, shelf, entries);
             // A sentence that came back as no plan may still have been understood: the reader asks
             // which files, where to, or what name, and the page says that instead of «مش فاهم».
             let question = match plan {
                 Some(_) => None,
-                None => crate::basit::question(&said, folder, shelf),
+                None => crate::basit::question(&said, folder, shelf, entries),
             };
             BasitStore::global(cx)
                 .update(cx, |store, cx| store.set_plan(plan, said, question, cx));

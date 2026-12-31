@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
+use atheer_core::Entry;
 use atheer_smart_assist::host::{Found, Host, Listed, Listing};
 use atheer_smart_assist::local::LocalReader as _;
 use atheer_smart_assist::plan::Plan;
@@ -70,15 +71,18 @@ fn reader() -> &'static Arc<crate::basit_reader::Basit> {
     READER.get_or_init(crate::basit_reader::Basit::embedded)
 }
 
-/// The open folder as the reader asks for it: read from the disk here, never by the crate.
+/// The open folder as the reader asks for it: the entries the window is already showing, never a
+/// read of its own. The reader then sees what the person sees, a sentence never waits on a folder,
+/// and the window's own thread never touches the disk (which the app forbids).
 pub(crate) struct Folder<'a> {
     folder: &'a Path,
     shelf: usize,
+    entries: &'a [Entry],
 }
 
 impl Host for Folder<'_> {
     fn listing(&self) -> Listing {
-        listing_of(self.folder)
+        listing_of(self.entries, self.folder)
     }
 
     fn search(&self, _filter: &atheer_smart_assist::host::Filter) -> Vec<Found> {
@@ -93,17 +97,16 @@ impl Host for Folder<'_> {
     }
 
     fn exists(&self, path: &Path) -> bool {
+        // One stat, not a listing: a destination outside the open folder is still a place this PC
+        // can take a file to.
         path.exists()
     }
 
     fn folders(&self) -> Vec<PathBuf> {
-        let Ok(entries) = std::fs::read_dir(self.folder) else {
-            return Vec::new();
-        };
-        entries
-            .flatten()
-            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-            .map(|entry| entry.path())
+        self.entries
+            .iter()
+            .filter(|entry| entry.kind.is_dir_like())
+            .map(|entry| self.folder.join(&*entry.name))
             .collect()
     }
 
@@ -121,8 +124,12 @@ pub(crate) fn folder_for(open: Option<PathBuf>, remembered: Option<&PathBuf>) ->
 
 /// One sentence, read without a model and without the network: the plan it asks for, or `None`
 /// when it is not a change this PC can carry out (a question, or words the reader does not know).
-pub(crate) fn read(text: &str, folder: &Path, shelf: usize) -> Option<Plan> {
-    let host = Folder { folder, shelf };
+pub(crate) fn read(text: &str, folder: &Path, shelf: usize, entries: &[Entry]) -> Option<Plan> {
+    let host = Folder {
+        folder,
+        shelf,
+        entries,
+    };
     reader().read(text, folder, &host)
 }
 
@@ -133,8 +140,13 @@ pub(crate) fn question(
     text: &str,
     folder: &Path,
     shelf: usize,
+    entries: &[Entry],
 ) -> Option<crate::basit_reader::Question> {
-    let host = Folder { folder, shelf };
+    let host = Folder {
+        folder,
+        shelf,
+        entries,
+    };
     reader().question(text, folder, &host)
 }
 
@@ -331,33 +343,30 @@ pub(crate) fn run(
     .detach();
 }
 
-/// The folder as the crate wants it: its entries, and the counts a question about it needs.
-fn listing_of(folder: &Path) -> Listing {
+/// The folder as the crate wants it: the entries the window shows, and the counts a question about
+/// them needs. The listing the explorer holds is the folder, so nothing is read here.
+fn listing_of(entries: &[Entry], folder: &Path) -> Listing {
     let mut listing = Listing {
         folder: Some(folder.to_path_buf()),
         ..Listing::default()
-    };
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        // A folder that could not be read is not a folder with nothing in it.
-        return listing;
     };
     let mut tally = Tally {
         seen: true,
         ..Tally::default()
     };
-    for entry in entries.flatten() {
-        let Ok(kind) = entry.file_type() else { continue };
-        let name = entry.file_name().to_string_lossy().into_owned();
+    for entry in entries {
+        let name = entry.name.to_string();
         let ext = Path::new(&name)
             .extension()
             .map(|ext| ext.to_string_lossy().to_lowercase())
             .unwrap_or_default();
-        tally.add(kind.is_dir(), &ext);
+        let is_folder = entry.kind.is_dir_like();
+        tally.add(is_folder, &ext);
         if listing.entries.len() < LISTED_MAX {
             listing.entries.push(Listed {
                 name,
-                folder: kind.is_dir(),
-                size: entry.metadata().map(|meta| meta.len()).unwrap_or(0),
+                folder: is_folder,
+                size: entry.size,
                 changed: String::new(),
                 ext,
             });
