@@ -304,8 +304,7 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
                 .extension()
                 .map(|ext| ext.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            (!stem.is_empty() && new_name.contains(&stem))
-                .then(|| (folder.join(&entry.name), ext))
+            (!stem.is_empty() && new_name.contains(&stem)).then(|| (folder.join(&entry.name), ext))
         })
         .collect();
     if found.len() != 1 {
