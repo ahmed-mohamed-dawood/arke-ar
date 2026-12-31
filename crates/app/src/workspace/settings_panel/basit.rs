@@ -108,6 +108,15 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             let entries = listed
                 .as_deref()
                 .map_or(&[][..], |entries| entries.as_slice());
+            #[cfg(test)]
+            eprintln!(
+                "basit_page click: folder={folder:?} listed={} entries={:?}",
+                listed.as_ref().map_or(usize::MAX, |entries| entries.len()),
+                entries
+                    .iter()
+                    .map(|entry| (entry.name.to_string(), entry.is_dir_like()))
+                    .collect::<Vec<_>>()
+            );
             let plan = crate::basit::read(&said, folder, shelf, entries);
             // A sentence that came back as no plan may still have been understood: the reader asks
             // which files, where to, or what name, and the page says that instead of «مش فاهم».
