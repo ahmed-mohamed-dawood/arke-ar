@@ -1,0 +1,60 @@
+diff --git a/crates/smart_assist/src/slots.rs b/crates/smart_assist/src/slots.rs
+index cb89eac..51e5698 100644
+--- a/crates/smart_assist/src/slots.rs
++++ b/crates/smart_assist/src/slots.rs
+@@ -282,7 +282,11 @@ mod tests {
+     #[test]
+     fn a_refusal_stops_the_question() {
+         for said in ["بلاش", "لا", "سيبها", "متعملش"] {
+-            assert_eq!(read(Asked::Destination, said, &[]), Some(Slot::Refused), "{said}");
++            assert_eq!(
++                read(Asked::Destination, said, &[]),
++                Some(Slot::Refused),
++                "{said}"
++            );
+         }
+     }
+ 
+@@ -291,7 +295,10 @@ mod tests {
+     #[test]
+     fn a_command_is_not_an_answer() {
+         assert_eq!(read(Asked::Destination, "امسح الصور", &[]), None);
+-        assert_eq!(read(Asked::Destination, "انقل الملفات للديسكتوب", &[]), None);
++        assert_eq!(
++            read(Asked::Destination, "انقل الملفات للديسكتوب", &[]),
++            None
++        );
+     }
+ 
+     /// Nothing said is nothing to read.
+diff --git a/crates/smart_assist/tests/atheer_corpus.rs b/crates/smart_assist/tests/atheer_corpus.rs
+index 57ca5f9..f35050f 100644
+--- a/crates/smart_assist/tests/atheer_corpus.rs
++++ b/crates/smart_assist/tests/atheer_corpus.rs
+@@ -13,7 +13,9 @@
+ //! than no answer, so `wrong` must be zero. `missed` is the room to grow.
+ 
+ use atheer_smart_assist::host::Listed;
+-use atheer_smart_assist::local::{count_answer, is_question, list_answer, name_answer, where_answer};
++use atheer_smart_assist::local::{
++    count_answer, is_question, list_answer, name_answer, where_answer,
++};
+ use atheer_smart_assist::prompt::Tally;
+ use atheer_smart_assist::settings::Lang;
+ 
+@@ -121,12 +123,9 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
+     let mut typos_total = 0;
+     for line in CORPUS.lines().skip(1) {
+         let mut parts = line.split('\t');
+-        let (Some(_section), Some(sentence), Some(label), Some(typo)) = (
+-            parts.next(),
+-            parts.next(),
+-            parts.next(),
+-            parts.next(),
+-        ) else {
++        let (Some(_section), Some(sentence), Some(label), Some(typo)) =
++            (parts.next(), parts.next(), parts.next(), parts.next())
++        else {
+             continue;
+         };
+         if label.starts_with("plan:") {
