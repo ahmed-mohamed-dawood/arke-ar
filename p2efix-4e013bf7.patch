@@ -1,0 +1,52 @@
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index e26a81c..cb984bf 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -32,9 +32,27 @@ fn press_right(cx: &mut VisualTestContext, id: &'static str) {
+ /// selector covers rather than its centre: a row stretches the width of the page while the control
+ /// inside it sits at one end, so the centre of a row is empty space.
+ fn press_at(cx: &mut VisualTestContext, id: &'static str, right: bool) {
+-    let bounds = cx
+-        .debug_bounds(id)
+-        .unwrap_or_else(|| panic!("no \"{id}\" on the page"));
++    let bounds = match cx.debug_bounds(id) {
++        Some(bounds) => bounds,
++        // A missing selector is the one failure that says nothing about what is on the page, so
++        // the message carries the whole picture: which of the page's own selectors were found.
++        None => {
++            let known = [
++                "basit-understand",
++                "basit-plan",
++                "basit-run",
++                "basit-confirm",
++                "basit-tick-0",
++                "basit-tick-1",
++                "basit-tick-2",
++            ];
++            let found: Vec<&str> = known
++                .into_iter()
++                .filter(|name| cx.debug_bounds(*name).is_some())
++                .collect();
++            panic!("no \"{id}\" on the page; the page shows {found:?}");
++        }
++    };
+     let x = if right {
+         bounds.right() - gpui::px(6.0)
+     } else {
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+index fcfff3f..6b96605 100644
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -107,7 +107,11 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+             .items_center()
+             .gap(theme::s_8())
+             .child(div().flex_1().min_w_0().child(command_field((&box_, false))))
+-            .child(understand),
++            .child(
++                div()
++                    .debug_selector(|| "basit-understand".to_owned())
++                    .child(understand),
++            ),
+     );
+     if no_folder {
+         // Not a sentence the reader did not understand: there was no folder to read it against.
