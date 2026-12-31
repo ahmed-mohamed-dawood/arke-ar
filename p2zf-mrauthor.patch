@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/merge-release.yml b/.github/workflows/merge-release.yml
+index 255530d..f6f31cd 100644
+--- a/.github/workflows/merge-release.yml
++++ b/.github/workflows/merge-release.yml
+@@ -90,7 +90,7 @@ jobs:
+           if git diff --cached --quiet; then
+             echo "::notice::nothing to apply; pushing the base as it stands"
+           else
+-            git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com \
++            git -c user.name="Ahmed Dawood" -c user.email="aiacu270@gmail.com" \
+               commit -m "${{ inputs.message }}"
+           fi
+           echo "::notice::tree ready: $(git rev-parse --short HEAD)"
