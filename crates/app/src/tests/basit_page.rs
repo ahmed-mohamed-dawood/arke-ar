@@ -97,16 +97,43 @@ fn say(cx: &mut VisualTestContext, sentence: &str) {
     });
     cx.run_until_parked();
     press_named(cx, &t!("basit.understand"));
+    // Reading a sentence lists the folder through the host, so the answer lands a beat later: the
+    // page is given that beat before a test reads it.
+    let deadline = Instant::now() + Duration::from_secs(20);
+    loop {
+        cx.run_until_parked();
+        let answered = cx.update(|_, cx| {
+            let store = BasitStore::global(cx).read(cx);
+            store.plan.is_some()
+                || store.unknown.is_some()
+                || store.question.is_some()
+                || store.no_folder
+        });
+        if answered || Instant::now() > deadline {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 /// The plan the page is showing.
 fn plan(cx: &mut VisualTestContext) -> atheer_smart_assist::plan::Plan {
     cx.update(|_, cx| {
-        BasitStore::global(cx)
-            .read(cx)
-            .plan
-            .clone()
-            .expect("the page is showing a plan")
+        let store = BasitStore::global(cx).read(cx);
+        let Some(plan) = store.plan.clone() else {
+            // The run summary drops the text after a panic location, so the page's own state is
+            // said here as well as in the panic.
+            eprintln!(
+                "basit_page plan: none; unknown={:?} question={:?} report={:?} no_folder={} folder={:?}",
+                store.unknown,
+                store.question.as_ref().map(|q| format!("{q:?}")),
+                store.report,
+                store.no_folder,
+                store.last_folder,
+            );
+            panic!("the page is showing a plan");
+        };
+        plan
     })
 }
 
@@ -120,10 +147,20 @@ fn said(cx: &mut VisualTestContext) -> Option<String> {
     cx.update(|_, cx| BasitStore::global(cx).read(cx).report.clone())
 }
 
-/// Whether any text on the page holds `want`.
+/// Whether any text on the page holds `want`. A miss says what the page does show, so a failing
+/// run is a diagnosis and not a guess.
 fn has_text(cx: &mut VisualTestContext, want: &str) -> bool {
     let screen = super::screen::Screen::read(cx);
-    screen.nodes().any(|node| node.label().contains(want))
+    let found = screen.nodes().any(|node| node.label().contains(want));
+    if !found {
+        let shown: Vec<String> = screen
+            .nodes()
+            .map(|node| node.label().to_owned())
+            .filter(|label| !label.trim().is_empty())
+            .collect();
+        eprintln!("basit_page text: no {want:?}; the page says {shown:?}");
+    }
+    found
 }
 
 /// Puts `paths` on the shelf.
