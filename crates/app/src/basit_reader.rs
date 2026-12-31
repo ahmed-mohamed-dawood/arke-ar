@@ -36,6 +36,12 @@ impl Basit {
 
 impl LocalReader for Basit {
     fn read(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+        // A rename the sentence gives in its own words: the tables read the verb and not the name
+        // («خلي اسم الملف تقرير 2027» comes back with no target and no name), so the name is read
+        // here, off the folder the person is looking at.
+        if let Some(plan) = rename_asked(text, folder, host) {
+            return Some(plan);
+        }
         // The order is `atheer_smart_assist::reader`, the same one `read_eval` measures: one copy,
         // so a measurement cannot describe an order the app no longer reads.
         match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
@@ -259,6 +265,70 @@ fn items_for(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<Vec<
         items.push(item(action));
     }
     Some(items)
+}
+
+/// «خلي اسم الملف تقرير 2027»: one file, renamed to a name the sentence says. The file is the one
+/// whose own name the new name is made of («تقرير» in «تقرير 2027»), and its extension is kept:
+/// a rename that drops ".txt" is a different file to every program that opens it. No match, or
+/// more than one, is not a guess this reader makes: the sentence goes on to the question the page
+/// asks in words.
+fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+    const VERBS: [&str; 6] = ["خلي", "غير", "سمي", "سميه", "سميها", "بدل"];
+    const OBJECTS: [&str; 4] = ["اسم", "الاسم", "اسمه", "اسمها"];
+    const OF_THE_FILE: [&str; 4] = ["الملف", "ملف", "الملفات", "الملفين"];
+    let said = basit::norm(text);
+    let words: Vec<&str> = said.split_whitespace().collect();
+    if !words.iter().any(|word| VERBS.contains(word)) {
+        return None;
+    }
+    let at = words.iter().position(|word| OBJECTS.contains(word))?;
+    let new_name = words[at + 1..]
+        .iter()
+        .skip_while(|word| OF_THE_FILE.contains(*word))
+        .copied()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let new_name = new_name.trim().to_owned();
+    if new_name.is_empty() {
+        return None;
+    }
+    let listing = host.listing();
+    let mut found: Vec<(PathBuf, String)> = listing
+        .entries
+        .iter()
+        .filter(|entry| !entry.folder)
+        .filter_map(|entry| {
+            let own = Path::new(&entry.name);
+            let stem = basit::norm(&own.file_stem()?.to_string_lossy());
+            let ext = own
+                .extension()
+                .map(|ext| ext.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            (!stem.is_empty() && new_name.contains(&stem))
+                .then(|| (folder.join(&entry.name), ext))
+        })
+        .collect();
+    if found.len() != 1 {
+        return None;
+    }
+    let (path, ext) = found.pop()?;
+    let name = if ext.is_empty() {
+        new_name
+    } else {
+        format!("{new_name}.{ext}")
+    };
+    Some(Plan {
+        summary: String::new(),
+        items: vec![item(Action {
+            kind: ActionKind::RenameFile,
+            path,
+            to: None,
+            name: Some(name),
+        })],
+        folder: Some(folder.to_path_buf()),
+        shelf_count: Some(host.shelf_count()),
+        ..Plan::default()
+    })
 }
 
 /// The name the sentence gave, when it gave one.
