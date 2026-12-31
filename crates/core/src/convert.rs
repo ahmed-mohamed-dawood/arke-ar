@@ -312,7 +312,7 @@ fn pdf_from_text(text: &str, page: PageSize) -> Result<Vec<u8>, Error> {
                     number(TEXT_LEADING),
                     number(TEXT_MARGIN),
                     number(y)
-                ));
+                );
             }
             stream.push_str(&hex_string(&piece)?);
             stream.push_str(" Tj\nT*\n");
