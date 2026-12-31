@@ -1,0 +1,182 @@
+diff --git a/crates/app/src/basit.rs b/crates/app/src/basit.rs
+--- a/crates/app/src/basit.rs
++++ b/crates/app/src/basit.rs
+@@ -13,6 +13,7 @@
+ use std::sync::{Arc, OnceLock};
+ use std::time::Duration;
+ 
++use atheer_core::Entry;
+ use atheer_smart_assist::host::{Found, Host, Listed, Listing};
+ use atheer_smart_assist::local::LocalReader as _;
+ use atheer_smart_assist::plan::Plan;
+@@ -70,15 +71,18 @@
+     READER.get_or_init(crate::basit_reader::Basit::embedded)
+ }
+ 
+-/// The open folder as the reader asks for it: read from the disk here, never by the crate.
++/// The open folder as the reader asks for it: the entries the window is already showing, never a
++/// read of its own. The reader then sees what the person sees, a sentence never waits on a folder,
++/// and the window's own thread never touches the disk (which the app forbids).
+ pub(crate) struct Folder<'a> {
+     folder: &'a Path,
+     shelf: usize,
++    entries: &'a [Entry],
+ }
+ 
+ impl Host for Folder<'_> {
+     fn listing(&self) -> Listing {
+-        listing_of(self.folder)
++        listing_of(self.entries, self.folder)
+     }
+ 
+     fn search(&self, _filter: &atheer_smart_assist::host::Filter) -> Vec<Found> {
+@@ -93,17 +97,16 @@
+     }
+ 
+     fn exists(&self, path: &Path) -> bool {
++        // One stat, not a listing: a destination outside the open folder is still a place this PC
++        // can take a file to.
+         path.exists()
+     }
+ 
+     fn folders(&self) -> Vec<PathBuf> {
+-        let Ok(entries) = std::fs::read_dir(self.folder) else {
+-            return Vec::new();
+-        };
+-        entries
+-            .flatten()
+-            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+-            .map(|entry| entry.path())
++        self.entries
++            .iter()
++            .filter(|entry| entry.kind.is_dir_like())
++            .map(|entry| self.folder.join(&*entry.name))
+             .collect()
+     }
+ 
+@@ -121,8 +124,12 @@
+ 
+ /// One sentence, read without a model and without the network: the plan it asks for, or `None`
+ /// when it is not a change this PC can carry out (a question, or words the reader does not know).
+-pub(crate) fn read(text: &str, folder: &Path, shelf: usize) -> Option<Plan> {
+-    let host = Folder { folder, shelf };
++pub(crate) fn read(text: &str, folder: &Path, shelf: usize, entries: &[Entry]) -> Option<Plan> {
++    let host = Folder {
++        folder,
++        shelf,
++        entries,
++    };
+     reader().read(text, folder, &host)
+ }
+ 
+@@ -133,8 +140,13 @@
+     text: &str,
+     folder: &Path,
+     shelf: usize,
++    entries: &[Entry],
+ ) -> Option<crate::basit_reader::Question> {
+-    let host = Folder { folder, shelf };
++    let host = Folder {
++        folder,
++        shelf,
++        entries,
++    };
+     reader().question(text, folder, &host)
+ }
+ 
+@@ -331,33 +343,30 @@
+     .detach();
+ }
+ 
+-/// The folder as the crate wants it: its entries, and the counts a question about it needs.
+-fn listing_of(folder: &Path) -> Listing {
++/// The folder as the crate wants it: the entries the window shows, and the counts a question about
++/// them needs. The listing the explorer holds is the folder, so nothing is read here.
++fn listing_of(entries: &[Entry], folder: &Path) -> Listing {
+     let mut listing = Listing {
+         folder: Some(folder.to_path_buf()),
+         ..Listing::default()
+     };
+-    let Ok(entries) = std::fs::read_dir(folder) else {
+-        // A folder that could not be read is not a folder with nothing in it.
+-        return listing;
+-    };
+     let mut tally = Tally {
+         seen: true,
+         ..Tally::default()
+     };
+-    for entry in entries.flatten() {
+-        let Ok(kind) = entry.file_type() else { continue };
+-        let name = entry.file_name().to_string_lossy().into_owned();
++    for entry in entries {
++        let name = entry.name.to_string();
+         let ext = Path::new(&name)
+             .extension()
+             .map(|ext| ext.to_string_lossy().to_lowercase())
+             .unwrap_or_default();
+-        tally.add(kind.is_dir(), &ext);
++        let is_folder = entry.kind.is_dir_like();
++        tally.add(is_folder, &ext);
+         if listing.entries.len() < LISTED_MAX {
+             listing.entries.push(Listed {
+                 name,
+-                folder: kind.is_dir(),
+-                size: entry.metadata().map(|meta| meta.len()).unwrap_or(0),
++                folder: is_folder,
++                size: entry.size,
+                 changed: String::new(),
+                 ext,
+             });
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -8,6 +8,8 @@
+ //! network, so everything it can be told is here — the mode it works in, whether a change may run
+ //! without its card, whether the bin may be offered, and whether it may read a file's contents.
+ 
++use std::sync::Arc;
++
+ use atheer_smart_assist::plan::{ActionKind, BigReason, Confirmation, Plan};
+ use atheer_smart_assist::settings::{PermissionMode, Settings};
+ use atheer_ui::a11y::A11yExt as _;
+@@ -57,6 +59,16 @@
+     let folder = crate::basit::folder_for(open, remembered.as_ref());
+     let shelf = crate::shelf::ShelfStore::global_ref(cx)
+         .map_or(0, |shelf| shelf.shelf().items().len());
++    // The entries the window is showing for that folder: the reader reads the sentence against
++    // what the person sees, and nothing on this page reads the disk on the window's thread.
++    let listed = p.panel.workspace.upgrade().and_then(|workspace| {
++        let view = workspace.read(cx).active_view().clone();
++        let view = view.read(cx);
++        view.model
++            .as_ref()
++            .filter(|model| Some(model.path.as_path()) == folder.as_deref())
++            .map(|model| Arc::clone(&model.entries))
++    });
+     let understand = Button::new(
+         SharedString::from("basit-understand"),
+         t!("basit.understand").into_owned(),
+@@ -64,6 +76,7 @@
+     .on_click({
+         let box_ = box_.clone();
+         let folder = folder.clone();
++        let listed = listed.clone();
+         move |_, _, cx| {
+             let said = box_.read(cx).text().to_owned();
+             let said = said.trim().to_owned();
+@@ -76,12 +89,13 @@
+             };
+             BasitStore::global(cx)
+                 .update(cx, |store, _| store.remember_folder(folder.to_path_buf()));
+-            let plan = crate::basit::read(&said, folder, shelf);
++            let entries = listed.as_deref().map_or(&[][..], |entries| entries.as_slice());
++            let plan = crate::basit::read(&said, folder, shelf, entries);
+             // A sentence that came back as no plan may still have been understood: the reader asks
+             // which files, where to, or what name, and the page says that instead of «مش فاهم».
+             let question = match plan {
+                 Some(_) => None,
+-                None => crate::basit::question(&said, folder, shelf),
++                None => crate::basit::question(&said, folder, shelf, entries),
+             };
+             BasitStore::global(cx)
+                 .update(cx, |store, cx| store.set_plan(plan, said, question, cx));
