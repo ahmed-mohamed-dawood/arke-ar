@@ -1,0 +1,21 @@
+diff --git a/crates/app/src/basit.rs b/crates/app/src/basit.rs
+--- a/crates/app/src/basit.rs
++++ b/crates/app/src/basit.rs
+@@ -105,7 +105,7 @@
+     fn folders(&self) -> Vec<PathBuf> {
+         self.entries
+             .iter()
+-            .filter(|entry| entry.kind.is_dir_like())
++            .filter(|entry| entry.is_dir_like())
+             .map(|entry| self.folder.join(&*entry.name))
+             .collect()
+     }
+@@ -360,7 +360,7 @@
+             .extension()
+             .map(|ext| ext.to_string_lossy().to_lowercase())
+             .unwrap_or_default();
+-        let is_folder = entry.kind.is_dir_like();
++        let is_folder = entry.is_dir_like();
+         tally.add(is_folder, &ext);
+         if listing.entries.len() < LISTED_MAX {
+             listing.entries.push(Listed {
