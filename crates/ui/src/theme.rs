@@ -205,18 +205,25 @@ pub enum BackdropScope {
 }
 
 /// Where the picture shows now.
-static BACKDROP_SCOPE: parking_lot::RwLock<BackdropScope> = parking_lot::RwLock::new(BackdropScope::Both);
+static BACKDROP_SCOPE: parking_lot::RwLock<BackdropScope> =
+    parking_lot::RwLock::new(BackdropScope::Both);
 
 /// Whether the picture shows under the file list.
 pub fn backdrop_on_files() -> bool {
     backdrop_video()
-        || matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Files)
+        || matches!(
+            *BACKDROP_SCOPE.read(),
+            BackdropScope::Both | BackdropScope::Files
+        )
 }
 
 /// Whether the picture shows under the pages.
 pub fn backdrop_on_pages() -> bool {
     backdrop_video()
-        || matches!(*BACKDROP_SCOPE.read(), BackdropScope::Both | BackdropScope::Pages)
+        || matches!(
+            *BACKDROP_SCOPE.read(),
+            BackdropScope::Both | BackdropScope::Pages
+        )
 }
 
 /// Sets where the picture shows. Returns whether it changed.
@@ -1293,7 +1300,10 @@ fn pack(c: Rgba) -> u32 {
 /// Same contrast against the paper also means text on the wash reads the same. `atheer` is the
 /// strength Atheer orange has there.
 fn wash_strength(signal: Rgba, palette: &Palette, atheer: f32) -> f32 {
-    let target = contrast(mix(palette.surface, palette.signal, atheer), palette.surface);
+    let target = contrast(
+        mix(palette.surface, palette.signal, atheer),
+        palette.surface,
+    );
     let (mut low, mut high) = (atheer * 0.5, atheer * 2.);
     for _ in 0..16 {
         let mid = f32::midpoint(low, high);
@@ -2067,7 +2077,10 @@ pub fn glass_fill(glass: Glass, percent: u8) -> Rgba {
         Glass::Paper => surface(),
         // Enough of a veil to hold the words on a bright desktop, little enough that the picture
         // behind is read as it is.
-        Glass::Clear => alpha(hex(0xf2f2f4), CLEAR_GLASS * f32::from(percent.min(100)) / 100.),
+        Glass::Clear => alpha(
+            hex(0xf2f2f4),
+            CLEAR_GLASS * f32::from(percent.min(100)) / 100.,
+        ),
         Glass::White => dock_glass(false, percent),
         Glass::Dark => dock_glass(true, percent),
     }
