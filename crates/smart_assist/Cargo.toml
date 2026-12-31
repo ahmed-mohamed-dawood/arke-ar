@@ -23,12 +23,10 @@ doctest = false
 prank = []
 
 [dependencies]
-log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # The samples a Batch Rename pattern is checked against before the user sees it
 regex.workspace = true
-parking_lot.workspace = true
 # The reader's own grammar: `src/reader.rs` is the order the app reads a sentence in, and the last
 # stage of that order is the grammar's own reading. It is a dependency and not a dev-dependency
 # because the order lives here now, and `read_eval` measures the same order instead of a copy of it.
