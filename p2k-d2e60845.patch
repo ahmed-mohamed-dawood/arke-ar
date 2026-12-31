@@ -1,0 +1,158 @@
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -10,6 +10,7 @@
+ use super::*;
+ use crate::basit::BasitStore;
+ use crate::shelf::ShelfStore;
++use crate::workspace::OpenSettings;
+ use std::path::PathBuf;
+ 
+ /// The folder the sentences are read in, and the one the page keeps as its last.
+@@ -136,6 +137,19 @@
+     cx.run_until_parked();
+ }
+ 
++/// The window with a real Workspace in it, which is what Settings needs: `setup` draws a bare
++/// pane, and Settings is a tab of the window, so a page opened in it is never on that screen.
++fn window_for<'a>(
++    cx: &'a mut TestAppContext,
++    fs: Arc<FakeFs>,
++    shell: Arc<FakeShell>,
++    start: &str,
++) -> (Entity<Explorer>, &'a mut VisualTestContext) {
++    let (workspace, cx) = setup_workspace_with(cx, fs, shell, start);
++    let view = workspace.update(cx, |workspace, _| workspace.active_view().clone());
++    (view, cx)
++}
++
+ /// Opens بسيط's page in the settings and waits for it to draw.
+ ///
+ /// A screen reader is connected first: the page is pressed through the accessibility tree, and the
+@@ -144,9 +158,24 @@
+ fn open_the_page(cx: &mut VisualTestContext) {
+     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
+     cx.simulate_a11y_activation();
+-    // The app's own way in, the bubble's double click: `OpenSettings` alone opens Settings on the
+-    // page it was last left on, and this test reads بسيط's page.
+-    cx.update(|_, cx| crate::workspace::open_basit(cx));
++    // Settings opens as its own tab of the window, on the page it was last left on; the reader's
++    // page is then pressed by the name a screen reader reads for its category (`basit.title`).
++    cx.dispatch_action(OpenSettings);
++    cx.run_until_parked();
++    let tree = tree(cx);
++    let title = t!("basit.title");
++    let node = nodes(&tree)
++        .find(|node| role(node) == "Tab" && label(node) == title.as_ref())
++        .unwrap_or_else(|| {
++            let shown: Vec<String> = nodes(&tree)
++                .filter(|node| role(node) == "Tab")
++                .map(|node| label(node).to_owned())
++                .collect();
++            // The run summary drops the text after a panic location, so the tabs are said here too.
++            eprintln!("basit_page open: no category {title:?}; the tabs are {shown:?}");
++            panic!("no settings category named {title:?}; the tabs are {shown:?}");
++        });
++    cx.simulate_a11y_action(node_id(node), gpui::AccessibleAction::Click);
+     cx.run_until_parked();
+ }
+ 
+@@ -156,7 +185,7 @@
+     let fs = FakeFs::new();
+     fs.insert_dir(AT, vec![file("a.txt", 1)]);
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+     open_the_page(cx);
+ 
+@@ -178,7 +207,7 @@
+     let fs = FakeFs::new();
+     fs.insert_dir(AT, vec![file("a.txt", 1), file("b.txt", 1)]);
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+     hold(cx, &[r"C:\one\a.txt", r"C:\one\b.txt"]);
+     assert_eq!(held(cx), 2);
+@@ -201,7 +230,7 @@
+     let fs = FakeFs::new();
+     fs.insert_dir(AT, vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)]);
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+     hold(cx, &[r"C:\one\a.txt", r"C:\one\b.txt", r"C:\one\c.txt"]);
+     assert_eq!(held(cx), 3);
+@@ -230,7 +259,7 @@
+         ],
+     );
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+     open_the_page(cx);
+ 
+@@ -258,7 +287,7 @@
+     let fs = FakeFs::new();
+     fs.insert_dir(AT, vec![file("a.txt", 1), dir("الصور")]);
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+     open_the_page(cx);
+ 
+@@ -287,7 +316,7 @@
+         ],
+     );
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+     open_the_page(cx);
+ 
+@@ -318,7 +347,7 @@
+     let fs = FakeFs::new();
+     fs.insert_dir(AT, vec![file("تقرير.txt", 10), file("b.txt", 10)]);
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+     open_the_page(cx);
+ 
+@@ -348,7 +377,7 @@
+         vec![file("backup.zip", 10), file("تقرير.txt", 10), dir("الارشيف")],
+     );
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+     open_the_page(cx);
+ 
+@@ -375,7 +404,7 @@
+     let fs = FakeFs::new();
+     fs.insert_dir(AT, vec![file("a.txt", 1)]);
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+     open_the_page(cx);
+ 
+@@ -393,7 +422,7 @@
+     let fs = FakeFs::new();
+     fs.insert_dir(AT, vec![file("a.txt", 1)]);
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), AT);
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+     open_the_page(cx);
+ 
+@@ -418,7 +447,7 @@
+     fs.insert_dir(r"C:\one", vec![file("a.txt", 1)]);
+     fs.insert_dir(r"C:\two", vec![file("b.txt", 1)]);
+     let shell = Arc::new(FakeShell::default());
+-    let (view, cx) = setup(cx, fs, Arc::clone(&shell), r"C:\one");
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), r"C:\one");
+     wait_until(cx, &view, "load", loaded(r"C:\one"));
+     // A second folder, so there is somewhere to go back to.
+     view.update(cx, |view, cx| {
