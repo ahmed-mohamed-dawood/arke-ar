@@ -1,0 +1,26 @@
+From afb2486f5e0ec33df6a1a2e7e1a2782beae297f0 Mon Sep 17 00:00:00 2001
+From: Ahmed Dawood <ahmed.mohamed.dawood@gmail.com>
+Date: Fri, 1 Jan 2027 01:08:31 +0200
+Subject: [PATCH] core: the folder a split part names is made when it is
+ missing, not before
+
+---
+ crates/core/src/split_file.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/crates/core/src/split_file.rs b/crates/core/src/split_file.rs
+index ed638e09..3dbc03e4 100644
+--- a/crates/core/src/split_file.rs
++++ b/crates/core/src/split_file.rs
+@@ -188,7 +188,7 @@ pub fn split_reporting(
+         .file_name()
+         .map(|name| name.to_string_lossy().into_owned())
+         .ok_or(SplitError::BadSize)?;
+-    let folder = source.parent().unwrap_or(Path::new("."));
++    let folder = source.parent().unwrap_or_else(|| Path::new("."));
+ 
+     let mut reader = File::open(source)?;
+     let mut manifest = Manifest {
+-- 
+2.34.1
+
