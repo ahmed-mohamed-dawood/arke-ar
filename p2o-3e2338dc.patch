@@ -1,0 +1,11 @@
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -10,6 +10,7 @@
+ 
+ use atheer_smart_assist::plan::{ActionKind, BigReason, Confirmation, Plan};
+ use atheer_smart_assist::settings::{PermissionMode, Settings};
++use atheer_ui::a11y::A11yExt as _;
+ use atheer_ui::components::button::Button;
+ use atheer_ui::components::checkbox::Checkbox;
+ use atheer_ui::components::segmented::segment;
