@@ -155,7 +155,9 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
         }
         match (&expected, &did) {
             (Did::Nothing, _) => {
-                wrong.push(format!("{sentence} -> answered, but this one needs the model"));
+                wrong.push(format!(
+                    "{sentence} -> answered, but this one needs the model"
+                ));
             }
             (_, Did::Nothing) => {
                 missed += 1;
@@ -163,7 +165,9 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
             }
             _ => {
                 // Answered, but by the wrong part: a name question counted, a count named.
-                wrong.push(format!("{sentence} -> {did:?} answered, {expected:?} was the answer"));
+                wrong.push(format!(
+                    "{sentence} -> {did:?} answered, {expected:?} was the answer"
+                ));
             }
         }
     }
