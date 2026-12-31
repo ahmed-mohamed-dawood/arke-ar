@@ -65,6 +65,20 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     // open view, and a view of its own has no listing.
     let listed = p.panel.workspace.upgrade().and_then(|workspace| {
         let workspace = workspace.read(cx);
+        #[cfg(test)]
+        {
+            let seen: Vec<(Option<std::path::PathBuf>, usize)> = workspace
+                .tab_views()
+                .map(|view| {
+                    let view = view.read(cx);
+                    (
+                        view.model.as_ref().map(|model| model.path.clone()),
+                        view.model.as_ref().map_or(0, |model| model.entries.len()),
+                    )
+                })
+                .collect();
+            eprintln!("basit_page tabs: {seen:?} folder={folder:?}");
+        }
         workspace.tab_views().find_map(|view| {
             let view = view.read(cx);
             let model = view.model.as_ref()?;
