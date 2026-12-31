@@ -1,0 +1,46 @@
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -10,6 +10,7 @@
+ 
+ use atheer_smart_assist::plan::{ActionKind, BigReason, Confirmation, Plan};
+ use atheer_smart_assist::settings::{PermissionMode, Settings};
++use atheer_ui::a11y::A11yExt as _;
+ use atheer_ui::components::button::Button;
+ use atheer_ui::components::checkbox::Checkbox;
+ use atheer_ui::components::segmented::segment;
+@@ -479,14 +480,29 @@
+     let mut track = div().flex().flex_wrap().items_center().gap(theme::s_2());
+     for (ix, (value, label)) in options.into_iter().enumerate() {
+         let on = value == current;
+-        let button = Button::new(SharedString::from(format!("basit-mode-{ix}")), label).on_click(
+-            move |_, _, cx| {
++        // A segment of its own, not a `Button`: `segment` brings the wash and the hover, and a
++        // button brings a hover of its own, which leaves the element with two (gpui's `hover`
++        // takes one, and says so in a debug build).
++        let choice = div()
++            .id(("basit-mode", ix))
++            .a11y(gpui::Role::RadioButton, label.clone())
++            .aria_toggled(crate::a11y::toggled(on))
++            .h(theme::h_row_side())
++            .px(theme::s_12())
++            .flex()
++            .items_center()
++            .justify_center()
++            .cursor_pointer()
++            .rounded(theme::r_8())
++            .text_size(theme::fs_12())
++            .map(|d| segment(d, on, theme::text_muted()))
++            .child(SharedString::from(label))
++            .on_click(move |_, _, cx| {
+                 BasitStore::global(cx).update(cx, |store, cx| {
+                     store.change(|st| st.mode = value, cx);
+                 });
+-            },
+-        );
+-        track = track.child(segment(button.into_div(), on, theme::text_muted()));
++            });
++        track = track.child(choice);
+     }
+     rows::row_with(
+         Icon::Bolt,
