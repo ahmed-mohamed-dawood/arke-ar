@@ -1,0 +1,49 @@
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -150,13 +150,15 @@
+ /// Whether any text on the page holds `want`. A miss says what the page does show, so a failing
+ /// run is a diagnosis and not a guess.
+ fn has_text(cx: &mut VisualTestContext, want: &str) -> bool {
+-    let screen = super::screen::Screen::read(cx);
+-    let found = screen.nodes().any(|node| node.label().contains(want));
++    // Read from the accessibility tree, the same route the controls are pressed through: this page
++    // is drawn by the window, and what it says is a label there.
++    let tree = tree(cx);
++    let found = nodes(&tree).any(|node| label(node).contains(want));
+     if !found {
+-        let shown: Vec<String> = screen
+-            .nodes()
+-            .map(|node| node.label().to_owned())
++        let shown: Vec<String> = nodes(&tree)
++            .map(label)
+             .filter(|label| !label.trim().is_empty())
++            .map(str::to_owned)
+             .collect();
+         eprintln!("basit_page text: no {want:?}; the page says {shown:?}");
+     }
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -61,13 +61,15 @@
+         .map_or(0, |shelf| shelf.shelf().items().len());
+     // The entries the window is showing for that folder: the reader reads the sentence against
+     // what the person sees, and nothing on this page reads the disk on the window's thread.
++    // The tab on that folder, not the open view: while this page is drawn the settings are the
++    // open view, and a view of its own has no listing.
+     let listed = p.panel.workspace.upgrade().and_then(|workspace| {
+-        let view = workspace.read(cx).active_view().clone();
+-        let view = view.read(cx);
+-        view.model
+-            .as_ref()
+-            .filter(|model| Some(model.path.as_path()) == folder.as_deref())
+-            .map(|model| Arc::clone(&model.entries))
++        let workspace = workspace.read(cx);
++        workspace.tab_views().find_map(|view| {
++            let view = view.read(cx);
++            let model = view.model.as_ref()?;
++            (Some(model.path.as_path()) == folder.as_deref()).then(|| Arc::clone(&model.entries))
++        })
+     });
+     let understand = Button::new(
+         SharedString::from("basit-understand"),
