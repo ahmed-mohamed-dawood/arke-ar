@@ -840,8 +840,8 @@ impl Workspace {
         this
     }
 
-    /// Active pane of each tab.
-    #[cfg(test)]
+    /// Active pane of each tab. The settings page reads it too: while the settings are the
+    /// open view, the listing on screen belongs to the tab on that folder, not to the open view.
     pub(crate) fn tab_views(&self) -> impl Iterator<Item = &Entity<Explorer>> {
         self.tabs.iter().map(Tab::view)
     }
