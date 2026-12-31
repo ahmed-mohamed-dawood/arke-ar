@@ -135,7 +135,13 @@ fn hold(cx: &mut VisualTestContext, paths: &[&str]) {
 }
 
 /// Opens بسيط's page in the settings and waits for it to draw.
+///
+/// A screen reader is connected first: the page is pressed through the accessibility tree, and the
+/// tree is only built while one is connected (`a11y_tree::window` does the same before it reads).
+/// The window is given a size a settings page fits in, so a control is on screen and not clipped.
 fn open_the_page(cx: &mut VisualTestContext) {
+    cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
+    cx.simulate_a11y_activation();
     cx.dispatch_action(OpenSettings);
     cx.run_until_parked();
 }
