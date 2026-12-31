@@ -1,0 +1,30 @@
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index 7348ae4..4553428 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -153,12 +153,22 @@ fn has_text(cx: &mut VisualTestContext, want: &str) -> bool {
+     // Read from the accessibility tree, the same route the controls are pressed through: this page
+     // is drawn by the window, and what it says is a label there.
+     let tree = tree(cx);
+-    let found = nodes(&tree).any(|node| label(node).contains(want));
++    // A line the page writes is a Label whose text is its value, not its name: the same field
++    // `a11y_tree` reads for a control's value. A button says what it does in its name, so both
++    // are read here.
++    let said = |node: &serde_json::Value| -> String {
++        let value = node["aria"]["value"].as_str().unwrap_or_default();
++        if value.trim().is_empty() {
++            label(node).to_owned()
++        } else {
++            value.to_owned()
++        }
++    };
++    let found = nodes(&tree).any(|node| said(node).contains(want));
+     if !found {
+         let shown: Vec<String> = nodes(&tree)
+-            .map(label)
++            .map(|node| said(node))
+             .filter(|label| !label.trim().is_empty())
+-            .map(str::to_owned)
+             .collect();
+         eprintln!("basit_page text: no {want:?}; the page says {shown:?}");
+     }
