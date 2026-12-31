@@ -188,7 +188,7 @@ pub fn split_reporting(
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .ok_or(SplitError::BadSize)?;
-    let folder = source.parent().unwrap_or(Path::new("."));
+    let folder = source.parent().unwrap_or_else(|| Path::new("."));
 
     let mut reader = File::open(source)?;
     let mut manifest = Manifest {
