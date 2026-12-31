@@ -177,7 +177,7 @@ fn grammar(decision: Decision, text: &str, folder: &Path, host: &dyn Host) -> Op
         if ir.exec_id.as_deref() == Some("create_folder") && !folder_is_asked_for(text, named(ir)) {
             return None;
         }
-        items.extend(items_for(ir, folder)?);
+        items.extend(items_for(ir, folder, host, text)?);
     }
     if items.is_empty() {
         return None;
@@ -212,7 +212,7 @@ fn item(action: Action) -> PlanItem {
 
 /// One step as the card's rows, or `None` when the step cannot be made into files this PC can
 /// name exactly: a plan that guesses is worse than a question.
-fn items_for(ir: &Ir, folder: &Path) -> Option<Vec<PlanItem>> {
+fn items_for(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<Vec<PlanItem>> {
     let kind = match ir.exec_id.as_deref() {
         Some("move_file") => ActionKind::MoveFile,
         Some("move_to_trash") => ActionKind::MoveToTrash,
@@ -232,8 +232,8 @@ fn items_for(ir: &Ir, folder: &Path) -> Option<Vec<PlanItem>> {
             name: None,
         })]);
     }
-    let targets = files_for(ir, folder, kind)?;
-    let to = destination(ir, folder);
+    let targets = files_for(ir, folder, kind, host)?;
+    let to = destination(ir, folder, host, text);
     let mut items = Vec::new();
     for path in targets {
         let action = match kind {
@@ -278,17 +278,22 @@ fn scope_path(ir: &Ir, folder: &Path) -> Option<PathBuf> {
 }
 
 /// Where a move goes: a folder named in the sentence, or the Recycle Bin.
-fn destination(ir: &Ir, folder: &Path) -> Option<PathBuf> {
+fn destination(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<PathBuf> {
     let target = ir.target.first()?;
     match target.as_str() {
         "recycle" => None,
         other => {
             let name = other.strip_prefix("folder.").unwrap_or(other);
             // A folder in front of the person wins over the one Windows keeps: «لفولدر الصور»
-            // said in a folder that holds «الصور» means that one. With no such folder the place
-            // the word names is the real one (Pictures, Documents), and only then is the word
-            // taken as a name inside this folder.
-            if let Some(local) = folder_named(folder, name) {
+            // said in a folder that holds «الصور» means that one. The table reads «الصور» as the
+            // place it names ("pictures"), so the sentence's own word is looked for as well: the
+            // folder the person can see is the one they meant. With no such folder the place the
+            // word names is the real one (Pictures, Documents), and only then is the word taken
+            // as a name inside this folder.
+            if let Some(local) = folder_named(folder, name, host) {
+                return Some(local);
+            }
+            if let Some(local) = folder_in_front(folder, text, host) {
                 return Some(local);
             }
             if let Some(place) = atheer_smart_assist::registry::place_named(name, folder) {
@@ -303,33 +308,49 @@ fn destination(ir: &Ir, folder: &Path) -> Option<PathBuf> {
 
 /// The folder in `folder` whose name is `name`, compared the way the grammar reads Arabic: «الصور»
 /// finds «الصور», and «صور» finds it too.
-fn folder_named(folder: &Path, name: &str) -> Option<PathBuf> {
+fn folder_named(folder: &Path, name: &str, host: &dyn Host) -> Option<PathBuf> {
     let wanted = basit::norm(name);
     if wanted.is_empty() {
         return None;
     }
-    let entries = std::fs::read_dir(folder).ok()?;
-    for entry in entries.flatten() {
-        if !entry.file_type().map(|kind| kind.is_dir()).unwrap_or(false) {
-            continue;
-        }
-        let own = entry.file_name().to_string_lossy().into_owned();
-        if basit::norm(&own) == wanted {
-            return Some(entry.path());
+    let listing = host.listing();
+    for entry in listing.entries.iter().filter(|entry| entry.folder) {
+        if basit::norm(&entry.name) == wanted {
+            return Some(folder.join(&entry.name));
         }
     }
     None
 }
 
+/// The folder in front of the person whose own name the sentence says: «لفولدر الصور» in a folder
+/// that holds «الصور» means that folder, whatever the table called the place it names. The listing
+/// is the window's, so nothing here reads the disk on the window's thread.
+fn folder_in_front(folder: &Path, text: &str, host: &dyn Host) -> Option<PathBuf> {
+    let said = basit::norm(text);
+    let listing = host.listing();
+    listing
+        .entries
+        .iter()
+        .filter(|entry| entry.folder)
+        .find(|entry| {
+            let name = basit::norm(&entry.name);
+            !name.is_empty() && said.contains(&name)
+        })
+        .map(|entry| folder.join(&entry.name))
+}
+
 /// The files the sentence names, exactly: one name, one extension, or one type. A sentence that
 /// could mean several files is not read here: the model (or a question) does that better than a
 /// guess that touches the wrong file.
-fn files_for(ir: &Ir, folder: &Path, kind: ActionKind) -> Option<Vec<PathBuf>> {
-    let entries = std::fs::read_dir(folder).ok()?;
-    let names: Vec<PathBuf> = entries
-        .filter_map(|entry| entry.ok())
-        .map(|entry| entry.path())
-        .filter(|path| path.is_file())
+fn files_for(ir: &Ir, folder: &Path, kind: ActionKind, host: &dyn Host) -> Option<Vec<PathBuf>> {
+    // The files the window is showing for that folder: the same list the page draws, so a sentence
+    // is read against what the person can see and nothing reads the disk on the window's thread.
+    let listing = host.listing();
+    let names: Vec<PathBuf> = listing
+        .entries
+        .iter()
+        .filter(|entry| !entry.folder)
+        .map(|entry| folder.join(&entry.name))
         .collect();
     if let Some((how, name)) = &ir.name {
         match how.as_str() {
