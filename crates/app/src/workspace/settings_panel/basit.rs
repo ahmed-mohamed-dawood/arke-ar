@@ -138,6 +138,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     };
     body = body.child(
         div()
+            .id("basit-folder-line")
             .text_size(theme::fs_12())
             .text_color(theme::text_muted())
             .a11y_text_only({
@@ -165,6 +166,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         let line = t!("basit.no_folder").into_owned();
         body = body.child(
             div()
+                .id("basit-no-folder")
                 .text_size(theme::fs_12())
                 .text_color(theme::text_muted())
                 .a11y_text_only({
@@ -207,6 +209,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         let line = t!("shelf.nothing_held").into_owned();
         body = body.child(
             div()
+                .id("basit-empty-shelf")
                 .text_size(theme::fs_12())
                 .text_color(theme::text_muted())
                 .a11y_text_only({

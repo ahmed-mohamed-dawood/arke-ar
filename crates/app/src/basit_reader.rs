@@ -67,7 +67,7 @@ impl Basit {
             // nothing of the kind, or the destination is not a folder this PC has. Said in words,
             // because neither is a sentence the reader failed to understand.
             atheer_smart_assist::reader::Reading::Grammar(Decision::Full(ir)) => {
-                no_plan_reason(&ir, folder)
+                no_plan_reason(&ir, folder, host, text)
             }
             _ => None,
         }
@@ -75,21 +75,21 @@ impl Basit {
 }
 
 /// Why a sentence that read as a change to files made no plan, in the page's words.
-fn no_plan_reason(ir: &Ir, folder: &Path) -> Option<Question> {
+fn no_plan_reason(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<Question> {
     let exec = ir.exec_id.as_deref()?;
     if !matches!(exec, "move_file" | "move_to_trash" | "rename_file") {
         return None;
     }
     // Counted with the rule that takes every file of a kind: a rename of several is still several
     // files the sentence is about.
-    let found = files_for(ir, folder, ActionKind::MoveFile);
+    let found = files_for(ir, folder, ActionKind::MoveFile, host);
     let Some(found) = found else {
         return Some(Question::NoFiles);
     };
     if exec == "rename_file" && found.len() > 1 {
         return Some(Question::Which);
     }
-    if exec == "move_file" && destination(ir, folder).is_none() {
+    if exec == "move_file" && destination(ir, folder, host, text).is_none() {
         return Some(Question::NoWhere);
     }
     None
