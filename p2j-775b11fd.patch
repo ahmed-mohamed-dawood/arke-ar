@@ -1,0 +1,23 @@
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index f65bc2d..4c2fae8 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -10,7 +10,6 @@
+ use super::*;
+ use crate::basit::BasitStore;
+ use crate::shelf::ShelfStore;
+-use crate::workspace::OpenSettings;
+ use std::path::PathBuf;
+ 
+ /// The folder the sentences are read in, and the one the page keeps as its last.
+@@ -145,7 +144,9 @@ fn hold(cx: &mut VisualTestContext, paths: &[&str]) {
+ fn open_the_page(cx: &mut VisualTestContext) {
+     cx.simulate_resize(gpui::size(gpui::px(1200.), gpui::px(900.)));
+     cx.simulate_a11y_activation();
+-    cx.dispatch_action(OpenSettings);
++    // The app's own way in, the bubble's double click: `OpenSettings` alone opens Settings on the
++    // page it was last left on, and this test reads بسيط's page.
++    cx.update(|_, cx| crate::workspace::open_basit(cx));
+     cx.run_until_parked();
+ }
+ 
