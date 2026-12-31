@@ -150,13 +150,15 @@ fn said(cx: &mut VisualTestContext) -> Option<String> {
 /// Whether any text on the page holds `want`. A miss says what the page does show, so a failing
 /// run is a diagnosis and not a guess.
 fn has_text(cx: &mut VisualTestContext, want: &str) -> bool {
-    let screen = super::screen::Screen::read(cx);
-    let found = screen.nodes().any(|node| node.label().contains(want));
+    // Read from the accessibility tree, the same route the controls are pressed through: this page
+    // is drawn by the window, and what it says is a label there.
+    let tree = tree(cx);
+    let found = nodes(&tree).any(|node| label(node).contains(want));
     if !found {
-        let shown: Vec<String> = screen
-            .nodes()
-            .map(|node| node.label().to_owned())
+        let shown: Vec<String> = nodes(&tree)
+            .map(label)
             .filter(|label| !label.trim().is_empty())
+            .map(str::to_owned)
             .collect();
         eprintln!("basit_page text: no {want:?}; the page says {shown:?}");
     }

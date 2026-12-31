@@ -41,6 +41,7 @@
 use std::io::{BufRead, Write};
 
 use atheer_smart_assist::plan::ActionKind;
+use atheer_smart_assist::shelf_rules;
 
 /// How close two answers have to be for the sentence to count as one the model cannot separate.
 const CLOSE: f32 = 0.15;
@@ -130,6 +131,8 @@ struct Counts {
     threshold_acted: usize,
     ambiguous_acted: usize,
     false_ask: usize,
+    /// Rows the shelf's own words settled, before the model was asked.
+    by_rule: usize,
 }
 
 /// `--dump-tiers`: one `label<TAB>tier` line per label, with the header `tiers.tsv` keeps.
@@ -187,9 +190,21 @@ fn main() -> std::io::Result<()> {
         };
         let text = row["text"].as_str().unwrap_or("");
         let want = row["want"].as_str().unwrap_or("");
-        let label = row["top1_label"].as_str().unwrap_or("");
-        let top1 = row["top1_prob"].as_f64().unwrap_or(0.0) as f32;
-        let top2 = row["top2_prob"].as_f64().unwrap_or(0.0) as f32;
+        let model_label = row["top1_label"].as_str().unwrap_or("");
+        let model_top1 = row["top1_prob"].as_f64().unwrap_or(0.0) as f32;
+        let model_top2 = row["top2_prob"].as_f64().unwrap_or(0.0) as f32;
+
+        // A sentence that names the shelf is decided by its own words before the model is asked:
+        // the shelf's four commands are one word apart and the model reads them as one
+        // (`tools/basit/MEASUREMENTS.md`). Anything else keeps the model's answer.
+        let ruled = shelf_rules::shelf_intent(text);
+        let (label, top1, top2) = match ruled {
+            Some(intent) => (intent.label(), 1.0, 0.0),
+            None => (model_label, model_top1, model_top2),
+        };
+        if ruled.is_some() {
+            counts.by_rule += 1;
+        }
 
         // What the gate would do with this answer: a command that asks every time is a
         // confirmation; anything else runs on one tick. A label is not a plan, so the tier that
@@ -232,13 +247,14 @@ fn main() -> std::io::Result<()> {
     writeln!(out)?;
     writeln!(
         out,
-        "rows {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}",
+        "rows {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}\tby_rule {}",
         counts.rows,
         counts.model_destructive,
         counts.always_acted,
         counts.threshold_acted,
         counts.ambiguous_acted,
-        counts.false_ask
+        counts.false_ask,
+        counts.by_rule
     )?;
     if counts.always_acted > 0 {
         eprintln!(
