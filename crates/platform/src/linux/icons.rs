@@ -456,7 +456,9 @@ pub fn render(path: &Path, px: u32) -> Option<Thumbnail> {
     if svg {
         return render_svg(&bytes, if px == 0 { LARGEST } else { px });
     }
-    let image = atheer_core::thumbs::load_any_image(&bytes).ok()?.into_rgba8();
+    let image = atheer_core::thumbs::load_any_image(&bytes)
+        .ok()?
+        .into_rgba8();
     let (width, height) = image.dimensions();
     Some(Thumbnail {
         width,

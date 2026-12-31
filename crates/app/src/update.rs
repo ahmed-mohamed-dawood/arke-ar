@@ -228,9 +228,7 @@ fn worth_taking(
     current: &Version,
     best: Option<&Version>,
 ) -> bool {
-    version.channel() <= channel
-        && version > current
-        && !best.is_some_and(|best| *best >= *version)
+    version.channel() <= channel && version > current && !best.is_some_and(|best| *best >= *version)
 }
 
 /// [`pick`] for the architecture whose assets end in `suffix`.
@@ -2257,9 +2255,11 @@ mod tests {
             &["Accept: application/vnd.github+json"],
         )
         .unwrap();
-        let feed =
-            crate::platform::http::get_text("https://github.com/Koimsurai/Atheer/releases.atom", &[])
-                .unwrap();
+        let feed = crate::platform::http::get_text(
+            "https://github.com/Koimsurai/Atheer/releases.atom",
+            &[],
+        )
+        .unwrap();
         for (current, channel) in [
             (v("0.3.0"), Channel::Stable),
             (v("0.3.0"), Channel::Rc),

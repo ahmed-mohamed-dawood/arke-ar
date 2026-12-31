@@ -539,7 +539,9 @@ fn add_picture(
     }
     let (width, height) = (picture.width(), picture.height());
     let (data, space) = match picture.color() {
-        image::ColorType::L8 | image::ColorType::La8 | image::ColorType::L16
+        image::ColorType::L8
+        | image::ColorType::La8
+        | image::ColorType::L16
         | image::ColorType::La16 => (picture.to_luma8().into_raw(), "DeviceGray"),
         _ => (picture.to_rgb8().into_raw(), "DeviceRGB"),
     };

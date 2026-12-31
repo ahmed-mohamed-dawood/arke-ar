@@ -480,20 +480,20 @@ impl Workspace {
         let content = match self.render_settings_page(window, cx) {
             Some(page) => self.over_covered_pane(page, cx),
             None => match self.render_recycle_page(window, cx) {
-                    Some(page) => self.over_covered_pane(page, cx),
-                    None => match self.render_home_page(window, cx) {
-                        Some(page) => page,
-                        None => {
-                            if let Some(page) = self.render_whats_new_page(window, cx) {
-                                self.over_covered_pane(page, cx)
-                            } else if let Some(page) = self.render_welcome_page(window, cx) {
-                                self.over_covered_pane(page, cx)
-                            } else {
-                                self.hand_start_clock(start_clock, cx);
-                                self.render_panes(window, cx)
-                            }
+                Some(page) => self.over_covered_pane(page, cx),
+                None => match self.render_home_page(window, cx) {
+                    Some(page) => page,
+                    None => {
+                        if let Some(page) = self.render_whats_new_page(window, cx) {
+                            self.over_covered_pane(page, cx)
+                        } else if let Some(page) = self.render_welcome_page(window, cx) {
+                            self.over_covered_pane(page, cx)
+                        } else {
+                            self.hand_start_clock(start_clock, cx);
+                            self.render_panes(window, cx)
                         }
-                    },
+                    }
+                },
             },
         };
         // Tabs in the title bar: the window's title row (tabs, window buttons) is over whatever

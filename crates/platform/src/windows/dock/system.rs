@@ -22,15 +22,17 @@ use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetForegroundWindow}
 
 use crate::dock::layout::Rect;
 
-pub use crate::dock::appbar::Note;
 pub use super::appbar::{events as appbar_events, register, release, reserve};
-pub use super::apps::{activate, aumid, close, covering, frameless, launch, minimize, run, running};
+pub use super::apps::{
+    activate, aumid, close, covering, frameless, launch, minimize, run, running,
+};
 pub use super::hit::set_region;
 pub use super::island::{
     adopt, client as window_client, layout_events, place, raise, rect as window_rect, set_visible,
 };
 pub use super::pins::pinned;
 pub use super::shot::window_shot;
+pub use crate::dock::appbar::Note;
 
 /// The screen the dock is on: the monitor's own rectangle, the work area the taskbar leaves, and
 /// the scale its pixels are at.

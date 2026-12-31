@@ -745,7 +745,11 @@ fn a_failed_eject_from_home_is_said_on_home(cx: &mut TestAppContext) {
     press(cx, "toast-notice-action-1");
     wait_for(cx, &|_| !shell.windows_ejects.lock().is_empty());
     assert_eq!(*shell.windows_ejects.lock(), [PathBuf::from(r"E:\")]);
-    assert_eq!(shell.ejects.lock().len(), 2, "Atheer didn't try again itself");
+    assert_eq!(
+        shell.ejects.lock().len(),
+        2,
+        "Atheer didn't try again itself"
+    );
 }
 
 /// Where the shell has no eject of its own to hand a drive in use over to (Linux: udisks only

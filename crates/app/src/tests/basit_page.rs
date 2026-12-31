@@ -267,7 +267,10 @@ fn a_shelf_of_two_asks_before_it_is_emptied(cx: &mut TestAppContext) {
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn a_shelf_of_three_asks_before_it_is_emptied(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
-    fs.insert_dir(AT, vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)]);
+    fs.insert_dir(
+        AT,
+        vec![file("a.txt", 1), file("b.txt", 1), file("c.txt", 1)],
+    );
     let shell = Arc::new(FakeShell::default());
     let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
     wait_until(cx, &view, "load", loaded(AT));
@@ -431,7 +434,8 @@ fn moving_the_archive_goes_to_the_archive_folder_in_front(cx: &mut TestAppContex
         .expect("a destination")
         .to_path_buf();
     assert_eq!(
-        to.file_name().map(|name| name.to_string_lossy().into_owned()),
+        to.file_name()
+            .map(|name| name.to_string_lossy().into_owned()),
         Some("الارشيف".to_owned()),
         "the archive folder in front, not a place Windows keeps"
     );
@@ -490,7 +494,11 @@ fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(r"C:\one"));
     // A second folder, so there is somewhere to go back to.
     view.update(cx, |view, cx| {
-        view.navigate(PathBuf::from(r"C:\two"), atheer_core::history::NavKind::New, cx)
+        view.navigate(
+            PathBuf::from(r"C:\two"),
+            atheer_core::history::NavKind::New,
+            cx,
+        )
     });
     wait_until(cx, &view, "two", loaded(r"C:\two"));
     open_the_page(cx);

@@ -407,7 +407,10 @@ impl Placement {
 /// that keeps room beside the bar again. Pure.
 pub fn placement(glass: Rect, monitor: Rect, scale: f32) -> Placement {
     let _ = (monitor, scale);
-    Placement { window: glass, glass }
+    Placement {
+        window: glass,
+        glass,
+    }
 }
 
 #[cfg(test)]
@@ -779,7 +782,10 @@ mod tests {
         let glass = island(work, 1.0, 720.0);
         assert_eq!(glass, Rect::from_xywh(40, 4, 720, 72));
         let place = placement(glass, monitor, 1.0);
-        assert_eq!(place.window, glass, "the window is the glass, on the monitor");
+        assert_eq!(
+            place.window, glass,
+            "the window is the glass, on the monitor"
+        );
         assert_eq!(place.window.top, 4);
         assert_eq!(place.window.bottom, 76);
         // and a glass that does not fit at all is cut to the work area, never negative

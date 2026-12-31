@@ -123,8 +123,8 @@ mod quiet_toasts;
 mod quiet_update;
 mod remembered_drives;
 mod remote;
-mod row_marquee;
 mod route_full;
+mod row_marquee;
 mod rtl_marquee;
 mod scale;
 mod screen;
@@ -2346,7 +2346,10 @@ impl Shell for FakeShell {
     }
 
     fn kept_tags(&self, path: &Path) -> Vec<crate::shell::Mark> {
-        assert!(!atheer_core::fs::is_ui_thread(), "tags read on the UI thread");
+        assert!(
+            !atheer_core::fs::is_ui_thread(),
+            "tags read on the UI thread"
+        );
         let (kept, gate) = self.on_items.lock().ask(path);
         if let Some(gate) = gate {
             // An error: the gate is open for good.
@@ -2356,7 +2359,10 @@ impl Shell for FakeShell {
     }
 
     fn keep_tags(&self, path: &Path, now: &[crate::shell::Mark], ours: &dyn Fn(&str) -> bool) {
-        assert!(!atheer_core::fs::is_ui_thread(), "tags kept on the UI thread");
+        assert!(
+            !atheer_core::fs::is_ui_thread(),
+            "tags kept on the UI thread"
+        );
         self.on_items.lock().keep(path, now, ours);
     }
 

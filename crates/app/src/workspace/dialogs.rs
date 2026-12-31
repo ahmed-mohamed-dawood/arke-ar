@@ -115,7 +115,11 @@ impl Dialogs {
         self.convert
             .as_ref()
             .map(|slot| slot.dialog.clone())
-            .or_else(|| self.convert_closing.as_ref().map(|ghost| ghost.value.clone()))
+            .or_else(|| {
+                self.convert_closing
+                    .as_ref()
+                    .map(|ghost| ghost.value.clone())
+            })
     }
 
     /// The "folder structure" dialog to draw: the open one, or a cancelled one fading out.

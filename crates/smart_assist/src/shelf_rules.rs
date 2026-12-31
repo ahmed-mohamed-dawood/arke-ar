@@ -47,7 +47,10 @@ impl ShelfIntent {
 pub fn shelf_intent(text: &str) -> Option<ShelfIntent> {
     let words: Vec<String> = text
         .split_whitespace()
-        .map(|word| word.trim_matches(|c: char| !c.is_alphanumeric() && c != '؟').to_lowercase())
+        .map(|word| {
+            word.trim_matches(|c: char| !c.is_alphanumeric() && c != '؟')
+                .to_lowercase()
+        })
         .filter(|word| !word.is_empty())
         .collect();
     if words.is_empty() || !names_the_shelf(&words) || asks(&words, text) || forbids(&words) {
@@ -90,8 +93,24 @@ fn asks(words: &[String], text: &str) -> bool {
     words.first().is_some_and(|first| {
         matches!(
             first.as_str(),
-            "ايه" | "إيه" | "فين" | "كام" | "هل" | "مين" | "امتى" | "إمتى" | "ازاي" | "إزاي"
-                | "ليه" | "what" | "whats" | "where" | "how" | "which" | "who" | "show"
+            "ايه"
+                | "إيه"
+                | "فين"
+                | "كام"
+                | "هل"
+                | "مين"
+                | "امتى"
+                | "إمتى"
+                | "ازاي"
+                | "إزاي"
+                | "ليه"
+                | "what"
+                | "whats"
+                | "where"
+                | "how"
+                | "which"
+                | "who"
+                | "show"
         )
     })
 }
@@ -108,15 +127,46 @@ fn forbids(words: &[String]) -> bool {
 }
 
 /// Emptying it.
-const CLEAR: &[&str] = &["فضي", "فضّي", "فضيها", "فضّيها", "امسح", "امسحي", "clear", "empty"];
+const CLEAR: &[&str] = &[
+    "فضي",
+    "فضّي",
+    "فضيها",
+    "فضّيها",
+    "امسح",
+    "امسحي",
+    "clear",
+    "empty",
+];
 /// Putting what the sentence names on it.
 const ADD: &[&str] = &[
-    "حط", "حطي", "حطهم", "حطها", "ضيف", "ضيفي", "ضيفهم", "ارفع", "ارفعهم", "ارفعي", "put", "add",
+    "حط",
+    "حطي",
+    "حطهم",
+    "حطها",
+    "ضيف",
+    "ضيفي",
+    "ضيفهم",
+    "ارفع",
+    "ارفعهم",
+    "ارفعي",
+    "put",
+    "add",
 ];
 /// Taking it off.
 const REMOVE: &[&str] = &[
-    "شيل", "شيلي", "شيلهم", "شيلها", "طلع", "طلعي", "طلعهم", "طلعها", "نزل", "نزّل", "انزل",
-    "اخرج", "remove",
+    "شيل",
+    "شيلي",
+    "شيلهم",
+    "شيلها",
+    "طلع",
+    "طلعي",
+    "طلعهم",
+    "طلعها",
+    "نزل",
+    "نزّل",
+    "انزل",
+    "اخرج",
+    "remove",
 ];
 /// The two words that mean "off it" together, as in "take it off the shelf".
 const TAKE: &[&str] = &["take", "pull"];

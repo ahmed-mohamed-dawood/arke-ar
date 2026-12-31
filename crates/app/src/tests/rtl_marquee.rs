@@ -309,9 +309,7 @@ fn a_marquee_in_the_column_view_takes_the_rows_under_it_right_to_left(cx: &mut T
 /// A folder opened without entering one has no levels beside it: the current column fills the list,
 /// and the box over its first row still takes that row.
 #[gpui::test]
-fn a_marquee_in_the_column_view_takes_a_row_with_no_levels_right_to_left(
-    cx: &mut TestAppContext,
-) {
+fn a_marquee_in_the_column_view_takes_a_row_with_no_levels_right_to_left(cx: &mut TestAppContext) {
     let (view, cx) = open_columns(cx, true, 40, false);
     drag_over_the_first_row_of_the_list(&view, cx, 40);
     set_direction(false);

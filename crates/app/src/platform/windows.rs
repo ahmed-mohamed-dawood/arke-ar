@@ -58,8 +58,8 @@ pub(crate) use atheer_platform::windows::{
     mouse_hover_time, move_cursor_to, network_drive_roots, os_str_to_wide, os_string_from_wide,
     raw_command_line, read_reg_dword, read_reg_string, reg_subkeys, run_elevated, set_dark_frame,
     shutting_down, snap_to_default_button, supports_mica, system_accent, system_display_locale,
-    system_text_size, text_locale, too_old_for_windows, ui_locale, user_locale_name,
-    topmost, webdav_transport, wheel_lines_per_notch, windows_front_to_back, windows_version,
+    system_text_size, text_locale, too_old_for_windows, topmost, ui_locale, user_locale_name,
+    webdav_transport, wheel_lines_per_notch, windows_front_to_back, windows_version,
 };
 /// Whether [`run_elevated`] failed because the approval prompt was answered with "No" or closed.
 pub(crate) fn elevation_declined(err: &atheer_platform::windows::ElevateError) -> bool {
@@ -2154,7 +2154,8 @@ impl Shell for WinShell {
     }
 
     fn share_on_network(&self, folder: &Path, owner: Option<WindowRef>) -> Result<(), ShellError> {
-        atheer_platform::windows::network_share::share_folder(folder, owner).map_err(ShellError::from)
+        atheer_platform::windows::network_share::share_folder(folder, owner)
+            .map_err(ShellError::from)
     }
 
     fn fill_shell_submenu(

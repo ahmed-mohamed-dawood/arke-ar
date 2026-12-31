@@ -1225,7 +1225,8 @@ MimeType=video/mp4;video/x-matroska;application/ogg;
     /// one word, whatever it holds, and a desktop thumbnailer for the type comes first.
     #[test]
     fn the_video_host_thumbnails_videos_last() {
-        let host = video_host_thumbnailer(Path::new("/opt/my apps/100%/atheer-video-host")).unwrap();
+        let host =
+            video_host_thumbnailer(Path::new("/opt/my apps/100%/atheer-video-host")).unwrap();
         let job = Job {
             input: Path::new("/v/a clip.mkv"),
             uri: "file:///v/a%20clip.mkv",

@@ -2987,7 +2987,10 @@ mod tests {
         assert!(early.pending.is_empty());
         assert!(!early.given_back.take(&opened));
         assert!(!early.given_back.take(&silent));
-        assert!(early.given_back.take(&gone), "Atheer dropped it: given back");
+        assert!(
+            early.given_back.take(&gone),
+            "Atheer dropped it: given back"
+        );
     }
 
     /// #285: a network folder nobody looked at that Atheer doesn't answer in time goes back to File

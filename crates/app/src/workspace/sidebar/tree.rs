@@ -341,8 +341,8 @@ impl Tree {
             && !list.contains(&path)
         {
             let name = child_name(&path);
-            let at =
-                list.partition_point(|d| atheer_core::sort::text_cmp(&child_name(d), &name).is_le());
+            let at = list
+                .partition_point(|d| atheer_core::sort::text_cmp(&child_name(d), &name).is_le());
             // Past the last one listed of a folder with too many, it isn't listed either.
             if at < TREE_MAX_CHILDREN {
                 let mut next: Vec<PathBuf> = list.to_vec();

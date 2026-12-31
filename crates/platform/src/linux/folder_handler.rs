@@ -543,7 +543,8 @@ mod tests {
         assert_eq!(user_default(&places).as_deref(), Some(ATHEER));
         assert!(service_is_ours(&places));
         assert!(
-            read(&places.service_file()).contains("Exec=/opt/atheer/atheer --file-manager-service\n")
+            read(&places.service_file())
+                .contains("Exec=/opt/atheer/atheer --file-manager-service\n")
         );
         // Again: nothing to write, and the record still holds the first values.
         assert_eq!(

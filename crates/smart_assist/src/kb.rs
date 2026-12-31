@@ -176,9 +176,8 @@ pub fn learned_path() -> Option<PathBuf> {
 /// The words that carry no subject: they are in every other sentence, so they never decide which
 /// entry answers, and a question made only of them is answered with nothing.
 const STOP: [&str; 30] = [
-    "في", "من", "علي", "على", "الي", "عن", "مع", "هل", "ايه", "إيه", "ازاي", "إزاي", "كام",
-    "ولا", "او", "أو", "و", "ان", "إن", "انا", "هو", "هي", "يا", "ده", "دي", "دا", "the", "is",
-    "a", "of",
+    "في", "من", "علي", "على", "الي", "عن", "مع", "هل", "ايه", "إيه", "ازاي", "إزاي", "كام", "ولا",
+    "او", "أو", "و", "ان", "إن", "انا", "هو", "هي", "يا", "ده", "دي", "دا", "the", "is", "a", "of",
 ];
 
 /// The words a sentence is looked up by: the ones that say what it is about.
@@ -310,8 +309,11 @@ mod tests {
     #[test]
     fn a_teaching_order_with_an_equals_sign_stores_the_pair() {
         sandbox();
-        let said = teach("اتعلم إن الشغل بيبدأ الساعة تسعة = الشغل بيبدأ ٩ الصبح", None)
-            .expect("an answer");
+        let said = teach(
+            "اتعلم إن الشغل بيبدأ الساعة تسعة = الشغل بيبدأ ٩ الصبح",
+            None,
+        )
+        .expect("an answer");
         assert!(said.contains("اتعلمت"), "{said}");
         assert!(answer("الشغل بيبدأ الساعة كام", None).is_some());
     }

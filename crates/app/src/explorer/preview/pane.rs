@@ -1468,7 +1468,10 @@ impl PreviewPane {
                         Some(format!("{}/", atheer_core::archive::one_line(dir))),
                         atheer_core::archive::one_line(name).into_owned(),
                     ),
-                    None => (None, atheer_core::archive::one_line(&item.path).into_owned()),
+                    None => (
+                        None,
+                        atheer_core::archive::one_line(&item.path).into_owned(),
+                    ),
                 };
                 let side = theme::icon() * scale;
                 let icon = if item.is_dir {

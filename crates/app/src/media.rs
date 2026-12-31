@@ -1648,9 +1648,11 @@ impl MediaStore {
                             key.px.max(1),
                         ),
                         // A camera raw file: the preview it carries (#333), the same way.
-                        None if raw => {
-                            atheer_core::thumbs::raw_thumbnail(fs.as_ref(), &key.path, key.px.max(1))
-                        }
+                        None if raw => atheer_core::thumbs::raw_thumbnail(
+                            fs.as_ref(),
+                            &key.path,
+                            key.px.max(1),
+                        ),
                         // An SVG is drawn as vectors at the size asked for, in this same thread.
                         None if is_svg_extension(&ext) => {
                             let bytes = fs.read(&key.path, MAX_THUMBNAIL_SOURCE).ok()?;

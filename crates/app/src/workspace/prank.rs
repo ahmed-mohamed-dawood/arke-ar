@@ -134,33 +134,226 @@ struct Line {
 /// Written to be read by someone who knows Rust, and to look like an intrusion to someone who
 /// does not.
 const CODE: &[Line] = &[
-    Line { at: 0.4, rate: 34., segs: &[Seg("use ", Tone::Key), Seg("std::fs;", Tone::Plain)] },
-    Line { at: 1.1, rate: 30., segs: &[Seg("// target: node 47 of the relay", Tone::Comment)] },
-    Line { at: 2.0, rate: 26., segs: &[Seg("fn ", Tone::Key), Seg("handshake", Tone::Call), Seg("(peer: ", Tone::Plain), Seg("&str", Tone::Key), Seg(") -> ", Tone::Plain), Seg("bool", Tone::Key), Seg(" {", Tone::Plain)] },
-    Line { at: 3.4, rate: 40., segs: &[Seg("    let ", Tone::Key), Seg("token", Tone::Plain), Seg(" = ", Tone::Plain), Seg("derive", Tone::Call), Seg("(peer);", Tone::Plain)] },
-    Line { at: 4.2, rate: 22., segs: &[Seg("    if ", Tone::Key), Seg("token", Tone::Plain), Seg(".is_empty() { ", Tone::Plain), Seg("return false", Tone::Bad), Seg("; }", Tone::Plain)] },
-    Line { at: 5.6, rate: 38., segs: &[Seg("    relay", Tone::Call), Seg("(", Tone::Plain), Seg("\"0x7f3a\"", Tone::Literal), Seg(", token);", Tone::Plain)] },
-    Line { at: 6.4, rate: 44., segs: &[Seg("    true", Tone::Good)] },
-    Line { at: 7.0, rate: 30., segs: &[Seg("}", Tone::Plain)] },
-    Line { at: 8.2, rate: 24., segs: &[Seg("// the key is the same on every node", Tone::Comment)] },
-    Line { at: 9.4, rate: 32., segs: &[Seg("fn ", Tone::Key), Seg("derive", Tone::Call), Seg("(peer: ", Tone::Plain), Seg("&str", Tone::Key), Seg(") -> ", Tone::Plain), Seg("String", Tone::Key), Seg(" {", Tone::Plain)] },
-    Line { at: 10.8, rate: 18., segs: &[Seg("    let ", Tone::Key), Seg("seed", Tone::Plain), Seg(" = peer.as_bytes();", Tone::Plain)] },
-    Line { at: 12.4, rate: 30., segs: &[Seg("    seed", Tone::Plain), Seg(".iter()", Tone::Call), Seg(".fold(", Tone::Plain), Seg("0u64", Tone::Literal), Seg(", |acc, b| {", Tone::Plain)] },
-    Line { at: 13.6, rate: 42., segs: &[Seg("        acc", Tone::Plain), Seg(".rotate_left", Tone::Call), Seg("(7) ^ ", Tone::Plain), Seg("u64", Tone::Key), Seg("::from(*b)", Tone::Plain)] },
-    Line { at: 14.6, rate: 34., segs: &[Seg("    }).to_string()", Tone::Plain)] },
-    Line { at: 15.4, rate: 30., segs: &[Seg("}", Tone::Plain)] },
-    Line { at: 17.0, rate: 26., segs: &[Seg("fn ", Tone::Key), Seg("relay", Tone::Call), Seg("(node: ", Tone::Plain), Seg("&str", Tone::Key), Seg(", key: ", Tone::Plain), Seg("String", Tone::Key), Seg(") {", Tone::Plain)] },
-    Line { at: 18.6, rate: 36., segs: &[Seg("    let ", Tone::Key), Seg("mut ", Tone::Key), Seg("open = ", Tone::Plain), Seg("0usize", Tone::Literal), Seg(";", Tone::Plain)] },
-    Line { at: 19.4, rate: 24., segs: &[Seg("    for ", Tone::Key), Seg("slot", Tone::Plain), Seg(" in ", Tone::Key), Seg("0..64", Tone::Literal), Seg(" {", Tone::Plain)] },
-    Line { at: 20.8, rate: 40., segs: &[Seg("        open += ", Tone::Plain), Seg("probe", Tone::Call), Seg("(node, slot, &key) ", Tone::Plain), Seg("as usize", Tone::Key), Seg(";", Tone::Plain)] },
-    Line { at: 22.0, rate: 30., segs: &[Seg("    }", Tone::Plain)] },
-    Line { at: 22.6, rate: 28., segs: &[Seg("    report", Tone::Call), Seg("(open);", Tone::Plain)] },
-    Line { at: 23.6, rate: 30., segs: &[Seg("}", Tone::Plain)] },
-    Line { at: 25.0, rate: 34., segs: &[Seg("fn ", Tone::Key), Seg("main", Tone::Call), Seg("() {", Tone::Plain)] },
-    Line { at: 26.0, rate: 26., segs: &[Seg("    for ", Tone::Key), Seg("peer", Tone::Plain), Seg(" in ", Tone::Key), Seg("NODES", Tone::Literal), Seg(" {", Tone::Plain)] },
-    Line { at: 27.2, rate: 30., segs: &[Seg("        handshake(peer);", Tone::Plain)] },
-    Line { at: 28.4, rate: 24., segs: &[Seg("    }", Tone::Plain)] },
-    Line { at: 29.4, rate: 30., segs: &[Seg("}", Tone::Plain)] },
+    Line {
+        at: 0.4,
+        rate: 34.,
+        segs: &[Seg("use ", Tone::Key), Seg("std::fs;", Tone::Plain)],
+    },
+    Line {
+        at: 1.1,
+        rate: 30.,
+        segs: &[Seg("// target: node 47 of the relay", Tone::Comment)],
+    },
+    Line {
+        at: 2.0,
+        rate: 26.,
+        segs: &[
+            Seg("fn ", Tone::Key),
+            Seg("handshake", Tone::Call),
+            Seg("(peer: ", Tone::Plain),
+            Seg("&str", Tone::Key),
+            Seg(") -> ", Tone::Plain),
+            Seg("bool", Tone::Key),
+            Seg(" {", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 3.4,
+        rate: 40.,
+        segs: &[
+            Seg("    let ", Tone::Key),
+            Seg("token", Tone::Plain),
+            Seg(" = ", Tone::Plain),
+            Seg("derive", Tone::Call),
+            Seg("(peer);", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 4.2,
+        rate: 22.,
+        segs: &[
+            Seg("    if ", Tone::Key),
+            Seg("token", Tone::Plain),
+            Seg(".is_empty() { ", Tone::Plain),
+            Seg("return false", Tone::Bad),
+            Seg("; }", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 5.6,
+        rate: 38.,
+        segs: &[
+            Seg("    relay", Tone::Call),
+            Seg("(", Tone::Plain),
+            Seg("\"0x7f3a\"", Tone::Literal),
+            Seg(", token);", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 6.4,
+        rate: 44.,
+        segs: &[Seg("    true", Tone::Good)],
+    },
+    Line {
+        at: 7.0,
+        rate: 30.,
+        segs: &[Seg("}", Tone::Plain)],
+    },
+    Line {
+        at: 8.2,
+        rate: 24.,
+        segs: &[Seg("// the key is the same on every node", Tone::Comment)],
+    },
+    Line {
+        at: 9.4,
+        rate: 32.,
+        segs: &[
+            Seg("fn ", Tone::Key),
+            Seg("derive", Tone::Call),
+            Seg("(peer: ", Tone::Plain),
+            Seg("&str", Tone::Key),
+            Seg(") -> ", Tone::Plain),
+            Seg("String", Tone::Key),
+            Seg(" {", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 10.8,
+        rate: 18.,
+        segs: &[
+            Seg("    let ", Tone::Key),
+            Seg("seed", Tone::Plain),
+            Seg(" = peer.as_bytes();", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 12.4,
+        rate: 30.,
+        segs: &[
+            Seg("    seed", Tone::Plain),
+            Seg(".iter()", Tone::Call),
+            Seg(".fold(", Tone::Plain),
+            Seg("0u64", Tone::Literal),
+            Seg(", |acc, b| {", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 13.6,
+        rate: 42.,
+        segs: &[
+            Seg("        acc", Tone::Plain),
+            Seg(".rotate_left", Tone::Call),
+            Seg("(7) ^ ", Tone::Plain),
+            Seg("u64", Tone::Key),
+            Seg("::from(*b)", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 14.6,
+        rate: 34.,
+        segs: &[Seg("    }).to_string()", Tone::Plain)],
+    },
+    Line {
+        at: 15.4,
+        rate: 30.,
+        segs: &[Seg("}", Tone::Plain)],
+    },
+    Line {
+        at: 17.0,
+        rate: 26.,
+        segs: &[
+            Seg("fn ", Tone::Key),
+            Seg("relay", Tone::Call),
+            Seg("(node: ", Tone::Plain),
+            Seg("&str", Tone::Key),
+            Seg(", key: ", Tone::Plain),
+            Seg("String", Tone::Key),
+            Seg(") {", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 18.6,
+        rate: 36.,
+        segs: &[
+            Seg("    let ", Tone::Key),
+            Seg("mut ", Tone::Key),
+            Seg("open = ", Tone::Plain),
+            Seg("0usize", Tone::Literal),
+            Seg(";", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 19.4,
+        rate: 24.,
+        segs: &[
+            Seg("    for ", Tone::Key),
+            Seg("slot", Tone::Plain),
+            Seg(" in ", Tone::Key),
+            Seg("0..64", Tone::Literal),
+            Seg(" {", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 20.8,
+        rate: 40.,
+        segs: &[
+            Seg("        open += ", Tone::Plain),
+            Seg("probe", Tone::Call),
+            Seg("(node, slot, &key) ", Tone::Plain),
+            Seg("as usize", Tone::Key),
+            Seg(";", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 22.0,
+        rate: 30.,
+        segs: &[Seg("    }", Tone::Plain)],
+    },
+    Line {
+        at: 22.6,
+        rate: 28.,
+        segs: &[Seg("    report", Tone::Call), Seg("(open);", Tone::Plain)],
+    },
+    Line {
+        at: 23.6,
+        rate: 30.,
+        segs: &[Seg("}", Tone::Plain)],
+    },
+    Line {
+        at: 25.0,
+        rate: 34.,
+        segs: &[
+            Seg("fn ", Tone::Key),
+            Seg("main", Tone::Call),
+            Seg("() {", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 26.0,
+        rate: 26.,
+        segs: &[
+            Seg("    for ", Tone::Key),
+            Seg("peer", Tone::Plain),
+            Seg(" in ", Tone::Key),
+            Seg("NODES", Tone::Literal),
+            Seg(" {", Tone::Plain),
+        ],
+    },
+    Line {
+        at: 27.2,
+        rate: 30.,
+        segs: &[Seg("        handshake(peer);", Tone::Plain)],
+    },
+    Line {
+        at: 28.4,
+        rate: 24.,
+        segs: &[Seg("    }", Tone::Plain)],
+    },
+    Line {
+        at: 29.4,
+        rate: 30.,
+        segs: &[Seg("}", Tone::Plain)],
+    },
 ];
 
 /// The run, as it was made when the show started: the same beats every time, different numbers
@@ -264,31 +457,66 @@ fn make(seed: u64) -> Script {
     let mut events: Vec<(f32, Tone, String)> = Vec::new();
     let mut at = 0.6_f32;
     at += rng.range(6, 12) as f32 / 10.;
-    events.push((at, Tone::Plain, format!("[ cmd ] nmap -sS -p {open_port},{port} {ip}")));
+    events.push((
+        at,
+        Tone::Plain,
+        format!("[ cmd ] nmap -sS -p {open_port},{port} {ip}"),
+    ));
     at += rng.range(6, 12) as f32 / 10.;
-    events.push((at, Tone::Good, format!("[ ok  ] {port}/tcp open ssh   OpenSSH 8.9")));
+    events.push((
+        at,
+        Tone::Good,
+        format!("[ ok  ] {port}/tcp open ssh   OpenSSH 8.9"),
+    ));
     at += rng.range(1, 4) as f32 / 10.;
-    events.push((at, Tone::Bad, format!("[ !!  ] {open_port}/tcp filtered, no response")));
+    events.push((
+        at,
+        Tone::Bad,
+        format!("[ !!  ] {open_port}/tcp filtered, no response"),
+    ));
     at += rng.range(30, 50) as f32 / 10.;
-    events.push((at, Tone::Plain, format!("[ cmd ] ssh -i ~/.keys/relay_ed25519 ops@{ip}")));
+    events.push((
+        at,
+        Tone::Plain,
+        format!("[ cmd ] ssh -i ~/.keys/relay_ed25519 ops@{ip}"),
+    ));
     at += rng.range(25, 40) as f32 / 10.;
-    events.push((at, Tone::Bad, "[ !!  ] Permission denied (publickey)".to_owned()));
+    events.push((
+        at,
+        Tone::Bad,
+        "[ !!  ] Permission denied (publickey)".to_owned(),
+    ));
     at += rng.range(1, 4) as f32 / 10.;
-    events.push((at, Tone::Plain, "[ ..  ] waiting for response...".to_owned()));
+    events.push((
+        at,
+        Tone::Plain,
+        "[ ..  ] waiting for response...".to_owned(),
+    ));
     at += rng.range(25, 40) as f32 / 10.;
     events.push((
         at,
         Tone::Plain,
-        format!("[ cmd ] ssh -i ~/.keys/relay_ed25519 ops@{ip} -p {}", rng.range(1000, 9000)),
+        format!(
+            "[ cmd ] ssh -i ~/.keys/relay_ed25519 ops@{ip} -p {}",
+            rng.range(1000, 9000)
+        ),
     ));
     at += rng.range(10, 20) as f32 / 10.;
     events.push((at, Tone::Good, "[ ok  ] authenticated as ops".to_owned()));
     at += rng.range(6, 12) as f32 / 10.;
     events.push((at, Tone::Bad, "[ !!  ] target noticed the login".to_owned()));
     at += rng.range(2, 8) as f32 / 10.;
-    events.push((at, Tone::Bad, "[ !!  ] firewall dropped the session".to_owned()));
+    events.push((
+        at,
+        Tone::Bad,
+        "[ !!  ] firewall dropped the session".to_owned(),
+    ));
     at += rng.range(4, 10) as f32 / 10.;
-    events.push((at, Tone::Plain, "[ ..  ] retrying on a different route".to_owned()));
+    events.push((
+        at,
+        Tone::Plain,
+        "[ ..  ] retrying on a different route".to_owned(),
+    ));
     at += rng.range(12, 24) as f32 / 10.;
     events.push((
         at,
@@ -311,15 +539,35 @@ fn make(seed: u64) -> Script {
         format!("[ ok  ] /srv/data/index.bin {} MB", rng.range(1, 40)),
     ));
     at += rng.range(6, 12) as f32 / 10.;
-    events.push((at, Tone::Bad, "[ !!  ] No such file: /srv/data/index.bin.part".to_owned()));
+    events.push((
+        at,
+        Tone::Bad,
+        "[ !!  ] No such file: /srv/data/index.bin.part".to_owned(),
+    ));
     at += rng.range(25, 45) as f32 / 10.;
-    events.push((at, Tone::Plain, "[ cmd ] hashcat -m 1400 -a 0 hashes.txt words.txt".to_owned()));
+    events.push((
+        at,
+        Tone::Plain,
+        "[ cmd ] hashcat -m 1400 -a 0 hashes.txt words.txt".to_owned(),
+    ));
     at += rng.range(6, 12) as f32 / 10.;
-    events.push((at, Tone::Plain, "[ ..  ] waiting for response...".to_owned()));
+    events.push((
+        at,
+        Tone::Plain,
+        "[ ..  ] waiting for response...".to_owned(),
+    ));
     at += rng.range(20, 40) as f32 / 10.;
-    events.push((at, Tone::Good, format!("[ ok  ] 1 of 1 recovered, {} s", rng.range(4, 90))));
+    events.push((
+        at,
+        Tone::Good,
+        format!("[ ok  ] 1 of 1 recovered, {} s", rng.range(4, 90)),
+    ));
     at += rng.range(20, 40) as f32 / 10.;
-    events.push((at, Tone::Plain, "[ cmd ] tar -czf /tmp/pull.tgz /srv/data".to_owned()));
+    events.push((
+        at,
+        Tone::Plain,
+        "[ cmd ] tar -czf /tmp/pull.tgz /srv/data".to_owned(),
+    ));
     at += rng.range(6, 12) as f32 / 10.;
     events.push((
         at,
@@ -329,11 +577,19 @@ fn make(seed: u64) -> Script {
     at += rng.range(12, 24) as f32 / 10.;
     events.push((at, Tone::Bad, "[ !!  ] Connection timed out".to_owned()));
     at += rng.range(4, 10) as f32 / 10.;
-    events.push((at, Tone::Plain, "[ ..  ] waiting for response...".to_owned()));
+    events.push((
+        at,
+        Tone::Plain,
+        "[ ..  ] waiting for response...".to_owned(),
+    ));
     at += rng.range(20, 40) as f32 / 10.;
     events.push((at, Tone::Good, format!("[ ok  ] {files} files reached")));
     at += rng.range(20, 40) as f32 / 10.;
-    events.push((at, Tone::Plain, "[ ..  ] waiting for response...".to_owned()));
+    events.push((
+        at,
+        Tone::Plain,
+        "[ ..  ] waiting for response...".to_owned(),
+    ));
     at += rng.range(12, 24) as f32 / 10.;
     events.push((at, Tone::Bad, "[ !!  ] target closed the port".to_owned()));
     at += rng.range(4, 10) as f32 / 10.;
@@ -381,7 +637,11 @@ fn typed_command(now: f32, host: &str) -> Option<String> {
         return Some(head);
     }
     let cut = ((now - 20.0) * 40.) as usize;
-    Some(full.chars().take((keep + cut).min(full.chars().count())).collect())
+    Some(
+        full.chars()
+            .take((keep + cut).min(full.chars().count()))
+            .collect(),
+    )
 }
 
 fn tone(tone: Tone) -> Rgba {
@@ -416,12 +676,7 @@ fn code_row(number: usize, line: &Line, typed: usize) -> AnyElement {
         }
         let text: String = seg.0.chars().take(left).collect();
         left = left.saturating_sub(seg.0.chars().count());
-        spans.push(
-            div()
-                .text_color(tone(seg.1))
-                .child(text)
-                .into_any_element(),
-        );
+        spans.push(div().text_color(tone(seg.1)).child(text).into_any_element());
     }
     div()
         .flex()
@@ -462,7 +717,6 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
     } else {
         ((now / 26. * 100.) as u32).min(97)
     };
-
 
     let mut rows: Vec<AnyElement> = Vec::new();
     for (ix, line) in CODE.iter().enumerate() {
@@ -534,9 +788,21 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
                         .w(px(6.))
                         .h(px(6.))
                         .rounded(theme::R_FULL)
-                        .bg(if live { theme::signal() } else { theme::text_subtle() }),
+                        .bg(if live {
+                            theme::signal()
+                        } else {
+                            theme::text_subtle()
+                        }),
                 )
-                .child(div().text_color(if live { theme::text() } else { theme::text_muted() }).child(ip.clone()))
+                .child(
+                    div()
+                        .text_color(if live {
+                            theme::text()
+                        } else {
+                            theme::text_muted()
+                        })
+                        .child(ip.clone()),
+                )
                 .into_any_element()
         })
         .collect();
@@ -546,10 +812,22 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
         .flex()
         .flex_col()
         .gap(theme::s_8())
-        .child(div().text_color(theme::text_subtle()).child(t!("prank.target").into_owned()))
+        .child(
+            div()
+                .text_color(theme::text_subtle())
+                .child(t!("prank.target").into_owned()),
+        )
         .child(div().text_color(theme::text()).child(script.host.clone()))
-        .child(div().text_color(theme::text_muted()).child(script.ip.clone()))
-        .child(div().text_color(theme::text_subtle()).child(script.ip2.clone()))
+        .child(
+            div()
+                .text_color(theme::text_muted())
+                .child(script.ip.clone()),
+        )
+        .child(
+            div()
+                .text_color(theme::text_subtle())
+                .child(script.ip2.clone()),
+        )
         .children(nodes)
         .child(div().h(px(1.)).bg(theme::line()))
         .child(
@@ -557,13 +835,23 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
                 .text_color(theme::text_muted())
                 .child(t!("prank.reached", count = format_count(files)).into_owned()),
         )
-        .child(div().text_color(theme::text_muted()).child(format!("{percent}%")))
+        .child(
+            div()
+                .text_color(theme::text_muted())
+                .child(format!("{percent}%")),
+        )
         .child(
             div()
                 .h(px(4.))
                 .rounded(theme::R_FULL)
                 .bg(theme::wash_strong())
-                .child(div().h_full().w(px(percent as f32 * 2.8)).rounded(theme::R_FULL).bg(theme::signal())),
+                .child(
+                    div()
+                        .h_full()
+                        .w(px(percent as f32 * 2.8))
+                        .rounded(theme::R_FULL)
+                        .bg(theme::signal()),
+                ),
         )
         .into_any_element();
 
@@ -600,7 +888,12 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
             .top(theme::s_16())
             .right(theme::s_16())
             .text_color(theme::text_subtle())
-            .child(format!("{:02}:{:02}:{:02}", secs / 3600, secs / 60 % 60, secs % 60))
+            .child(format!(
+                "{:02}:{:02}:{:02}",
+                secs / 3600,
+                secs / 60 % 60,
+                secs % 60
+            ))
             .into_any_element()
     };
     // The peak: what came out of the target.
@@ -615,7 +908,11 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
             .flex()
             .flex_col()
             .gap(px(2.))
-            .child(div().text_color(theme::signal()).child(t!("prank.pulled").into_owned()))
+            .child(
+                div()
+                    .text_color(theme::signal())
+                    .child(t!("prank.pulled").into_owned()),
+            )
             .children(script.pulled.iter().map(|path| {
                 div()
                     .text_color(theme::text_muted())
@@ -682,8 +979,20 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
                                 .items_center()
                                 .justify_center()
                                 .gap(px(5.))
-                                .child(div().w(px(4.)).h(px(4.)).rounded(theme::R_FULL).bg(theme::text()))
-                                .child(div().w(px(4.)).h(px(4.)).rounded(theme::R_FULL).bg(theme::text())),
+                                .child(
+                                    div()
+                                        .w(px(4.))
+                                        .h(px(4.))
+                                        .rounded(theme::R_FULL)
+                                        .bg(theme::text()),
+                                )
+                                .child(
+                                    div()
+                                        .w(px(4.))
+                                        .h(px(4.))
+                                        .rounded(theme::R_FULL)
+                                        .bg(theme::text()),
+                                ),
                         ),
                 )
                 .into_any_element()
@@ -777,31 +1086,29 @@ pub(crate) fn overlay(cx: &mut Context<Workspace>) -> Option<AnyElement> {
                         }
                         // Esc three times, quickly, ends it: the show takes every press, so this
                         // is the way out for anyone who does not find the button.
-                        window.on_key_event(
-                            |event: &gpui::KeyDownEvent, phase, _, cx| {
-                                if phase != gpui::DispatchPhase::Bubble
-                                    || event.is_held
-                                    || event.keystroke.key.to_string() != "escape"
-                                {
-                                    return;
+                        window.on_key_event(|event: &gpui::KeyDownEvent, phase, _, cx| {
+                            if phase != gpui::DispatchPhase::Bubble
+                                || event.is_held
+                                || event.keystroke.key.to_string() != "escape"
+                            {
+                                return;
+                            }
+                            let now = Instant::now();
+                            let mut last = LAST_ESC.lock();
+                            let count = match *last {
+                                Some(then) if now.duration_since(then).as_millis() < 1500 => {
+                                    ESCAPES.fetch_add(1, Ordering::Relaxed) + 1
                                 }
-                                let now = Instant::now();
-                                let mut last = LAST_ESC.lock();
-                                let count = match *last {
-                                    Some(then) if now.duration_since(then).as_millis() < 1500 => {
-                                        ESCAPES.fetch_add(1, Ordering::Relaxed) + 1
-                                    }
-                                    _ => 1,
-                                };
-                                ESCAPES.store(count, Ordering::Relaxed);
-                                *last = Some(now);
-                                drop(last);
-                                if count >= 3 {
-                                    ESCAPES.store(0, Ordering::Relaxed);
-                                    stop_with(cx);
-                                }
-                            },
-                        );
+                                _ => 1,
+                            };
+                            ESCAPES.store(count, Ordering::Relaxed);
+                            *last = Some(now);
+                            drop(last);
+                            if count >= 3 {
+                                ESCAPES.store(0, Ordering::Relaxed);
+                                stop_with(cx);
+                            }
+                        });
                         crate::redraw::after_this_frame(window);
                     },
                 )

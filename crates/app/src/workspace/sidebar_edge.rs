@@ -89,8 +89,10 @@ impl Workspace {
                 .on_drag(cx.listener(|this, e: &MouseMoveEvent, window, cx| {
                     // Right to left the sidebar is on the right: its width is what is left of the
                     // pointer, so the edge is read from the layout's start.
-                    let x =
-                        atheer_ui::direction::from_start(e.position.x, window.viewport_size().width);
+                    let x = atheer_ui::direction::from_start(
+                        e.position.x,
+                        window.viewport_size().width,
+                    );
                     this.drag_sidebar_edge(x, window, cx);
                 }))
                 .on_end(cx.listener(|this, _: &DragEnd, _, cx| this.finish_sidebar_drag(cx)))

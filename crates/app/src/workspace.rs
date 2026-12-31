@@ -39,7 +39,6 @@ mod follow_rename;
 mod fresh;
 mod full_page;
 mod grain;
-mod video_backdrop;
 mod highlights_page;
 mod home_page;
 mod kept_search;
@@ -49,11 +48,12 @@ pub(crate) mod menuprefs;
 mod nav;
 mod pages;
 mod palette_overlay;
+mod video_backdrop;
 pub(crate) use palette_overlay::new_tab_label;
 mod panes;
-mod prank;
 pub(crate) mod pindrop;
 mod place_rename;
+mod prank;
 mod rail;
 mod recycle_page;
 mod render;
@@ -987,4 +987,3 @@ impl Focusable for Workspace {
             .unwrap_or_else(|| self.active_view().read(cx).focus_handle(cx))
     }
 }
-

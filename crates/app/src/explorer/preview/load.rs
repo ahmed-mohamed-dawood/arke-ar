@@ -951,8 +951,9 @@ fn load_text(
     // A local file may go on past its head: the rest is read as it is scrolled to. A file on a
     // server or a network share is read only this far, as before: indexing would read all of it
     // over the network.
-    let more =
-        bytes.len() as u64 >= TEXT_HEAD && !off_disk(path) && !atheer_core::fs::is_network_path(path);
+    let more = bytes.len() as u64 >= TEXT_HEAD
+        && !off_disk(path)
+        && !atheer_core::fs::is_network_path(path);
     PreviewData::Text(TextHead {
         lines: split_lines(&text, &marks),
         encoding,

@@ -130,7 +130,9 @@ impl ConvertDialog {
     /// name each, and nothing is ever written over the file it came from.
     fn rename(&mut self) {
         let mut taken: Vec<PathBuf> = Vec::new();
-        self.names = if self.kind == Kind::Image && self.target == Target::Pdf && self.files.len() > 1
+        self.names = if self.kind == Kind::Image
+            && self.target == Target::Pdf
+            && self.files.len() > 1
         {
             // One PDF for the batch, named after the first of them and how many went in.
             let Some(first) = self.files.first() else {
@@ -141,9 +143,7 @@ impl ConvertDialog {
         } else {
             self.files
                 .iter()
-                .map(|file| {
-                    free_name(file, &stem_of(file), self.target.extension(), &mut taken)
-                })
+                .map(|file| free_name(file, &stem_of(file), self.target.extension(), &mut taken))
                 .collect()
         };
     }
@@ -243,7 +243,12 @@ impl ConvertDialog {
     }
 
     /// A named row of choices.
-    fn option_row(&self, id: &'static str, heading: String, buttons: Vec<AnyElement>) -> AnyElement {
+    fn option_row(
+        &self,
+        id: &'static str,
+        heading: String,
+        buttons: Vec<AnyElement>,
+    ) -> AnyElement {
         div()
             .id(id)
             .flex()
@@ -305,9 +310,9 @@ impl ConvertDialog {
             let mut made: Vec<PathBuf> = Vec::new();
             let mut failed: Vec<(PathBuf, convert::Error)> = Vec::new();
             if merged {
-                let result = names.first().map_or(Err(convert::Error::Io), |to| {
-                    merge(&files, to, &options)
-                });
+                let result = names
+                    .first()
+                    .map_or(Err(convert::Error::Io), |to| merge(&files, to, &options));
                 match result {
                     Ok(()) => made.extend(names.first().cloned()),
                     Err(err) => failed.extend(files.first().cloned().map(|file| (file, err))),
@@ -421,11 +426,7 @@ impl Render for ConvertDialog {
             .focus_scope(&self.focus)
             .on_action(cx.listener(|this, _: &ConvertCancel, _, cx| this.cancel(cx)))
             .on_dismiss(cx.listener(|this, _: &gpui::MouseDownEvent, _, cx| this.cancel(cx)))
-            .child(
-                div()
-                    .text_color(theme::text_muted())
-                    .child(self.intro()),
-            );
+            .child(div().text_color(theme::text_muted()).child(self.intro()));
         if !finished {
             panel = panel.child(
                 div()
@@ -484,37 +485,40 @@ impl ConvertDialog {
             State::Choosing => {}
             State::Working { done, total } => {
                 lines.push(
-                    div()
-                        .text_color(theme::text_muted())
-                        .child(
-                            t!(
-                                "convert.working",
-                                done = atheer_core::format::format_count(*done),
-                                total = atheer_core::format::format_count(*total)
-                            )
-                            .into_owned(),
-                        ),
+                    div().text_color(theme::text_muted()).child(
+                        t!(
+                            "convert.working",
+                            done = atheer_core::format::format_count(*done),
+                            total = atheer_core::format::format_count(*total)
+                        )
+                        .into_owned(),
+                    ),
                 );
             }
             State::Finished { made, failed } => {
                 if failed.is_empty() {
-                    lines.push(div().child(match made.as_slice() {
-                        [one] => t!("convert.done_one", name = file_name(one)).into_owned(),
-                        _ => t!(
-                            "convert.done_many",
-                            count = atheer_core::format::format_count(made.len())
-                        )
-                        .into_owned(),
-                    }));
+                    lines.push(
+                        div().child(match made.as_slice() {
+                            [one] => t!("convert.done_one", name = file_name(one)).into_owned(),
+                            _ => t!(
+                                "convert.done_many",
+                                count = atheer_core::format::format_count(made.len())
+                            )
+                            .into_owned(),
+                        }),
+                    );
                 } else {
-                    lines.push(div().child(
-                        t!(
-                            "convert.failed_many",
-                            count = atheer_core::format::format_count(failed.len()),
-                            total = atheer_core::format::format_count(made.len() + failed.len())
-                        )
-                        .into_owned(),
-                    ));
+                    lines.push(
+                        div().child(
+                            t!(
+                                "convert.failed_many",
+                                count = atheer_core::format::format_count(failed.len()),
+                                total =
+                                    atheer_core::format::format_count(made.len() + failed.len())
+                            )
+                            .into_owned(),
+                        ),
+                    );
                     // The first few, with why: the rest are in the folder, unchanged.
                     for (file, err) in failed.iter().take(4) {
                         lines.push(

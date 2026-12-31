@@ -184,7 +184,9 @@ impl Handler {
         if !folder_handler::handled_by(&*self.registry, &self.exe) {
             return;
         }
-        log::info!("folder handler: Atheer quits, File Explorer opens folders until it starts again");
+        log::info!(
+            "folder handler: Atheer quits, File Explorer opens folders until it starts again"
+        );
         self.restore();
     }
 
@@ -623,7 +625,10 @@ mod tests {
             !saved.contains(r#""open_folders_in_atheer": true"#),
             "{saved}"
         );
-        assert!(!saved.contains(r#""open_folders_in_atheer":true"#), "{saved}");
+        assert!(
+            !saved.contains(r#""open_folders_in_atheer":true"#),
+            "{saved}"
+        );
     }
 
     /// A portable copy starting where another run registered an exe that is gone (run from the

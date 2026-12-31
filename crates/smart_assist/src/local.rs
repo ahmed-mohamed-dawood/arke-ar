@@ -596,18 +596,30 @@ fn list_core(
     };
     // What the folder should be, whether a file matters, what one is for: the listing has none of
     // that, and an answer made of counts is an answer to a different question.
-    if strict(&["محتاج", "محتاجه", "مهم", "رأي", "رايه", "بتاع", "need", "important", "opinion"]) {
+    if strict(&[
+        "محتاج",
+        "محتاجه",
+        "مهم",
+        "رأي",
+        "رايه",
+        "بتاع",
+        "need",
+        "important",
+        "opinion",
+    ]) {
         return None;
     }
     // "what does this file contain" is about one file's insides, which the listing does not have.
-    if strict(&["this file", "الملف ده", "الملف دا"]) && strict(&["contain", "بيحتوي", "فيه ايه"]) {
+    if strict(&["this file", "الملف ده", "الملف دا"]) && strict(&["contain", "بيحتوي", "فيه ايه"])
+    {
         return None;
     }
     // What the sentence asks of the listing, in the order the answers are read: the first one it
     // names is the one it gets. Nothing is answered until one is named — an empty folder is a
     // true sentence about every question, and saying it to one the listing has no answer for is a
     // confident wrong answer.
-    let changed = asks(&["امتى", "إمتى", "when"]) && asks(&["اتعدل", "اتغير", "changed", "modified"]);
+    let changed =
+        asks(&["امتى", "إمتى", "when"]) && asks(&["اتعدل", "اتغير", "changed", "modified"]);
     let opened = asks(&["اخر", "آخر", "last"]) && asks(&["فتحت", "فتحته", "opened"]);
     let biggest = asks(&["اكبر", "أكبر", "biggest", "largest"]);
     let smallest = asks(&["اصغر", "أصغر", "smallest"]);
@@ -616,7 +628,15 @@ fn list_core(
     // What the folder holds, and a summary of it: the same answer to both questions. Not for
     // "what changed" — that asks about a day, not about the contents.
     let holds = !strict(&["اتغير", "اتغيرت", "changed", "تغير"])
-        && asks(&["ايه", "إيه", "what", "summary", "summarise", "summarize", "ملخص"])
+        && asks(&[
+            "ايه",
+            "إيه",
+            "what",
+            "summary",
+            "summarise",
+            "summarize",
+            "ملخص",
+        ])
         && asks(&[
             "اللي في",
             "في الفولدر",
@@ -667,7 +687,12 @@ fn list_core(
             .iter()
             .max_by_key(|entry| entry.size)
             .filter(|_| biggest)
-            .or_else(|| files.iter().min_by_key(|entry| entry.size).filter(|_| smallest))?;
+            .or_else(|| {
+                files
+                    .iter()
+                    .min_by_key(|entry| entry.size)
+                    .filter(|_| smallest)
+            })?;
         return Some(match lang {
             crate::settings::Lang::Ar => format!("{} — {}.", pick.name, size_text(pick.size)),
             crate::settings::Lang::En => format!("{} — {}.", pick.name, size_text(pick.size)),
@@ -678,7 +703,12 @@ fn list_core(
             .iter()
             .min_by(|a, b| a.changed.cmp(&b.changed))
             .filter(|_| oldest)
-            .or_else(|| files.iter().max_by(|a, b| a.changed.cmp(&b.changed)).filter(|_| newest))?;
+            .or_else(|| {
+                files
+                    .iter()
+                    .max_by(|a, b| a.changed.cmp(&b.changed))
+                    .filter(|_| newest)
+            })?;
         return Some(match lang {
             crate::settings::Lang::Ar => format!("{} — آخر تعديل {}.", pick.name, pick.changed),
             crate::settings::Lang::En => format!("{} — last changed {}.", pick.name, pick.changed),
@@ -686,7 +716,11 @@ fn list_core(
     }
     let folders = tally.folders;
     let count = tally.total.saturating_sub(folders);
-    let mut names: Vec<&str> = files.iter().take(3).map(|entry| entry.name.as_str()).collect();
+    let mut names: Vec<&str> = files
+        .iter()
+        .take(3)
+        .map(|entry| entry.name.as_str())
+        .collect();
     names.sort_unstable();
     let listed = names.join("، ");
     Some(match lang {
@@ -967,10 +1001,7 @@ fn asked_for(said: &str, tally: &crate::prompt::Tally) -> Option<Asked> {
 fn asks_how_many(said: &str) -> bool {
     // Two-letter words are matched whole: "عد" is not inside "عدّل" (changed).
     let whole = ["كم", "عد"];
-    if said
-        .split_whitespace()
-        .any(|token| whole.contains(&token))
-    {
+    if said.split_whitespace().any(|token| whole.contains(&token)) {
         return true;
     }
     [
@@ -1228,8 +1259,26 @@ fn names_another_folder(said: &str) -> bool {
                 // "في الفولدر ده" and "جوه الفولدر": the word after it carries the sentence on,
                 // it does not name a second folder.
                 let carries_on = [
-                    "في", "جوه", "جوا", "على", "من", "بتاع", "اللي", "هو", "عن", "مع", "عندي",
-                    "عندك", "معايا", "كام", "كم", "عدد", "موجود", "موجوده", "متاح", "are",
+                    "في",
+                    "جوه",
+                    "جوا",
+                    "على",
+                    "من",
+                    "بتاع",
+                    "اللي",
+                    "هو",
+                    "عن",
+                    "مع",
+                    "عندي",
+                    "عندك",
+                    "معايا",
+                    "كام",
+                    "كم",
+                    "عدد",
+                    "موجود",
+                    "موجوده",
+                    "متاح",
+                    "are",
                     "is",
                 ];
                 if carries_on.contains(&next) {
@@ -1270,7 +1319,16 @@ fn names_the_whole_machine(said: &str) -> bool {
     words.iter().any(|word| {
         let bare = word.trim_matches(|ch: char| !ch.is_alphanumeric());
         let bare = bare.strip_prefix("ال").unwrap_or(bare);
-        ["جهاز", "كمبيوتر", "لاب", "device", "pc", "computer", "laptop"].contains(&bare)
+        [
+            "جهاز",
+            "كمبيوتر",
+            "لاب",
+            "device",
+            "pc",
+            "computer",
+            "laptop",
+        ]
+        .contains(&bare)
     }) || said.contains("عندي")
         || said.contains("عندى")
         || said.contains("on my")
@@ -1335,8 +1393,8 @@ fn asks_for_a_change(said: &str) -> bool {
         words.iter().any(|word| squeeze(word).starts_with(&verb))
     }) || (!asks_how_many(said)
         && [
-            "rename", "move", "delete", "create", "copy", "zip", "unzip", "install",
-            "download", "compress", "extract", "replace",
+            "rename", "move", "delete", "create", "copy", "zip", "unzip", "install", "download",
+            "compress", "extract", "replace",
         ]
         .iter()
         .any(|verb| said.contains(verb)))
@@ -1603,7 +1661,9 @@ pub fn dont_know_command(lang: crate::settings::Lang) -> String {
 /// Whether the message is asking for the list of what it can do.
 pub fn asks_help(text: &str) -> bool {
     let said = text.to_lowercase();
-    ["مساعدة", "مساعده", "help", "بتعرف تعمل ايه", "بتعرف ايه"].iter().any(|word| said.contains(word))
+    ["مساعدة", "مساعده", "help", "بتعرف تعمل ايه", "بتعرف ايه"]
+        .iter()
+        .any(|word| said.contains(word))
 }
 
 /// Everything it carries out, in the words people say it: the answer to "help".
@@ -2358,5 +2418,3 @@ mod tests {
         assert!(allowed("حط الصورة في الشيلف", &plan(ActionKind::MoveFile)));
     }
 }
-
-

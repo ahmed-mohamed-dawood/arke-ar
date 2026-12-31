@@ -372,13 +372,15 @@ impl Hams {
     /// Starts the clock that lets him drift off. It sleeps until the moment the mood could move
     /// on, and no longer: standing still for three minutes is three minutes of no wakeups.
     fn watch(&mut self, cx: &mut Context<Self>) {
-        cx.spawn(async move |this, cx| loop {
-            let Ok(wait) = this.update(cx, |hams, _| hams.wait()) else {
-                break;
-            };
-            cx.background_executor().timer(wait).await;
-            if this.update(cx, |hams, cx| hams.tick(cx)).is_err() {
-                break;
+        cx.spawn(async move |this, cx| {
+            loop {
+                let Ok(wait) = this.update(cx, |hams, _| hams.wait()) else {
+                    break;
+                };
+                cx.background_executor().timer(wait).await;
+                if this.update(cx, |hams, cx| hams.tick(cx)).is_err() {
+                    break;
+                }
             }
         })
         .detach();
@@ -473,7 +475,11 @@ impl Hams {
     }
 
     /// The rectangle the bubble takes, in device pixels, for the anchor he is at.
-    fn bubble_rect(&self, screen: &atheer_platform::dock::system::Screen, own: Rect) -> Option<Rect> {
+    fn bubble_rect(
+        &self,
+        screen: &atheer_platform::dock::system::Screen,
+        own: Rect,
+    ) -> Option<Rect> {
         let anchor = self.anchor?;
         let gap = whole(BUBBLE_GAP * screen.scale);
         let wide = whole(BUBBLE_W * screen.scale);
@@ -795,9 +801,11 @@ impl Render for Hams {
                 (_, Motion::Loop(cycle, since)) => {
                     art::looping(cycle, since.elapsed(), palette, px(SIDE))
                 }
-                (_, Motion::Still(pose)) if self.hidden => {
-                    art::still(if pose == Pose::Idle { Pose::Sly } else { pose }, palette, px(SIDE))
-                }
+                (_, Motion::Still(pose)) if self.hidden => art::still(
+                    if pose == Pose::Idle { Pose::Sly } else { pose },
+                    palette,
+                    px(SIDE),
+                ),
                 (_, Motion::Still(pose)) => art::still(pose, palette, px(SIDE)),
             };
             div()

@@ -13,7 +13,6 @@
 
 use std::sync::OnceLock;
 
-use windows::core::w;
 use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::Shell::{
@@ -23,6 +22,7 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowW, GetWindowThreadProcessId, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_APP, WM_NULL,
 };
+use windows::core::w;
 
 use crate::dock::appbar::{self, Edge, Note};
 use crate::dock::layout::Rect;

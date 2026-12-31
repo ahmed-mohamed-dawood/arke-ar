@@ -162,19 +162,44 @@ fn out(reason: &str, ir: Ir) -> Decision {
     Decision::Out(reason.to_string(), ir)
 }
 
-
 // ---------------------------------------------------------------- the sentences a change may not run on
 
 /// The words that name a thing, so a pointer after one of them points at something.
 const THINGS: [&str; 16] = [
-    "الملف", "الملفات", "الصورة", "الصوره", "الصور", "الفيديو", "الفيديوهات", "المجلد",
-    "المجلدات", "الفولدر", "الفولدرات", "التقرير", "التقارير", "المستند", "المستندات", "الارشيف",
+    "الملف",
+    "الملفات",
+    "الصورة",
+    "الصوره",
+    "الصور",
+    "الفيديو",
+    "الفيديوهات",
+    "المجلد",
+    "المجلدات",
+    "الفولدر",
+    "الفولدرات",
+    "التقرير",
+    "التقارير",
+    "المستند",
+    "المستندات",
+    "الارشيف",
 ];
 
 /// The words that stand for "some stuff" — they name nothing a plan can act on.
 const VAGUE: [&str; 14] = [
-    "الحاجات", "حاجات", "اللي", "الزيادة", "الزياده", "الزيادات", "اي", "الكلام", "البتاع",
-    "البتاعة", "الزفت", "الخرابيط", "الزحمه", "الزحمة",
+    "الحاجات",
+    "حاجات",
+    "اللي",
+    "الزيادة",
+    "الزياده",
+    "الزيادات",
+    "اي",
+    "الكلام",
+    "البتاع",
+    "البتاعة",
+    "الزفت",
+    "الخرابيط",
+    "الزحمه",
+    "الزحمة",
 ];
 
 /// The pointers: nothing at all on their own.
@@ -182,7 +207,15 @@ const POINTERS: [&str; 5] = ["ده", "دي", "دول", "المحدد", "المح
 
 /// The verbs that mean "tidy up", which is four different jobs until the sentence says what goes.
 const CLEANING: [&str; 9] = [
-    "نضف", "نضفلي", "نظف", "نظفلي", "روق", "روقلي", "كنس", "خلصني", "صفي",
+    "نضف",
+    "نضفلي",
+    "نظف",
+    "نظفلي",
+    "روق",
+    "روقلي",
+    "كنس",
+    "خلصني",
+    "صفي",
 ];
 
 /// The actions that take something away.
@@ -219,8 +252,8 @@ fn safety(raw: &str, decision: Decision) -> Decision {
     }
     // A tidy is judged by the cleanup rule below, not by the delete rule: it removes nothing the
     // sentence has to name one by one.
-    let cleaning = ir.action.as_deref() == Some("clean")
-        || words.iter().any(|word| CLEANING.contains(word));
+    let cleaning =
+        ir.action.as_deref() == Some("clean") || words.iter().any(|word| CLEANING.contains(word));
     let removing = !cleaning
         && ir
             .action
@@ -236,16 +269,22 @@ fn safety(raw: &str, decision: Decision) -> Decision {
         // "سيب الصور وامسح الباقي": an exception the tables did not turn into a selector is an
         // exception this parser does not understand, and a delete that ignores it is a delete of
         // the wrong thing.
-        let excepts = words
-            .iter()
-            .any(|word| matches!(*word, "سيب" | "وسيب" | "سيبه" | "سيبها" | "ما عدا" | "ماعدا"));
-        let exception_named = words.iter().enumerate().any(|(index, word)| {
-            matches!(*word, "سيب" | "وسيب" | "سيبه" | "سيبها" | "ما عدا" | "ماعدا")
-                && words
-                    .get(index + 1)
-                    .is_some_and(|next| THINGS.contains(next) || next.chars().any(|ch| ch.is_ascii_digit()))
+        let excepts = words.iter().any(|word| {
+            matches!(
+                *word,
+                "سيب" | "وسيب" | "سيبه" | "سيبها" | "ما عدا" | "ماعدا"
+            )
         });
-        if excepts && (!ir.guards.iter().any(|guard| guard == "only_selector") || !exception_named) {
+        let exception_named = words.iter().enumerate().any(|(index, word)| {
+            matches!(
+                *word,
+                "سيب" | "وسيب" | "سيبه" | "سيبها" | "ما عدا" | "ماعدا"
+            ) && words.get(index + 1).is_some_and(|next| {
+                THINGS.contains(next) || next.chars().any(|ch| ch.is_ascii_digit())
+            })
+        });
+        if excepts && (!ir.guards.iter().any(|guard| guard == "only_selector") || !exception_named)
+        {
             return ask("exception_unread", ir);
         }
     }
@@ -253,7 +292,16 @@ fn safety(raw: &str, decision: Decision) -> Decision {
         // Tidying runs only when the sentence says what goes: a count, a kind it can name, a
         // duplicate, an extension. A place is not a thing to remove.
         const WHAT_GOES: [&str; 10] = [
-            "موقت", "مكرر", "قديم", "فاضي", "زايد", "يتيم", "تافه", "بايظ", "مهجور", "صفري",
+            "موقت",
+            "مكرر",
+            "قديم",
+            "فاضي",
+            "زايد",
+            "يتيم",
+            "تافه",
+            "بايظ",
+            "مهجور",
+            "صفري",
         ];
         // What goes has to be a kind the sentence can name ("الملفات المؤقتة"), never "some
         // stuff" with a judgement on it ("الحاجات البايظة").
@@ -313,9 +361,7 @@ fn names_its_target(text: &str, words: &[&str], typed_extension: bool) -> bool {
     }
     // "شيل الحاجات الزيادة" names no file: the object is "some stuff", and a plan built on it
     // picks whatever the pane happens to hold.
-    let vague_object = words
-        .iter()
-        .any(|word| VAGUE.contains(word));
+    let vague_object = words.iter().any(|word| VAGUE.contains(word));
     let concrete = text.chars().any(|ch| ch.is_ascii_digit())
         || typed_extension
         || text.contains('"')
@@ -325,7 +371,9 @@ fn names_its_target(text: &str, words: &[&str], typed_extension: bool) -> bool {
     }
     // A selection the sentence makes itself: "امسح المحدد". A selector the tables read out of a
     // vague word ("الحاجات", "اللي") is not a target: it is the parser filling a slot.
-    words.iter().any(|word| matches!(*word, "المحدد" | "المحدده" | "المحددة"))
+    words
+        .iter()
+        .any(|word| matches!(*word, "المحدد" | "المحدده" | "المحددة"))
 }
 
 // ---------------------------------------------------------------- parser
@@ -523,14 +571,14 @@ impl Parser {
         self.parse(&text)
     }
 
-/// Whether a displayed name is one of the words the grammar reads as a kind of file, or as a
-/// folder: those are the sentence's own words, not a name to freeze. Both the bare word and the
-/// one with «ال» are the same word here, as they are to the grammar.
-fn is_kind_word(name: &str) -> bool {
-    let word = name.trim();
-    let bare = word.strip_prefix("ال").unwrap_or(word);
-    FILE_NOUNS.contains(&word) || FILE_NOUNS.contains(&bare)
-}
+    /// Whether a displayed name is one of the words the grammar reads as a kind of file, or as a
+    /// folder: those are the sentence's own words, not a name to freeze. Both the bare word and the
+    /// one with «ال» are the same word here, as they are to the grammar.
+    fn is_kind_word(name: &str) -> bool {
+        let word = name.trim();
+        let bare = word.strip_prefix("ال").unwrap_or(word);
+        FILE_NOUNS.contains(&word) || FILE_NOUNS.contains(&bare)
+    }
 
     /// A whole voice note, or a sentence: the command inside it is answered, not the wrapping.    /// A whole voice note, or a sentence: the command inside it is answered, not the wrapping.
     ///
@@ -1667,15 +1715,23 @@ impl Parser {
                     // already there, or a folder made and then filled. The words name a folder and
                     // a verb that puts something in one, and nothing says which; asking is the only
                     // answer that cannot put the files somewhere the reader did not mean.
-                    let asked_to_make = any_has(
-                        &t,
-                        &["اعمل فولدر", "اعمل مجلد", "انشي مجلد", "انشي فولدر"],
-                    );
+                    let asked_to_make =
+                        any_has(&t, &["اعمل فولدر", "اعمل مجلد", "انشي مجلد", "انشي فولدر"]);
                     let puts_files = any_has(
                         &t,
                         &[
-                            "حط", "حطي", "حطهم", "انقل", "انقلي", "ودي", "وديهم", "نسخ",
-                            "كوبي", "الصق", "الزق", "لزق",
+                            "حط",
+                            "حطي",
+                            "حطهم",
+                            "انقل",
+                            "انقلي",
+                            "ودي",
+                            "وديهم",
+                            "نسخ",
+                            "كوبي",
+                            "الصق",
+                            "الزق",
+                            "لزق",
                         ],
                     );
                     if !asked_to_make && puts_files {
@@ -4813,15 +4869,21 @@ mod safety_tests {
 
     #[test]
     fn a_pointer_on_its_own_is_not_a_target() {
-        for sentence in ["امسح ده", "شيل دي", "احذف دول", "امسح البتاع ده", "شيل الحاجات الزيادة"]
-        {
+        for sentence in [
+            "امسح ده",
+            "شيل دي",
+            "احذف دول",
+            "امسح البتاع ده",
+            "شيل الحاجات الزيادة",
+        ] {
             assert!(asked(sentence, "trash"), "{sentence} points at nothing");
         }
     }
 
     #[test]
     fn a_pointer_after_a_named_thing_is_one() {
-        for sentence in ["امسح الملف ده", "احذف الصورة دي", "شيل الفيديو ده"] {
+        for sentence in ["امسح الملف ده", "احذف الصورة دي", "شيل الفيديو ده"]
+        {
             assert!(acted(sentence, "trash"), "{sentence} names the file");
         }
         assert!(acted("امسح التقرير.pdf", "trash"));
@@ -4830,8 +4892,16 @@ mod safety_tests {
 
     #[test]
     fn tidying_that_names_only_the_place_asks() {
-        for sentence in ["نضف الديسكتوب", "نضف التنزيلات", "نضف الفولدر", "نضف المكان ده"] {
-            assert!(asked(sentence, "clean"), "{sentence} names a place, not what goes");
+        for sentence in [
+            "نضف الديسكتوب",
+            "نضف التنزيلات",
+            "نضف الفولدر",
+            "نضف المكان ده",
+        ] {
+            assert!(
+                asked(sentence, "clean"),
+                "{sentence} names a place, not what goes"
+            );
         }
         assert!(acted("نضف الملفات المؤقتة", "clean"));
         assert!(acted("نضف 5 صور", "clean"));

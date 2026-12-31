@@ -313,7 +313,10 @@ mod tests {
 
     #[test]
     fn the_six_groups_hold_them_all() {
-        let counted: usize = Group::ALL.iter().map(|g| Action::in_group(*g).count()).sum();
+        let counted: usize = Group::ALL
+            .iter()
+            .map(|g| Action::in_group(*g).count())
+            .sum();
         assert_eq!(counted, 50);
         assert_eq!(Action::in_group(Group::Time).count(), 9);
         assert_eq!(Action::in_group(Group::Files).count(), 9);

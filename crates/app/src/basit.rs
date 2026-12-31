@@ -282,11 +282,7 @@ pub(crate) fn batch_of(plan: &Plan) -> Batch {
 
 /// Runs the batch through the explorer's own queue: one operation at a time, stopping at the first
 /// failure, and one undo entry for what ran. Nothing here changes a file itself.
-pub(crate) fn run(
-    batch: Batch,
-    env: crate::explorer::ops::JobEnv,
-    cx: &mut Context<BasitStore>,
-) {
+pub(crate) fn run(batch: Batch, env: crate::explorer::ops::JobEnv, cx: &mut Context<BasitStore>) {
     let Batch { ops, undo, .. } = batch;
     let total = ops.len();
     // The batch is never empty here: the page checks `batch.ops` before calling and says the
@@ -333,9 +329,13 @@ pub(crate) fn run(
             store.confirmed = false;
             store.report = Some(match stopped {
                 None => t!("basit.report_done", done = done, total = total).into_owned(),
-                Some(verb) => {
-                    t!("basit.report_stopped", done = done, total = total, verb = verb).into_owned()
-                }
+                Some(verb) => t!(
+                    "basit.report_stopped",
+                    done = done,
+                    total = total,
+                    verb = verb
+                )
+                .into_owned(),
             });
             cx.notify();
         });
@@ -421,7 +421,8 @@ impl BasitStore {
 
     /// The store, if one was set up: a page drawing before startup has finished draws defaults.
     pub(crate) fn global_ref(cx: &App) -> Option<&Self> {
-        cx.try_global::<GlobalBasit>().map(|global| global.0.read(cx))
+        cx.try_global::<GlobalBasit>()
+            .map(|global| global.0.read(cx))
     }
 
     /// The settings as the page draws them: a copy, changed through [`Self::change`].

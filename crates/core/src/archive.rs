@@ -3728,7 +3728,10 @@ mod tests {
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
-        assert!(left.iter().all(|n| !n.starts_with(".atheer-tar")), "{left:?}");
+        assert!(
+            left.iter().all(|n| !n.starts_with(".atheer-tar")),
+            "{left:?}"
+        );
     }
 
     #[cfg(windows)]

@@ -304,7 +304,8 @@ impl Explorer {
                     }
                     (Some((path, _)), Some(app)) => {
                         crate::explorer::spawn_thread("open-with", move || {
-                            let arg = atheer_platform::terminal::argument(&app, path.clone().into());
+                            let arg =
+                                atheer_platform::terminal::argument(&app, path.clone().into());
                             if let Err(err) = std::process::Command::new(&app).arg(arg).spawn() {
                                 log::warn!(
                                     "failed to use {} to open {}: {err}",

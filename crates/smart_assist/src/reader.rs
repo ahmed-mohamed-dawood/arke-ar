@@ -313,7 +313,10 @@ mod tests {
         assert!(asks_for_nothing_else(&parser, "روح فولدر المشاريع"));
         // A command that carries a name is a command.
         assert!(!asks_for_nothing_else(&parser, "امسح فولدر المشاريع"));
-        assert!(!asks_for_nothing_else(&parser, "انقل ملف التقرير للديسكتوب"));
+        assert!(!asks_for_nothing_else(
+            &parser,
+            "انقل ملف التقرير للديسكتوب"
+        ));
     }
 
     #[test]

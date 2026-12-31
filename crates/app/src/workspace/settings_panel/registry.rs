@@ -19,8 +19,8 @@ use rust_i18n::t;
 use super::rows::{self, group_with, needs};
 use super::{
     Page, SettingsPanel, about, appearance, arrangement, basit, context_menu, files, general,
-    own_commands, reset, search, search_page, shortcuts, sorting, startup, sync_jobs,
-    tabs_sidebar, themes,
+    own_commands, reset, search, search_page, shortcuts, sorting, startup, sync_jobs, tabs_sidebar,
+    themes,
 };
 use crate::assets::Icon;
 use crate::settings::{HomePart, NewTabAction, Settings, StartLocation};
@@ -392,7 +392,11 @@ pub(super) static GROUPS: &[GroupDef] = &[
     GroupDef::bare(GroupId::Keys, PageId::Shortcuts),
     GroupDef::bare(GroupId::IntegrationNote, PageId::Integration),
     GroupDef::cards(GroupId::BasitTop, PageId::Basit, None),
-    GroupDef::boxed(GroupId::BasitRules, PageId::Basit, Some("basit.group_rules")),
+    GroupDef::boxed(
+        GroupId::BasitRules,
+        PageId::Basit,
+        Some("basit.group_rules"),
+    ),
     GroupDef::boxed(
         GroupId::WindowsShell,
         PageId::Integration,
@@ -604,7 +608,6 @@ pub(super) static ROWS: &[Row] = &[
         general::portable_note,
     )
     .when(|_| crate::paths::is_portable()),
-
     Row::new(
         (P::General, G::GeneralTop, 10),
         "language",
@@ -616,7 +619,6 @@ pub(super) static ROWS: &[Row] = &[
         &general::language_options(),
         &s.language
     ))),
-
     Row::new(
         (P::General, G::Startup, 10),
         "autostart",
@@ -625,7 +627,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .windows()
     .holds(on_off!(autostart)),
-
     Row::new(
         (P::General, G::Startup, 20),
         "tray-icon",
@@ -634,7 +635,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["notification area", "system tray"])
     .holds(on_off!(tray_icon)),
-
     Row::new(
         (P::General, G::Startup, 30),
         "keep-running",
@@ -644,7 +644,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["background"])
     .windows()
     .holds(on_off!(keep_running)),
-
     Row::new(
         (P::General, G::Data, 10),
         "backup",
@@ -652,7 +651,6 @@ pub(super) static ROWS: &[Row] = &[
         general::backup,
     )
     .words(&["export", "import"]),
-
     Row::new(
         (P::General, G::Data, 20),
         "reset-all",
@@ -661,7 +659,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["defaults", "factory"]),
     // Appearance.
-
     Row::new(
         (P::Appearance, G::Colors, 10),
         "theme",
@@ -671,7 +668,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["dark mode", "light mode"])
     .holds(plain!(theme, |s| appearance::theme_label(s.theme))),
     // A theme file from the themes site: imported, applied, and removed from here.
-
     Row::new(
         (P::Appearance, G::Colors, 15),
         "theme-file",
@@ -688,16 +684,20 @@ pub(super) static ROWS: &[Row] = &[
     })),
     // The themes: one list of looks, each offered to the window, to the dock, or to both. The two
     // surfaces keep their own, and these buttons are the only way one is given to the other.
-
     Row::new(
         (P::Appearance, G::Colors, 17),
         "themes",
         "settings.themes",
         appearance::themes,
     )
-    .words(&["themes", "dock theme", "glass", "transparent", "apply to dock"]),
+    .words(&[
+        "themes",
+        "dock theme",
+        "glass",
+        "transparent",
+        "apply to dock",
+    ]),
     // Which dark theme Dark and System use; a setting of its own, reset on its own.
-
     Row::new(
         (P::Appearance, G::Colors, 20),
         "dark-style",
@@ -710,7 +710,6 @@ pub(super) static ROWS: &[Row] = &[
         &appearance::dark_style_options(),
         &s.dark_shade
     ))),
-
     Row::new(
         (P::Appearance, G::Colors, 30),
         "accent",
@@ -723,7 +722,6 @@ pub(super) static ROWS: &[Row] = &[
     )))),
     // The window background: the material (Windows 11), and the tint as its line, or the card's
     // own row where there is no material.
-
     Row::new(
         (P::Appearance, G::Colors, 40),
         "material",
@@ -736,7 +734,6 @@ pub(super) static ROWS: &[Row] = &[
         &appearance::material_options(),
         &s.material
     ))),
-
     Row::new(
         (P::Appearance, G::Colors, 50),
         "tint",
@@ -746,7 +743,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["sidebar color"])
     .holds(plain!(tint, |s| Cow::Owned(appearance::tint_label(s.tint)))),
-
     Row::new(
         (P::Appearance, G::Colors, 60),
         "background",
@@ -773,7 +769,6 @@ pub(super) static ROWS: &[Row] = &[
         },
     })),
     // The colour the mark is drawn in: automatic, or one of the twelve.
-
     Row::new(
         (P::Appearance, G::Colors, 65),
         "icon-color",
@@ -787,7 +782,6 @@ pub(super) static ROWS: &[Row] = &[
         crate::brand::COLORS[(s.icon_color as usize - 1).min(crate::brand::COLORS.len() - 1)]
             .to_owned()
     }))),
-
     Row::new(
         (P::Appearance, G::Colors, 67),
         "background-video",
@@ -795,7 +789,6 @@ pub(super) static ROWS: &[Row] = &[
         appearance::background_video,
     )
     .words(&["video", "wallpaper", "live", "background"]),
-
     Row::new(
         (P::Appearance, G::Colors, 70),
         "file-icons",
@@ -808,7 +801,6 @@ pub(super) static ROWS: &[Row] = &[
         &s.file_icons
     ))),
     // Which pack, when a pack is the choice: the theme names it, and this is where it is picked.
-
     Row::new(
         (P::Appearance, G::Colors, 75),
         "icon-pack",
@@ -823,7 +815,6 @@ pub(super) static ROWS: &[Row] = &[
         .clone()
         .map_or_else(|| t!("settings.icon_pack_none"), Cow::Owned))),
     // The app's own animations: the switch first, then the pack they draw with.
-
     Row::new(
         (P::Appearance, G::Motion, 10),
         "motion-on",
@@ -832,7 +823,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["animation", "motion", "effects", "reduce motion"])
     .holds(on_off!(motion_on)),
-
     Row::new(
         (P::Appearance, G::Motion, 20),
         "motion-pack",
@@ -852,7 +842,6 @@ pub(super) static ROWS: &[Row] = &[
     .holds(plain!(motion_pack, |s| Cow::Owned(
         crate::motion::pack::label(&s.motion_pack, rust_i18n::locale().starts_with("ar"))
     ))),
-
     Row::new(
         (P::Appearance, G::Motion, 30),
         "prank",
@@ -861,7 +850,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["prank", "show", "demo", "hacker", "fun"])
     .holds(on_off!(prank)),
-
     Row::new(
         (P::Appearance, G::Motion, 40),
         "prank-hams",
@@ -871,7 +859,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["prank", "hams", "devil", "fun"])
     .when(|p| p.s.prank)
     .holds(on_off!(prank_hams)),
-
     Row::new(
         (P::Appearance, G::Type, 10),
         "font",
@@ -883,7 +870,6 @@ pub(super) static ROWS: &[Row] = &[
     } else {
         Cow::Owned(s.font.clone())
     })),
-
     Row::new(
         (P::Appearance, G::Type, 11),
         "font-weight",
@@ -896,7 +882,6 @@ pub(super) static ROWS: &[Row] = &[
     .holds(plain!(font_weight, |s| Cow::Owned(
         s.font_weight.to_string()
     ))),
-
     Row::new(
         (P::Appearance, G::Type, 12),
         "text-size",
@@ -912,7 +897,6 @@ pub(super) static ROWS: &[Row] = &[
         ),
         |pct| Cow::Owned(format!("{pct}%"))
     ))),
-
     Row::new(
         (P::Appearance, G::Type, 20),
         "ui-scale",
@@ -921,7 +905,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["zoom", "size"])
     .holds(plain!(ui_scale, |s| Cow::Owned(format!("{}%", s.ui_scale)))),
-
     Row::new(
         (P::Appearance, G::Type, 30),
         "density",
@@ -935,7 +918,6 @@ pub(super) static ROWS: &[Row] = &[
     ))),
     // Where the layout editor and the way back to the built-in arrangement can always be found,
     // whatever was hidden; the arrangement itself isn't a setting of any row (`layout.rs`).
-
     Row::new(
         (P::Appearance, G::Type, 40),
         "layout",
@@ -951,7 +933,6 @@ pub(super) static ROWS: &[Row] = &[
         "customize",
     ]),
     // Browsing.
-
     Row::new(
         (P::Browsing, G::Shown, 10),
         "show-hidden",
@@ -959,7 +940,6 @@ pub(super) static ROWS: &[Row] = &[
         files::show_hidden,
     )
     .holds(on_off!(show_hidden)),
-
     Row::new(
         (P::Browsing, G::Shown, 20),
         "hide-dotfiles",
@@ -968,7 +948,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub()
     .holds(on_off!(hide_dotfiles)),
-
     Row::new(
         (P::Browsing, G::Shown, 30),
         "show-protected",
@@ -978,7 +957,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["system files"])
     .holds(on_off!(show_protected)),
-
     Row::new(
         (P::Browsing, G::Shown, 40),
         "show-extensions",
@@ -986,7 +964,6 @@ pub(super) static ROWS: &[Row] = &[
         files::show_extensions,
     )
     .holds(on_off!(show_extensions)),
-
     Row::new(
         (P::Browsing, G::Shown, 50),
         "show-thumbnails",
@@ -995,7 +972,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["cache"])
     .holds(on_off!(show_thumbnails)),
-
     Row::new(
         (P::Browsing, G::Shown, 60),
         "network-thumbnails",
@@ -1005,7 +981,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["settings.network_thumbnails_words"])
     .holds(on_off!(network_thumbnails)),
-
     Row::new(
         (P::Browsing, G::Shown, 65),
         "status-marks",
@@ -1022,11 +997,9 @@ pub(super) static ROWS: &[Row] = &[
         "google drive",
     ])
     .holds(on_off!(status_marks)),
-
     Row::new((P::Browsing, G::Shown, 67), "tags", "tag.list", files::tags)
         .words(&["label", "bookmark", "color", "tag.turn_off"])
         .holds(on_off!(tags_on)),
-
     Row::new(
         (P::Browsing, G::Shown, 70),
         "folder-sizes",
@@ -1034,7 +1007,6 @@ pub(super) static ROWS: &[Row] = &[
         files::folder_sizes,
     )
     .holds(on_off!(folder_sizes)),
-
     Row::new(
         (P::Browsing, G::Clicking, 10),
         "single-click",
@@ -1042,7 +1014,6 @@ pub(super) static ROWS: &[Row] = &[
         files::single_click,
     )
     .holds(on_off!(single_click)),
-
     Row::new(
         (P::Browsing, G::Clicking, 20),
         "point-to-select",
@@ -1052,7 +1023,6 @@ pub(super) static ROWS: &[Row] = &[
     .when(|p| p.s.single_click)
     .sub()
     .holds(on_off!(point_to_select)),
-
     Row::new(
         (P::Browsing, G::Clicking, 25),
         "archives-as-folders",
@@ -1068,7 +1038,6 @@ pub(super) static ROWS: &[Row] = &[
         "default program",
     ])
     .holds(on_off!(archives_as_folders)),
-
     Row::new(
         (P::Browsing, G::Clicking, 30),
         "show-checkboxes",
@@ -1076,7 +1045,6 @@ pub(super) static ROWS: &[Row] = &[
         files::selection_boxes,
     )
     .holds(on_off!(show_checkboxes)),
-
     Row::new(
         (P::Browsing, G::Clicking, 40),
         "status-chip",
@@ -1084,7 +1052,6 @@ pub(super) static ROWS: &[Row] = &[
         files::status_chip,
     )
     .holds(on_off!(status_chip)),
-
     Row::new(
         (P::Browsing, G::Clicking, 50),
         "double-click-up",
@@ -1092,7 +1059,6 @@ pub(super) static ROWS: &[Row] = &[
         files::double_click_up,
     )
     .holds(on_off!(double_click_up)),
-
     Row::new(
         (P::Browsing, G::Clicking, 60),
         "nav-scope",
@@ -1104,7 +1070,6 @@ pub(super) static ROWS: &[Row] = &[
         &files::nav_scope_options(),
         &s.nav_scope
     ))),
-
     Row::new(
         (P::Browsing, G::Clicking, 70),
         "swipe-nav",
@@ -1114,7 +1079,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["touchpad", "gesture"])
     .holds(on_off!(swipe_nav)),
-
     Row::new(
         (P::Browsing, G::Clicking, 80),
         "preview",
@@ -1122,7 +1086,6 @@ pub(super) static ROWS: &[Row] = &[
         files::preview_pane,
     )
     .holds(on_off!(preview_pane)),
-
     Row::new(
         (P::Browsing, G::ViewSort, 10),
         "default-view",
@@ -1136,7 +1099,6 @@ pub(super) static ROWS: &[Row] = &[
     ))),
     // The size icons and pictures open at: the general setting Ctrl+wheel in one folder is an
     // exception to. Shown for the two views it counts in (Details leaves it where it was).
-
     Row::new(
         (P::Browsing, G::ViewSort, 15),
         "default-icon-size",
@@ -1148,7 +1110,6 @@ pub(super) static ROWS: &[Row] = &[
     .holds(plain!(default_icon_size, |s| sorting::default_size_label(
         s
     ))),
-
     Row::new(
         (P::Browsing, G::ViewSort, 20),
         "sort-by",
@@ -1159,7 +1120,6 @@ pub(super) static ROWS: &[Row] = &[
         &sorting::sort_by_options(),
         &s.sort_by
     ))),
-
     Row::new(
         (P::Browsing, G::ViewSort, 30),
         "sort-direction",
@@ -1171,7 +1131,6 @@ pub(super) static ROWS: &[Row] = &[
         &sorting::direction_options(),
         &s.sort_descending
     ))),
-
     Row::new(
         (P::Browsing, G::ViewSort, 40),
         "folders",
@@ -1183,7 +1142,6 @@ pub(super) static ROWS: &[Row] = &[
         &sorting::folder_order_options(),
         &s.folders
     ))),
-
     Row::new(
         (P::Browsing, G::ViewSort, 50),
         "folder-views",
@@ -1191,7 +1149,6 @@ pub(super) static ROWS: &[Row] = &[
         sorting::folder_views,
     )
     .holds(on_off!(remember_folder_views)),
-
     Row::new(
         (P::Browsing, G::Details, 10),
         "columns",
@@ -1227,7 +1184,6 @@ pub(super) static ROWS: &[Row] = &[
             )
         },
     })),
-
     Row::new(
         (P::Browsing, G::Details, 20),
         "dates",
@@ -1238,7 +1194,6 @@ pub(super) static ROWS: &[Row] = &[
         &sorting::dates_options(),
         &s.full_dates
     ))),
-
     Row::new(
         (P::Browsing, G::Details, 30),
         "size-units",
@@ -1250,7 +1205,6 @@ pub(super) static ROWS: &[Row] = &[
         &sorting::size_units_options(),
         &s.decimal_sizes
     ))),
-
     Row::new(
         (P::Browsing, G::Details, 35),
         "kb-sizes",
@@ -1259,7 +1213,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["kb", "kilobytes", "explorer"])
     .holds(on_off!(kb_sizes)),
-
     Row::new(
         (P::Browsing, G::Details, 40),
         "group-rows",
@@ -1288,7 +1241,6 @@ pub(super) static ROWS: &[Row] = &[
             words
         },
     })),
-
     Row::new(
         (P::Browsing, G::Details, 50),
         "details-tree",
@@ -1298,7 +1250,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["expand", "tree"])
     .holds(on_off!(details_tree)),
     // Tabs and windows.
-
     Row::new(
         (P::TabsWindows, G::Tabs, 10),
         "tabs",
@@ -1311,7 +1262,6 @@ pub(super) static ROWS: &[Row] = &[
         &s.tab_layout
     ))),
     // On the Tabs card (#471).
-
     Row::new(
         (P::TabsWindows, G::Tabs, 15),
         "double-click-closes-tab",
@@ -1321,7 +1271,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["close", "double click"])
     .holds(on_off!(double_click_closes_tab)),
-
     Row::new(
         (P::TabsWindows, G::Tabs, 20),
         "one-tab-per-folder",
@@ -1329,7 +1278,6 @@ pub(super) static ROWS: &[Row] = &[
         tabs_sidebar::one_tab_per_folder,
     )
     .holds(on_off!(one_tab_per_folder)),
-
     Row::new(
         (P::TabsWindows, G::Tabs, 30),
         "new-tab",
@@ -1341,7 +1289,6 @@ pub(super) static ROWS: &[Row] = &[
         &tabs_sidebar::new_tab_options(s.home_on()),
         &s.new_tab
     ))),
-
     Row::new(
         (P::TabsWindows, G::Tabs, 31),
         "new-tab-folder",
@@ -1351,7 +1298,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     // Belongs to the row above, which is what differs from the default and is put back.
     .when(|p| p.s.new_tab == NewTabAction::Folder),
-
     Row::new(
         (P::TabsWindows, G::Tabs, 40),
         "last-tab",
@@ -1362,7 +1308,6 @@ pub(super) static ROWS: &[Row] = &[
         &tabs_sidebar::last_tab_options(s.home_on()),
         &s.last_tab
     ))),
-
     Row::new(
         (P::TabsWindows, G::Windows, 10),
         "start",
@@ -1374,7 +1319,6 @@ pub(super) static ROWS: &[Row] = &[
         &startup::start_options(s.home_on()),
         &startup::start_shown(s)
     ))),
-
     Row::new(
         (P::TabsWindows, G::Windows, 11),
         "start-folder",
@@ -1383,7 +1327,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub()
     .when(|p| p.s.start_location == StartLocation::Folder),
-
     Row::new(
         (P::TabsWindows, G::Windows, 20),
         "single-window",
@@ -1392,7 +1335,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .holds(on_off!(single_window)),
     // Sidebar and Home.
-
     Row::new(
         (P::SidebarHome, G::Sidebar, 10),
         "sidebar-peek",
@@ -1400,7 +1342,6 @@ pub(super) static ROWS: &[Row] = &[
         tabs_sidebar::sidebar_peek,
     )
     .holds(on_off!(sidebar_peek)),
-
     Row::new(
         (P::SidebarHome, G::Sidebar, 20),
         "sidebar-follow",
@@ -1411,7 +1352,6 @@ pub(super) static ROWS: &[Row] = &[
     .holds(on_off!(sidebar_follow)),
     // The sections shown and their order are arranged in the sidebar itself (`layout.rs`,
     // R-10): hidden ones come back from its menus, and "Reset all" keeps them as the user's own.
-
     Row::new(
         (P::SidebarHome, G::Sidebar, 40),
         "recycle-pinned",
@@ -1423,7 +1363,6 @@ pub(super) static ROWS: &[Row] = &[
     // Home and what it shows (#1551): one card, the switch for all of it and one for each part. The
     // first is the sidebar's own hiding, so "Reset all" keeps it like the other sections'. The
     // recent files' is the switch it always had, with the same stored value.
-
     Row::new(
         (P::SidebarHome, G::Sidebar, 42),
         "home-shown",
@@ -1431,7 +1370,6 @@ pub(super) static ROWS: &[Row] = &[
         tabs_sidebar::home_shown,
     )
     .words(&["home", "hide", "sections"]),
-
     Row::new(
         (P::SidebarHome, G::Sidebar, 44),
         "home-favorites",
@@ -1441,7 +1379,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["home", "hide"])
     .holds(home_part!(HomePart::Favorites)),
-
     Row::new(
         (P::SidebarHome, G::Sidebar, 46),
         "home-drives",
@@ -1451,7 +1388,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["home", "hide", "disks"])
     .holds(home_part!(HomePart::Drives)),
-
     Row::new(
         (P::SidebarHome, G::Sidebar, 48),
         "home-network",
@@ -1461,7 +1397,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["home", "hide", "shares"])
     .holds(home_part!(HomePart::Network)),
-
     Row::new(
         (P::SidebarHome, G::Sidebar, 50),
         "home-recent-files",
@@ -1472,7 +1407,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["home", "hide", "history", "privacy"])
     .holds(on_off!(home_recent_files)),
     // File operations.
-
     Row::new(
         (P::FileOps, G::Copy, 10),
         "drag-default",
@@ -1484,7 +1418,6 @@ pub(super) static ROWS: &[Row] = &[
         &files::drag_default_options(),
         &s.drag_default
     ))),
-
     Row::new(
         (P::FileOps, G::Copy, 20),
         "fast-copy",
@@ -1494,7 +1427,6 @@ pub(super) static ROWS: &[Row] = &[
     // Windows' own copy engine is what it stands in for; elsewhere Atheer always copies itself.
     .when(|_| cfg!(windows))
     .holds(on_off!(fast_copy)),
-
     Row::new(
         (P::FileOps, G::Copy, 30),
         "queue-same-drive",
@@ -1502,7 +1434,6 @@ pub(super) static ROWS: &[Row] = &[
         files::queue_same_drive,
     )
     .holds(on_off!(queue_same_drive)),
-
     Row::new(
         (P::FileOps, G::Copy, 40),
         "verify-copies",
@@ -1510,7 +1441,6 @@ pub(super) static ROWS: &[Row] = &[
         files::verify_copies,
     )
     .holds(on_off!(verify_copies)),
-
     Row::new(
         (P::FileOps, G::Delete, 10),
         "fast-recycle",
@@ -1521,7 +1451,6 @@ pub(super) static ROWS: &[Row] = &[
     // Stands in for the Recycle Bin's slow shell path; the desktop trash has none to skip.
     .when(|_| cfg!(windows))
     .holds(on_off!(fast_recycle)),
-
     Row::new(
         (P::FileOps, G::Delete, 20),
         "confirm-recycle",
@@ -1530,7 +1459,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["delete"])
     .holds(on_off!(confirm_recycle)),
-
     Row::new(
         (P::FileOps, G::Delete, 30),
         "warn-extension",
@@ -1539,7 +1467,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["rename"])
     .holds(on_off!(warn_extension_change)),
-
     Row::new(
         (P::FileOps, G::Sync, 10),
         "scheduled-sync",
@@ -1549,7 +1476,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["sync", "schedule", "mirror", "backup", "copy"])
     .holds(Holds::UserData),
     // Search.
-
     Row::new(
         (P::Search, G::SearchTop, 10),
         "global-search",
@@ -1558,7 +1484,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["index", "this pc"])
     .holds(on_off!(global_search)),
-
     Row::new(
         (P::Search, G::SearchTop, 20),
         "search-default",
@@ -1568,7 +1493,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["ctrl+f"])
     .holds(plain!(search_default, |s| s.search_default.label())),
-
     Row::new(
         (P::Search, G::Index, 5),
         "index-status",
@@ -1576,7 +1500,6 @@ pub(super) static ROWS: &[Row] = &[
         search_page::index_status,
     )
     .words(&["items", "busy", "changes", "folders", "exclude", "hot"]),
-
     Row::new(
         (P::Search, G::Index, 10),
         "search-skip-build",
@@ -1585,7 +1508,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["node_modules", "target"])
     .holds(on_off!(search_skip_build_dirs)),
-
     Row::new(
         (P::Search, G::Index, 20),
         "search-service",
@@ -1595,7 +1517,6 @@ pub(super) static ROWS: &[Row] = &[
     // Windows: a service reading the NTFS journal; Linux: one following the disks with fanotify.
     .when(|_| cfg!(windows) || cfg!(target_os = "linux"))
     .words(&["live updates", "usn", "fanotify"]),
-
     Row::new(
         (P::Search, G::Scope, 10),
         "search-drives",
@@ -1604,7 +1525,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["exclude", "drives", "default", "temp", "cache", "winsxs"])
     .holds(Holds::UserData),
-
     Row::new(
         (P::Search, G::Network, 10),
         "search-net-auto",
@@ -1612,7 +1532,6 @@ pub(super) static ROWS: &[Row] = &[
         search_page::network_auto,
     )
     .holds(on_off!(search_network_auto)),
-
     Row::new(
         (P::Search, G::Network, 20),
         "search-net-places",
@@ -1620,7 +1539,6 @@ pub(super) static ROWS: &[Row] = &[
         search_page::network_places,
     )
     .holds(Holds::UserData),
-
     Row::new(
         (P::Search, G::Ranking, 10),
         "search-history",
@@ -1629,7 +1547,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .holds(on_off!(search_history)),
     // The other kinds of history Atheer keeps, each with a switch of its own (#977).
-
     Row::new(
         (P::Search, G::Ranking, 20),
         "remember-folders",
@@ -1639,7 +1556,6 @@ pub(super) static ROWS: &[Row] = &[
     .sub()
     .words(&["history", "recent", "privacy"])
     .holds(on_off!(remember_folders)),
-
     Row::new(
         (P::Search, G::Ranking, 30),
         "remember-commands",
@@ -1650,7 +1566,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["history", "recent", "palette", "privacy"])
     .holds(on_off!(remember_commands)),
     // Context menu and keyboard shortcuts: the user's own lists.
-
     Row::new(
         (P::ContextMenu, G::Menu, 5),
         "expand-more-options",
@@ -1661,7 +1576,6 @@ pub(super) static ROWS: &[Row] = &[
     // Nothing to show in the menu while "More options" is hidden from it.
     .when(|p| !p.s.menu_hidden.iter().any(|k| k == "more_options"))
     .holds(on_off!(expand_more_options)),
-
     Row::new(
         (P::ContextMenu, G::Menu, 7),
         "copy-path-style",
@@ -1675,7 +1589,6 @@ pub(super) static ROWS: &[Row] = &[
     ))),
     // The order of the menus, their lines and what they leave out, arranged on a page of its own
     // (#1431, #823).
-
     Row::new(
         (P::ContextMenu, G::Menu, 8),
         "menu-order",
@@ -1684,7 +1597,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["order", "separator", "hide", "reorder", "icons"])
     .holds(Holds::UserData),
-
     Row::new(
         (P::ContextMenu, G::OwnCommands, 10),
         "own-commands",
@@ -1693,7 +1605,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["script", "program", "run", "arguments", "command line"])
     .holds(Holds::UserData),
-
     Row::new(
         (P::ContextMenu, G::OpenWith, 10),
         "context-menu",
@@ -1701,7 +1612,6 @@ pub(super) static ROWS: &[Row] = &[
         context_menu::draw,
     )
     .holds(Holds::UserData),
-
     Row::new(
         (P::Shortcuts, G::Keys, 10),
         "shortcuts",
@@ -1710,7 +1620,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .holds(Holds::UserData),
     // Integration.
-
     Row::new(
         (P::Integration, G::IntegrationNote, 10),
         "portable-integration",
@@ -1718,7 +1627,6 @@ pub(super) static ROWS: &[Row] = &[
         general::portable_note,
     )
     .when(|_| crate::paths::is_portable()),
-
     Row::new(
         (P::Integration, G::WindowsShell, 10),
         "takeover",
@@ -1728,7 +1636,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["file explorer", "default"])
     .windows()
     .holds(on_off!(open_folders_in_atheer)),
-
     Row::new(
         (P::Integration, G::WindowsShell, 20),
         "win-e",
@@ -1740,7 +1647,6 @@ pub(super) static ROWS: &[Row] = &[
     // A key and an icon only Windows has.
     .when(|_| cfg!(windows))
     .holds(on_off!(win_e_opens_atheer)),
-
     Row::new(
         (P::Integration, G::WindowsShell, 30),
         "start-menu",
@@ -1751,7 +1657,6 @@ pub(super) static ROWS: &[Row] = &[
     .when(|_| !crate::update::installed_by_setup())
     .windows()
     .holds(on_off!(start_menu)),
-
     Row::new(
         (P::Integration, G::Programs, 10),
         "external-preview",
@@ -1762,7 +1667,6 @@ pub(super) static ROWS: &[Row] = &[
     .holds(plain!(external_preview, |s| command_words(
         &s.external_preview
     ))),
-
     Row::new(
         (P::Integration, G::Programs, 15),
         "external-preview-switch",
@@ -1775,7 +1679,6 @@ pub(super) static ROWS: &[Row] = &[
     .holds(plain!(external_preview_switch, |s| command_words(
         &s.external_preview_switch
     ))),
-
     Row::new(
         (P::Integration, G::Programs, 20),
         "external-copy",
@@ -1791,7 +1694,6 @@ pub(super) static ROWS: &[Row] = &[
         "basit.title",
         basit::header,
     ),
-
     // The box a sentence goes into, first on the page: what بسيط does is read a sentence.
     Row::new(
         (P::Basit, G::BasitTop, 10),
@@ -1799,14 +1701,12 @@ pub(super) static ROWS: &[Row] = &[
         "basit.ask",
         basit::ask,
     ),
-
     Row::new(
         (P::Basit, G::BasitRules, 10),
         "basit-mode",
         "basit.mode",
         basit::mode,
     ),
-
     Row::new(
         (P::Basit, G::BasitRules, 20),
         "basit-quick-apply",
@@ -1814,7 +1714,6 @@ pub(super) static ROWS: &[Row] = &[
         basit::quick_apply,
     )
     .sub(),
-
     Row::new(
         (P::Basit, G::BasitRules, 30),
         "basit-no-trash",
@@ -1822,7 +1721,6 @@ pub(super) static ROWS: &[Row] = &[
         basit::no_trash,
     )
     .sub(),
-
     Row::new(
         (P::Basit, G::BasitRules, 40),
         "basit-quick-look",
@@ -1831,14 +1729,12 @@ pub(super) static ROWS: &[Row] = &[
     )
     .sub(),
     // The dock: the taskbar it stands on top of.
-
     Row::new(
         (P::Themes, G::ThemesPage, 10),
         "themes-grid",
         "settings.themes_title",
         themes::themes,
     ),
-
     Row::new(
         (P::Dock, G::Dock, 3),
         "dock-kind",
@@ -1847,7 +1743,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "opentaskbar", "which", "choice", "alternative"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 4),
         "dock-row",
@@ -1858,7 +1753,6 @@ pub(super) static ROWS: &[Row] = &[
     .when(|p| cfg!(windows) && p.s.dock_on),
     // The dock is Windows only (`dock.rs`): no row where there is none. It is the switch the two
     // rows under it hang on, so it is in the dock's own group, first.
-
     Row::new(
         (P::Dock, G::Dock, 5),
         "dock",
@@ -1868,7 +1762,6 @@ pub(super) static ROWS: &[Row] = &[
     .words(&["taskbar", "bar", "floating", "icons", "dock"])
     .when(|_| cfg!(windows))
     .holds(on_off!(dock_on)),
-
     Row::new(
         (P::Dock, G::Dock, 6),
         "dock-width",
@@ -1877,7 +1770,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "width", "size"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 7),
         "dock-height",
@@ -1886,7 +1778,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "height", "size"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 8),
         "dock-gap",
@@ -1895,7 +1786,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "gap", "taskbar"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 9),
         "dock-place",
@@ -1904,7 +1794,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "place", "centre", "left", "right"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 11),
         "dock-opacity",
@@ -1913,7 +1802,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "opacity", "transparent"])
     .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_theme != crate::settings::DockTheme::None),
-
     Row::new(
         (P::Dock, G::Dock, 12),
         "dock-split",
@@ -1922,7 +1810,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "split", "three", "islands"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 13),
         "dock-full",
@@ -1931,7 +1818,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "full", "width", "screen", "bar"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 14),
         "dock-radius",
@@ -1940,7 +1826,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "radius", "corner", "round"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 15),
         "dock-magnify",
@@ -1949,7 +1834,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "magnify", "hover", "grow", "animation"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 16),
         "dock-start",
@@ -1958,7 +1842,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "start", "windows", "power", "shutdown"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 17),
         "start-menu-shape",
@@ -1967,7 +1850,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["start", "menu", "shape", "look", "atheer", "windows"])
     .when(|p| cfg!(windows) && p.s.dock_on && p.s.dock_start),
-
     Row::new(
         (P::Dock, G::Dock, 20),
         "dock-clock",
@@ -1976,7 +1858,6 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["dock", "clock", "time", "date"])
     .when(|p| cfg!(windows) && p.s.dock_on),
-
     Row::new(
         (P::Dock, G::Dock, 30),
         "dock-taskbar-custom",
@@ -1987,7 +1868,6 @@ pub(super) static ROWS: &[Row] = &[
     .when(|_| cfg!(windows))
     .words(&["taskbar", "dock", "auto hide"])
     .holds(on_off!(dock_taskbar_custom)),
-
     Row::new(
         (P::Dock, G::Dock, 40),
         "dock-hide-taskbar",
@@ -2009,28 +1889,24 @@ pub(super) static ROWS: &[Row] = &[
     // About and updates. The header is the first of the page's cards, so it stands on the page
     // like the rest of them.
     // About: one page, drawn by the page itself (the hero, the three cards, the credit line).
-
     Row::new(
         (P::About, G::AboutFoot, 10),
         "about-hero",
         "settings.about",
         about::hero,
     ),
-
     Row::new(
         (P::About, G::AboutFoot, 20),
         "about-cards",
         "settings.about",
         about::cards,
     ),
-
     Row::new(
         (P::About, G::AboutFoot, 30),
         "about-footer",
         "settings.about",
         about::footer,
     ),
-
 ];
 
 thread_local! {

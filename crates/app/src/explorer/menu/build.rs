@@ -983,7 +983,11 @@ impl Explorer {
         if !self.search.mode {
             entries.push(MenuEntry::Separator);
             if convert {
-                entries.push(item(lab("convert_to", t!("menu.convert_to")), None, C::Convert));
+                entries.push(item(
+                    lab("convert_to", t!("menu.convert_to")),
+                    None,
+                    C::Convert,
+                ));
             }
             let zip = menu_name(&format!(
                 "{}.zip",

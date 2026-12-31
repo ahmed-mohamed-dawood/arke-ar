@@ -130,7 +130,9 @@ impl Headers {
         let missing: Vec<(usize, Arc<str>, Option<SystemTime>, u64)> = list
             .iter()
             .enumerate()
-            .filter(|(_, e)| atheer_core::filetype::can_read_photo_header(e) && self.get(e).is_none())
+            .filter(|(_, e)| {
+                atheer_core::filetype::can_read_photo_header(e) && self.get(e).is_none()
+            })
             .map(|(ix, e)| (ix, Arc::clone(&e.name), e.modified, e.size))
             .collect();
         if missing.is_empty() {

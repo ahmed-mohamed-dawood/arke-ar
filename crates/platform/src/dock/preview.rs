@@ -201,7 +201,14 @@ mod tests {
             Some(1)
         );
         assert_eq!(
-            hovered(glass, &sizes, 1.0, first + 44 + 10 + 44 + 10 + 5, 930, false),
+            hovered(
+                glass,
+                &sizes,
+                1.0,
+                first + 44 + 10 + 44 + 10 + 5,
+                930,
+                false
+            ),
             Some(2)
         );
         // the padding is not an item, and neither is outside the glass
@@ -211,7 +218,10 @@ mod tests {
             None,
             "above the glass"
         );
-        assert_eq!(hovered(glass, &sizes, 1.0, glass.right + 1, 930, false), None);
+        assert_eq!(
+            hovered(glass, &sizes, 1.0, glass.right + 1, 930, false),
+            None
+        );
     }
 
     #[test]
@@ -221,12 +231,28 @@ mod tests {
         let glass = Rect::from_xywh(600, 900, 300, 72);
         let sizes = [72.0, 44.0, 44.0];
         // From the start edge of an Arabic layout: the clock is the rightmost cell, 888 to 816.
-        assert_eq!(hovered(glass, &sizes, 1.0, 880, 930, true), Some(0), "the clock");
-        assert_eq!(hovered(glass, &sizes, 1.0, 780, 930, true), Some(1), "an icon");
-        assert_eq!(hovered(glass, &sizes, 1.0, 730, 930, true), Some(2), "and the last one");
+        assert_eq!(
+            hovered(glass, &sizes, 1.0, 880, 930, true),
+            Some(0),
+            "the clock"
+        );
+        assert_eq!(
+            hovered(glass, &sizes, 1.0, 780, 930, true),
+            Some(1),
+            "an icon"
+        );
+        assert_eq!(
+            hovered(glass, &sizes, 1.0, 730, 930, true),
+            Some(2),
+            "and the last one"
+        );
         // Measured from the left, the same point is past the row's last cell: that is how the
         // mirror answered for a cell the pointer was not on.
-        assert_eq!(hovered(glass, &sizes, 1.0, 880, 930, false), None, "not from the left");
+        assert_eq!(
+            hovered(glass, &sizes, 1.0, 880, 930, false),
+            None,
+            "not from the left"
+        );
     }
 
     #[test]

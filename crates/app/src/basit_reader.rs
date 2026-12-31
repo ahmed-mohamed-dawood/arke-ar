@@ -52,12 +52,7 @@ impl Basit {
     /// asked none. A question is not a plan: `read` answers `None` for every one of them, and the
     /// page then called a sentence it had understood one it had not («مش فاهم»). This is the same
     /// reading, kept so the page can ask the question in words.
-    pub(crate) fn question(
-        &self,
-        text: &str,
-        folder: &Path,
-        host: &dyn Host,
-    ) -> Option<Question> {
+    pub(crate) fn question(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Question> {
         match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
             atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, _)) => {
                 Some(question_key(&reason))
@@ -135,16 +130,28 @@ impl Question {
 
 fn question_key(reason: &str) -> Question {
     match reason {
-        "object_or_filter_missing" | "delete_without_target" | "needs_focused_item"
-        | "source_multiple" | "scope_multiple" | "multiple_files_same_rename" | "part_unclear"
+        "object_or_filter_missing"
+        | "delete_without_target"
+        | "needs_focused_item"
+        | "source_multiple"
+        | "scope_multiple"
+        | "multiple_files_same_rename"
+        | "part_unclear"
         | "top_of_list_or_move" => Question::Which,
-        "destination_missing" | "multiple_destinations" | "new_folder_or_existing"
+        "destination_missing"
+        | "multiple_destinations"
+        | "new_folder_or_existing"
         | "invalid_disk_destination" => Question::Where,
-        "rename_target_missing" | "rename_new_name_missing" | "rename_payload_missing"
-        | "rename_affix_literal_missing" | "rename_replace_needs_two_literals"
+        "rename_target_missing"
+        | "rename_new_name_missing"
+        | "rename_payload_missing"
+        | "rename_affix_literal_missing"
+        | "rename_replace_needs_two_literals"
         | "rename_verb_with_delete" => Question::NewName,
         "shelf_panel_only" | "shelf_as_source" | "shelf_action_ambiguous" => Question::Shelf,
-        "non_file_object" | "global_mutation_not_allowed" | "favorite_cue_with_file_change"
+        "non_file_object"
+        | "global_mutation_not_allowed"
+        | "favorite_cue_with_file_change"
         | "prior_results_needs_context" => Question::NotMine,
         _ => Question::More,
     }

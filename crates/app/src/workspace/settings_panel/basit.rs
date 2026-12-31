@@ -57,8 +57,8 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     // used instead, and with none anywhere the page says so.
     let open = p.open_folder(cx);
     let folder = crate::basit::folder_for(open, remembered.as_ref());
-    let shelf = crate::shelf::ShelfStore::global_ref(cx)
-        .map_or(0, |shelf| shelf.shelf().items().len());
+    let shelf =
+        crate::shelf::ShelfStore::global_ref(cx).map_or(0, |shelf| shelf.shelf().items().len());
     // The entries the window is showing for that folder: the reader reads the sentence against
     // what the person sees, and nothing on this page reads the disk on the window's thread.
     // The tab on that folder, not the open view: while this page is drawn the settings are the
@@ -105,7 +105,9 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             };
             BasitStore::global(cx)
                 .update(cx, |store, _| store.remember_folder(folder.to_path_buf()));
-            let entries = listed.as_deref().map_or(&[][..], |entries| entries.as_slice());
+            let entries = listed
+                .as_deref()
+                .map_or(&[][..], |entries| entries.as_slice());
             let plan = crate::basit::read(&said, folder, shelf, entries);
             // A sentence that came back as no plan may still have been understood: the reader asks
             // which files, where to, or what name, and the page says that instead of «مش فاهم».
@@ -113,8 +115,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                 Some(_) => None,
                 None => crate::basit::question(&said, folder, shelf, entries),
             };
-            BasitStore::global(cx)
-                .update(cx, |store, cx| store.set_plan(plan, said, question, cx));
+            BasitStore::global(cx).update(cx, |store, cx| store.set_plan(plan, said, question, cx));
         }
     });
     let mut body = div().flex().flex_col().gap(theme::s_8());
@@ -137,7 +138,12 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             .flex_wrap()
             .items_center()
             .gap(theme::s_8())
-            .child(div().flex_1().min_w_0().child(command_field((&box_, false))))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(command_field((&box_, false))),
+            )
             .child(understand),
     );
     if no_folder {
@@ -193,142 +199,137 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         if ticked > 0 {
             // Nothing runs from a plan that needs a confirmation until that confirmation is given:
             // the tick on a row says what to do, and this says the person knows what it does.
-            let run = Button::new(SharedString::from("basit-run"), t!("basit.run").into_owned())
-                .disabled(plan.needs_confirmation() && !confirmed)
-                .on_click({
-                    let plan = plan.clone();
-                    let folder = folder.clone();
-                    move |_, window, cx| {
-                        let Some(workspace) = workspace_of(cx) else {
-                            return;
-                        };
-                        let view = workspace.read(cx).active_view().clone();
-                        // The rows that are the window's own work first: a paste goes through the
-                        // explorer's own paste, and a redo through its undo history, so both land
-                        // in the same places Ctrl+V and Ctrl+Y do.
-                        for item in plan.runnable() {
-                            if item.action.kind != ActionKind::RunCommand {
-                                continue;
-                            }
-                            match item.action.name.as_deref() {
-                                Some("paste") => {
-                                    if let Some(dest) = folder.clone() {
-                                        view.update(cx, |explorer, cx| {
-                                            explorer.paste_into(dest.clone(), cx)
-                                        });
-                                    }
-                                }
-                                Some("redo") => view.update(cx, |explorer, cx| {
-                                    explorer.redo_file_op(
-                                        &crate::explorer::RedoFileOp,
-                                        window,
-                                        cx,
-                                    )
-                                }),
-                                _ => {}
-                            }
+            let run = Button::new(
+                SharedString::from("basit-run"),
+                t!("basit.run").into_owned(),
+            )
+            .disabled(plan.needs_confirmation() && !confirmed)
+            .on_click({
+                let plan = plan.clone();
+                let folder = folder.clone();
+                move |_, window, cx| {
+                    let Some(workspace) = workspace_of(cx) else {
+                        return;
+                    };
+                    let view = workspace.read(cx).active_view().clone();
+                    // The rows that are the window's own work first: a paste goes through the
+                    // explorer's own paste, and a redo through its undo history, so both land
+                    // in the same places Ctrl+V and Ctrl+Y do.
+                    for item in plan.runnable() {
+                        if item.action.kind != ActionKind::RunCommand {
+                            continue;
                         }
-                        // The shelf is the window's own store, not a file operation: emptying it
-                        // runs the sidebar's own command, so it lands exactly as its button does.
-                        let mut cleared = false;
-                        let mut shelf_rows = 0usize;
-                        let mut handled = 0usize;
-                        for item in plan.runnable() {
-                            match item.action.kind {
-                                ActionKind::ClearShelf => {
-                                    workspace.update(cx, |workspace, cx| workspace.clear_shelf(cx));
-                                    cleared = true;
-                                    shelf_rows += 1;
-                                }
-                                ActionKind::AddToShelf => {
-                                    let path = item.action.path.clone();
-                                    let folder = path.is_dir();
-                                    let shelf = crate::shelf::ShelfStore::global(cx);
-                                    shelf.update(cx, |shelf, cx| {
-                                        shelf.add([(path, folder)], cx);
-                                    });
-                                    shelf_rows += 1;
-                                }
-                                ActionKind::RemoveFromShelf => {
-                                    let path = item.action.path.clone();
-                                    let shelf = crate::shelf::ShelfStore::global(cx);
-                                    shelf.update(cx, |shelf, cx| shelf.remove(&path, cx));
-                                    shelf_rows += 1;
-                                }
-                                // A folder that opens is navigation, not a change to a file: it
-                                // goes through the same navigate a double-click does.
-                                ActionKind::OpenFolder => {
-                                    let path = item.action.path.clone();
+                        match item.action.name.as_deref() {
+                            Some("paste") => {
+                                if let Some(dest) = folder.clone() {
                                     view.update(cx, |explorer, cx| {
-                                        explorer.navigate(
-                                            path,
-                                            atheer_core::history::NavKind::New,
-                                            cx,
-                                        )
+                                        explorer.paste_into(dest.clone(), cx)
                                     });
-                                    handled += 1;
                                 }
-                                // Back is history's, not the disk's: the same go-back Alt+Left is.
-                                ActionKind::GoBack => {
-                                    view.update(cx, |explorer, cx| {
-                                        explorer.go_back(&crate::explorer::GoBack, window, cx)
-                                    });
-                                    handled += 1;
-                                }
-                                // The system runs the verb, exactly as the context menu's own item
-                                // would: the plan's `name` is the verb.
-                                ActionKind::ShellVerb => {
-                                    let verb = item.action.name.clone().unwrap_or_default();
-                                    let path = item.action.path.clone();
-                                    let shell = view.read(cx).services.shell.clone();
-                                    let _ = crate::shell::run_menu_verb(
-                                        shell.as_ref(),
-                                        &[path],
-                                        &verb,
-                                        None,
-                                    );
-                                    handled += 1;
-                                }
-                                // The app's own command, by the id the card names: the same
-                                // dispatch the command palette uses.
-                                ActionKind::RunCommand => {
-                                    let name = item.action.name.clone().unwrap_or_default();
-                                    if let Some(command) = crate::commands::find(&name) {
-                                        workspace.update(cx, |workspace, cx| {
-                                            workspace.api_run(command, window, cx);
-                                        });
-                                        handled += 1;
-                                    }
-                                }
-                                _ => {}
                             }
+                            Some("redo") => view.update(cx, |explorer, cx| {
+                                explorer.redo_file_op(&crate::explorer::RedoFileOp, window, cx)
+                            }),
+                            _ => {}
                         }
-                        let env = view.update(cx, |explorer, cx| explorer.job_env(true, cx));
-                        let batch = crate::basit::batch_of(&plan);
-                        let store = BasitStore::global(cx);
-                        if shelf_rows > 0 || handled > 0 {
-                            // The list it emptied is the whole plan: there is nothing left to tick.
+                    }
+                    // The shelf is the window's own store, not a file operation: emptying it
+                    // runs the sidebar's own command, so it lands exactly as its button does.
+                    let mut cleared = false;
+                    let mut shelf_rows = 0usize;
+                    let mut handled = 0usize;
+                    for item in plan.runnable() {
+                        match item.action.kind {
+                            ActionKind::ClearShelf => {
+                                workspace.update(cx, |workspace, cx| workspace.clear_shelf(cx));
+                                cleared = true;
+                                shelf_rows += 1;
+                            }
+                            ActionKind::AddToShelf => {
+                                let path = item.action.path.clone();
+                                let folder = path.is_dir();
+                                let shelf = crate::shelf::ShelfStore::global(cx);
+                                shelf.update(cx, |shelf, cx| {
+                                    shelf.add([(path, folder)], cx);
+                                });
+                                shelf_rows += 1;
+                            }
+                            ActionKind::RemoveFromShelf => {
+                                let path = item.action.path.clone();
+                                let shelf = crate::shelf::ShelfStore::global(cx);
+                                shelf.update(cx, |shelf, cx| shelf.remove(&path, cx));
+                                shelf_rows += 1;
+                            }
+                            // A folder that opens is navigation, not a change to a file: it
+                            // goes through the same navigate a double-click does.
+                            ActionKind::OpenFolder => {
+                                let path = item.action.path.clone();
+                                view.update(cx, |explorer, cx| {
+                                    explorer.navigate(path, atheer_core::history::NavKind::New, cx)
+                                });
+                                handled += 1;
+                            }
+                            // Back is history's, not the disk's: the same go-back Alt+Left is.
+                            ActionKind::GoBack => {
+                                view.update(cx, |explorer, cx| {
+                                    explorer.go_back(&crate::explorer::GoBack, window, cx)
+                                });
+                                handled += 1;
+                            }
+                            // The system runs the verb, exactly as the context menu's own item
+                            // would: the plan's `name` is the verb.
+                            ActionKind::ShellVerb => {
+                                let verb = item.action.name.clone().unwrap_or_default();
+                                let path = item.action.path.clone();
+                                let shell = view.read(cx).services.shell.clone();
+                                let _ = crate::shell::run_menu_verb(
+                                    shell.as_ref(),
+                                    &[path],
+                                    &verb,
+                                    None,
+                                );
+                                handled += 1;
+                            }
+                            // The app's own command, by the id the card names: the same
+                            // dispatch the command palette uses.
+                            ActionKind::RunCommand => {
+                                let name = item.action.name.clone().unwrap_or_default();
+                                if let Some(command) = crate::commands::find(&name) {
+                                    workspace.update(cx, |workspace, cx| {
+                                        workspace.api_run(command, window, cx);
+                                    });
+                                    handled += 1;
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+                    let env = view.update(cx, |explorer, cx| explorer.job_env(true, cx));
+                    let batch = crate::basit::batch_of(&plan);
+                    let store = BasitStore::global(cx);
+                    if shelf_rows > 0 || handled > 0 {
+                        // The list it emptied is the whole plan: there is nothing left to tick.
+                        store.update(cx, |store, cx| {
+                            store.plan = None;
+                            store.confirmed = false;
+                            cx.notify();
+                        });
+                    }
+                    if batch.ops.is_empty() {
+                        // Said here and not from inside `run`: the store is being updated right
+                        // now, and updating it again from there is the double borrow that hung
+                        // the page.
+                        if shelf_rows == 0 && handled == 0 {
                             store.update(cx, |store, cx| {
-                                store.plan = None;
-                                store.confirmed = false;
+                                store.report = Some(t!("basit.nothing_ticked").into_owned());
                                 cx.notify();
                             });
                         }
-                        if batch.ops.is_empty() {
-                            // Said here and not from inside `run`: the store is being updated right
-                            // now, and updating it again from there is the double borrow that hung
-                            // the page.
-                            if shelf_rows == 0 && handled == 0 {
-                                store.update(cx, |store, cx| {
-                                    store.report = Some(t!("basit.nothing_ticked").into_owned());
-                                    cx.notify();
-                                });
-                            }
-                            return;
-                        }
-                        store.update(cx, |_, cx| crate::basit::run(batch, env, cx));
+                        return;
                     }
-                });
+                    store.update(cx, |_, cx| crate::basit::run(batch, env, cx));
+                }
+            });
             body = body.child(div().flex().justify_end().child(run));
             // The step of its own. It sits under the button in the tab order, so tabbing down to
             // the button never lands on it; it starts unticked, and every change to the batch or a
@@ -352,10 +353,12 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                                 t!("basit.confirm_box").into_owned(),
                                 confirmed,
                             )
-                            .on_toggle(move |value, _window, cx: &mut App| {
-                                BasitStore::global(cx)
-                                    .update(cx, |store, cx| store.confirm(value, cx));
-                            }),
+                            .on_toggle(
+                                move |value, _window, cx: &mut App| {
+                                    BasitStore::global(cx)
+                                        .update(cx, |store, cx| store.confirm(value, cx));
+                                },
+                            ),
                         ),
                 );
             }
@@ -501,11 +504,20 @@ pub(super) fn mode(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
     // The local reader has no model to talk to, so the mode that means "no tools are sent" is not
     // one of its choices: what is left is how much it may do on its own.
     let mut options: Vec<(PermissionMode, String)> = vec![
-        (PermissionMode::ReadOnly, t!("basit.mode_read_only").into_owned()),
-        (PermissionMode::SafeActions, t!("basit.mode_safe").into_owned()),
+        (
+            PermissionMode::ReadOnly,
+            t!("basit.mode_read_only").into_owned(),
+        ),
+        (
+            PermissionMode::SafeActions,
+            t!("basit.mode_safe").into_owned(),
+        ),
     ];
     if settings.quick_apply_enabled {
-        options.push((PermissionMode::QuickApply, t!("basit.mode_quick").into_owned()));
+        options.push((
+            PermissionMode::QuickApply,
+            t!("basit.mode_quick").into_owned(),
+        ));
     }
     let mut track = div().flex().flex_wrap().items_center().gap(theme::s_2());
     for (ix, (value, label)) in options.into_iter().enumerate() {
@@ -545,7 +557,10 @@ pub(super) fn mode(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
 
 /// The advanced switch that lets the last mode be chosen at all.
 pub(super) fn quick_apply(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
-    let on = BasitStore::global(cx).read(cx).settings().quick_apply_enabled;
+    let on = BasitStore::global(cx)
+        .read(cx)
+        .settings()
+        .quick_apply_enabled;
     rows::row_with(
         Icon::Bolt,
         SharedString::from(t!("basit.quick_apply").into_owned()),
@@ -581,7 +596,8 @@ pub(super) fn no_trash(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyEle
                     st.disabled_actions.push(ActionKind::MoveToTrash);
                 }
             } else {
-                st.disabled_actions.retain(|kind| *kind != ActionKind::MoveToTrash);
+                st.disabled_actions
+                    .retain(|kind| *kind != ActionKind::MoveToTrash);
             }
         })
         .into_any_element(),
@@ -596,7 +612,10 @@ pub(super) fn quick_look(_p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyE
         SharedString::from(t!("basit.quick_look").into_owned()),
         Some(readable(t!("basit.quick_look_note").into_owned())),
         None,
-        switch("basit-quick-look", on, |value, st| st.quick_look_read = value).into_any_element(),
+        switch("basit-quick-look", on, |value, st| {
+            st.quick_look_read = value
+        })
+        .into_any_element(),
     )
 }
 

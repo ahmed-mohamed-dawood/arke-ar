@@ -42,7 +42,10 @@ impl atheer_core::net::NetProbe for ShareGone {
         atheer_core::net::Reach::Up
     }
     fn reconnect(&self, path: &Path) -> Option<std::io::Result<()>> {
-        assert!(!atheer_core::fs::is_ui_thread(), "connected on the UI thread");
+        assert!(
+            !atheer_core::fs::is_ui_thread(),
+            "connected on the UI thread"
+        );
         path.starts_with(Z).then(|| {
             self.asked.fetch_add(1, Ordering::SeqCst);
             Err(Self::error())

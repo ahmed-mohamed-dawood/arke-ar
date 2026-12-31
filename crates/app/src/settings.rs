@@ -6183,7 +6183,8 @@ mod tests {
             r#"{"version": 4, "recent": [], "open_folders_in_atheer": true, "keep_running": false}"#,
         );
         assert!(old.keep_running && old.folders_open_in_atheer());
-        let since = read(r#"{"version": 4, "open_folders_in_atheer": true, "keep_running": false}"#);
+        let since =
+            read(r#"{"version": 4, "open_folders_in_atheer": true, "keep_running": false}"#);
         assert!(!since.keep_running && since.open_folders_in_atheer);
         let unused = read(r#"{"version": 4, "recent": [], "keep_running": false}"#);
         assert!(!unused.keep_running, "nothing needs it");

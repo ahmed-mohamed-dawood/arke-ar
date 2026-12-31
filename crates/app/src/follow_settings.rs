@@ -149,7 +149,9 @@ fn read_theme(path: Option<PathBuf>, cx: &mut App) {
     crate::platform::spawn_thread("theme-file", move || {
         let read = std::fs::read_to_string(&path)
             .map_err(|err| err.to_string())
-            .and_then(|text| atheer_core::theme_file::read(&text).map_err(|err| format!("{err:?}")));
+            .and_then(|text| {
+                atheer_core::theme_file::read(&text).map_err(|err| format!("{err:?}"))
+            });
         let _ = tx.send(read);
     });
     cx.spawn(async move |cx| match rx.recv_async().await {

@@ -533,9 +533,7 @@ impl Explorer {
             let slot = |y: Pixels| ((y - top) / slot_h).floor().max(0.);
             let (s0, s1) = (slot(y0) as usize, slot(y1) as usize);
             for range in groups.rows_in_slots(s0, s1) {
-                hits.extend(
-                    (range.start + c0..=range.start + c1).filter(|ix| range.contains(ix)),
-                );
+                hits.extend((range.start + c0..=range.start + c1).filter(|ix| range.contains(ix)));
             }
         } else {
             let row_h = self.laid_out_item_height(tile.h);
@@ -722,10 +720,7 @@ impl Explorer {
                     x.max(edge)
                 }
             };
-            let (start, end) = (
-                point(along(start.x), start.y),
-                point(along(end.x), end.y),
-            );
+            let (start, end) = (point(along(start.x), start.y), point(along(end.x), end.y));
             out.extend(marquee_box(start, end, self.list_bounds.get().size));
         }
         out
@@ -813,24 +808,39 @@ mod tests {
         let (left, pitch, tile, cols, width) = (px(30.), px(110.), px(100.), 5, px(600.));
         // Over the second column from the start, 5 px in from its left edge.
         let (x0, x1) = (px(145.), px(170.));
-        assert_eq!(columns_in_span(x0, x1, left, pitch, tile, cols), Some((1, 1)));
+        assert_eq!(
+            columns_in_span(x0, x1, left, pitch, tile, cols),
+            Some((1, 1))
+        );
         assert_eq!(span_from_start(x0, x1, width, false), (x0, x1));
         // Right to left the columns are drawn from the right edge, so the box over that same
         // column sits at its mirror: 360..460 there is 140..240 measured from the right, the
         // column the box above takes.
         let (m0, m1) = span_from_start(px(360.), px(460.), width, true);
         assert_eq!((m0, m1), (px(140.), px(240.)));
-        assert_eq!(columns_in_span(m0, m1, left, pitch, tile, cols), Some((1, 1)));
+        assert_eq!(
+            columns_in_span(m0, m1, left, pitch, tile, cols),
+            Some((1, 1))
+        );
         // The rightmost column is the first tile right to left, and the last left to right.
         let (r0, r1) = span_from_start(px(480.), px(500.), width, true);
-        assert_eq!(columns_in_span(r0, r1, left, pitch, tile, cols), Some((0, 0)));
-        assert_eq!(columns_in_span(px(480.), px(500.), left, pitch, tile, cols), Some((4, 4)));
+        assert_eq!(
+            columns_in_span(r0, r1, left, pitch, tile, cols),
+            Some((0, 0))
+        );
+        assert_eq!(
+            columns_in_span(px(480.), px(500.), left, pitch, tile, cols),
+            Some((4, 4))
+        );
     }
 
     /// A box entirely in the margin beside the grid reaches no column.
     #[test]
     fn a_box_in_the_margin_reaches_no_column() {
         let (left, pitch, tile, cols) = (px(30.), px(110.), px(100.), 5);
-        assert_eq!(columns_in_span(px(0.), px(20.), left, pitch, tile, cols), None);
+        assert_eq!(
+            columns_in_span(px(0.), px(20.), left, pitch, tile, cols),
+            None
+        );
     }
 }

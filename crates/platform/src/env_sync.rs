@@ -188,8 +188,16 @@ mod tests {
     /// variables while it runs.
     #[test]
     fn atheer_s_own_variables_are_left_alone() {
-        let before = vars(&[("ATHEER_THEME", "dark"), ("TEMP", r"C:\a"), ("tmp", r"C:\a")]);
-        let after = vars(&[("Atheer_Theme", "light"), ("TEMP", r"C:\b"), ("TMP", r"C:\b")]);
+        let before = vars(&[
+            ("ATHEER_THEME", "dark"),
+            ("TEMP", r"C:\a"),
+            ("tmp", r"C:\a"),
+        ]);
+        let after = vars(&[
+            ("Atheer_Theme", "light"),
+            ("TEMP", r"C:\b"),
+            ("TMP", r"C:\b"),
+        ]);
         assert!(plan(&before, &after, &process(&[])).is_empty());
     }
 

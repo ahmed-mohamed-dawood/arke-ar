@@ -22,8 +22,11 @@ fn two_of_three_files_are_the_same() {
     let same: &[u8] = b"the same words, in both of them\n";
     std::fs::write(root.join("one.txt"), same).expect("one.txt is written");
     std::fs::write(root.join("two.txt"), same).expect("two.txt is written");
-    std::fs::write(root.join("other.txt"), b"a different file, and a longer one\n")
-        .expect("other.txt is written");
+    std::fs::write(
+        root.join("other.txt"),
+        b"a different file, and a longer one\n",
+    )
+    .expect("other.txt is written");
 
     let found = scan(
         &RealFs,

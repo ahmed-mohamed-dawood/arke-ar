@@ -967,8 +967,13 @@ mod tests {
             private_bytes: || None,
             searches: Arc::default(),
         };
-        let start =
-            || IndexService::start(Arc::clone(&fs) as Arc<dyn atheer_core::fs::Fs>, opts(), || {});
+        let start = || {
+            IndexService::start(
+                Arc::clone(&fs) as Arc<dyn atheer_core::fs::Fs>,
+                opts(),
+                || {},
+            )
+        };
         let wait = |what: &str, ok: &dyn Fn() -> bool| {
             let started = Instant::now();
             while !ok() {

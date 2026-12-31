@@ -2876,7 +2876,8 @@ mod tests {
     #[ignore = "needs a share: set ATHEER_TEST_SHARE to a writable UNC folder"]
     #[expect(clippy::print_stderr, reason = "a check run by hand prints its timing")]
     fn a_tree_copied_to_a_share_is_taken_whole_and_lands_as_it_was() {
-        let share = PathBuf::from(std::env::var_os("ATHEER_TEST_SHARE").expect("ATHEER_TEST_SHARE"));
+        let share =
+            PathBuf::from(std::env::var_os("ATHEER_TEST_SHARE").expect("ATHEER_TEST_SHARE"));
         assert!(on_share(&share), "{}", share.display());
         let sb = Scratch::new("share");
         let line = b"Atheer network fast copy test line, the same text again and again.\r\n";

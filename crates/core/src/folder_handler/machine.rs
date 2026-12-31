@@ -22,7 +22,9 @@
 
 use std::path::Path;
 
-use super::{ATHEER_CLSID, CLASSES, Error, RegValue, Registry, check_allowed, command_exe, same_exe};
+use super::{
+    ATHEER_CLSID, CLASSES, Error, RegValue, Registry, check_allowed, command_exe, same_exe,
+};
 
 /// The AppID's `RunAs`: COM starts the server as the user signed in at the console.
 pub const RUN_AS: &str = "Interactive User";

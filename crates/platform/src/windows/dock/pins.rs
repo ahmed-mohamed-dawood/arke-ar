@@ -114,10 +114,7 @@ fn icon_of_link(link: &IShellLinkW) -> Option<(PathBuf, i32)> {
     if len == 0 {
         return None;
     }
-    Some((
-        PathBuf::from(String::from_utf16_lossy(&buf[..len])),
-        index,
-    ))
+    Some((PathBuf::from(String::from_utf16_lossy(&buf[..len])), index))
 }
 
 #[cfg(test)]

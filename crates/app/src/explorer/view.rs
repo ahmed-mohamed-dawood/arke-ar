@@ -404,8 +404,7 @@ impl Render for Explorer {
     }
 }
 
-impl Explorer {
-}
+impl Explorer {}
 
 impl Explorer {
     /// `run` as a command of the pane that does nothing while a dialog of this pane is open (a
