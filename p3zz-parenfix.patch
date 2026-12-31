@@ -1,0 +1,25 @@
+From aacb0dc40e1d727e54135a3de69140b0d3705d7b Mon Sep 17 00:00:00 2001
+From: Ahmed Dawood <ahmed.mohamed.dawood@gmail.com>
+Date: Fri, 1 Jan 2027 00:13:24 +0200
+Subject: [PATCH] core: the second write! closes with the call's own paren
+
+---
+ crates/core/src/convert.rs | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/crates/core/src/convert.rs b/crates/core/src/convert.rs
+index 5dc13029..c7a6027b 100644
+--- a/crates/core/src/convert.rs
++++ b/crates/core/src/convert.rs
+@@ -312,7 +312,7 @@ fn pdf_from_text(text: &str, page: PageSize) -> Result<Vec<u8>, Error> {
+                     number(TEXT_LEADING),
+                     number(TEXT_MARGIN),
+                     number(y)
+-                ));
++                );
+             }
+             stream.push_str(&hex_string(&piece)?);
+             stream.push_str(" Tj\nT*\n");
+-- 
+2.34.1
+
