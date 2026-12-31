@@ -57,6 +57,9 @@ fn press_named(cx: &mut VisualTestContext, name: &str) {
                 .filter(|node| !label(node).trim().is_empty())
                 .map(|node| format!("{} {:?}", role(node), label(node)))
                 .collect();
+            // The run summary keeps the lines that name basit_page, and drops the text after a
+            // panic location, so the names are said here as well as in the panic.
+            eprintln!("basit_page press: no {name:?}; the page shows {shown:?}");
             panic!("no control named {name:?}; the page shows {shown:?}");
         });
     cx.simulate_a11y_action(node_id(node), gpui::AccessibleAction::Click);
