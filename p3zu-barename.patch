@@ -1,0 +1,52 @@
+From 13c9358b4ea8065143fd6f06e3c2c7f9d59e26d2 Mon Sep 17 00:00:00 2001
+From: Ahmed Dawood <ahmed.mohamed.dawood@gmail.com>
+Date: Thu, 31 Dec 2026 20:39:36 +0200
+Subject: [PATCH] basit: a spoken folder name carries its article, so match the
+ bare name
+
+---
+ crates/app/src/basit_reader.rs | 24 +++++++++++++++++++++++-
+ 1 file changed, 23 insertions(+), 1 deletion(-)
+
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index c97f0e0b..855aca32 100755
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -404,11 +404,33 @@ fn folder_in_front(folder: &Path, text: &str, host: &dyn Host) -> Option<PathBuf
+         .filter(|entry| entry.folder)
+         .find(|entry| {
+             let name = basit::norm(&entry.name);
+-            !name.is_empty() && said.contains(&name)
++            if name.is_empty() {
++                return false;
++            }
++            // A spoken sentence glues the article and the preposition to the name:
++            // «الارشيف» in the listing is «للارشيف» in the sentence. Compare the bare name too.
++            let stem = bare_name(&name);
++            said.contains(&name) || (stem.chars().count() >= 2 && said.contains(&stem))
+         })
+         .map(|entry| folder.join(&entry.name))
+ }
+ 
++/// The name without the article and the preposition a spoken sentence puts in front of it.
++fn bare_name(name: &str) -> String {
++    let mut s = name;
++    loop {
++        let rest = s
++            .strip_prefix("لل")
++            .or_else(|| s.strip_prefix("ال"))
++            .or_else(|| s.strip_prefix('ل'));
++        match rest {
++            Some(r) if !r.is_empty() => s = r,
++            _ => break,
++        }
++    }
++    s.to_string()
++}
++
+ /// The files the sentence names, exactly: one name, one extension, or one type. A sentence that
+ /// could mean several files is not read here: the model (or a question) does that better than a
+ /// guess that touches the wrong file.
+-- 
+2.34.1
+
