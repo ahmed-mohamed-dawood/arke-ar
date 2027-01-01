@@ -238,7 +238,9 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                     let Some(workspace) = workspace_of(window) else {
                         return;
                     };
-                    let view = workspace.read(cx).active_view().clone();
+                    // The page's own tab is a fresh pane: a row that navigates belongs to the
+                    // tab the page was opened from.
+                    let view = workspace.read(cx).page_pane();
                     // The rows that are the window's own work first: a paste goes through the
                     // explorer's own paste, and a redo through its undo history, so both land
                     // in the same places Ctrl+V and Ctrl+Y do.
