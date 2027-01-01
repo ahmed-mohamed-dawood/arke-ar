@@ -1,0 +1,45 @@
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index 3cd25188..2cbbae9f 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -148,6 +148,22 @@ fn said(cx: &mut VisualTestContext) -> Option<String> {
+     cx.update(|_, cx| BasitStore::global(cx).read(cx).report.clone())
+ }
+ 
++/// The line the page writes when the batch is done, waited for: the batch runs on the window's
++/// background executor, so «تم» lands a beat after «نفّذ» is pressed and not in the same tick.
++fn reported(cx: &mut VisualTestContext) -> String {
++    let deadline = Instant::now() + Duration::from_secs(20);
++    loop {
++        cx.run_until_parked();
++        if let Some(line) = said(cx) {
++            return line;
++        }
++        if Instant::now() > deadline {
++            eprintln!("basit_page report: none after the run");
++            return String::new();
++        }
++    }
++}
++
+ /// Whether any text on the page holds `want`. A miss says what the page does show, so a failing
+ /// run is a diagnosis and not a guess.
+ fn has_text(cx: &mut VisualTestContext, want: &str) -> bool {
+@@ -574,7 +590,7 @@ fn a_move_with_no_destination_waits_for_the_answer(cx: &mut TestAppContext) {
+     press_named(cx, &t!("basit.run"));
+     // «تم» is only said over a file the page found where the row said: the line carries the full
+     // path, and a row that did not land is said as not done instead.
+-    let line = said(cx).unwrap_or_default();
++    let line = reported(cx);
+     assert!(
+         line.contains(r"C:\one\الصور"),
+         "the line says where they went: {line}"
+@@ -606,7 +622,7 @@ fn a_rename_replaces_the_whole_name(cx: &mut TestAppContext) {
+         "the whole stem is replaced, and .txt stays"
+     );
+     press_named(cx, &t!("basit.run"));
+-    let line = said(cx).unwrap_or_default();
++    let line = reported(cx);
+     eprintln!("basit_page said: {line:?}");
+     assert!(
+         line.contains("تقرير 2027.txt"),
