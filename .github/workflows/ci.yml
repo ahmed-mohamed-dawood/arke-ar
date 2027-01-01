@@ -140,7 +140,7 @@ jobs:
         shell: pwsh
         run: |
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## basit_page"
-          $hits = Select-String -Path nextest.log -Pattern 'basit_page' -ErrorAction SilentlyContinue
+          $hits = Select-String -Path nextest.log -Pattern 'basit_page|slot_tests' -ErrorAction SilentlyContinue
           if ($hits) { foreach ($h in $hits) { Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("    " + $h.Line.Trim()) } } else { Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "no basit_page lines" }
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## failing tests"
           $fails = Select-String -Path nextest.log -Pattern 'FAIL \[' -ErrorAction SilentlyContinue

@@ -1,24 +1,27 @@
 name: pull requests
 
-# Atheer doesn't accept pull requests for now (see CONTRIBUTING.md): close them with a pointer to
-# issues. Nothing from the pull request is checked out or run.
+# Atheer doesn't accept pull requests for now (see CONTRIBUTING.md): a pull request gets one line
+# saying where to go instead, and nothing from it is checked out or run.
+#
+# This used `pull_request_target` to close them. GitHub blocks that event by default on public
+# repositories now, so every pull request carried a run that failed at startup — a red check that
+# checked nothing. `pull_request` runs the same way for our own branches, needs no policy, and gets
+# a read-only token on a fork, which is all this job needs: closing a fork's pull request is not
+# something a `pull_request` run is allowed to do, so the job does not try.
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] nothing from the PR is checked out or run; the URL goes through env
+  pull_request:
     types: [opened, reopened]
 
 permissions:
-  pull-requests: write
+  contents: read
 
 jobs:
-  close:
-    if: >-
-      github.event.pull_request.user.login != github.repository_owner &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+  say-so:
     runs-on: ubuntu-latest
     steps:
-      - name: close with a note
+      - name: say what this repository accepts
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh pr close "$PR_URL" --comment "Thanks for taking the time! Atheer doesn't accept pull requests for now. Please open an issue to report a bug or suggest a change instead."
+          echo "::notice::Atheer doesn't accept pull requests for now. Pull request #$PR_NUMBER was not run or checked out: please open an issue to report a bug or suggest a change."
+          echo "See CONTRIBUTING.md for what a report should say."

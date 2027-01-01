@@ -39,8 +39,13 @@ impl LocalReader for Basit {
         // A rename the sentence gives in its own words: the tables read the verb and not the name
         // («خلي اسم الملف تقرير 2027» comes back with no target and no name), so the name is read
         // here, off the folder the person is looking at.
-        if let Some(plan) = rename_asked(text, folder, host) {
-            return Some(plan);
+        match rename_asked(text, folder, host) {
+            Rename::Plan(plan) => return Some(plan),
+            // A rename that gives the new name and not the file is the page's question, never the
+            // grammar's: the grammar glues the old name to the new one, and a glued name is not a
+            // rename.
+            Rename::Ask { .. } => return None,
+            Rename::NotMine => {}
         }
         // The order is `atheer_smart_assist::reader`, the same one `read_eval` measures: one copy,
         // so a measurement cannot describe an order the app no longer reads.
@@ -59,6 +64,11 @@ impl Basit {
     /// page then called a sentence it had understood one it had not («مش فاهم»). This is the same
     /// reading, kept so the page can ask the question in words.
     pub(crate) fn question(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Question> {
+        // A rename the page reads itself: the name it gives is known, and the file it is about is
+        // the one thing left.
+        if let Rename::Ask { question, .. } = rename_asked(text, folder, host) {
+            return Some(question);
+        }
         match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
             atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, _)) => {
                 Some(question_key(&reason))
@@ -72,6 +82,357 @@ impl Basit {
             _ => None,
         }
     }
+}
+
+/// A sentence the reader understood and could not finish: the one answer it still needs, the words
+/// that asked it, the folder they were said in, and the reading they made. The page keeps it until
+/// an answer comes, so the answer continues that sentence instead of starting a new one.
+#[derive(Clone, Debug)]
+pub(crate) struct Pending {
+    /// The sentence as it was typed.
+    pub(crate) said: String,
+    /// What it still needs.
+    pub(crate) question: Question,
+    /// The folder it was said in.
+    pub(crate) folder: PathBuf,
+    /// The reading it made: the files it named and the verb it asked for.
+    pub(crate) ir: Ir,
+}
+
+/// What a line typed while a question is waiting turned out to be.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Reply {
+    /// The question is dropped.
+    Cancel,
+    /// An order of its own: the waiting question is dropped and this one is read.
+    Order,
+    /// The answer to the question that is waiting.
+    Answer,
+}
+
+/// The words that drop a waiting question.
+const CANCEL_WORDS: [&str; 12] = [
+    "الغاء",
+    "إلغاء",
+    "الغي",
+    "الغيه",
+    "كنسل",
+    "كانسل",
+    "cancel",
+    "لا خلاص",
+    "خلاص كده",
+    "سيبه",
+    "سيبها",
+    "بلاش",
+];
+
+/// The verbs an order of its own starts with. An answer never starts with one — a folder is not
+/// named «انقل» — so a line that does is a new thing to do, not the answer to an old question, and
+/// the question it interrupts is dropped rather than mixed into it.
+const ORDER_VERBS: [&str; 24] = [
+    "انقل", "نقل", "انسخ", "نسخ", "امسح", "مسح", "احذف", "حذف", "فضي", "فضّي", "اعمل", "ضيف", "حط",
+    "افتح", "غير", "غيّر", "خلي", "رتب", "فرز", "سمي", "بدل", "روح", "احول", "حول",
+];
+
+/// What a line typed while a question is waiting is: the answer, a cancellation, or an order of its
+/// own. Pure.
+pub(crate) fn reply(text: &str) -> Reply {
+    let said = basit::norm(text);
+    let said = said.trim();
+    if said.is_empty() {
+        return Reply::Answer;
+    }
+    if CANCEL_WORDS.iter().any(|word| said == *word) {
+        return Reply::Cancel;
+    }
+    let first = said.split_whitespace().next().unwrap_or_default();
+    if ORDER_VERBS.iter().any(|verb| first == *verb) {
+        return Reply::Order;
+    }
+    Reply::Answer
+}
+
+/// What the answer to a waiting question became.
+#[derive(Clone, Debug)]
+pub(crate) enum Answered {
+    /// The sentence is complete: this is the plan it makes.
+    Plan(Plan),
+    /// Still open, with the reason said in the page's own line.
+    Still(Question),
+}
+
+impl Basit {
+    /// The sentence the reader understood and could not finish, with the reading kept, or `None`
+    /// when it finished (a plan), when it was not understood at all, or when what it is missing is
+    /// not something one answer settles.
+    pub(crate) fn pending(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Pending> {
+        // The page's own rename: the new name is kept, so the answer only says which file it is
+        // about and the same rename completes.
+        if let Rename::Ask { question, name } = rename_asked(text, folder, host) {
+            let answerable = matches!(question, Question::Which | Question::NewName);
+            if answerable && !name.is_empty() {
+                return Some(Pending {
+                    said: text.to_owned(),
+                    question,
+                    folder: folder.to_path_buf(),
+                    ir: Ir {
+                        action: Some("rename".to_owned()),
+                        exec_id: Some("rename_file".to_owned()),
+                        exec_kind: Some("plan".to_owned()),
+                        name: Some(("named".to_owned(), name)),
+                        ..Ir::default()
+                    },
+                });
+            }
+            return None;
+        }
+        let (question, ir) =
+            match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
+                atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, ir)) => {
+                    (question_key(&reason), ir)
+                }
+                atheer_smart_assist::reader::Reading::Grammar(Decision::Full(ir)) => {
+                    (no_plan_reason(&ir, folder, host, text)?, ir)
+                }
+                _ => return None,
+            };
+        // A question one answer cannot settle is said in words and left there: asking for a line
+        // that would only bring the same question back is worse than saying nothing.
+        matches!(
+            question,
+            Question::Which | Question::Where | Question::NoWhere | Question::NewName
+        )
+        .then(|| Pending {
+            said: text.to_owned(),
+            question,
+            folder: folder.to_path_buf(),
+            ir,
+        })
+    }
+
+    /// The answer to a waiting question: the sentence completed, or the question still open with
+    /// the reason it is. The files are the ones the first sentence named; the answer fills the one
+    /// thing it left out, and nothing else.
+    pub(crate) fn answer(&self, pending: &Pending, said: &str, host: &dyn Host) -> Answered {
+        let folder = pending.folder.as_path();
+        let kind = kind_of(&pending.ir);
+        match pending.question {
+            Question::Where | Question::NoWhere => {
+                // The question is where to put things, so the sentence is a move whatever the
+                // reading called the action: the destination is the one thing it left out.
+                let kind = kind.unwrap_or(ActionKind::MoveFile);
+                // A folder in front of the person is there by the listing's own word, so the disk
+                // is not asked about it a second time. A place the system names is asked for with
+                // one stat before it is taken as a destination.
+                let dest = match folder_named(folder, said, host) {
+                    Some(local) => local,
+                    None => {
+                        let Some(place) = place_elsewhere(said, folder, host) else {
+                            return Answered::Still(Question::NoWhere);
+                        };
+                        if !host.exists(&place) {
+                            return Answered::Still(Question::NoWhere);
+                        }
+                        place
+                    }
+                };
+                match plan_of(&pending.ir, kind, folder, host, Some(dest), None) {
+                    Some(plan) => Answered::Plan(plan),
+                    None => Answered::Still(Question::Which),
+                }
+            }
+            Question::Which => {
+                let Some(kind) = kind else {
+                    return Answered::Still(Question::NotMine);
+                };
+                let Some(targets) = named_targets(said, folder, host) else {
+                    return Answered::Still(Question::Which);
+                };
+                let name = match kind {
+                    ActionKind::RenameFile => match named(&pending.ir) {
+                        Some(name) => Some(name.to_owned()),
+                        None => return Answered::Still(Question::NewName),
+                    },
+                    _ => None,
+                };
+                match plan_of_targets(kind, &targets, None, name, folder, host) {
+                    Some(plan) => Answered::Plan(plan),
+                    None => Answered::Still(Question::Which),
+                }
+            }
+            Question::NewName => {
+                let Some(kind) = kind else {
+                    return Answered::Still(Question::NotMine);
+                };
+                if kind != ActionKind::RenameFile {
+                    return Answered::Still(Question::NotMine);
+                }
+                let Some(targets) = files_for(&pending.ir, folder, kind, host) else {
+                    return Answered::Still(Question::Which);
+                };
+                let Some(target) = targets.first() else {
+                    return Answered::Still(Question::Which);
+                };
+                let name = with_extension(said.trim(), target);
+                if name.is_empty() {
+                    return Answered::Still(Question::NewName);
+                }
+                match plan_of_targets(kind, &targets, None, Some(name), folder, host) {
+                    Some(plan) => Answered::Plan(plan),
+                    None => Answered::Still(Question::NewName),
+                }
+            }
+            other => Answered::Still(other),
+        }
+    }
+}
+
+/// The kind of change a reading asks for, when it is one this page carries out.
+fn kind_of(ir: &Ir) -> Option<ActionKind> {
+    match ir.exec_id.as_deref() {
+        Some("move_file") => Some(ActionKind::MoveFile),
+        Some("move_to_trash") => Some(ActionKind::MoveToTrash),
+        Some("rename_file") => Some(ActionKind::RenameFile),
+        Some("create_folder") => Some(ActionKind::CreateFolder),
+        _ => None,
+    }
+}
+
+/// Where an answer says to put things when the folder in front of the person does not hold one of
+/// that name: a folder this one holds whose name the sentence says, then a place the system knows
+/// (the desktop, the pictures), then a folder on this PC with that name. `None` when it names no
+/// place this PC has.
+fn place_elsewhere(said: &str, folder: &Path, host: &dyn Host) -> Option<PathBuf> {
+    if let Some(local) = folder_in_front(folder, said, host) {
+        return Some(local);
+    }
+    if let Some(place) = host.place(said) {
+        return Some(place);
+    }
+    atheer_smart_assist::registry::place_named(said, folder)
+}
+
+/// The plan a reading makes once its one missing piece is filled.
+fn plan_of(
+    ir: &Ir,
+    kind: ActionKind,
+    folder: &Path,
+    host: &dyn Host,
+    to: Option<PathBuf>,
+    name: Option<String>,
+) -> Option<Plan> {
+    let targets = files_for(ir, folder, kind, host).or_else(|| {
+        // The word the sentence named is the place it is going to, not a file: «انقل الصور» names
+        // the pictures by kind and «الصور» says where they go. Read again without it, so the kind
+        // is what picks the files.
+        files_for(
+            &Ir {
+                name: None,
+                ..ir.clone()
+            },
+            folder,
+            kind,
+            host,
+        )
+    })?;
+    plan_of_targets(kind, &targets, to, name, folder, host)
+}
+
+/// The rows those files make with the destination or the new name the answer gave.
+fn plan_of_targets(
+    kind: ActionKind,
+    targets: &[PathBuf],
+    to: Option<PathBuf>,
+    name: Option<String>,
+    folder: &Path,
+    host: &dyn Host,
+) -> Option<Plan> {
+    if targets.is_empty() {
+        return None;
+    }
+    let mut items = Vec::new();
+    for path in targets {
+        let action = match kind {
+            ActionKind::MoveFile => Action {
+                kind,
+                path: path.clone(),
+                to: to.clone(),
+                name: None,
+            },
+            ActionKind::RenameFile => Action {
+                kind,
+                path: path.clone(),
+                to: None,
+                // The extension of the file it is about, kept: a rename that drops ".txt" is a
+                // different file to every program that opens it.
+                name: name.clone().map(|name| with_extension(&name, path)),
+            },
+            _ => Action {
+                kind,
+                path: path.clone(),
+                to: None,
+                name: None,
+            },
+        };
+        items.push(item(action));
+    }
+    Some(Plan {
+        summary: String::new(),
+        items,
+        folder: Some(folder.to_path_buf()),
+        shelf_count: Some(host.shelf_count()),
+        ..Plan::default()
+    })
+}
+
+/// The files an answer names: the one whose own name it says, or the one whose name it is part of.
+/// Several is not a guess this reader makes: the question is asked again instead.
+fn named_targets(said: &str, folder: &Path, host: &dyn Host) -> Option<Vec<PathBuf>> {
+    let wanted = basit::norm(said);
+    if wanted.is_empty() {
+        return None;
+    }
+    let listing = host.listing();
+    let exact: Vec<PathBuf> = listing
+        .entries
+        .iter()
+        .filter(|entry| !entry.folder)
+        .filter(|entry| basit::norm(&entry.name) == wanted)
+        .map(|entry| folder.join(&entry.name))
+        .collect();
+    if exact.len() == 1 {
+        return Some(exact);
+    }
+    if !exact.is_empty() {
+        return None;
+    }
+    let found: Vec<PathBuf> = listing
+        .entries
+        .iter()
+        .filter(|entry| !entry.folder)
+        .filter(|entry| {
+            let own = basit::norm(&entry.name);
+            !own.is_empty() && (own.contains(&wanted) || wanted.contains(&own))
+        })
+        .map(|entry| folder.join(&entry.name))
+        .collect();
+    (found.len() == 1).then_some(found)
+}
+
+/// `name` with the extension of `target`: a rename that drops ".txt" is a different file to every
+/// program that opens it.
+fn with_extension(name: &str, target: &Path) -> String {
+    if name.is_empty() {
+        return String::new();
+    }
+    let ext = target
+        .extension()
+        .map(|ext| ext.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    if ext.is_empty() || Path::new(name).extension().is_some() {
+        return name.to_owned();
+    }
+    format!("{name}.{ext}")
 }
 
 /// Why a sentence that read as a change to files made no plan, in the page's words.
@@ -267,33 +628,56 @@ fn items_for(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<Vec<
     Some(items)
 }
 
-/// «خلي اسم الملف تقرير 2027»: one file, renamed to a name the sentence says. The file is the one
-/// whose own name the new name is made of («تقرير» in «تقرير 2027»), and its extension is kept:
-/// a rename that drops ".txt" is a different file to every program that opens it. No match, or
-/// more than one, is not a guess this reader makes: the sentence goes on to the question the page
-/// asks in words.
-fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+/// What a sentence about a rename turned out to be.
+enum Rename {
+    /// Not a rename this reader reads: the grammar's own path has it.
+    NotMine,
+    /// One file, renamed to the name the sentence gave.
+    Plan(Plan),
+    /// Which file, and the name it is to take: the sentence named the name and not the file, and
+    /// the folder holds more than one it could be.
+    Ask { question: Question, name: String },
+}
+
+/// «خلي اسم الملف تقرير 2027» and «غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027»: a rename the
+/// sentence gives in its own words.
+///
+/// The name the sentence gives is the whole new name: the old one is replaced, never glued to it
+/// («تقرير 2026» renamed to «تقرير 2027» is «تقرير 2027.txt», not «تقرير 2026 2027.txt»), and the
+/// extension is kept, because a rename that drops ".txt" is a different file to every program that
+/// opens it. When the sentence names no file, or names one the folder does not settle, the page
+/// asks which, and the answer completes the same rename with the same new name.
+fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Rename {
     const VERBS: [&str; 6] = ["خلي", "غير", "سمي", "سميه", "سميها", "بدل"];
     const OBJECTS: [&str; 4] = ["اسم", "الاسم", "اسمه", "اسمها"];
-    const OF_THE_FILE: [&str; 4] = ["الملف", "ملف", "الملفات", "الملفين"];
+    const FILLER: [&str; 9] = [
+        "الملف",
+        "ملف",
+        "الملفات",
+        "الملفين",
+        "اللي",
+        "الذي",
+        "اسمه",
+        "اسمها",
+        "اسم",
+    ];
+    // «إلى» comes back from the normaliser as «الي», so the marker is listed in both shapes.
+    const TO: [&str; 5] = ["الى", "إلى", "الي", "لـ", "ل"];
     let said = basit::norm(text);
     let words: Vec<&str> = said.split_whitespace().collect();
-    if !words.iter().any(|word| VERBS.contains(word)) {
-        return None;
+    let Some(verb) = words.iter().position(|word| VERBS.contains(word)) else {
+        return Rename::NotMine;
+    };
+    let after: Vec<&str> = words[verb + 1..].to_vec();
+    if !after.iter().any(|word| OBJECTS.contains(word)) {
+        return Rename::NotMine;
     }
-    let at = words.iter().position(|word| OBJECTS.contains(word))?;
-    let new_name = words[at + 1..]
-        .iter()
-        .skip_while(|word| OF_THE_FILE.contains(*word))
-        .copied()
-        .collect::<Vec<_>>()
-        .join(" ");
-    let new_name = new_name.trim().to_owned();
+    let (source, new_name) = split_rename(&after, &FILLER, &TO);
     if new_name.is_empty() {
-        return None;
+        return Rename::NotMine;
     }
     let listing = host.listing();
-    let mut found: Vec<(PathBuf, String)> = listing
+    let files: Vec<(PathBuf, String, String)> = listing
         .entries
         .iter()
         .filter(|entry| !entry.folder)
@@ -304,23 +688,88 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
                 .extension()
                 .map(|ext| ext.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            (!stem.is_empty() && new_name.contains(&stem)).then(|| (folder.join(&entry.name), ext))
+            (!stem.is_empty()).then(|| (folder.join(&entry.name), stem, ext))
         })
         .collect();
-    if found.len() != 1 {
-        return None;
-    }
-    let (path, ext) = found.pop()?;
+    let wanted = basit::norm(&source.join(" "));
+    let found: Vec<(PathBuf, String, String)> = if wanted.is_empty() {
+        // No file named: the one whose own name the new name is made of («تقرير» in
+        // «تقرير 2027»), and a folder holding one file has no other to mean.
+        let by_stem: Vec<_> = files
+            .iter()
+            .filter(|(_, stem, _)| new_name.contains(stem.as_str()))
+            .cloned()
+            .collect();
+        if by_stem.len() == 1 {
+            by_stem
+        } else if files.len() == 1 {
+            files.clone()
+        } else {
+            return Rename::Ask {
+                question: Question::Which,
+                name: new_name,
+            };
+        }
+    } else {
+        let exact: Vec<_> = files
+            .iter()
+            .filter(|(path, stem, _)| {
+                let own = path
+                    .file_name()
+                    .map(|name| basit::norm(&name.to_string_lossy()))
+                    .unwrap_or_default();
+                own == wanted || *stem == wanted
+            })
+            .cloned()
+            .collect();
+        if exact.len() == 1 {
+            exact
+        } else if !exact.is_empty() {
+            return Rename::Ask {
+                question: Question::Which,
+                name: new_name,
+            };
+        } else {
+            let near: Vec<_> = files
+                .iter()
+                .filter(|(_, stem, _)| {
+                    stem.contains(wanted.as_str()) || wanted.contains(stem.as_str())
+                })
+                .cloned()
+                .collect();
+            match near.len() {
+                1 => near,
+                0 => {
+                    return Rename::Ask {
+                        question: Question::NoFiles,
+                        name: new_name,
+                    };
+                }
+                _ => {
+                    return Rename::Ask {
+                        question: Question::Which,
+                        name: new_name,
+                    };
+                }
+            }
+        }
+    };
+    let Some((path, _, ext)) = found.first() else {
+        return Rename::Ask {
+            question: Question::Which,
+            name: new_name,
+        };
+    };
     let name = if ext.is_empty() {
         new_name
     } else {
         format!("{new_name}.{ext}")
     };
-    Some(Plan {
+    Rename::Plan(Plan {
         summary: String::new(),
         items: vec![item(Action {
             kind: ActionKind::RenameFile,
-            path,
+            path: path.clone(),
             to: None,
             name: Some(name),
         })],
@@ -328,6 +777,41 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
         shelf_count: Some(host.shelf_count()),
         ..Plan::default()
     })
+}
+
+/// The two halves of a rename: the file it names (when it names one) and the name it gives.
+fn split_rename<'a>(after: &[&'a str], filler: &[&str], to: &[&str]) -> (Vec<&'a str>, String) {
+    // «... إلى Y»: everything after the marker is the new name.
+    if let Some(at) = after.iter().position(|word| to.contains(word))
+        && at + 1 < after.len()
+    {
+        let source: Vec<&str> = after[..at]
+            .iter()
+            .copied()
+            .filter(|word| !filler.contains(word))
+            .collect();
+        return (source, after[at + 1..].join(" ").trim().to_owned());
+    }
+    // «خلي X اسمه Y»: the marker is «اسمه» itself.
+    if let Some(at) = after
+        .iter()
+        .position(|word| *word == "اسمه" || *word == "اسمها")
+        && at + 1 < after.len()
+    {
+        let source: Vec<&str> = after[..at]
+            .iter()
+            .copied()
+            .filter(|word| !filler.contains(word))
+            .collect();
+        return (source, after[at + 1..].join(" ").trim().to_owned());
+    }
+    // «خلي اسم الملف Y»: no file named, and the rest is the name.
+    let name: Vec<&str> = after
+        .iter()
+        .copied()
+        .skip_while(|word| filler.contains(word))
+        .collect();
+    (Vec::new(), name.join(" ").trim().to_owned())
 }
 
 /// The name the sentence gave, when it gave one.
@@ -364,6 +848,11 @@ fn destination(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<Pa
             }
             if let Some(local) = folder_in_front(folder, text, host) {
                 return Some(local);
+            }
+            // The place the system itself names: a desktop Windows moved into OneDrive is not
+            // `%USERPROFILE%\Desktop`, and the app asks the shell where it really is.
+            if let Some(place) = host.place(name) {
+                return Some(place);
             }
             if let Some(place) = atheer_smart_assist::registry::place_named(name, folder) {
                 return Some(place);
@@ -511,6 +1000,192 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
         }
     }
     (!out.is_empty()).then_some(out)
+}
+
+/// The page's sentences against a real folder on a real disk: the plan it makes is carried out
+/// here by hand (the explorer's queue does it in the app), and the disk is asked afterwards whether
+/// the file is where the card said and gone from where it was. These run everywhere, Linux
+/// included, because nothing here is a Windows path or a fake file system.
+#[cfg(test)]
+mod slot_tests {
+    use super::*;
+    use atheer_smart_assist::host::{Filter, Found, Listed, Listing};
+
+    /// A host that reads one real folder.
+    struct Dir(PathBuf);
+
+    impl Host for Dir {
+        fn listing(&self) -> Listing {
+            let mut entries = Vec::new();
+            if let Ok(read) = std::fs::read_dir(&self.0) {
+                for entry in read.flatten() {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    let folder = entry.path().is_dir();
+                    let ext = Path::new(&name)
+                        .extension()
+                        .map(|ext| ext.to_string_lossy().to_lowercase())
+                        .unwrap_or_default();
+                    entries.push(Listed {
+                        name,
+                        folder,
+                        size: 0,
+                        changed: String::new(),
+                        ext,
+                    });
+                }
+            }
+            entries.sort_by(|a, b| a.name.cmp(&b.name));
+            Listing {
+                entries,
+                folder: Some(self.0.clone()),
+                ..Listing::default()
+            }
+        }
+
+        fn search(&self, _filter: &Filter) -> Vec<Found> {
+            Vec::new()
+        }
+
+        fn stage(&self, _paths: &[PathBuf]) -> usize {
+            0
+        }
+
+        fn exists(&self, path: &Path) -> bool {
+            path.exists()
+        }
+    }
+
+    /// A folder of its own for one test, removed when it goes.
+    fn folder() -> (tempfile::TempDir, PathBuf) {
+        let dir = tempfile::tempdir().expect("a temporary folder");
+        let path = dir.path().to_path_buf();
+        (dir, path)
+    }
+
+    /// «خلي اسم الملف تقرير 2027»: the whole stem is replaced and the extension stays, and the file
+    /// really is at the new name afterwards, with the old one gone.
+    #[test]
+    fn a_rename_replaces_the_whole_name_on_a_real_disk() {
+        let (_keep, at) = folder();
+        let before = at.join("تقرير 2026.txt");
+        std::fs::write(&before, b"x").expect("the file");
+        let host = Dir(at.clone());
+        let reader = Basit::embedded();
+
+        let plan = reader
+            .read("خلي اسم الملف تقرير 2027", &at, &host)
+            .unwrap_or_else(|| {
+                eprintln!("slot_tests: no rename plan in {at:?}");
+                panic!("a plan")
+            });
+        let action = &plan.items[0].action;
+        eprintln!(
+            "slot_tests rename: path={:?} name={:?}",
+            action.path, action.name
+        );
+        assert_eq!(
+            action.name.as_deref(),
+            Some("تقرير 2027.txt"),
+            "the new name is the whole name, with the old extension"
+        );
+
+        let after = action
+            .path
+            .parent()
+            .unwrap()
+            .join(action.name.clone().unwrap());
+        std::fs::rename(&action.path, &after).expect("the rename the card promised");
+        assert!(after.exists(), "the file is at the new name");
+        assert!(!before.exists(), "and gone from the old one");
+    }
+
+    /// «غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027»: the file is named in the sentence and
+    /// the name after «إلى» replaces its stem whole.
+    #[test]
+    fn a_rename_names_the_file_and_the_name_on_a_real_disk() {
+        let (_keep, at) = folder();
+        let before = at.join("تقرير 2026.txt");
+        std::fs::write(&before, b"x").expect("the file");
+        std::fs::write(at.join("صور.txt"), b"y").expect("the other file");
+        let host = Dir(at.clone());
+        let reader = Basit::embedded();
+
+        let plan = reader
+            .read(
+                "غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027",
+                &at,
+                &host,
+            )
+            .expect("a plan");
+        assert_eq!(plan.items.len(), 1, "the one file the sentence named");
+        let action = &plan.items[0].action;
+        assert_eq!(action.path, before, "the file it is about");
+        assert_eq!(action.name.as_deref(), Some("تقرير 2027.txt"));
+    }
+
+    /// «انقل الصور» then «الصور»: the answer finishes the sentence the question was asked about, and
+    /// the pictures really move into that folder.
+    #[test]
+    fn an_answer_finishes_the_move_on_a_real_disk() {
+        let (_keep, at) = folder();
+        let pictures = at.join("الصور");
+        std::fs::create_dir(&pictures).expect("the folder");
+        for name in ["a.jpg", "b.png"] {
+            std::fs::write(at.join(name), b"x").expect("a picture");
+        }
+        std::fs::write(at.join("تقرير.txt"), b"y").expect("not a picture");
+        let host = Dir(at.clone());
+        let reader = Basit::embedded();
+
+        // The sentence names no destination: the page asks, and keeps what it read.
+        assert!(
+            reader.read("انقل الصور", &at, &host).is_none(),
+            "a move with nowhere to go is not a plan"
+        );
+        let waiting = reader
+            .pending("انقل الصور", &at, &host)
+            .expect("a question");
+        assert_eq!(waiting.question, Question::Where);
+
+        let answered = reader.answer(&waiting, "الصور", &host);
+        let Answered::Plan(plan) = answered else {
+            eprintln!(
+                "slot_tests answer: {answered:?} question={:?} pictures={pictures:?}",
+                waiting.question
+            );
+            panic!("slot_tests: the answer finishes the sentence");
+        };
+        assert_eq!(plan.items.len(), 2, "the pictures the first sentence named");
+        for item in &plan.items {
+            assert_eq!(item.action.to.as_deref(), Some(pictures.as_path()));
+        }
+
+        // What the explorer's queue does with the rows, done here on the real disk.
+        for item in &plan.items {
+            let dest = item
+                .action
+                .to
+                .clone()
+                .unwrap()
+                .join(item.action.path.file_name().unwrap());
+            std::fs::rename(&item.action.path, &dest).expect("the move the card promised");
+            assert!(
+                dest.exists(),
+                "the picture is in the folder the answer named"
+            );
+            assert!(!item.action.path.exists(), "and gone from where it was");
+        }
+    }
+
+    /// «إلغاء» and a whole order of its own both drop the question that is waiting.
+    #[test]
+    fn a_question_is_dropped_by_cancel_and_by_a_new_order() {
+        assert_eq!(reply("كنسل"), Reply::Cancel);
+        assert_eq!(reply("إلغاء"), Reply::Cancel);
+        assert_eq!(reply("فضي الرف"), Reply::Order);
+        assert_eq!(reply("الصور"), Reply::Answer);
+        assert_eq!(reply("المشاريع"), Reply::Answer);
+    }
 }
 
 #[cfg(test)]

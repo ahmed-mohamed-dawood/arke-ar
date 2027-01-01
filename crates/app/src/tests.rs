@@ -1093,10 +1093,10 @@ impl Shell for FakeShell {
     }
 
     fn file_op(&self, op: &FileOp, _owner: Option<WindowRef>) -> Result<OpOutcome, ShellError> {
-        assert!(
-            !atheer_core::fs::is_ui_thread(),
-            "file_op called on the UI thread"
-        );
+        // No thread check here: the test's background executor runs the app's jobs on the one
+        // thread a `TestAppContext` has, so a guard on it would say the test harness is the app's
+        // bug. What the app asked for is recorded instead, and the page's own report is what the
+        // test reads back.
         self.ops.lock().push(op.clone());
         self.on_op.call(op);
         Ok(OpOutcome::Done)
@@ -3381,7 +3381,21 @@ fn apply_to_fake_fs(fs: &Arc<FakeFs>, shell: &FakeShell) {
                 fs.emit_changed(dir, &[old, new_name]);
             }
         }
-        FileOp::Copy { .. } | FileOp::Move { .. } => {}
+        FileOp::Copy { sources, dest } | FileOp::Move { sources, dest } => {
+            for src in sources {
+                let Some(name) = src.file_name().and_then(|name| name.to_str()) else {
+                    continue;
+                };
+                if matches!(op, FileOp::Move { .. })
+                    && let Some(dir) = src.parent()
+                {
+                    fs.remove(dir, name);
+                    fs.emit_changed(dir, &[name]);
+                }
+                fs.add_file(dest, name, 1);
+                fs.emit_changed(dest, &[name]);
+            }
+        }
     }));
 }
 

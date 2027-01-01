@@ -2026,6 +2026,21 @@ basit.confirm_box:
 basit.report_done:
   en: "Done: %{done} of %{total}."
   ar: "تم: %{done} من %{total}."
+basit.report_done_at:
+  en: "Done: %{done} of %{total}. Where it is: %{paths}"
+  ar: "تم: %{done} من %{total}. مكانها: %{paths}"
+basit.report_missing:
+  en: "Not done: %{done} of %{total} went through, and %{path} is not there. Nothing is called done until the file is really where the row said."
+  ar: "مش تم: %{done} من %{total} عدّوا، و%{path} مش موجود. مفيش حاجة بتتقال عليها «تم» غير لما الملف يبقى فعلًا في المكان اللي الصف قال عليه."
+basit.pending:
+  en: "Waiting for an answer — %{what}"
+  ar: "مستني إجابة — %{what}"
+basit.pending_cancel:
+  en: "Cancel the question"
+  ar: "إلغاء السؤال"
+basit.pending_cancelled:
+  en: "The question was cancelled."
+  ar: "السؤال اتلغى."
 basit.report_stopped:
   en: "Stopped at %{verb} after %{done} of %{total}: the rest did not run."
   ar: "اتوقف عند %{verb} بعد %{done} من %{total}: الباقي ماتنفّذش."
