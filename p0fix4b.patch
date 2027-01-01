@@ -1,0 +1,39 @@
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index be94ce23..2b5774f2 100755
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -1142,7 +1142,11 @@ mod slot_tests {
+ 
+         let answered = reader.answer(&waiting, "الصور", &host);
+         let Answered::Plan(plan) = answered else {
+-            panic!("the answer finishes the sentence: {answered:?}");
++            eprintln!(
++                "slot_tests answer: {answered:?} question={:?} pictures={pictures:?}",
++                waiting.question
++            );
++            panic!("slot_tests: the answer finishes the sentence");
+         };
+         assert_eq!(plan.items.len(), 2, "the pictures the first sentence named");
+         for item in &plan.items {
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index 5eee3fdc..3cd25188 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -547,7 +547,7 @@ fn a_move_with_no_destination_waits_for_the_answer(cx: &mut TestAppContext) {
+     wait_until(cx, &view, "load", loaded(AT));
+     open_the_page(cx);
+ 
+-    say(cx, "انقل a.jpg");
++    say(cx, "انقل الصور");
+     // Nothing to run yet: the page is waiting for the one thing the sentence left out, and says so
+     // with the way out beside it.
+     assert!(
+@@ -563,7 +563,7 @@ fn a_move_with_no_destination_waits_for_the_answer(cx: &mut TestAppContext) {
+     say(cx, "الصور");
+ 
+     let plan = plan(cx);
+-    assert_eq!(plan.items.len(), 1, "the file the first sentence named");
++    assert_eq!(plan.items.len(), 2, "the pictures the first sentence named");
+     for item in &plan.items {
+         assert_eq!(
+             item.action.to.as_deref(),
