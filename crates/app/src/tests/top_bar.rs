@@ -1353,8 +1353,11 @@ fn a_narrow_pane_folds_the_selection_actions_into_a_menu(cx: &mut TestAppContext
     for (view, text) in [&left, &right].into_iter().zip(&rows) {
         let count = view.update(cx, |v, _| v.selection.len());
         if count > 0 {
-            let selected =
-                t!("sel.count", count = atheer_core::format::format_count(count)).into_owned();
+            let selected = t!(
+                "sel.count",
+                count = atheer_core::format::format_count(count)
+            )
+            .into_owned();
             assert!(
                 text.contains(&selected),
                 "the chip says {selected:?}: {text:?}"

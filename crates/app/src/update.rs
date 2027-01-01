@@ -219,6 +219,18 @@ pub(crate) fn is_setup(path: &Path) -> bool {
         .is_some_and(|stem| stem.to_string_lossy().ends_with(SETUP_SUFFIX))
 }
 
+/// Whether a release on the list is one this copy may move to: on this channel or below, newer
+/// than what is running, and newer than the best one taken so far. Both readers of the release
+/// list (the API's JSON and the `releases.atom` feed) settle it here, so they cannot disagree.
+fn worth_taking(
+    version: &Version,
+    channel: Channel,
+    current: &Version,
+    best: Option<&Version>,
+) -> bool {
+    version.channel() <= channel && version > current && !best.is_some_and(|best| *best >= *version)
+}
+
 /// [`pick`] for the architecture whose assets end in `suffix`.
 fn pick_for(json: &str, channel: Channel, current: &Version, suffix: &str) -> Option<Release> {
     let list: serde_json::Value = serde_json::from_str(json).ok()?;
@@ -230,10 +242,7 @@ fn pick_for(json: &str, channel: Channel, current: &Version, suffix: &str) -> Op
         let Some(version) = item["tag_name"].as_str().and_then(Version::parse) else {
             continue;
         };
-        if version.channel() > channel || version <= *current {
-            continue;
-        }
-        if best.as_ref().is_some_and(|(v, _)| *v >= version) {
+        if !worth_taking(&version, channel, current, best.as_ref().map(|(v, _)| v)) {
             continue;
         }
         let assets = item["assets"].as_array().cloned().unwrap_or_default();
@@ -353,10 +362,7 @@ fn pick_from_feed_for(
         let Some(version) = Version::parse(tag) else {
             continue;
         };
-        if version.channel() > channel
-            || version <= *current
-            || best.as_ref().is_some_and(|(v, _)| *v >= version)
-        {
+        if !worth_taking(&version, channel, current, best.as_ref().map(|(v, _)| v)) {
             continue;
         }
         let number = tag.strip_prefix('v').unwrap_or(tag);
@@ -2249,9 +2255,11 @@ mod tests {
             &["Accept: application/vnd.github+json"],
         )
         .unwrap();
-        let feed =
-            crate::platform::http::get_text("https://github.com/Koimsurai/Atheer/releases.atom", &[])
-                .unwrap();
+        let feed = crate::platform::http::get_text(
+            "https://github.com/Koimsurai/Atheer/releases.atom",
+            &[],
+        )
+        .unwrap();
         for (current, channel) in [
             (v("0.3.0"), Channel::Stable),
             (v("0.3.0"), Channel::Rc),

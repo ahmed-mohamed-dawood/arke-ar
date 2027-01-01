@@ -741,8 +741,9 @@ fn admin_programs_line_offers_a_fix_while_the_setting_is_on(cx: &mut TestAppCont
 
     let turn = |cx: &mut VisualTestContext, on: bool| {
         cx.update(|_, cx| {
-            SettingsStore::global(cx)
-                .update(cx, |s, cx| s.update(|st| st.open_folders_in_atheer = on, cx));
+            SettingsStore::global(cx).update(cx, |s, cx| {
+                s.update(|st| st.open_folders_in_atheer = on, cx)
+            });
         });
         cx.run_until_parked();
     };

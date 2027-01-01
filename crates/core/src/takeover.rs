@@ -171,8 +171,10 @@ pub fn route_argument(arg: &str) -> Route {
         arg
     };
     if parsing.starts_with("::") {
-        return classify(parsing, ShellAttrs::default())
-            .map_or_else(|| Route::Explorer(format!("shell:{parsing}")), Route::Atheer);
+        return classify(parsing, ShellAttrs::default()).map_or_else(
+            || Route::Explorer(format!("shell:{parsing}")),
+            Route::Atheer,
+        );
     }
     let bytes = parsing.as_bytes();
     let absolute = (bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':')
@@ -1151,7 +1153,10 @@ mod tests {
     #[test]
     fn routes_what_the_shell_passes_as_the_folder_handler() {
         let atheer = Route::Atheer;
-        assert_eq!(route_argument(r"C:\Users\me"), atheer(folder(r"C:\Users\me")));
+        assert_eq!(
+            route_argument(r"C:\Users\me"),
+            atheer(folder(r"C:\Users\me"))
+        );
         assert_eq!(route_argument(r#""D:\a b""#), atheer(folder(r"D:\a b")));
         assert_eq!(route_argument(r"C:\"), atheer(folder(r"C:\")));
         assert_eq!(
@@ -1190,7 +1195,11 @@ mod tests {
         assert_eq!(route_argument(place), atheer(folder(place)));
         // An archive file and a path through one, as they came: Atheer looks what they are (#1063).
         for archive in [r"C:\d\a.zip", r"C:\Temp\a.7z\inner", r"\\nas\s\b.rar"] {
-            assert_eq!(route_argument(archive), atheer(folder(archive)), "{archive}");
+            assert_eq!(
+                route_argument(archive),
+                atheer(folder(archive)),
+                "{archive}"
+            );
         }
     }
 

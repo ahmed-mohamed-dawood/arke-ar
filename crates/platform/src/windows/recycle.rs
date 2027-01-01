@@ -167,8 +167,10 @@ fn holds_item(dir: &Path) -> bool {
             .to_str()
             .and_then(|name| name.strip_prefix("$I"))
             .is_some_and(|tag| {
-                std::fs::symlink_metadata(atheer_core::path::verbatim(&dir.join(format!("$R{tag}"))))
-                    .is_ok()
+                std::fs::symlink_metadata(atheer_core::path::verbatim(
+                    &dir.join(format!("$R{tag}")),
+                ))
+                .is_ok()
             })
     })
 }

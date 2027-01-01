@@ -464,7 +464,11 @@ fn check_texts(root: &Path) -> Result<Vec<String>> {
             found.push(format!("{} has no English text", entry.key));
             continue;
         };
-        for (lang, text) in entry.langs.iter().filter(|(l, _)| l != atheer_lang::FALLBACK) {
+        for (lang, text) in entry
+            .langs
+            .iter()
+            .filter(|(l, _)| l != atheer_lang::FALLBACK)
+        {
             let Some(known) = atheer_lang::find(lang) else {
                 found.push(format!(
                     "{}: has a text in {lang}, which is not in crates/lang/src/lib.rs",

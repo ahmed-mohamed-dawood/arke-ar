@@ -1180,7 +1180,10 @@ mod tests {
         };
         assert_eq!(failed.len(), 1);
         assert_eq!(failed[0].path, Path::new(r"C:\orig\notes.txt"));
-        assert_eq!(failed[0].reason, atheer_core::failure::FailReason::DriveGone);
+        assert_eq!(
+            failed[0].reason,
+            atheer_core::failure::FailReason::DriveGone
+        );
     }
 
     /// Anything that isn't a `$R` entry of a `$Recycle.Bin\<SID>` folder rejects the whole batch

@@ -32,7 +32,16 @@ const NUMBERS: &str = include_str!(concat!(env!("OUT_DIR"), "/plan/numbers.tsv")
 
 /// The words that carry a sentence on to its next request.
 const JOINERS: [&str; 10] = [
-    "و", "ثم", "بعدين", "بعدها", "بعد", "كمان", "وكمان", "بعدين", ",", "،",
+    "و",
+    "ثم",
+    "بعدين",
+    "بعدها",
+    "بعد",
+    "كمان",
+    "وكمان",
+    "بعدين",
+    ",",
+    "،",
 ];
 
 /// The words a sentence uses that say nothing about what it wants.
@@ -162,10 +171,7 @@ pub fn read(text: &str, folder: &Path) -> Option<Plan> {
         .count();
     let summary = match (folders, files) {
         (0, files) => format!("{files} ملفات"),
-        (1, 1) => format!(
-            "فولدر {} وملف جواه",
-            made_name.unwrap_or_default()
-        ),
+        (1, 1) => format!("فولدر {} وملف جواه", made_name.unwrap_or_default()),
         (folders, files) => format!("{folders} فولدر و{files} ملفات"),
     };
     let items = steps
@@ -407,7 +413,10 @@ fn shape_at(clause: &[Tok], at: usize) -> Option<(Shape, usize)> {
         if at + len > clause.len() {
             continue;
         }
-        let phrase: Vec<&str> = clause[at..at + len].iter().map(|tok| tok.norm.as_str()).collect();
+        let phrase: Vec<&str> = clause[at..at + len]
+            .iter()
+            .map(|tok| tok.norm.as_str())
+            .collect();
         let phrase = phrase.join(" ");
         // A format with the "و" of the sentence glued to it: "وjs" is js. The article is not
         // folded away here: "الجو" must not read as "جو".
@@ -569,7 +578,14 @@ fn root(letter: char) -> PathBuf {
 /// do not know — which is how "فولدر أفق" names itself.
 fn name_at(clause: &[Tok], at: usize) -> Option<(String, usize)> {
     const MARKERS: [&str; 8] = [
-        "اسمه", "اسمها", "باسم", "بإسم", "سميه", "يسمى", "تسمى", "called",
+        "اسمه",
+        "اسمها",
+        "باسم",
+        "بإسم",
+        "سميه",
+        "يسمى",
+        "تسمى",
+        "called",
     ];
     // In quotes first: «أُفق» or "My Site" — a name with spaces is one name.
     let mut joined = String::new();
@@ -586,7 +602,9 @@ fn name_at(clause: &[Tok], at: usize) -> Option<(String, usize)> {
             let name = joined[start + open.len_utf8()..start + open.len_utf8() + end].trim();
             if !name.is_empty() {
                 // How many words the quotes covered.
-                let covered = joined[..start + open.len_utf8() + end].split_whitespace().count();
+                let covered = joined[..start + open.len_utf8() + end]
+                    .split_whitespace()
+                    .count();
                 let used = ends
                     .iter()
                     .position(|end_at| *end_at >= at + covered)
@@ -791,6 +809,7 @@ fn home() -> Option<PathBuf> {
     reason = "a test that cannot set up its own data should fail loudly, not return early"
 )]
 mod tests {
+    #![allow(clippy::print_stdout)]
     use super::*;
 
     /// The folder the tests stand in, so a name that comes from the open folder is predictable.
@@ -803,7 +822,13 @@ mod tests {
                 .iter()
                 .map(|item| {
                     // One separator in the tests, whatever the machine running them uses.
-                    let path = item.action.path.display().to_string().replace("\\/", "\\").replace('/', "\\");
+                    let path = item
+                        .action
+                        .path
+                        .display()
+                        .to_string()
+                        .replace("\\/", "\\")
+                        .replace('/', "\\");
                     match item.action.kind {
                         ActionKind::CreateFolder => format!("F:{path}"),
                         ActionKind::CreateFile => format!("f:{path}"),
@@ -819,7 +844,8 @@ mod tests {
     /// ran on one tick, because a create asks nothing.
     #[test]
     fn a_format_alone_is_not_a_request() {
-        for said in ["الصور", "ظبط الصور", "الجو حلو النهاردة", "امسخ الصور"] {
+        for said in ["الصور", "ظبط الصور", "الجو حلو النهاردة", "امسخ الصور"]
+        {
             assert_eq!(plan_of(said), None, "{said} asked for no file");
         }
     }
@@ -829,7 +855,10 @@ mod tests {
     #[test]
     fn the_weather_is_not_the_go_language() {
         assert_eq!(plan_of("الجو حلو النهاردة"), None);
-        assert_eq!(plan_of("اعمل ملف جو"), Some(vec![r"f:C:\Users\ahmed\Desktop\main.go".to_owned()]));
+        assert_eq!(
+            plan_of("اعمل ملف جو"),
+            Some(vec![r"f:C:\Users\ahmed\Desktop\main.go".to_owned()])
+        );
     }
 
     /// The legitimate ones stay: a sentence that asks for a file still gets one.
@@ -896,7 +925,11 @@ mod tests {
             ),
             (
                 "انشئ فولدر اسمه اوراقي في E وجواه ملف docx وملف xlsx",
-                &[r"F:E:\اوراقي", r"f:E:\اوراقي\مستند.docx", r"f:E:\اوراقي\جدول.xlsx"],
+                &[
+                    r"F:E:\اوراقي",
+                    r"f:E:\اوراقي\مستند.docx",
+                    r"f:E:\اوراقي\جدول.xlsx",
+                ],
             ),
             (
                 "اعمل ملفين html في E:\\موقع",
@@ -912,7 +945,11 @@ mod tests {
             ),
             (
                 "انشئ مجلد اسمه تجارب في E وجواه ملف md وملف txt",
-                &[r"F:E:\تجارب", r"f:E:\تجارب\README.md", r"f:E:\تجارب\notes.txt"],
+                &[
+                    r"F:E:\تجارب",
+                    r"f:E:\تجارب\README.md",
+                    r"f:E:\تجارب\notes.txt",
+                ],
             ),
             (
                 "اعمل فولدر اسمه ارشيف في E وجواه ملف ps1",
@@ -924,7 +961,11 @@ mod tests {
             ),
             (
                 "اعمل فولدر اسمه مقاطع في E وجواه ملفين mp4",
-                &[r"F:E:\مقاطع", r"f:E:\مقاطع\فيديو.mp4", r"f:E:\مقاطع\فيديو2.mp4"],
+                &[
+                    r"F:E:\مقاطع",
+                    r"f:E:\مقاطع\فيديو.mp4",
+                    r"f:E:\مقاطع\فيديو2.mp4",
+                ],
             ),
         ];
         for (said, want) in cases {
@@ -966,7 +1007,13 @@ mod tests {
         .unwrap();
         assert_eq!(plan.items.len(), 4);
         for item in &plan.items {
-            let shown = item.action.path.display().to_string().replace("\\/", "\\").replace('/', "\\");
+            let shown = item
+                .action
+                .path
+                .display()
+                .to_string()
+                .replace("\\/", "\\")
+                .replace('/', "\\");
             let path = shown.strip_prefix("D:\\").unwrap().replace('\\', "/");
             let real = root.join(path);
             match item.action.kind {
@@ -1031,5 +1078,3 @@ mod tests {
         }
     }
 }
-
-

@@ -63,7 +63,7 @@ pub fn drive_root(path: &Path) -> Option<PathBuf> {
     if !letter.is_ascii_alphabetic() || chars.next()? != ':' {
         return None;
     }
-    if !matches!(chars.next(), Some('\\') | Some('/')) {
+    if !matches!(chars.next(), Some('\\' | '/')) {
         return None;
     }
     Some(PathBuf::from(format!("{letter}:\\")))
@@ -135,7 +135,10 @@ pub const fn fits(free: u64, needed: u64) -> bool {
 #[must_use]
 pub fn stamp(at: SystemTime) -> String {
     let since = at.duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
-    let (year, month, day) = crate::time::civil_from_days((since / 86_400) as i64);
+    // `civil_from_days` counts in i64 days. No file time reaches the end of that range, so the
+    // conversion saturates instead of wrapping: a wrapped day would name a date in the past.
+    let days = i64::try_from(since / 86_400).unwrap_or(i64::MAX);
+    let (year, month, day) = crate::time::civil_from_days(days);
     let seconds = since % 86_400;
     format!(
         "{year:04}{month:02}{day:02}-{:02}{:02}{:02}",
@@ -173,8 +176,14 @@ pub fn time_of_name(name: &str) -> Option<SystemTime> {
     {
         return None;
     }
-    let days = crate::time::days_from_civil(year as i64, month as i64, day as i64);
-    let seconds = days * 86_400 + (hour * 3_600 + minute * 60 + second) as i64;
+    // Every part was parsed as u64 and checked above (a year of four digits, a day of the month,
+    // a clock inside one day), so each one fits an i64 with room to spare.
+    let days = crate::time::days_from_civil(
+        i64::try_from(year).ok()?,
+        i64::try_from(month).ok()?,
+        i64::try_from(day).ok()?,
+    );
+    let seconds = days * 86_400 + i64::try_from(hour * 3_600 + minute * 60 + second).ok()?;
     u64::try_from(seconds)
         .ok()
         .map(|seconds| UNIX_EPOCH + Duration::from_secs(seconds))

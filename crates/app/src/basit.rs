@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
+use atheer_core::Entry;
 use atheer_smart_assist::host::{Found, Host, Listed, Listing};
 use atheer_smart_assist::local::LocalReader as _;
 use atheer_smart_assist::plan::Plan;
@@ -40,6 +41,10 @@ pub(crate) struct BasitStore {
     /// The sentence that was read and came back as nothing: said on the page, so a person knows
     /// the words were not understood rather than ignored.
     pub(crate) unknown: Option<String>,
+    /// The question the sentence asked, when it asked one: the key of the page's line for it, so
+    /// «مش فاهم» is not what a person gets for a sentence the reader understood and needed an
+    /// answer to (which files, where to, what name).
+    pub(crate) question: Option<crate::basit_reader::Question>,
     /// What the last run did: how many of the ticked rows went through, and what stopped it.
     pub(crate) report: Option<String>,
     /// Whether the box under the run button is ticked. Off whenever the plan or a tick changes and
@@ -66,15 +71,18 @@ fn reader() -> &'static Arc<crate::basit_reader::Basit> {
     READER.get_or_init(crate::basit_reader::Basit::embedded)
 }
 
-/// The open folder as the reader asks for it: read from the disk here, never by the crate.
+/// The open folder as the reader asks for it: the entries the window is already showing, never a
+/// read of its own. The reader then sees what the person sees, a sentence never waits on a folder,
+/// and the window's own thread never touches the disk (which the app forbids).
 pub(crate) struct Folder<'a> {
     folder: &'a Path,
     shelf: usize,
+    entries: &'a [Entry],
 }
 
 impl Host for Folder<'_> {
     fn listing(&self) -> Listing {
-        listing_of(self.folder)
+        listing_of(self.entries, self.folder)
     }
 
     fn search(&self, _filter: &atheer_smart_assist::host::Filter) -> Vec<Found> {
@@ -89,17 +97,16 @@ impl Host for Folder<'_> {
     }
 
     fn exists(&self, path: &Path) -> bool {
+        // One stat, not a listing: a destination outside the open folder is still a place this PC
+        // can take a file to.
         path.exists()
     }
 
     fn folders(&self) -> Vec<PathBuf> {
-        let Ok(entries) = std::fs::read_dir(self.folder) else {
-            return Vec::new();
-        };
-        entries
-            .flatten()
-            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-            .map(|entry| entry.path())
+        self.entries
+            .iter()
+            .filter(|entry| entry.is_dir_like())
+            .map(|entry| self.folder.join(&*entry.name))
             .collect()
     }
 
@@ -117,9 +124,30 @@ pub(crate) fn folder_for(open: Option<PathBuf>, remembered: Option<&PathBuf>) ->
 
 /// One sentence, read without a model and without the network: the plan it asks for, or `None`
 /// when it is not a change this PC can carry out (a question, or words the reader does not know).
-pub(crate) fn read(text: &str, folder: &Path, shelf: usize) -> Option<Plan> {
-    let host = Folder { folder, shelf };
+pub(crate) fn read(text: &str, folder: &Path, shelf: usize, entries: &[Entry]) -> Option<Plan> {
+    let host = Folder {
+        folder,
+        shelf,
+        entries,
+    };
     reader().read(text, folder, &host)
+}
+
+/// The question the sentence asked, as the key of the page's line for it: the same reading `read`
+/// makes, kept instead of thrown away. `read` answers `None` for every question, so the page used
+/// to say «مش فاهم» to a sentence the reader understood and needed an answer to.
+pub(crate) fn question(
+    text: &str,
+    folder: &Path,
+    shelf: usize,
+    entries: &[Entry],
+) -> Option<crate::basit_reader::Question> {
+    let host = Folder {
+        folder,
+        shelf,
+        entries,
+    };
+    reader().question(text, folder, &host)
 }
 
 /// What the plan's ticked rows become: the queue's operations, the undo for the batch, and the
@@ -212,10 +240,29 @@ pub(crate) fn batch_of(plan: &Plan) -> Batch {
             // Paste and redo are the window's own actions: the explorer does them, with its own
             // clipboard and its own undo history. They are not file operations of this batch, and
             // they are not unsupported either.
-            atheer_smart_assist::plan::ActionKind::RunCommand
-                if matches!(action.name.as_deref(), Some("paste") | Some("redo")) => {}
-            // Not a change to a file: the shelf is its own store, a folder that opens is
-            // navigation, and any other command or shell verb is the window's own work.
+            // The window's own commands: paste and redo go through the explorer, and any other is
+            // the app's command by id. One this build does not have is named, not guessed at.
+            atheer_smart_assist::plan::ActionKind::RunCommand => {
+                if crate::commands::find(action.name.as_deref().unwrap_or_default()).is_none() {
+                    unsupported.push(name(&action.path));
+                }
+            }
+            // The shelf is not a change to a file: putting a row on it, taking one off and
+            // emptying it are the sidebar's own commands, run at the call site so they land
+            // exactly as its buttons do. Not rows this batch can carry out, and not ones to call
+            // unsupported either.
+            atheer_smart_assist::plan::ActionKind::ClearShelf
+            | atheer_smart_assist::plan::ActionKind::AddToShelf
+            | atheer_smart_assist::plan::ActionKind::RemoveFromShelf
+            // Navigation, a shell verb and the app's own commands are the page's work too, run at
+            // the call site through the same paths their own buttons use. Every kind in
+            // `ActionKind` is now either a file operation of this batch or carried out there: the
+            // `_` arm is left for a kind added later, which is a row to name and not to guess at.
+            | atheer_smart_assist::plan::ActionKind::OpenFolder
+            | atheer_smart_assist::plan::ActionKind::GoBack
+            | atheer_smart_assist::plan::ActionKind::ShellVerb => {}
+            // Not a change to a file: a folder that opens is navigation, and any other command or
+            // shell verb is the window's own work.
             _ => unsupported.push(name(&action.path)),
         }
     }
@@ -235,19 +282,13 @@ pub(crate) fn batch_of(plan: &Plan) -> Batch {
 
 /// Runs the batch through the explorer's own queue: one operation at a time, stopping at the first
 /// failure, and one undo entry for what ran. Nothing here changes a file itself.
-pub(crate) fn run(
-    batch: Batch,
-    env: crate::explorer::ops::JobEnv,
-    store: Entity<BasitStore>,
-    cx: &mut Context<BasitStore>,
-) {
+pub(crate) fn run(batch: Batch, env: crate::explorer::ops::JobEnv, cx: &mut Context<BasitStore>) {
     let Batch { ops, undo, .. } = batch;
     let total = ops.len();
+    // The batch is never empty here: the page checks `batch.ops` before calling and says the
+    // nothing-ticked line itself. Updating the store from inside its own update is what hung the
+    // page on «نفذ المختار».
     if ops.is_empty() {
-        store.update(cx, |store, cx| {
-            store.report = Some(t!("basit.nothing_ticked").into_owned());
-            cx.notify();
-        });
         return;
     }
     let progress = Arc::new(crate::shell::OpProgress::default());
@@ -288,9 +329,13 @@ pub(crate) fn run(
             store.confirmed = false;
             store.report = Some(match stopped {
                 None => t!("basit.report_done", done = done, total = total).into_owned(),
-                Some(verb) => {
-                    t!("basit.report_stopped", done = done, total = total, verb = verb).into_owned()
-                }
+                Some(verb) => t!(
+                    "basit.report_stopped",
+                    done = done,
+                    total = total,
+                    verb = verb
+                )
+                .into_owned(),
             });
             cx.notify();
         });
@@ -298,33 +343,30 @@ pub(crate) fn run(
     .detach();
 }
 
-/// The folder as the crate wants it: its entries, and the counts a question about it needs.
-fn listing_of(folder: &Path) -> Listing {
+/// The folder as the crate wants it: the entries the window shows, and the counts a question about
+/// them needs. The listing the explorer holds is the folder, so nothing is read here.
+fn listing_of(entries: &[Entry], folder: &Path) -> Listing {
     let mut listing = Listing {
         folder: Some(folder.to_path_buf()),
         ..Listing::default()
-    };
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        // A folder that could not be read is not a folder with nothing in it.
-        return listing;
     };
     let mut tally = Tally {
         seen: true,
         ..Tally::default()
     };
-    for entry in entries.flatten() {
-        let Ok(kind) = entry.file_type() else { continue };
-        let name = entry.file_name().to_string_lossy().into_owned();
+    for entry in entries {
+        let name = entry.name.to_string();
         let ext = Path::new(&name)
             .extension()
             .map(|ext| ext.to_string_lossy().to_lowercase())
             .unwrap_or_default();
-        tally.add(kind.is_dir(), &ext);
+        let is_folder = entry.is_dir_like();
+        tally.add(is_folder, &ext);
         if listing.entries.len() < LISTED_MAX {
             listing.entries.push(Listed {
                 name,
-                folder: kind.is_dir(),
-                size: entry.metadata().map(|meta| meta.len()).unwrap_or(0),
+                folder: is_folder,
+                size: entry.size,
                 changed: String::new(),
                 ext,
             });
@@ -359,6 +401,7 @@ impl BasitStore {
             plan: None,
             confirmed: false,
             unknown: None,
+            question: None,
             report: None,
             last_folder: None,
             no_folder: false,
@@ -378,7 +421,8 @@ impl BasitStore {
 
     /// The store, if one was set up: a page drawing before startup has finished draws defaults.
     pub(crate) fn global_ref(cx: &App) -> Option<&Self> {
-        cx.try_global::<GlobalBasit>().map(|global| global.0.read(cx))
+        cx.try_global::<GlobalBasit>()
+            .map(|global| global.0.read(cx))
     }
 
     /// The settings as the page draws them: a copy, changed through [`Self::change`].
@@ -387,11 +431,18 @@ impl BasitStore {
     }
 
     /// The sentence was read: the plan the card shows, and the words if it came back as nothing.
-    pub(crate) fn set_plan(&mut self, plan: Option<Plan>, said: String, cx: &mut Context<Self>) {
+    pub(crate) fn set_plan(
+        &mut self,
+        plan: Option<Plan>,
+        said: String,
+        question: Option<crate::basit_reader::Question>,
+        cx: &mut Context<Self>,
+    ) {
         self.plan = plan;
         self.confirmed = false;
         self.no_folder = false;
         self.unknown = self.plan.is_none().then_some(said);
+        self.question = question;
         cx.notify();
     }
 
@@ -401,6 +452,7 @@ impl BasitStore {
         self.plan = None;
         self.confirmed = false;
         self.unknown = None;
+        self.question = None;
         self.no_folder = true;
         cx.notify();
     }

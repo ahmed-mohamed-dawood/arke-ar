@@ -17,8 +17,8 @@
 //! accent is a question only the machine answers.
 
 use windows::Win32::Foundation::HWND;
-use windows::core::BOOL;
 use windows::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress};
+use windows::core::BOOL;
 use windows::core::PCSTR;
 
 /// What the bar ended up with.

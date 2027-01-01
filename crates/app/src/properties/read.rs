@@ -9,7 +9,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use atheer_core::dirsize;
-use atheer_core::filetype::{can_thumbnail, can_video_thumbnail, wants_system_icon, wants_type_icon};
+use atheer_core::filetype::{
+    can_thumbnail, can_video_thumbnail, wants_system_icon, wants_type_icon,
+};
 use atheer_core::{Entry, EntryKind};
 use gpui::RenderImage;
 

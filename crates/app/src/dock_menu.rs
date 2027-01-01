@@ -130,6 +130,15 @@ impl Render for Menu {
                     .h(px(1.0))
                     .bg(theme::glass_edge()),
             )
-            .child(div().flex().flex_col().flex_1().rounded(px(14.0)).bg(theme::glass_well()).p(px(4.0)).child(list))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .flex_1()
+                    .rounded(px(14.0))
+                    .bg(theme::glass_well())
+                    .p(px(4.0))
+                    .child(list),
+            )
     }
 }

@@ -1171,7 +1171,9 @@ fn opening_folders_writes_nothing_until_atheer_is_left(cx: &mut TestAppContext) 
     // 52 folders opened, the last one `C:\a`.
     for round in 0..52 {
         let to = [r"C:\b", r"C:\c", r"C:\d", r"C:\a"][round % 4];
-        view.update(vcx, |v, cx| v.navigate(p(to), atheer_core::NavKind::New, cx));
+        view.update(vcx, |v, cx| {
+            v.navigate(p(to), atheer_core::NavKind::New, cx)
+        });
         wait_until(vcx, &view, to, loaded(to));
     }
     vcx.run_until_parked();

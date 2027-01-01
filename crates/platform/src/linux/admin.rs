@@ -1243,7 +1243,8 @@ pub fn run_helper() -> ExitCode {
     // SAFETY: `geteuid` has no preconditions and can't fail.
     let euid = unsafe { libc::geteuid() };
     let Some(requester) = requester(euid, std::env::var_os("PKEXEC_UID").as_deref()) else {
-        let _ = io::stderr().write_all(b"atheer: --admin-helper runs only as root, through pkexec\n");
+        let _ =
+            io::stderr().write_all(b"atheer: --admin-helper runs only as root, through pkexec\n");
         return ExitCode::from(EXIT_REFUSED);
     };
     serve_stdio(requester)

@@ -35,7 +35,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use atheer_core::format::{from_hex, hex};
-use atheer_remote::mtp::{Access, Device, Errand, NewFile, Object, Portable, Waiting, WriteFailure};
+use atheer_remote::mtp::{
+    Access, Device, Errand, NewFile, Object, Portable, Waiting, WriteFailure,
+};
 use atheer_remote::{RemoteError, RemoteResult, TransferSink};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};

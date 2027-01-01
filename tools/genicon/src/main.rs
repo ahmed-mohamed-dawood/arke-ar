@@ -114,7 +114,8 @@ fn linux_icons(tree: &usvg::Tree) {
     for size in LINUX_ICON_SIZES {
         let png = render(tree, size);
         let image = ico::IconImage::from_rgba_data(size, size, straight_rgba(&png));
-        let file = std::fs::File::create(out.join(format!("atheer-{size}.png"))).expect("write PNG");
+        let file =
+            std::fs::File::create(out.join(format!("atheer-{size}.png"))).expect("write PNG");
         image.write_png(file).expect("write PNG");
     }
 }

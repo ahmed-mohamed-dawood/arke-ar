@@ -184,7 +184,9 @@ impl Asks {
 fn question(ask: &Ask) -> (String, String) {
     let scan = &ask.scan;
     let dest = match &scan.op {
-        FileOp::Copy { dest, .. } | FileOp::Move { dest, .. } => atheer_core::path::shown_name(dest),
+        FileOp::Copy { dest, .. } | FileOp::Move { dest, .. } => {
+            atheer_core::path::shown_name(dest)
+        }
         _ => String::new(),
     };
     let mut body = match scan.conflicts.as_slice() {

@@ -371,6 +371,30 @@ impl Workspace {
     }
 
     /// The owner still exists and is still on the original folder.
+    /// The pane a card row on the Settings page acts on.
+    ///
+    /// Settings opens in a tab of its own, so while it is drawn `active_view()` is the page's own
+    /// pane: a fresh one, with the folder the page was opened on and no history behind it. A row
+    /// like «ارجع» belongs to the tab the page was opened from, which is the one the person was
+    /// looking at. Without an opener the page is shown in the pane that owns it, and that is the
+    /// one to act on.
+    pub(super) fn page_pane(&self) -> gpui::Entity<crate::explorer::Explorer> {
+        let opener = self
+            .pages
+            .settings
+            .as_ref()
+            .and_then(|page| page.owner.opener);
+        opener
+            .and_then(|id| {
+                self.tabs
+                    .iter()
+                    .flat_map(|tab| tab.panes.iter())
+                    .find(|pane| pane.view.entity_id() == id)
+                    .map(|pane| pane.view.clone())
+            })
+            .unwrap_or_else(|| self.active_view().clone())
+    }
+
     pub(super) fn owner_alive(&self, owner: &Owner, cx: &App) -> bool {
         self.tabs
             .iter()
@@ -624,4 +648,3 @@ impl Workspace {
         }
     }
 }
-

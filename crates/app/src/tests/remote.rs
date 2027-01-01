@@ -403,8 +403,10 @@ fn ftp_is_added_in_the_dialog_and_asks_before_going_unencrypted(cx: &mut TestApp
 fn an_ftp_address_typed_with_its_password_signs_in_with_it(cx: &mut TestAppContext) {
     let (root, _guard) = temp_dir("ftp-typed");
     std::fs::write(root.join("hello.txt"), b"hi").unwrap();
-    let server =
-        atheer_remote::testing_ftp::serve_ftp(root, atheer_remote::testing_ftp::FtpOptions::default());
+    let server = atheer_remote::testing_ftp::serve_ftp(
+        root,
+        atheer_remote::testing_ftp::FtpOptions::default(),
+    );
     let fs = FakeFs::new();
     fs.insert_dir(r"C:\o", vec![file("a.txt", 1)]);
     let (ws, cx) = setup_remote(cx, fs, r"C:\o");

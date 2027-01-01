@@ -417,7 +417,9 @@ mod tests {
     fn relaunch_keeps_the_arguments_as_they_came() {
         // What Setup's [Run] entries pass.
         assert_eq!(
-            parameters(r#""C:\Users\me\AppData\Local\Programs\Atheer\atheer.exe" --after-update 0"#),
+            parameters(
+                r#""C:\Users\me\AppData\Local\Programs\Atheer\atheer.exe" --after-update 0"#
+            ),
             "--relaunched --after-update 0"
         );
         assert_eq!(
@@ -444,7 +446,10 @@ mod tests {
             r#"--relaunched "C:\""#
         );
         // A program name whose quote never closes is all name.
-        assert_eq!(parameters(r#""C:\Atheer\atheer.exe --quit"#), "--relaunched");
+        assert_eq!(
+            parameters(r#""C:\Atheer\atheer.exe --quit"#),
+            "--relaunched"
+        );
         assert_eq!(parameters(""), "--relaunched");
     }
 }

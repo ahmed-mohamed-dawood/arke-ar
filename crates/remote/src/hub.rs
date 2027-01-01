@@ -650,7 +650,8 @@ impl Remotes {
             Ok(out) => (out, None),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && !dest.is_dir() => {
                 let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                let part = dest.with_file_name(format!("atheer-new-{}-{n}.tmp", std::process::id()));
+                let part =
+                    dest.with_file_name(format!("atheer-new-{}-{n}.tmp", std::process::id()));
                 (new(&part)?, Some(part))
             }
             Err(e) => return Err(e.into()),
@@ -953,7 +954,8 @@ mod tests {
         let front = Arc::new(CdnFront {
             gets: parking_lot::Mutex::default(),
         });
-        let cache = std::env::temp_dir().join(format!("atheer-hub-redirect-{}", std::process::id()));
+        let cache =
+            std::env::temp_dir().join(format!("atheer-hub-redirect-{}", std::process::id()));
         let hub = Remotes::new(RemotesConfig {
             known_hosts: None,
             cache_dir: cache.clone(),

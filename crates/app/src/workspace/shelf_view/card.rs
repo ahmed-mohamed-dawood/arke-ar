@@ -498,9 +498,11 @@ impl Sidebar {
                                         t!("shelf.undo_hint").into_owned(),
                                     ))
                                     .child(t!("shelf.undo", count = taken.len()).into_owned())
-                                    .on_click(self.on_window(move |this, _: &ClickEvent, _, cx| {
-                                        this.put_back_on_shelf(cx);
-                                    })),
+                                    .on_click(self.on_window(
+                                        move |this, _: &ClickEvent, _, cx| {
+                                            this.put_back_on_shelf(cx);
+                                        },
+                                    )),
                             )
                         })
                     }),

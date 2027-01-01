@@ -91,6 +91,9 @@ mod clock_tests {
     }
 }
 
+/// A `FILETIME` count, in 100-nanosecond ticks since 1601, as the `SystemTime` it names.
+///
+/// `None` when the count is further back than `SystemTime` can hold, which no file on this PC is.
 pub fn system_time_from_filetime(ticks: u64) -> Option<SystemTime> {
     let to_duration = |n: u64| {
         Duration::new(

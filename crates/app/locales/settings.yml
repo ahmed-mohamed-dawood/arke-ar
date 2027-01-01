@@ -1960,6 +1960,30 @@ basit.not_understood:
 basit.ask_which_files:
   en: "Which files? Name them, or name a kind: the pictures, the documents, the PDFs. Nothing is deleted until you pick."
   ar: "أنهي ملفات؟ سمّيهم، أو قول نوعهم: الصور، المستندات، الـ PDF. مفيش حاجة بتتمسح غير لما تختار."
+basit.q_which:
+  en: "Which files? Name them, or name a kind: the pictures, the documents, the PDFs."
+  ar: "أنهي ملفات؟ سمّيهم، أو قول نوعهم: الصور، المستندات، الـ PDF."
+basit.q_where:
+  en: "Where to? Name a folder: \"الصور\", \"المستندات\", or a folder inside this one."
+  ar: "أودّيها فين؟ اكتب اسم فولدر: \"الصور\"، \"المستندات\"، أو فولدر جوّه الفولدر ده."
+basit.q_new_name:
+  en: "What is the new name? Say it in the sentence: \"خلي اسم الملف تقرير 2027\"."
+  ar: "الاسم الجديد إيه؟ اكتبه في الجملة: \"خلي اسم الملف تقرير 2027\"."
+basit.q_shelf:
+  en: "The shelf is the sidebar's: empty it from there, or say which files to put on it."
+  ar: "الرف بتاع الشريط الجانبي: فضّيه من هناك، أو قول أنهي ملفات تحطها عليه."
+basit.q_not_mine:
+  en: "That is not something this page does: it changes files in the open folder, nothing else."
+  ar: "دي حاجة الصفحة دي مش بتعملها: هي بتغيّر ملفات الفولدر المفتوح وبس."
+basit.q_more:
+  en: "Say a little more: which files, and what to do with them."
+  ar: "قولّي أكتر شوية: أنهي ملفات، وأعمل فيها إيه."
+basit.q_no_files:
+  en: "There is nothing of that kind in this folder."
+  ar: "مفيش ملفات من النوع ده في الفولدر ده."
+basit.q_no_where:
+  en: "There is no folder with that name here, and no such place on this PC: name a folder that exists."
+  ar: "مفيش فولدر بالاسم ده هنا، ومفيش مكان بالاسم ده على الجهاز: اكتب اسم فولدر موجود."
 basit.group_rules:
   en: "What it may do"
   ar: "بيعمل إيه"
@@ -1987,6 +2011,12 @@ basit.confirm_system:
 basit.confirm_shelf:
   en: "The shelf holds %{count} items, and emptying it loses the list."
   ar: "عدد عناصر الرف: %{count}. تفضيته بتضيّع القايمة."
+basit.confirm_shelf_one:
+  en: "The shelf holds one item, and emptying it loses the list."
+  ar: "الرف فيه عنصر واحد، وتفضيته بتضيّع القايمة."
+basit.confirm_shelf_two:
+  en: "The shelf holds two items, and emptying it loses the list."
+  ar: "الرف فيه عنصرين، وتفضيته بتضيّع القايمة."
 basit.confirm_shelf_unknown:
   en: "The shelf holds items, and emptying it loses the list."
   ar: "الرف فيه عناصر، وتفضيته بتضيّع القايمة."

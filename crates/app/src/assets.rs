@@ -127,7 +127,9 @@ fn is_drive(path: &Path, icon: Icon) -> bool {
         Icon::Drive => true,
         // A mapped drive.
         Icon::NetDrive => {
-            cfg!(windows) && RemoteUrl::from_path(path).is_none() && !atheer_core::path::is_unc(path)
+            cfg!(windows)
+                && RemoteUrl::from_path(path).is_none()
+                && !atheer_core::path::is_unc(path)
         }
         _ => false,
     }

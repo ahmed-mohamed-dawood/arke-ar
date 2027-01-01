@@ -272,7 +272,8 @@ mod tests {
 
     #[test]
     fn fill_tops_up_and_a_second_call_adds_nothing() {
-        let dir = std::env::temp_dir().join(format!("atheer-bench-list-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("atheer-bench-list-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         fill(&dir, 25).expect("fill");
         assert_eq!(std::fs::read_dir(&dir).expect("read").count(), 25);

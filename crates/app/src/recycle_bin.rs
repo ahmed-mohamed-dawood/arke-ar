@@ -2956,7 +2956,8 @@ impl RecycleBin {
         let edge = f32::from(image);
         let icon_px = crate::media::icon_source_px(f32::from(icon), self.scale);
         let own_px = crate::media::icon_source_px(edge, self.scale);
-        let thumb_px = thumbnails.then(|| atheer_core::thumbs::source_size(edge, self.scale.max(1.)));
+        let thumb_px =
+            thumbnails.then(|| atheer_core::thumbs::source_size(edge, self.scale.max(1.)));
         let keys: Vec<Option<MediaKey>> = range
             .clone()
             .map(|row| {

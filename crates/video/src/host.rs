@@ -155,8 +155,7 @@ pub fn serve<P: Player>(idle: Duration, mut send: impl FnMut(&Report) -> bool) {
         let wait = match &open {
             Some((_, player)) if player.playing() || Instant::now() < busy_until => {
                 // A tick that can't show a frame is a wake-up for nothing.
-                frame_gap(max_fps)
-                    .map_or(TICK, |gap| gap.saturating_sub(shown.elapsed()).max(TICK))
+                frame_gap(max_fps).map_or(TICK, |gap| gap.saturating_sub(shown.elapsed()).max(TICK))
             }
             Some(_) => PAUSED_TICK,
             None => idle,

@@ -1877,7 +1877,10 @@ fn kept_from_bin(failure: &crate::shell::ItemFailure) -> Option<super::confirm::
 fn reruns(rerun: &SettledOp, failure: &crate::shell::ItemFailure) -> bool {
     failure.reason == atheer_core::failure::FailReason::PropertiesLost
         && rerun.items.iter().any(|item| {
-            atheer_core::path::is_within(&atheer_core::path::unverbatim(&failure.path), &item.source)
+            atheer_core::path::is_within(
+                &atheer_core::path::unverbatim(&failure.path),
+                &item.source,
+            )
         })
 }
 
@@ -2646,7 +2649,10 @@ impl Explorer {
                         .parts
                         .iter()
                         .map(|part| {
-                            Arc::from(atheer_core::split_file::part_name(&manifest.name, part.index))
+                            Arc::from(atheer_core::split_file::part_name(
+                                &manifest.name,
+                                part.index,
+                            ))
                         })
                         .collect();
                     Ok(OpOutcome::Done)

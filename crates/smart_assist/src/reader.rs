@@ -23,11 +23,17 @@ use crate::plan::{Action, ActionKind, Plan, PlanItem};
 /// assistant's to answer in words. `Grammar` is the grammar's own decision, for the caller to turn
 /// into rows or into a question.
 pub enum Reading {
+    /// Two steps or more, already joined into one plan.
     Compound(Plan),
+    /// The sentence asks something; nothing runs.
     Question,
+    /// A plan the registry built from the words it knows.
     Registry(Plan),
+    /// A plan built around a name the folder holds.
     Named(Plan),
+    /// The sentence is about the shelf.
     Shelf,
+    /// The grammar's own reading, which the app turns into rows.
     Grammar(Decision),
 }
 
@@ -35,8 +41,8 @@ impl Reading {
     /// The plan this reading is, when it is one.
     pub fn plan(self) -> Option<Plan> {
         match self {
-            Reading::Compound(plan) | Reading::Registry(plan) | Reading::Named(plan) => Some(plan),
-            Reading::Question | Reading::Shelf | Reading::Grammar(_) => None,
+            Self::Compound(plan) | Self::Registry(plan) | Self::Named(plan) => Some(plan),
+            Self::Question | Self::Shelf | Self::Grammar(_) => None,
         }
     }
 }
@@ -264,7 +270,7 @@ fn name_asked(said: &str) -> Option<(String, bool)> {
 fn asks_for_nothing_else(parser: &Parser, text: &str) -> bool {
     matches!(
         parser.parse_with(text, &[], &[]).ir().action.as_deref(),
-        None | Some("open") | Some("go_to_folder")
+        None | Some("open" | "go_to_folder")
     )
 }
 
@@ -284,7 +290,7 @@ fn context_names(folder: &Path) -> Vec<String> {
         return Vec::new();
     };
     entries
-        .filter_map(|entry| entry.ok())
+        .filter_map(std::result::Result::ok)
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
         .take(500)
         .collect()
@@ -307,7 +313,10 @@ mod tests {
         assert!(asks_for_nothing_else(&parser, "روح فولدر المشاريع"));
         // A command that carries a name is a command.
         assert!(!asks_for_nothing_else(&parser, "امسح فولدر المشاريع"));
-        assert!(!asks_for_nothing_else(&parser, "انقل ملف التقرير للديسكتوب"));
+        assert!(!asks_for_nothing_else(
+            &parser,
+            "انقل ملف التقرير للديسكتوب"
+        ));
     }
 
     #[test]

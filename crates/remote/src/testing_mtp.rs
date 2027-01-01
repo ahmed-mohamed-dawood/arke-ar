@@ -560,7 +560,8 @@ mod tests {
     fn hub(devices: &Arc<FakeDevices>, name: &str) -> Arc<Remotes> {
         Remotes::new(RemotesConfig {
             known_hosts: None,
-            cache_dir: std::env::temp_dir().join(format!("atheer-mtp-{name}-{}", std::process::id())),
+            cache_dir: std::env::temp_dir()
+                .join(format!("atheer-mtp-{name}-{}", std::process::id())),
             secrets: Arc::new(crate::creds::NoSecrets),
             transport: Arc::new(NoHttp),
             portable: Arc::clone(devices) as Arc<dyn Portable>,

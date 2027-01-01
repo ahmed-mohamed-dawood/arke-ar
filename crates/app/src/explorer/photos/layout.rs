@@ -632,7 +632,10 @@ mod tests {
         assert_eq!(wall.visible(0., 1000.).len(), 12);
         assert_eq!(wall.visible(500., 600.), Vec::<usize>::new());
         // A box from the middle of the first picture to the gap after the second row's second.
-        assert_eq!(wall.in_box((50., 50.), (205., 150.), false), vec![0, 1, 3, 4]);
+        assert_eq!(
+            wall.in_box((50., 50.), (205., 150.), false),
+            vec![0, 1, 3, 4]
+        );
         // Right to left the pictures are drawn from the right edge, so the box over those same
         // pictures is the mirror of the one above: it reaches the same ones.
         assert_eq!(

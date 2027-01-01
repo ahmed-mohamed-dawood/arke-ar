@@ -309,8 +309,12 @@ fn a_row_looks_the_same_everywhere(cx: &mut TestAppContext) {
     let (view, cx) = window(cx, Arc::new(FakeShell::default()));
     let mut beside = BESIDE.to_vec();
     beside.push(SHARE);
-    let bare = [t!("menu.more_options"), t!("menu.view"), t!("menu.convert_to")]
-        .map(std::borrow::Cow::into_owned);
+    let bare = [
+        t!("menu.more_options"),
+        t!("menu.view"),
+        t!("menu.convert_to"),
+    ]
+    .map(std::borrow::Cow::into_owned);
     let mut icons = HashMap::new();
     let mut keys = HashMap::new();
     everywhere(&view, cx, &beside, false, |cx, what| {

@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Additional terms under section 7 of the license: see NOTICE.
 
+// A measurement test prints its table where a person runs it, and the workspace denies that
+// everywhere else: the numbers are the point of the run, not a side effect.
+#![allow(clippy::print_stdout)]
+
 //! The local layer, measured against a corpus of sentences as people type them.
 //!
 //! Every row is a sentence, what the local layer is expected to do with it, and whether a typo
@@ -9,7 +13,9 @@
 //! than no answer, so `wrong` must be zero. `missed` is the room to grow.
 
 use atheer_smart_assist::host::Listed;
-use atheer_smart_assist::local::{count_answer, is_question, list_answer, name_answer, where_answer};
+use atheer_smart_assist::local::{
+    count_answer, is_question, list_answer, name_answer, where_answer,
+};
 use atheer_smart_assist::prompt::Tally;
 use atheer_smart_assist::settings::Lang;
 
@@ -117,12 +123,9 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
     let mut typos_total = 0;
     for line in CORPUS.lines().skip(1) {
         let mut parts = line.split('\t');
-        let (Some(_section), Some(sentence), Some(label), Some(typo)) = (
-            parts.next(),
-            parts.next(),
-            parts.next(),
-            parts.next(),
-        ) else {
+        let (Some(_section), Some(sentence), Some(label), Some(typo)) =
+            (parts.next(), parts.next(), parts.next(), parts.next())
+        else {
             continue;
         };
         if label.starts_with("plan:") {
@@ -151,7 +154,9 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
         }
         match (&expected, &did) {
             (Did::Nothing, _) => {
-                wrong.push(format!("{sentence} -> answered, but this one needs the model"));
+                wrong.push(format!(
+                    "{sentence} -> answered, but this one needs the model"
+                ));
             }
             (_, Did::Nothing) => {
                 missed += 1;
@@ -159,7 +164,9 @@ fn the_local_layer_answers_the_corpus_without_ever_answering_wrongly() {
             }
             _ => {
                 // Answered, but by the wrong part: a name question counted, a count named.
-                wrong.push(format!("{sentence} -> {did:?} answered, {expected:?} was the answer"));
+                wrong.push(format!(
+                    "{sentence} -> {did:?} answered, {expected:?} was the answer"
+                ));
             }
         }
     }

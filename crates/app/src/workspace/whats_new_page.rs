@@ -1350,7 +1350,9 @@ fn basit_parts(parts: Vec<(String, String)>) -> Div {
 fn major_line(text: String) -> AnyElement {
     let spoken = text.clone();
     div()
-        .id(ElementId::Name(format!("whats-new-major-line-{text}").into()))
+        .id(ElementId::Name(
+            format!("whats-new-major-line-{text}").into(),
+        ))
         .a11y_text(move || spoken)
         .flex()
         .items_start()

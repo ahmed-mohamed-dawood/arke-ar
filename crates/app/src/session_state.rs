@@ -233,7 +233,8 @@ impl SessionState {
     /// `Settings::forget_share`). Returns whether it was in it.
     pub(crate) fn forget_share(&mut self, share: &Path) -> bool {
         let before = self.net_places.len();
-        self.net_places.retain(|p| !atheer_core::path::same(p, share));
+        self.net_places
+            .retain(|p| !atheer_core::path::same(p, share));
         self.net_places.len() != before
     }
 

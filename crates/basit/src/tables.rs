@@ -126,8 +126,7 @@ impl Tables {
 
     /// The same tables, already in memory: the app ships them inside the binary.
     pub fn from_strs(tables: &str, index: &str) -> Result<Tables, String> {
-        let raw = tables;
-        let v = json::parse(&raw)?;
+        let v = json::parse(tables)?;
         let time: Vec<(String, String)> = arr(obj(&v, "time"))
             .iter()
             .map(|p| {
@@ -179,13 +178,10 @@ impl Tables {
         let mut name_index: Vec<(String, String)> = Vec::new();
         {
             let idx = json::parse(index)?;
-            match obj(&idx, "names") {
-                Json::Obj(m) => {
-                    for (k, val) in m {
-                        name_index.push((k.clone(), s(val)));
-                    }
+            if let Json::Obj(m) = obj(&idx, "names") {
+                for (k, val) in m {
+                    name_index.push((k.clone(), s(val)));
                 }
-                _ => {}
             }
         }
         let max_index_tokens = name_index

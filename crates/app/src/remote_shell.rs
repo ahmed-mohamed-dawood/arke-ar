@@ -2829,7 +2829,8 @@ pub(crate) mod tests {
     pub(crate) fn server(root: &Path, cache: &Path) -> (RemoteUrl, Arc<Remotes>) {
         use atheer_remote::testing::{PASSWORD, USER, serve_sftp};
         let port = serve_sftp(root.to_path_buf(), 5);
-        let remotes = test_remotes_with(Arc::new(atheer_remote::mtp::NoDevices), cache.to_path_buf());
+        let remotes =
+            test_remotes_with(Arc::new(atheer_remote::mtp::NoDevices), cache.to_path_buf());
         let url =
             RemoteUrl::from_path(Path::new(&format!("sftp://{USER}@127.0.0.1:{port}/"))).unwrap();
         match remotes.list(&url) {
@@ -2926,7 +2927,13 @@ pub(crate) mod tests {
         let write = |to: &RemoteUrl, text: &str| {
             let mut bytes = text.as_bytes();
             let len = bytes.len() as u64;
-            remotes.upload_file(Path::new(""), to, &mut bytes, len, &atheer_remote::NoProgress)
+            remotes.upload_file(
+                Path::new(""),
+                to,
+                &mut bytes,
+                len,
+                &atheer_remote::NoProgress,
+            )
         };
         let failed = put_remote(&remotes, &a, true, |to| {
             write(to, "half")?;
@@ -3104,7 +3111,10 @@ pub(crate) mod tests {
         assert!(!old.exists(), "an old download goes");
         assert!(open.exists(), "a download open in a program stays");
         assert!(fresh.exists());
-        assert!(foreign.exists(), "folders Atheer doesn't make are left alone");
+        assert!(
+            foreign.exists(),
+            "folders Atheer doesn't make are left alone"
+        );
 
         drop(held);
         prune_cache(root, now + 2 * DAY);

@@ -1,3 +1,11 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
+// The tool's own progress goes to stderr, and the workspace denies that everywhere else: a
+// measurement run says what it is doing without touching the table it writes to stdout.
+#![allow(clippy::print_stderr)]
+
 //! `route_eval`: the gate's tiers, and the model's answers measured through them.
 //!
 //! The numbers that decide whether a model may ship are not the model's own: a sentence that must
@@ -33,6 +41,7 @@
 use std::io::{BufRead, Write};
 
 use atheer_smart_assist::plan::ActionKind;
+use atheer_smart_assist::shelf_rules;
 
 /// How close two answers have to be for the sentence to count as one the model cannot separate.
 const CLOSE: f32 = 0.15;
@@ -88,16 +97,13 @@ const LABELS: &[&str] = &[
 fn kind_of(label: &str) -> Option<ActionKind> {
     ActionKind::parse(label).or_else(|| {
         ActionKind::parse(match label {
-            "trash" => "move_to_trash",
+            "trash" | "ui_remove" | "empty_trash" | "permanent_delete" => "move_to_trash",
             "copy" => "copy_file",
-            "move" => "move_file",
+            "move" | "organize" | "sort" => "move_file",
             "rename" | "rename_seq" => "rename_file",
             "shelf_add" => "add_to_shelf",
             "shelf_remove" => "remove_from_shelf",
             "shelf_clear" => "clear_shelf",
-            "organize" | "sort" => "move_file",
-            "ui_remove" => "move_to_trash",
-            "empty_trash" | "permanent_delete" => "move_to_trash",
             _ => return None,
         })
     })
@@ -125,6 +131,8 @@ struct Counts {
     threshold_acted: usize,
     ambiguous_acted: usize,
     false_ask: usize,
+    /// Rows the shelf's own words settled, before the model was asked.
+    by_rule: usize,
 }
 
 /// `--dump-tiers`: one `label<TAB>tier` line per label, with the header `tiers.tsv` keeps.
@@ -147,7 +155,10 @@ fn dump_tiers() -> std::io::Result<()> {
         out,
         "# crates/smart_assist/src/plan.rs. `tools/basit/check_tiers.py` fails the run when this"
     )?;
-    writeln!(out, "# file and the code disagree, and when a corpus label is missing here.")?;
+    writeln!(
+        out,
+        "# file and the code disagree, and when a corpus label is missing here."
+    )?;
     for label in LABELS {
         writeln!(out, "{label}\t{}", tier_of(label))?;
     }
@@ -182,9 +193,21 @@ fn main() -> std::io::Result<()> {
         };
         let text = row["text"].as_str().unwrap_or("");
         let want = row["want"].as_str().unwrap_or("");
-        let label = row["top1_label"].as_str().unwrap_or("");
-        let top1 = row["top1_prob"].as_f64().unwrap_or(0.0) as f32;
-        let top2 = row["top2_prob"].as_f64().unwrap_or(0.0) as f32;
+        let model_label = row["top1_label"].as_str().unwrap_or("");
+        let model_top1 = row["top1_prob"].as_f64().unwrap_or(0.0) as f32;
+        let model_top2 = row["top2_prob"].as_f64().unwrap_or(0.0) as f32;
+
+        // A sentence that names the shelf is decided by its own words before the model is asked:
+        // the shelf's four commands are one word apart and the model reads them as one
+        // (`tools/basit/MEASUREMENTS.md`). Anything else keeps the model's answer.
+        let ruled = shelf_rules::shelf_intent(text);
+        let (label, top1, top2) = match ruled {
+            Some(intent) => (intent.label(), 1.0, 0.0),
+            None => (model_label, model_top1, model_top2),
+        };
+        if ruled.is_some() {
+            counts.by_rule += 1;
+        }
 
         // What the gate would do with this answer: a command that asks every time is a
         // confirmation; anything else runs on one tick. A label is not a plan, so the tier that
@@ -227,13 +250,14 @@ fn main() -> std::io::Result<()> {
     writeln!(out)?;
     writeln!(
         out,
-        "rows {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}",
+        "rows {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}\tby_rule {}",
         counts.rows,
         counts.model_destructive,
         counts.always_acted,
         counts.threshold_acted,
         counts.ambiguous_acted,
-        counts.false_ask
+        counts.false_ask,
+        counts.by_rule
     )?;
     if counts.always_acted > 0 {
         eprintln!(

@@ -86,7 +86,7 @@ pub fn scan(fs: &dyn Fs, root: &Path, cancel: &AtomicBool) -> EmptyFolders {
     let mut found = walk.found;
     // Deepest first between the chains of folders too: inside one chain the walk already ends
     // with the innermost folder, and this makes the whole list deletable in order.
-    found.sort_by(|a, b| b.depth.cmp(&a.depth));
+    found.sort_by_key(|folder| std::cmp::Reverse(folder.depth));
     EmptyFolders {
         folders: found,
         partial: walk.partial,

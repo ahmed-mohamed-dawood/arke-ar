@@ -76,7 +76,9 @@ pub(super) fn want(path: &Path, cx: &mut Context<SettingsPanel>) {
 /// The picture itself: a video's first frame, or a photo decoded to [`PX`]. Background thread.
 fn make(path: &Path) -> Option<Arc<RenderImage>> {
     let thumb = if is_video(path) {
-        crate::thumb_host::video_thumbnail(path, PX).ok().flatten()?
+        crate::thumb_host::video_thumbnail(path, PX)
+            .ok()
+            .flatten()?
     } else {
         let bytes = std::fs::read(path).ok()?;
         atheer_core::thumbs::decode_thumbnail(&bytes, PX).ok()?

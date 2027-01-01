@@ -193,7 +193,7 @@ pub fn all_strings(v: &Json, out: &mut Vec<String>) {
             }
         }
         Json::Obj(map) => {
-            for (_, it) in map.iter() {
+            for it in map.values() {
                 all_strings(it, out);
             }
         }

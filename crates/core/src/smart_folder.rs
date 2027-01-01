@@ -154,7 +154,7 @@ impl SmartFolders {
     pub fn rename(&mut self, at: usize, name: &str) -> bool {
         match self.0.get_mut(at) {
             Some(folder) => {
-                folder.name = name.to_owned();
+                name.clone_into(&mut folder.name);
                 true
             }
             None => false,
@@ -163,7 +163,7 @@ impl SmartFolders {
 
     /// The one that shows `path`'s folder, when a change under `path` is one its rows care about:
     /// every smart folder whose root holds it.
-    #[must_use]
+    #[must_use = "an iterator does nothing until it is read"]
     pub fn watching(&self, path: &Path) -> impl Iterator<Item = &SmartFolder> {
         self.0.iter().filter(move |folder| folder.covers(path))
     }

@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! `rules`: the fold the assistant itself applies, one sentence to a line.
 //!
 //! The training corpus has to be spelled the way the app spells a sentence it is given, or the

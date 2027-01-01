@@ -23,6 +23,7 @@
 //! - A text file's encoding is detected the way the preview detects it ([`atheer_formats::text`]),
 //!   and the system's code page decodes the rest.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, dictionary};
@@ -289,13 +290,14 @@ fn pdf_from_text(text: &str, page: PageSize) -> Result<Vec<u8>, Error> {
     let mut pages: Vec<String> = Vec::new();
     let mut stream = String::new();
     let mut y = page_h - TEXT_MARGIN;
-    stream.push_str(&format!(
+    let _ = write!(
+        stream,
         "BT\n/F1 {} Tf\n{} TL\n{} {} Td\n",
         number(TEXT_SIZE),
         number(TEXT_LEADING),
         number(TEXT_MARGIN),
         number(y)
-    ));
+    );
     for line in text.split('\n') {
         let line = line.strip_suffix('\r').unwrap_or(line);
         for piece in wrap(line, LINE_CHARS) {
@@ -303,13 +305,14 @@ fn pdf_from_text(text: &str, page: PageSize) -> Result<Vec<u8>, Error> {
                 stream.push_str("ET\n");
                 pages.push(std::mem::take(&mut stream));
                 y = page_h - TEXT_MARGIN;
-                stream.push_str(&format!(
+                let _ = write!(
+                    stream,
                     "BT\n/F1 {} Tf\n{} TL\n{} {} Td\n",
                     number(TEXT_SIZE),
                     number(TEXT_LEADING),
                     number(TEXT_MARGIN),
                     number(y)
-                ));
+                );
             }
             stream.push_str(&hex_string(&piece)?);
             stream.push_str(" Tj\nT*\n");
@@ -397,7 +400,7 @@ fn hex_string(text: &str) -> Result<String, Error> {
     out.push('<');
     for c in text.chars() {
         let byte = winansi(c).ok_or(Error::NotRepresentable)?;
-        out.push_str(&format!("{byte:02X}"));
+        let _ = write!(out, "{byte:02X}");
     }
     out.push('>');
     Ok(out)
@@ -408,7 +411,9 @@ fn hex_string(text: &str) -> Result<String, Error> {
 fn winansi(c: char) -> Option<u8> {
     match c {
         '\t' => Some(b' '),
-        ' '..='~' => Some(c as u8),
+        // Printable ASCII, and Latin-1's own letters and symbols (é, ñ, £, °, ...), which WinAnsi
+        // keeps where Latin-1 has them.
+        ' '..='~' | '\u{A0}'..='\u{FF}' => Some(c as u8),
         // The marks a text file usually has, which WinAnsi keeps in 0x80–0x9F.
         '\u{20AC}' => Some(0x80),
         '\u{201A}' => Some(0x82),
@@ -437,8 +442,6 @@ fn winansi(c: char) -> Option<u8> {
         '\u{0153}' => Some(0x9C),
         '\u{017E}' => Some(0x9E),
         '\u{0178}' => Some(0x9F),
-        // Latin-1's own letters and symbols (é, ñ, £, °, ...).
-        '\u{A0}'..='\u{FF}' => Some(c as u8),
         _ => None,
     }
 }
@@ -463,7 +466,7 @@ fn text_of_pdf(bytes: &[u8]) -> Result<Vec<u8>, Error> {
 
 /// `bytes`, a picture, written in `target`; `Error::Image` when it can't be read or written.
 fn image_to_image(bytes: &[u8], target: Target, max_side: Option<u32>) -> Result<Vec<u8>, Error> {
-    let mut picture = image::load_from_memory(bytes).map_err(|_why| Error::Image)?;
+    let mut picture = crate::thumbs::load_any_image(bytes).map_err(|_why| Error::Image)?;
     if let Some(max) = max_side {
         let (width, height) = (picture.width(), picture.height());
         if width > max || height > max {
@@ -513,7 +516,7 @@ fn add_picture(
         };
         // A CMYK JPEG keeps its four inks, which PDF reads the other way round by default.
         if components == 4 {
-            let _ = dict.set(
+            dict.set(
                 "Decode",
                 Object::Array(vec![
                     Object::Integer(1),
@@ -530,7 +533,7 @@ fn add_picture(
         let id = doc.add_object(Stream::new(dict, bytes.to_vec()));
         return Ok((width, height, id));
     }
-    let mut picture = image::load_from_memory(bytes).map_err(|_why| Error::Image)?;
+    let mut picture = crate::thumbs::load_any_image(bytes).map_err(|_why| Error::Image)?;
     if let Some(max) = max_side {
         let (width, height) = (picture.width(), picture.height());
         if width > max || height > max {
@@ -539,7 +542,9 @@ fn add_picture(
     }
     let (width, height) = (picture.width(), picture.height());
     let (data, space) = match picture.color() {
-        image::ColorType::L8 | image::ColorType::La8 | image::ColorType::L16
+        image::ColorType::L8
+        | image::ColorType::La8
+        | image::ColorType::L16
         | image::ColorType::La16 => (picture.to_luma8().into_raw(), "DeviceGray"),
         _ => (picture.to_rgb8().into_raw(), "DeviceRGB"),
     };

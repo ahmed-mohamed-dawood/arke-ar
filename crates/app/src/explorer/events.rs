@@ -1036,7 +1036,10 @@ fn child_toward(dir: &Path, inner: &Path) -> Option<Arc<str>> {
         return None;
     }
     // Shown, what is in an archive is a path through the archive file.
-    let (dir, inner) = (atheer_core::path::shown(dir), atheer_core::path::shown(inner));
+    let (dir, inner) = (
+        atheer_core::path::shown(dir),
+        atheer_core::path::shown(inner),
+    );
     // By names rather than text: `inner` may be spelled unlike `dir` (`/`, `\\?\`), and the
     // prefix (drive, share) is no name.
     let depth = dir

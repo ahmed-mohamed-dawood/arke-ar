@@ -11,6 +11,12 @@ extend-ignore-re = [
 ]
 
 [default.extend-words]
+# APPBARDATA: the Win32 appbar struct, spelled ABD in tools/dock-shots.ps1
+ABD = "ABD"
+# The WhiteSur GTK theme name in the theme registry ("white sur")
+sur = "sur"
+# basit's parser: `lits` is the literals table (an abbreviation, not a typo)
+lits = "lits"
 # Arabic transliteration in the collation comments: the taa marbuta is typed as ("haa")
 haa = "haa"
 # Windows shell API: FOF_* flags of SHFILEOPSTRUCT, and the `fo` variable holding one
@@ -67,6 +73,10 @@ extend-exclude = [
   "THIRD_PARTY_LICENSES.md",
   # Pinyin readings of Chinese characters (#217), not English words
   "crates/core/data/pinyin.txt",
+  # Arabizi fixtures: "7ot 3al shelf", "hom" — Arabic typed in Latin letters and digits
+  "crates/basit/fixtures/tables.json",
+  # The smart_assist test corpus: every row marked `typo` is a misspelling on purpose
+  "crates/smart_assist/tests/atheer-corpus.tsv",
   "crates/core/data/pinyin-more.txt",
   "third_party",
   "README.ja.md",

@@ -581,7 +581,9 @@ mod tests {
         let cmd = command_line(exe, &[ME.into(), YOU.into()]);
         assert_eq!(
             cmd,
-            format!(r#""C:\Program Files\Atheer\atheer-indexd.exe" run --allow {ME} --allow {YOU}"#)
+            format!(
+                r#""C:\Program Files\Atheer\atheer-indexd.exe" run --allow {ME} --allow {YOU}"#
+            )
         );
         assert_eq!(parse_allowed(&cmd), [ME, YOU]);
         assert_eq!(

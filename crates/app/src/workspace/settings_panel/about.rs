@@ -546,10 +546,8 @@ fn changes_card(cx: &mut Context<SettingsPanel>) -> AnyElement {
     // (`crates/app/assets/notes/atheer.md` and `atheer.ar.md`, the same file What's new reads and
     // the update's notes come from). They used to be three fixed sentences in the locale, so the
     // card said what Atheer is for instead of what this build changed.
-    let release = crate::whats_new::available(
-        crate::build_info::VERSION,
-        crate::whats_new::notes_lang(),
-    );
+    let release =
+        crate::whats_new::available(crate::build_info::VERSION, crate::whats_new::notes_lang());
     let mut lines: Vec<String> = release
         .blocks
         .iter()

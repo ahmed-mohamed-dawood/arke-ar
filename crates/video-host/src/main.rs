@@ -76,7 +76,9 @@ fn linux() -> ExitCode {
             )
         }
         _ => {
-            say("usage: atheer-video-host [--details <file> | --thumbnail <file> <out.png> <size>]");
+            say(
+                "usage: atheer-video-host [--details <file> | --thumbnail <file> <out.png> <size>]",
+            );
             ExitCode::from(2)
         }
     }

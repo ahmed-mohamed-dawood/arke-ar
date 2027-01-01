@@ -1766,7 +1766,8 @@ const SHARED_STATE: &[(&str, &str)] = &[
     (
         "workspace/tabghost.rs SHOWN",
         "a tab drag; GPUI refreshes the window on every move of a drag",
-    ),    (
+    ),
+    (
         "brand.rs CUTOUT",
         "the logo with its background taken out, decoded once; never changes",
     ),
@@ -1774,10 +1775,7 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "op_log.rs LOG_PATH",
         "where the operation log is, once the app has opened it; a OnceLock",
     ),
-    (
-        "op_log.rs QUEUE",
-        "the writer thread's queue; never drawn",
-    ),
+    ("op_log.rs QUEUE", "the writer thread's queue; never drawn"),
     (
         "op_log.rs RECENT",
         "the operations in the log when it was opened; read once, never drawn",
@@ -1826,7 +1824,6 @@ const SHARED_STATE: &[(&str, &str)] = &[
         "workspace/prank.rs LAST_ESC",
         "when the last Esc came; input bookkeeping",
     ),
-
 ];
 
 /// Every static in the app's code outside tests that can change at run time (interior
@@ -2111,7 +2108,8 @@ const NOT_DRAWN: &[(&str, &str)] = &[
     (
         "workspace/whats_new_page.rs StartupDone",
         "What's new was decided on at startup; never drawn",
-    ),    (
+    ),
+    (
         "shelf.rs ShelfUndo",
         "the clear-all offer: set and removed in the shelf's own handlers (clear_shelf_all, put_back_on_shelf, clear_shelf_all_asked), each of which calls cx.notify() on the workspace that draws it",
     ),
@@ -2119,7 +2117,6 @@ const NOT_DRAWN: &[(&str, &str)] = &[
         "workspace/shelf_view/card.rs ShelfClearAsked",
         "a clear-all press waiting for its second: set and removed in the shelf card's own handlers, each of which calls cx.notify() on the workspace that draws it",
     ),
-
 ];
 
 /// Every GPUI global in the app's code outside tests (`impl Global for T`) is followed by the

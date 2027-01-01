@@ -44,7 +44,12 @@ pub enum ReadError {
     /// A field the site requires is missing.
     Missing(&'static str),
     /// A word outside the list the field allows.
-    BadValue { field: &'static str, value: String },
+    BadValue {
+        /// The field the word was in.
+        field: &'static str,
+        /// The word itself, as the site wrote it.
+        value: String,
+    },
 }
 
 /// Something the site warns about but still accepts.
@@ -55,7 +60,12 @@ pub enum Warning {
     /// `parts` says where the three parts go, but the dock is one piece.
     PartsWithoutSplit,
     /// `mode` disagrees with how light `colors.bg` is; the colour is what the site reads.
-    ModeMismatch { mode: String, light: bool },
+    ModeMismatch {
+        /// The mode the site declared.
+        mode: String,
+        /// Whether `colors.bg` reads as a light colour.
+        light: bool,
+    },
 }
 
 /// A theme file, read: its fields with the site's defaults, and what it warned about.
@@ -154,7 +164,7 @@ pub struct Material {
 
 impl Default for Material {
     fn default() -> Self {
-        Material {
+        Self {
             r#type: "solid".to_owned(),
             blur: 0.0,
             opacity: 1.0,
@@ -179,7 +189,7 @@ pub struct Shape {
 
 impl Default for Shape {
     fn default() -> Self {
-        Shape {
+        Self {
             window_radius: 10.0,
             item_radius: 6.0,
             border_width: None,
@@ -204,7 +214,7 @@ pub struct Explorer {
 
 impl Default for Explorer {
     fn default() -> Self {
-        Explorer {
+        Self {
             layout: "list".to_owned(),
             sidebar_width: 196.0,
             row_height: 34.0,
@@ -243,7 +253,7 @@ pub struct Dock {
 
 impl Default for Dock {
     fn default() -> Self {
-        Dock {
+        Self {
             shape: "attached".to_owned(),
             icon_size: 46.0,
             gap: 11.0,
@@ -283,7 +293,7 @@ pub struct Motion {
 
 impl Default for Motion {
     fn default() -> Self {
-        Motion {
+        Self {
             speed: "normal".to_owned(),
             reduce: false,
         }

@@ -25,6 +25,22 @@ jobs:
           cargo check --workspace --all-targets 2>&1 | Tee-Object -FilePath compile-check.log
           $cargoExit = $LASTEXITCODE
           exit $cargoExit
+      - name: The errors, on the summary
+        if: always()
+        shell: pwsh
+        run: |
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Compile errors"
+          $errs = Select-String -Path compile-check.log -Pattern '^error' -Context 0,8 -ErrorAction SilentlyContinue
+          if ($errs) {
+            foreach ($e in $errs) {
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("    " + $e.Line)
+              foreach ($l in $e.Context.PostContext) { Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("    " + $l) }
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ""
+            }
+          } else {
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "no error lines in the log"
+          }
+
       - name: Upload compile log
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

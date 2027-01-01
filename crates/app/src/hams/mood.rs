@@ -83,11 +83,7 @@ impl Mood {
                 .min()
                 .unwrap_or(BORED_AFTER),
         };
-        if left.is_zero() {
-            LEAST
-        } else {
-            left
-        }
+        if left.is_zero() { LEAST } else { left }
     }
 
     /// The mood a click leaves him in: pleased if he was up, woken if he was drifting, and not

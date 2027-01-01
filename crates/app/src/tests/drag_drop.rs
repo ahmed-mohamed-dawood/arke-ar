@@ -712,7 +712,10 @@ fn right_button_drag_asks_what_to_do_on_drop(cx: &mut TestAppContext) {
     );
     cx.run_until_parked();
     cx.update(|_, cx| {
-        assert!(cx.has_active_drag(), "the right button started Atheer's drag");
+        assert!(
+            cx.has_active_drag(),
+            "the right button started Atheer's drag"
+        );
         assert!(cx.has_global::<crate::explorer::RightDrag>());
     });
     cx.simulate_mouse_move(on_sub, Some(MouseButton::Right), Modifiers::none());
@@ -866,7 +869,10 @@ fn a_right_drag_into_another_tabs_folder_asks_in_that_tab(cx: &mut TestAppContex
     );
     cx.run_until_parked();
     cx.update(|_, cx| {
-        assert!(cx.has_active_drag(), "the right button started Atheer's drag");
+        assert!(
+            cx.has_active_drag(),
+            "the right button started Atheer's drag"
+        );
         assert!(cx.has_global::<crate::explorer::RightDrag>());
     });
 

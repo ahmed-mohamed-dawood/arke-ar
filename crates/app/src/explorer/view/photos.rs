@@ -531,7 +531,8 @@ impl Explorer {
         };
         let key_of = |entry: &Entry, ix: usize| -> Option<MediaKey> {
             let cell = laid.wall.cells.get(ix)?;
-            let px = thumbnails.then(|| atheer_core::thumbs::source_size(cell.w.max(cell.h), scale));
+            let px =
+                thumbnails.then(|| atheer_core::thumbs::source_size(cell.w.max(cell.h), scale));
             let key = if allowed {
                 MediaKey::sized(&dir, entry, px)
             } else {

@@ -729,7 +729,11 @@ mod tests {
         }
         rust_i18n::set_locale("en");
         let hits = matches(&about_page(), "about", &english);
-        assert_eq!(hits.len(), 1, "«about» did not find the About page in English");
+        assert_eq!(
+            hits.len(),
+            1,
+            "«about» did not find the About page in English"
+        );
     }
     use super::*;
 
@@ -837,4 +841,3 @@ mod tests {
         assert!(flash_color(1.).a.abs() < f32::EPSILON);
     }
 }
-

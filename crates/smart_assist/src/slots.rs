@@ -74,13 +74,42 @@ pub enum Slot {
 }
 
 /// The words that say no to the question.
-const REFUSED: [&str; 8] = ["بلاش", "لا", "متعملش", "سيبها", "سيبه", "الغى", "إلغاء", "cancel"];
+const REFUSED: [&str; 8] = [
+    "بلاش",
+    "لا",
+    "متعملش",
+    "سيبها",
+    "سيبه",
+    "الغى",
+    "إلغاء",
+    "cancel",
+];
 
 /// The prepositions a place is said with, longest first so «جوه في» is not read as «في».
-const PREPOSITIONS: [&str; 10] = ["جوه في", "على", "علي", "الى", "إلى", "لـ", "في", "جوه", "داخل", "ل"];
+const PREPOSITIONS: [&str; 10] = [
+    "جوه في",
+    "على",
+    "علي",
+    "الى",
+    "إلى",
+    "لـ",
+    "في",
+    "جوه",
+    "داخل",
+    "ل",
+];
 
 /// The words a new name is said with: what is left after them is the name.
-const NAMING: [&str; 8] = ["خليه", "خليها", "خلي", "سميه", "سميها", "سمي", "اسمه", "اسمها"];
+const NAMING: [&str; 8] = [
+    "خليه",
+    "خليها",
+    "خلي",
+    "سميه",
+    "سميها",
+    "سمي",
+    "اسمه",
+    "اسمها",
+];
 
 /// The ordinals, for «التاني» and its neighbours.
 const ORDINALS: [(&str, usize); 6] = [
@@ -106,7 +135,10 @@ pub fn read(asked: Asked, said: &str, offered: &[String]) -> Option<Slot> {
     // the name the file gets, and folding it would write «نهائي» as «نهايي».
     let raw: Vec<&str> = text.split_whitespace().collect();
     let words: Vec<String> = raw.iter().map(|word| normalise(word)).collect();
-    if words.iter().any(|word| REFUSED.iter().any(|no| *no == word)) {
+    if words
+        .iter()
+        .any(|word| REFUSED.iter().any(|no| *no == word))
+    {
         return Some(Slot::Refused);
     }
     match asked {
@@ -126,7 +158,10 @@ fn place(words: &[String], raw: &[&str]) -> Option<String> {
     let mut at = 0;
     while at < words.len() {
         let rest = words[at..].join(" ");
-        match PREPOSITIONS.iter().find(|prep| rest == **prep || rest.starts_with(&format!("{prep} "))) {
+        match PREPOSITIONS
+            .iter()
+            .find(|prep| rest == **prep || rest.starts_with(&format!("{prep} ")))
+        {
             Some(prep) => at += prep.split_whitespace().count(),
             None => break,
         }
@@ -138,7 +173,9 @@ fn place(words: &[String], raw: &[&str]) -> Option<String> {
 /// The new name: the words after a naming word, or the whole reply when it has none.
 fn name(words: &[String], raw: &[&str]) -> Option<String> {
     let mut at = 0;
-    while at < words.len() && (NAMING.iter().any(|word| *word == words[at]) || is_filler(&words[at])) {
+    while at < words.len()
+        && (NAMING.iter().any(|word| *word == words[at]) || is_filler(&words[at]))
+    {
         at += 1;
     }
     let left = raw[at..].join(" ");
@@ -162,9 +199,10 @@ fn count(words: &[String]) -> Option<usize> {
 fn which(words: &[String], offered: &[String]) -> Option<usize> {
     for word in words {
         if let Some((_, place)) = ORDINALS.iter().find(|(said, _)| said == word) {
-            return offered.is_empty().then_some(place - 1).or_else(|| {
-                (*place >= 1 && *place <= offered.len()).then_some(place - 1)
-            });
+            return offered
+                .is_empty()
+                .then_some(place - 1)
+                .or_else(|| (*place >= 1 && *place <= offered.len()).then_some(place - 1));
         }
         if let Some(number) = digits(word) {
             return (number >= 1 && number <= offered.len()).then_some(number - 1);
@@ -181,12 +219,20 @@ fn digits(word: &str) -> Option<usize> {
     let ascii: String = word
         .chars()
         .map(|ch| match ch {
-            '\u{0660}'..='\u{0669}' => char::from_u32(ch as u32 - 0x0660 + '0' as u32).unwrap_or(ch),
+            '\u{0660}'..='\u{0669}' => {
+                char::from_u32(ch as u32 - 0x0660 + '0' as u32).unwrap_or(ch)
+            }
             other => other,
         })
         .filter(char::is_ascii_digit)
         .collect();
-    if ascii.is_empty() || ascii.len() != word.chars().filter(|ch| ch.is_ascii_digit() || ('\u{0660}'..='\u{0669}').contains(ch)).count() {
+    if ascii.is_empty()
+        || ascii.len()
+            != word
+                .chars()
+                .filter(|ch| ch.is_ascii_digit() || ('\u{0660}'..='\u{0669}').contains(ch))
+                .count()
+    {
         return None;
     }
     ascii.parse().ok()
@@ -211,13 +257,16 @@ fn number_word(word: &str) -> Option<usize> {
 
 /// Whether the word is one of the plan tables' verbs: a reply that carries one is a sentence.
 fn is_verb(word: &str) -> bool {
-    ACTIONS.lines().filter(|line| !line.starts_with('#')).any(|line| {
-        line.split('\t')
-            .skip(1)
-            .take(1)
-            .flat_map(|verbs| verbs.split(','))
-            .any(|verb| normalise(verb.trim()) == word)
-    })
+    ACTIONS
+        .lines()
+        .filter(|line| !line.starts_with('#'))
+        .any(|line| {
+            line.split('\t')
+                .skip(1)
+                .take(1)
+                .flat_map(|verbs| verbs.split(','))
+                .any(|verb| normalise(verb.trim()) == word)
+        })
 }
 
 /// The words that carry nothing: «يا», «بس», «كده».
@@ -241,7 +290,11 @@ mod tests {
             ("في فولدر الصور", "فولدر الصور"),
             ("جوه في المشروع", "المشروع"),
         ] {
-            assert_eq!(read(Asked::Destination, said, &[]), Some(Slot::Place(want.to_owned())), "{said}");
+            assert_eq!(
+                read(Asked::Destination, said, &[]),
+                Some(Slot::Place(want.to_owned())),
+                "{said}"
+            );
         }
     }
 
@@ -254,15 +307,29 @@ mod tests {
             ("اسمه خطة", "خطة"),
             ("تقرير نهائي", "تقرير نهائي"),
         ] {
-            assert_eq!(read(Asked::Name, said, &[]), Some(Slot::Name(want.to_owned())), "{said}");
+            assert_eq!(
+                read(Asked::Name, said, &[]),
+                Some(Slot::Name(want.to_owned())),
+                "{said}"
+            );
         }
     }
 
     /// How many, in digits and in the words the plan tables already hold.
     #[test]
     fn a_count_is_a_number() {
-        for (said, want) in [("٣", 3), ("3", 3), ("٣ ملفات", 3), ("تلاتة", 3), ("ملفين", 2)] {
-            assert_eq!(read(Asked::Count, said, &[]), Some(Slot::Count(want)), "{said}");
+        for (said, want) in [
+            ("٣", 3),
+            ("3", 3),
+            ("٣ ملفات", 3),
+            ("تلاتة", 3),
+            ("ملفين", 2),
+        ] {
+            assert_eq!(
+                read(Asked::Count, said, &[]),
+                Some(Slot::Count(want)),
+                "{said}"
+            );
         }
         assert_eq!(read(Asked::Count, "مش عارف", &[]), None);
     }
@@ -270,9 +337,18 @@ mod tests {
     /// Which one, by its number or by its name, out of the list the question showed.
     #[test]
     fn a_choice_is_one_of_the_ones_offered() {
-        let offered = vec!["الصور".to_owned(), "الفيديوهات".to_owned(), "المستندات".to_owned()];
-        for (said, want) in [("التاني", 1), ("٢", 1), ("الفيديوهات", 1), ("الاول", 0)] {
-            assert_eq!(read(Asked::Which, said, &offered), Some(Slot::Picked(want)), "{said}");
+        let offered = vec![
+            "الصور".to_owned(),
+            "الفيديوهات".to_owned(),
+            "المستندات".to_owned(),
+        ];
+        for (said, want) in [("التاني", 1), ("٢", 1), ("الفيديوهات", 1), ("الاول", 0)]
+        {
+            assert_eq!(
+                read(Asked::Which, said, &offered),
+                Some(Slot::Picked(want)),
+                "{said}"
+            );
         }
         // A choice that was never offered is not a choice.
         assert_eq!(read(Asked::Which, "الخامس", &offered), None);
@@ -282,7 +358,11 @@ mod tests {
     #[test]
     fn a_refusal_stops_the_question() {
         for said in ["بلاش", "لا", "سيبها", "متعملش"] {
-            assert_eq!(read(Asked::Destination, said, &[]), Some(Slot::Refused), "{said}");
+            assert_eq!(
+                read(Asked::Destination, said, &[]),
+                Some(Slot::Refused),
+                "{said}"
+            );
         }
     }
 
@@ -291,7 +371,10 @@ mod tests {
     #[test]
     fn a_command_is_not_an_answer() {
         assert_eq!(read(Asked::Destination, "امسح الصور", &[]), None);
-        assert_eq!(read(Asked::Destination, "انقل الملفات للديسكتوب", &[]), None);
+        assert_eq!(
+            read(Asked::Destination, "انقل الملفات للديسكتوب", &[]),
+            None
+        );
     }
 
     /// Nothing said is nothing to read.

@@ -33,9 +33,15 @@ pub struct Limit {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Standing {
     /// Under it, with this many bytes to spare.
-    Under { left: u64 },
+    Under {
+        /// The room left under the limit, in bytes.
+        left: u64,
+    },
     /// Over it, by this many bytes.
-    Over { by: u64 },
+    Over {
+        /// How far over the limit it stands, in bytes.
+        by: u64,
+    },
 }
 
 impl Standing {

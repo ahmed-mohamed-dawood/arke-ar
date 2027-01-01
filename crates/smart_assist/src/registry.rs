@@ -65,9 +65,30 @@ const fn row(words: &'static [&'static str], does: Does) -> Row {
 /// "ابحث في الجهاز" is read before "ابحث" and "شيل من الرف" before "شيل".
 pub static ROWS: &[Row] = &[
     // ---- the shelf: three commands on one tray, and never a folder ----
-    row(&["شيل من الرف", "شيلهم من الرف", "طلع من الرف", "take off the shelf", "remove from the shelf"], Does::ShelfOff),
-    row(&["فضي الرف", "فضّي الرف", "امسح الرف", "empty the shelf", "clear the shelf"], Does::ShelfClear),
-    row(&["الرف", "الشيلف", "الشيلت", "shelf", "stage"], Does::ShelfAdd),
+    row(
+        &[
+            "شيل من الرف",
+            "شيلهم من الرف",
+            "طلع من الرف",
+            "take off the shelf",
+            "remove from the shelf",
+        ],
+        Does::ShelfOff,
+    ),
+    row(
+        &[
+            "فضي الرف",
+            "فضّي الرف",
+            "امسح الرف",
+            "empty the shelf",
+            "clear the shelf",
+        ],
+        Does::ShelfClear,
+    ),
+    row(
+        &["الرف", "الشيلف", "الشيلت", "shelf", "stage"],
+        Does::ShelfAdd,
+    ),
     // ---- the hidden-mode show ----
     // Behind `prank`: the app registers `prank_start` and `prank_stop` only when the other patch's
     // `prank::start()` and `prank::stop()` are in the tree, and a row that runs a command nobody
@@ -113,37 +134,122 @@ pub static ROWS: &[Row] = &[
         Does::Atheer("prank_start"),
     ),
     // ---- the system's own verbs ----
-    row(&["فك الضغط", "فك ضغط", "استخرج", "extract", "unzip"], Does::Shell("extract")),
-    row(&["افتح ببرنامج", "افتح بواسطة", "open with"], Does::Shell("openas")),
+    row(
+        &["فك الضغط", "فك ضغط", "استخرج", "extract", "unzip"],
+        Does::Shell("extract"),
+    ),
+    row(
+        &["افتح ببرنامج", "افتح بواسطة", "open with"],
+        Does::Shell("openas"),
+    ),
     row(&["اطبع", "طباعة", "print"], Does::Shell("print")),
     row(&["شارك", "مشاركة", "share"], Does::Shell("share")),
-    row(&["اضغط", "ضغط", "compress", "zip it"], Does::Shell("compress")),
+    row(
+        &["اضغط", "ضغط", "compress", "zip it"],
+        Does::Shell("compress"),
+    ),
     // ---- Atheer's own commands ----
-    row(&["ابحث في الجهاز", "بحث في الجهاز", "search computer"], Does::Atheer("focus_computer_search")),
+    row(
+        &["ابحث في الجهاز", "بحث في الجهاز", "search computer"],
+        Does::Atheer("focus_computer_search"),
+    ),
     row(&["ابحث", "بحث", "search"], Does::Atheer("focus_search")),
-    row(&["اعرض المخفي", "المخفية", "المخفيه", "المخفي", "hidden files", "show hidden"], Does::Atheer("toggle_hidden")),
-    row(&["معاينة", "معاينه", "شوف الملف", "preview"], Does::Atheer("toggle_preview_details")),
-    row(&["معلومات عن", "خصائص", "properties"], Does::Atheer("properties")),
-    row(&["حدّث العرض", "حدث العرض", "تحديث العرض", "refresh"], Does::Atheer("refresh")),
-    row(&["افتح الاعدادات", "الإعدادات", "open settings"], Does::Atheer("open_settings")),
-    row(&["رتب بالاسم", "ترتيب بالاسم", "sort by name"], Does::Atheer("view_list")),
-    row(&["رتب بالحجم", "ترتيب بالحجم", "sort by size"], Does::Atheer("view_details")),
-    row(&["اعرض التفاصيل", "عرض التفاصيل", "view details"], Does::Atheer("view_details")),
-    row(&["اعرض الايقونات", "الايقونات", "icons"], Does::Atheer("view_icons")),
-    row(&["اعرض الصور", "عرض الصور", "photos"], Does::Atheer("view_photos")),
-    row(&["حدد الكل", "اختار الكل", "select all"], Does::Atheer("select_all")),
-    row(&["اعكس التحديد", "invert selection"], Does::Atheer("invert_selection")),
-    row(&["قارن الفولدرات", "مقارنة الفولدرات", "compare folders"], Does::Atheer("compare_folders")),
-    row(&["افتح طرفية", "الطرفية", "terminal"], Does::Atheer("open_terminal")),
+    row(
+        &[
+            "اعرض المخفي",
+            "المخفية",
+            "المخفيه",
+            "المخفي",
+            "hidden files",
+            "show hidden",
+        ],
+        Does::Atheer("toggle_hidden"),
+    ),
+    row(
+        &["معاينة", "معاينه", "شوف الملف", "preview"],
+        Does::Atheer("toggle_preview_details"),
+    ),
+    row(
+        &["معلومات عن", "خصائص", "properties"],
+        Does::Atheer("properties"),
+    ),
+    row(
+        &["حدّث العرض", "حدث العرض", "تحديث العرض", "refresh"],
+        Does::Atheer("refresh"),
+    ),
+    row(
+        &["افتح الاعدادات", "الإعدادات", "open settings"],
+        Does::Atheer("open_settings"),
+    ),
+    row(
+        &["رتب بالاسم", "ترتيب بالاسم", "sort by name"],
+        Does::Atheer("view_list"),
+    ),
+    row(
+        &["رتب بالحجم", "ترتيب بالحجم", "sort by size"],
+        Does::Atheer("view_details"),
+    ),
+    row(
+        &["اعرض التفاصيل", "عرض التفاصيل", "view details"],
+        Does::Atheer("view_details"),
+    ),
+    row(
+        &["اعرض الايقونات", "الايقونات", "icons"],
+        Does::Atheer("view_icons"),
+    ),
+    row(
+        &["اعرض الصور", "عرض الصور", "photos"],
+        Does::Atheer("view_photos"),
+    ),
+    row(
+        &["حدد الكل", "اختار الكل", "select all"],
+        Does::Atheer("select_all"),
+    ),
+    row(
+        &["اعكس التحديد", "invert selection"],
+        Does::Atheer("invert_selection"),
+    ),
+    row(
+        &["قارن الفولدرات", "مقارنة الفولدرات", "compare folders"],
+        Does::Atheer("compare_folders"),
+    ),
+    row(
+        &["افتح طرفية", "الطرفية", "terminal"],
+        Does::Atheer("open_terminal"),
+    ),
     row(&["تاب جديد", "new tab"], Does::Atheer("new_tab")),
     // ---- where the pane is ----
     row(&["ارجع", "رجّع", "رجوع", "back"], Does::Back),
     row(&["فوق", "اطلع", "up one", "parent folder"], Does::Up),
     row(&["الرئيسية", "الرئيسيه", "home"], Does::Home),
     // ---- opening a place ----
-    row(&["افتح", "افتحلي", "روح", "خدني", "وديني", "وريني", "open", "go to", "take me", "show me"], Does::Open),
+    row(
+        &[
+            "افتح",
+            "افتحلي",
+            "روح",
+            "خدني",
+            "وديني",
+            "وريني",
+            "open",
+            "go to",
+            "take me",
+            "show me",
+        ],
+        Does::Open,
+    ),
     // ---- changes to files ----
-    row(&["اعمل فولدر", "انشئ فولدر", "إنشئ فولدر", "فولدر جديد", "مجلد جديد", "new folder"], Does::NewFolder),
+    row(
+        &[
+            "اعمل فولدر",
+            "انشئ فولدر",
+            "إنشئ فولدر",
+            "فولدر جديد",
+            "مجلد جديد",
+            "new folder",
+        ],
+        Does::NewFolder,
+    ),
     row(&["امسح", "احذف", "delete", "remove from disk"], Does::Trash),
     row(&["سمّي", "سمي", "غير اسم", "rename"], Does::Rename),
     row(&["رقّم", "رقم", "number", "sequence"], Does::RenameNumbered),
@@ -154,9 +260,36 @@ pub static ROWS: &[Row] = &[
 /// The words a sentence uses that say nothing about which command it is: they are skipped when the
 /// reader looks for the name a sentence gives something.
 const NOISE: [&str; 30] = [
-    "لي", "لو", "من", "في", "على", "عن", "الى", "إلى", "علي", "يا", "بس", "كل", "بعد", "قبل",
-    "دلوقتي", "دلوقت", "please", "the", "to", "in", "on", "of", "all", "me", "for", "and", "with",
-    "اللي", "هنا", "بتاع",
+    "لي",
+    "لو",
+    "من",
+    "في",
+    "على",
+    "عن",
+    "الى",
+    "إلى",
+    "علي",
+    "يا",
+    "بس",
+    "كل",
+    "بعد",
+    "قبل",
+    "دلوقتي",
+    "دلوقت",
+    "please",
+    "the",
+    "to",
+    "in",
+    "on",
+    "of",
+    "all",
+    "me",
+    "for",
+    "and",
+    "with",
+    "اللي",
+    "هنا",
+    "بتاع",
 ];
 
 /// The sentence as the reader compares it: lower case, and the letters people spell the same way
@@ -188,9 +321,9 @@ fn says(said: &str, word: &str) -> bool {
             " {} ",
             said.split_whitespace().collect::<Vec<_>>().join(" ")
         );
-        return ["", "و", "ال", "وال"].iter().any(|prefix| {
-            padded.contains(&format!(" {prefix}{word} "))
-        });
+        return ["", "و", "ال", "وال"]
+            .iter()
+            .any(|prefix| padded.contains(&format!(" {prefix}{word} ")));
     }
     // The letters Arabic glues to the front: the conjunction and prepositions, and the present
     // tense's own letter, because "تمسح" is how an order is often written.
@@ -217,8 +350,18 @@ fn says(said: &str, word: &str) -> bool {
 pub fn named(said: &str) -> Option<&'static Row> {
     // The politeness in front of an order says nothing about which order it is.
     const LEAD: [&str; 12] = [
-        "لو سمحت", "من فضلك", "ممكن", "ياريت", "بسرعة", "على السريع", "ع السريع", "please",
-        "can you", "could you", "دلوقتي", "بليز",
+        "لو سمحت",
+        "من فضلك",
+        "ممكن",
+        "ياريت",
+        "بسرعة",
+        "على السريع",
+        "ع السريع",
+        "please",
+        "can you",
+        "could you",
+        "دلوقتي",
+        "بليز",
     ];
     let mut rest = said.trim();
     loop {
@@ -232,7 +375,11 @@ pub fn named(said: &str) -> Option<&'static Row> {
             break;
         }
     }
-    let head: String = rest.split_whitespace().take(2).collect::<Vec<_>>().join(" ");
+    let head: String = rest
+        .split_whitespace()
+        .take(2)
+        .collect::<Vec<_>>()
+        .join(" ");
     ROWS.iter()
         .find(|row| row.words.iter().any(|word| says(&head, word)))
 }
@@ -249,7 +396,7 @@ pub fn read(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
 }
 
 /// The rows themselves, before the plan is told where it was read.
-fn read_row(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+fn read_row(text: &str, folder: &Path, _host: &dyn Host) -> Option<Plan> {
     let said = normalise(text);
     // "ومتحذفوش" is the opposite of an order: a sentence that says not to is never carried out,
     // and a sentence that points at another drive is not about this folder.
@@ -279,11 +426,18 @@ fn read_row(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
         return None;
     }
     match row.does {
-        Does::Back => Some(one("رجوع", ActionKind::GoBack, folder.to_path_buf(), None, None)),
+        Does::Back => Some(one(
+            "رجوع",
+            ActionKind::GoBack,
+            folder.to_path_buf(),
+            None,
+            None,
+        )),
         Does::Up => {
             // "فوق" on its own means the folder above; anywhere else it is "above" something.
             let plain = said.split_whitespace().count() <= 2;
-            if !plain && !says(&said, "فولدر") && !says(&said, "مجلد") && !says(&said, "folder") {
+            if !plain && !says(&said, "فولدر") && !says(&said, "مجلد") && !says(&said, "folder")
+            {
                 return None;
             }
             let parent = folder.parent()?.to_path_buf();
@@ -383,8 +537,7 @@ fn read_row(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
                 .map(|(at, path)| {
                     let ext = path
                         .extension()
-                        .map(|ext| format!(".{}", ext.to_string_lossy()))
-                        .unwrap_or_default();
+                        .map_or_else(String::new, |ext| format!(".{}", ext.to_string_lossy()));
                     let name = format!("{stem} {:03}{ext}", at + 1);
                     item(ActionKind::RenameFile, path, None, Some(name))
                 })
@@ -414,7 +567,13 @@ fn read_row(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
 }
 
 /// A plan of one row.
-fn one(summary: &str, kind: ActionKind, path: PathBuf, to: Option<PathBuf>, name: Option<String>) -> Plan {
+fn one(
+    summary: &str,
+    kind: ActionKind,
+    path: PathBuf,
+    to: Option<PathBuf>,
+    name: Option<String>,
+) -> Plan {
     plan(summary, vec![item(kind, path, to, name)])
 }
 
@@ -448,9 +607,12 @@ fn home() -> Option<PathBuf> {
 }
 
 /// The places everybody has, and the drives: the folder a sentence sends the pane to.
-fn place_named(said: &str, folder: &Path) -> Option<PathBuf> {
+pub fn place_named(said: &str, folder: &Path) -> Option<PathBuf> {
     const PLACES: [(&[&str], &str); 6] = [
-        (&["التنزيلات", "تنزيلات", "downloads", "download"], "Downloads"),
+        (
+            &["التنزيلات", "تنزيلات", "downloads", "download"],
+            "Downloads",
+        ),
         (&["سطح المكتب", "desktop"], "Desktop"),
         (&["المستندات", "مستندات", "documents"], "Documents"),
         (&["الصور", "صور", "pictures"], "Pictures"),
@@ -508,8 +670,22 @@ fn copy_of(said: &str, folder: &Path) -> Option<(PathBuf, Vec<PathBuf>)> {
 /// sentence is the opposite of an order, and the reader has nothing to do with it.
 fn negated(said: &str) -> bool {
     const NO: [&str; 17] = [
-        "متحذفش", "متحذفوش", "متمسحش", "متمسحوش", "متشيلش", "متشيلوش", "متنقلش", "متغيرش",
-        "من غير ما", "بدون ما", "مش عايز", "مش من", "مش على", "بلاش", "don't", "do not",
+        "متحذفش",
+        "متحذفوش",
+        "متمسحش",
+        "متمسحوش",
+        "متشيلش",
+        "متشيلوش",
+        "متنقلش",
+        "متغيرش",
+        "من غير ما",
+        "بدون ما",
+        "مش عايز",
+        "مش من",
+        "مش على",
+        "بلاش",
+        "don't",
+        "do not",
         "without",
     ];
     NO.iter().any(|word| says(said, word))
@@ -540,8 +716,18 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
     // reader's: it changes the folder on screen and nothing else, so it says nothing rather than
     // change the wrong files.
     const ELSEWHERE: [&str; 12] = [
-        "فولدر", "مجلد", "هارد", "بارتيشن", "درايف", "بارتشن", "partition", "drive", "folder",
-        "أكبر من", "اكبر من", "أقدم من",
+        "فولدر",
+        "مجلد",
+        "هارد",
+        "بارتيشن",
+        "درايف",
+        "بارتشن",
+        "partition",
+        "drive",
+        "folder",
+        "أكبر من",
+        "اكبر من",
+        "أقدم من",
     ];
     if ELSEWHERE.iter().any(|word| says(said, word)) {
         return None;
@@ -580,8 +766,7 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
             .filter(|path| {
                 let own = path
                     .file_name()
-                    .map(|name| normalise(&name.to_string_lossy()))
-                    .unwrap_or_default();
+                    .map_or_else(String::new, |name| normalise(&name.to_string_lossy()));
                 names.iter().any(|name| own.contains(name))
             })
             .collect()
@@ -603,8 +788,7 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
             .filter(|path| {
                 let own = path
                     .file_name()
-                    .map(|name| normalise(&name.to_string_lossy()))
-                    .unwrap_or_default();
+                    .map_or_else(String::new, |name| normalise(&name.to_string_lossy()));
                 !kept_out.iter().any(|name| own.contains(name))
             })
             .collect();
@@ -623,7 +807,9 @@ fn targets(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
 fn named_things(said: &str) -> Vec<String> {
     let mut out = Vec::new();
     for token in said.split_whitespace() {
-        let clean = token.trim_matches(|ch: char| ch == '"' || ch == '\u{201c}' || ch == '\u{201d}' || ch == '\'');
+        let clean = token.trim_matches(|ch: char| {
+            ch == '"' || ch == '\u{201c}' || ch == '\u{201d}' || ch == '\''
+        });
         if clean.contains('.') && clean.chars().any(|ch| ch.is_ascii_alphabetic()) {
             out.push(clean.trim_matches('.').to_owned());
         }
@@ -637,15 +823,14 @@ fn files_of(folder: &Path, said: &str) -> Option<Vec<PathBuf>> {
     let entries = std::fs::read_dir(folder).ok()?;
     let wanted = kind_exts(said);
     let mut files: Vec<PathBuf> = entries
-        .filter_map(|entry| entry.ok())
+        .filter_map(std::result::Result::ok)
         .map(|entry| entry.path())
         .filter(|path| path.is_file())
         .filter(|path| match &wanted {
             None => true,
             Some(exts) => path
                 .extension()
-                .map(|ext| exts.contains(&ext.to_string_lossy().to_lowercase()))
-                .unwrap_or(false),
+                .is_some_and(|ext| exts.contains(&ext.to_string_lossy().to_lowercase())),
         })
         .collect();
     files.sort();
@@ -660,11 +845,28 @@ fn kind_exts(said: &str) -> Option<Vec<String>> {
         return Some(vec![ext.to_owned()]);
     }
     const TABLE: [(&[&str], &[&str]); 5] = [
-        (&["صور", "صورة", "صوره", "images", "photos"], &["jpg", "jpeg", "png", "gif", "webp", "bmp", "heic"]),
-        (&["فيديو", "فيديوهات", "videos"], &["mp4", "mkv", "mov", "avi", "webm"]),
-        (&["صوت", "اغاني", "mp3", "audio"], &["mp3", "wav", "m4a", "flac", "ogg"]),
-        (&["مستندات", "ملفات", "files", "documents"], &["pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md"]),
-        (&["ضغط", "ارشيف", "archives"], &["zip", "rar", "7z", "tar", "gz"]),
+        (
+            &["صور", "صورة", "صوره", "images", "photos"],
+            &["jpg", "jpeg", "png", "gif", "webp", "bmp", "heic"],
+        ),
+        (
+            &["فيديو", "فيديوهات", "videos"],
+            &["mp4", "mkv", "mov", "avi", "webm"],
+        ),
+        (
+            &["صوت", "اغاني", "mp3", "audio"],
+            &["mp3", "wav", "m4a", "flac", "ogg"],
+        ),
+        (
+            &["مستندات", "ملفات", "files", "documents"],
+            &[
+                "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "csv", "md",
+            ],
+        ),
+        (
+            &["ضغط", "ارشيف", "archives"],
+            &["zip", "rar", "7z", "tar", "gz"],
+        ),
     ];
     for (words, exts) in TABLE {
         if words.iter().any(|word| says(said, word)) {
@@ -903,9 +1105,7 @@ fn split_exception(said: &str) -> Option<(String, Vec<String>)> {
     // when what follows it names a thing, not when it is the naming word itself.
     const NAMING: [&str; 4] = ["اسم", "الاسم", "name", "called"];
     if matches!(EXCEPT[marker], "خلي" | "غير")
-        && tokens
-            .get(at + 1)
-            .is_some_and(|next| NAMING.contains(next))
+        && tokens.get(at + 1).is_some_and(|next| NAMING.contains(next))
     {
         return None;
     }
@@ -982,10 +1182,8 @@ mod tests {
 
     impl Temp {
         fn new(tag: &str) -> Self {
-            let at = std::env::temp_dir().join(format!(
-                "atheer-registry-{tag}-{}",
-                std::process::id()
-            ));
+            let at =
+                std::env::temp_dir().join(format!("atheer-registry-{tag}-{}", std::process::id()));
             let _ = std::fs::remove_dir_all(&at);
             std::fs::create_dir_all(at.join("تقارير")).expect("a temp folder");
             std::fs::write(at.join("تقارير").join("report.pdf"), b"x").expect("a temp file");
@@ -1064,7 +1262,8 @@ mod tests {
 
     #[test]
     fn a_change_with_nothing_to_change_is_no_plan() {
-        let empty = std::env::temp_dir().join(format!("atheer-registry-empty-{}", std::process::id()));
+        let empty =
+            std::env::temp_dir().join(format!("atheer-registry-empty-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&empty);
         std::fs::create_dir_all(&empty).expect("a temp folder");
         assert!(read("امسح الصور", &empty, &NoHost).is_none());
@@ -1249,7 +1448,10 @@ mod tests {
         let temp = Temp::new("vague-other");
         for said in ["امسح كل حاجة", "احذف القديم"] {
             assert!(read(said, &temp.0, &NoHost).is_none(), "{said} made a plan");
-            assert!(!asks_which_files(said), "{said} is the which-files question");
+            assert!(
+                !asks_which_files(said),
+                "{said} is the which-files question"
+            );
         }
     }
 }

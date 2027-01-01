@@ -47,7 +47,7 @@ jobs:
     name: apply and report
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ inputs.base }}
           fetch-depth: 0
@@ -70,10 +70,15 @@ jobs:
           echo "::notice::icon swap done, files changed: $(git diff --cached --name-only | wc -l)"
           git diff --cached --stat | tail -5
       - name: apply the feature patches
+        env:
+          # Through the environment, not expanded into the script: zizmor counts `${{ }}`
+          # inside a run block as attacker-controllable code.
+          PATCHES: ${{ inputs.patches }}
+          MESSAGE: ${{ inputs.message }}
         run: |
           set -euo pipefail
           git fetch origin feat/arabic-rtl
-          patches="${{ inputs.patches }}"
+          patches="${PATCHES}"
           for p in $patches; do
             git show "origin/feat/arabic-rtl:$p" > /tmp/p.patch
             echo "patch $p: $(wc -c < /tmp/p.patch) bytes"
@@ -91,7 +96,7 @@ jobs:
             echo "::notice::nothing to apply; pushing the base as it stands"
           else
             git -c user.name="Ahmed Dawood" -c user.email="aiacu270@gmail.com" \
-              commit -m "${{ inputs.message }}"
+              commit -m "${MESSAGE}"
           fi
           echo "::notice::tree ready: $(git rev-parse --short HEAD)"
       - name: push the release line
@@ -114,7 +119,7 @@ jobs:
             # branch is now, so the second one lands too instead of failing on nothing.
             if ! git merge-base --is-ancestor "origin/${branch}" HEAD; then
               echo "::notice::${branch} moved while this run was building; rebasing onto it"
-              if ! git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com rebase "origin/${branch}"; then
+              if ! git -c user.name="Ahmed Dawood" -c user.email="aiacu270@gmail.com" rebase "origin/${branch}"; then
                 echo "::error::${branch} moved and this run's commit does not sit on the new head; re-run from the current head of ${branch}"
                 exit 1
               fi

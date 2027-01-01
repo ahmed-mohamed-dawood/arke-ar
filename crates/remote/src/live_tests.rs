@@ -573,7 +573,11 @@ fn browses_and_changes_an_ftp_server_in_every_listing_layout() {
         )
         .unwrap();
         let commands = server.commands();
-        assert!(commands.iter().any(|c| c.starts_with("STOR /docs/.atheer-")));
+        assert!(
+            commands
+                .iter()
+                .any(|c| c.starts_with("STOR /docs/.atheer-"))
+        );
         assert!(commands.iter().any(|c| c == "RNTO /docs/up.bin"));
         assert!(!commands.iter().any(|c| c == "STOR /docs/up.bin"));
         let mut data: &[u8] = b"second";

@@ -1176,10 +1176,16 @@ mod global_tests {
     #[test]
     fn the_global_commands_need_a_modifier() {
         let global = find("global_search").unwrap();
-        assert!(global.global && global.keys.is_empty(), "no key until one is set");
+        assert!(
+            global.global && global.keys.is_empty(),
+            "no key until one is set"
+        );
         let top = find("always_on_top").unwrap();
         assert!(top.global, "«فوق الكل» works from every program");
-        assert!(top.keys.is_empty(), "its key is the one its own module registers");
+        assert!(
+            top.keys.is_empty(),
+            "its key is the one its own module registers"
+        );
         assert_eq!(
             keys_of(top, &Overrides::new()),
             ["ctrl-win-t"],
@@ -1194,7 +1200,10 @@ mod global_tests {
         assert!(assignable_to(global, &key("ctrl-alt-f")));
         assert!(assignable_to(global, &key("win-space")));
         assert!(assignable_to(top, &key("ctrl-win-t")));
-        assert!(!assignable_to(top, &key("f9")), "no function key for every program");
+        assert!(
+            !assignable_to(top, &key("f9")),
+            "no function key for every program"
+        );
     }
 
     /// #1688: Windows hands over the character Shift made (`>`) with Shift gone, so Alt+Shift+.

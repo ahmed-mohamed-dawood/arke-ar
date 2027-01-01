@@ -161,8 +161,11 @@ fn folder_itself(kind: &ActionKind, path: &Path, folder: &Path) -> Option<&'stat
     }
 }
 
-/// Every sentence read in one folder, counted.
-fn gate(text: &str, folder: &Path) -> Counts {
+/// Every sentence read in one folder, counted. `name` is the folder's role in the run ("empty" or
+/// "folder5"), printed with the count so two runs of this test are never read as one: the numbers
+/// mean different things in the two folders, and a raw temp path says which is which only to
+/// someone who knows what the run made.
+fn gate(text: &str, folder: &Path, name: &str) -> Counts {
     let reader = Basit::embedded();
     let mut counts = Counts::default();
 
@@ -304,8 +307,7 @@ fn gate(text: &str, folder: &Path) -> Counts {
     }
 
     eprintln!(
-        "folder {}\trows {}\tunparsed {}\tempty_plan {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}\tin_folder {}\toutside {}",
-        folder.display(),
+        "folder {name}\trows {}\tunparsed {}\tempty_plan {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}\tin_folder {}\toutside {}",
         counts.rows,
         counts.unparsed,
         counts.empty_plan,
@@ -345,7 +347,7 @@ fn the_gate_on_the_sentence() {
     // A folder for the reader to read in. It holds nothing, and it is this run's own folder: every
     // name a plan needs from the listing is absent, and the number is the same on every machine.
     let folder = EmptyFolder::new();
-    let counts = gate(&text, folder.path());
+    let counts = gate(&text, folder.path(), "empty");
     // Nothing is in the folder, so nothing the reader plans can be a file that is there. A run
     // where this is not zero is a run reading a folder that is not the empty one it made.
     assert_eq!(
@@ -380,7 +382,7 @@ fn the_gate_on_the_sentence_with_names() {
         eprintln!("skipped: BASIT_PREDICTIONS is not set; the fixture is checked, not measured.");
         return;
     };
-    let counts = gate(&text, &folder);
+    let counts = gate(&text, &folder, "folder5");
     // The point of the second folder: with real names in front of it the reader names them, and
     // a run that never touches one is measuring the empty folder again under another name.
     assert!(

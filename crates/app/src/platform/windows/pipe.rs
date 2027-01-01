@@ -610,7 +610,10 @@ mod tests {
 
     /// Each test uses its own pipe name so it never touches a running Atheer.
     fn test_pipe(tag: &str) -> Vec<u16> {
-        atheer_core::wide(format!(r"\\.\pipe\atheer-test.{tag}.{}", std::process::id()))
+        atheer_core::wide(format!(
+            r"\\.\pipe\atheer-test.{tag}.{}",
+            std::process::id()
+        ))
     }
 
     fn open_req(ms: u64) -> Request {

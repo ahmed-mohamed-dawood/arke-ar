@@ -21,6 +21,7 @@
 //! Everything here is plain `std`, so the rules are tested without a window or a copy engine; the
 //! app's file operations move the parts around (see `explorer/ops.rs`).
 
+use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -187,7 +188,7 @@ pub fn split_reporting(
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .ok_or(SplitError::BadSize)?;
-    let folder = source.parent().unwrap_or(Path::new("."));
+    let folder = source.parent().unwrap_or_else(|| Path::new("."));
 
     let mut reader = File::open(source)?;
     let mut manifest = Manifest {
@@ -335,10 +336,7 @@ pub fn manifest_text(manifest: &Manifest) -> String {
         manifest.name, manifest.size, manifest.crc
     );
     for part in &manifest.parts {
-        text.push_str(&format!(
-            "part {} {} {:08x}\n",
-            part.index, part.size, part.crc
-        ));
+        let _ = writeln!(text, "part {} {} {:08x}", part.index, part.size, part.crc);
     }
     text
 }

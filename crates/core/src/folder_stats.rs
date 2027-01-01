@@ -138,8 +138,7 @@ impl Walk<'_> {
 fn extension_of(name: &str) -> String {
     name.rsplit_once('.')
         .filter(|(stem, extension)| !stem.is_empty() && !extension.is_empty())
-        .map(|(_, extension)| extension.to_lowercase())
-        .unwrap_or_default()
+        .map_or_else(String::new, |(_, extension)| extension.to_lowercase())
 }
 
 #[cfg(test)]

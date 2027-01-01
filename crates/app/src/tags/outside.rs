@@ -490,7 +490,8 @@ impl TagStore {
     /// A folder of `path`'s drive is shown, or its window came to the front: the tagged items of
     /// that drive are looked at, unless they just were.
     pub(crate) fn look_at_drive(&mut self, path: &Path, cx: &Context<Self>) {
-        let on_this_pc = !atheer_core::site::off_disk(path) && !atheer_core::fs::is_network_path(path);
+        let on_this_pc =
+            !atheer_core::site::off_disk(path) && !atheer_core::fs::is_network_path(path);
         let Some(drive) = path.ancestors().last().filter(|_| on_this_pc) else {
             return;
         };

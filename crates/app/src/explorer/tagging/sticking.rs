@@ -169,7 +169,10 @@ impl Explorer {
     fn has_tag(path: &std::path::Path, tag: TagId, cx: &App) -> bool {
         TagStore::try_global(cx).is_some_and(|store| {
             let store = store.read(cx);
-            store.items().of(&atheer_core::path::key(path)).contains(&tag)
+            store
+                .items()
+                .of(&atheer_core::path::key(path))
+                .contains(&tag)
         })
     }
 

@@ -2147,9 +2147,7 @@ mod tests {
     fn highlights_need_titles_pictures_and_room() {
         let untitled = "---\ndefault: minor\nhighlight: 2\nmedia: big\n---\n\n# Big\nBig one\n\n<!-- ar -->\nكبير\n";
         let many = |place: u8| {
-            format!(
-                "---\ndefault: minor\nhighlight: {place}\n---\n\n# T\nX\n<!-- ar -->\n# T\nX\n"
-            )
+            format!("---\ndefault: minor\nhighlight: {place}\n---\n\n# T\nX\n<!-- ar -->\n# T\nX\n")
         };
         let (three, again, four) = (many(3), many(3), many(4));
         let dir = checkout(

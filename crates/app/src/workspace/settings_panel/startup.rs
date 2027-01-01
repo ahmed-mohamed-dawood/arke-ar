@@ -428,7 +428,6 @@ pub(super) fn dock_kind(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElem
     )
 }
 
-
 /// How solid that glass is.
 pub(super) fn dock_opacity(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     card(
@@ -494,7 +493,9 @@ pub(super) fn dock_magnify(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyE
                 (200u16, t!("settings.dock_magnify_200")),
             ],
             current,
-            |percent: u16, cx: &mut App| set(cx, &move |st: &mut Settings| st.dock_magnify = percent),
+            |percent: u16, cx: &mut App| {
+                set(cx, &move |st: &mut Settings| st.dock_magnify = percent)
+            },
             None,
             p.ui,
         ),

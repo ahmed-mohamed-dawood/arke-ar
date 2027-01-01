@@ -16,10 +16,10 @@ use gpui::{
 use rust_i18n::t;
 
 use super::{Sidebar, SidebarAction, Workspace};
-use crate::explorer::drop_policy::Target as DropTarget;
-use crate::explorer::{Added, DropPlace, TakesDrops as _};
 use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
+use crate::explorer::drop_policy::Target as DropTarget;
+use crate::explorer::{Added, DropPlace, TakesDrops as _};
 use crate::layout::Item;
 use crate::theme;
 

@@ -1313,7 +1313,10 @@ mod tests {
     #[test]
     fn clock_reads_like_lengths() {
         assert_eq!(clock(0.), atheer_core::media_info::format_duration(0));
-        assert_eq!(clock(65.4), atheer_core::media_info::format_duration(65_400));
+        assert_eq!(
+            clock(65.4),
+            atheer_core::media_info::format_duration(65_400)
+        );
         assert_eq!(clock(-1.), atheer_core::media_info::format_duration(0));
     }
 

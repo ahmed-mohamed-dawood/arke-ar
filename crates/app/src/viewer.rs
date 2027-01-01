@@ -24,10 +24,11 @@ use atheer_core::Fs;
 use atheer_core::filetype::FileKind;
 use atheer_core::thumbs::Thumbnail;
 use gpui::{
-    AnyElement, App, Bounds, ClickEvent, Context, FocusHandle, Focusable, KeyDownEvent, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, RenderImage, ScrollEvent,
-    SharedString, Size, TitlebarOptions, Window, WindowBackgroundAppearance, WindowBounds,
-    WindowControlArea, WindowHandle, WindowOptions, div, img, point, prelude::*, px, size,
+    AnyElement, App, Bounds, ClickEvent, Context, FocusHandle, Focusable, KeyDownEvent,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Render, RenderImage,
+    ScrollEvent, SharedString, Size, TitlebarOptions, Window, WindowBackgroundAppearance,
+    WindowBounds, WindowControlArea, WindowHandle, WindowOptions, div, img, point, prelude::*, px,
+    size,
 };
 use rust_i18n::t;
 
@@ -323,8 +324,8 @@ impl Viewer {
                     return;
                 }
                 let state = match picture {
-                    Ok((thumbnail, width, height)) => {
-                        crate::media::to_render_image(thumbnail).map_or_else(
+                    Ok((thumbnail, width, height)) => crate::media::to_render_image(thumbnail)
+                        .map_or_else(
                             || State::Failed(t!("preview.no_preview").to_string()),
                             |image| {
                                 State::Picture(Picture {
@@ -333,8 +334,7 @@ impl Viewer {
                                     height,
                                 })
                             },
-                        )
-                    }
+                        ),
                     Err(why) => State::Failed(why),
                 };
                 viewer.replace(state, cx);

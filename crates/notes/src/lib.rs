@@ -1549,7 +1549,11 @@ mod tests {
         };
         assert_eq!(
             parse_line("`جديد` يمكن سحب التبويبات <!-- issues: 312, 1199 -->"),
-            line(Some((Kind::New, "جديد")), "يمكن سحب التبويبات", &[312, 1199])
+            line(
+                Some((Kind::New, "جديد")),
+                "يمكن سحب التبويبات",
+                &[312, 1199]
+            )
         );
         assert_eq!(
             parse_line("Pick one. (#1, #2) (#3 #4)"),

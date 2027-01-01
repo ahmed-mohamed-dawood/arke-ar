@@ -224,6 +224,22 @@ These come up often and are settled; [the reasons and what to use instead](docs/
 - **A setting for every preference**, or **anything that makes Atheer slower**.
 - **Pull requests**, until around 1.0.
 
+## Known issues in 0.18.0
+
+The release line is red on three counts, and each one is a debt of its own rather than a
+regression; all three are older than this release.
+
+- **clippy.** `cargo clippy --workspace --all-targets -- -D warnings` reports 177 lints on the
+  Linux port (smart_assist 76, platform 59, core 17, ui 12, basit 3, video 1). They are not
+  behaviour changes: mostly functions long enough to be split and items declared after statements.
+  The RC gate runs clippy with `--keep-going` and does not fail on it, so every release reports
+  how far the count has come down.
+- **The test suite.** 117 tests fail on the merge the 0.18.0 line starts from, 12 of them outside
+  `tests::`; 43 of them are still failing today. The stable release runs the suite, an RC runs the
+  gate instead.
+- **basit's public items.** The crate does not inherit the workspace lints yet: doing so turns on
+  `missing_docs` over 205 undocumented public items.
+
 ## Feedback
 
 **Settings › About and updates › Report a problem** fills in an issue with your versions, the main

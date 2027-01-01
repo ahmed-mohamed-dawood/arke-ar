@@ -142,7 +142,9 @@ pub fn same_program(a: &std::path::Path, b: &std::path::Path) -> bool {
     if a.as_os_str().eq_ignore_ascii_case(b.as_os_str()) {
         return true;
     }
-    comparable(a).as_os_str().eq_ignore_ascii_case(comparable(b).as_os_str())
+    comparable(a)
+        .as_os_str()
+        .eq_ignore_ascii_case(comparable(b).as_os_str())
 }
 
 /// A path in the shape two sides of a comparison meet in: without the `\\?\` (or `\\?\UNC\`)
@@ -181,8 +183,8 @@ fn comparable(path: &std::path::Path) -> std::borrow::Cow<'_, std::path::Path> {
 fn long_path(path: &std::path::Path) -> Option<std::path::PathBuf> {
     use std::collections::HashMap;
     use std::sync::{LazyLock, Mutex};
-    use windows::core::PCWSTR;
     use windows::Win32::Storage::FileSystem::GetLongPathNameW;
+    use windows::core::PCWSTR;
 
     static KNOWN: LazyLock<Mutex<HashMap<std::path::PathBuf, std::path::PathBuf>>> =
         LazyLock::new(Default::default);
@@ -194,7 +196,8 @@ fn long_path(path: &std::path::Path) -> Option<std::path::PathBuf> {
     let mut buf = vec![0u16; 32_768];
     // SAFETY: a system call on a NUL-terminated path, writing into a buffer that is writable for
     // its whole length. It answers the length it needs, or zero when it cannot widen the path.
-    let len = unsafe { GetLongPathNameW(PCWSTR(short.as_ptr()), Some(buf.as_mut_slice())) } as usize;
+    let len =
+        unsafe { GetLongPathNameW(PCWSTR(short.as_ptr()), Some(buf.as_mut_slice())) } as usize;
     if len == 0 || len > buf.len() {
         return None;
     }
@@ -628,7 +631,9 @@ mod tests {
         ];
         let mut row = ordered(row, &saved);
         assert_eq!(
-            row.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(),
+            row.iter()
+                .map(|item| item.name.as_str())
+                .collect::<Vec<_>>(),
             vec!["Two", "One", "Three"],
             "the saved order first, the rest after it"
         );
