@@ -127,7 +127,8 @@ impl Host for Folder<'_> {
         let said = basit::norm(name);
         let folder = if says_place(&said, &["سطح المكتب", "ديسكتوب", "ديستوب", "desktop"]) {
             KnownFolder::Desktop
-        } else if says_place(&said, &["التنزيلات", "تنزيلات", "downloads", "download"]) {
+        } else if says_place(&said, &["التنزيلات", "تنزيلات", "downloads", "download"])
+        {
             KnownFolder::Downloads
         } else if says_place(&said, &["المستندات", "مستندات", "documents"]) {
             KnownFolder::Documents

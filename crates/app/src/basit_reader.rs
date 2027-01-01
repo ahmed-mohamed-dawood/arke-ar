@@ -130,9 +130,8 @@ const CANCEL_WORDS: [&str; 12] = [
 /// named «انقل» — so a line that does is a new thing to do, not the answer to an old question, and
 /// the question it interrupts is dropped rather than mixed into it.
 const ORDER_VERBS: [&str; 24] = [
-    "انقل", "نقل", "انسخ", "نسخ", "امسح", "مسح", "احذف", "حذف", "فضي", "فضّي", "اعمل",
-    "ضيف", "حط", "افتح", "غير", "غيّر", "خلي", "رتب", "فرز", "سمي", "بدل", "روح", "احول",
-    "حول",
+    "انقل", "نقل", "انسخ", "نسخ", "امسح", "مسح", "احذف", "حذف", "فضي", "فضّي", "اعمل", "ضيف", "حط",
+    "افتح", "غير", "غيّر", "خلي", "رتب", "فرز", "سمي", "بدل", "روح", "احول", "حول",
 ];
 
 /// What a line typed while a question is waiting is: the answer, a cancellation, or an order of its
@@ -625,7 +624,15 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Rename {
     const VERBS: [&str; 6] = ["خلي", "غير", "سمي", "سميه", "سميها", "بدل"];
     const OBJECTS: [&str; 4] = ["اسم", "الاسم", "اسمه", "اسمها"];
     const FILLER: [&str; 9] = [
-        "الملف", "ملف", "الملفات", "الملفين", "اللي", "الذي", "اسمه", "اسمها", "اسم",
+        "الملف",
+        "ملف",
+        "الملفات",
+        "الملفين",
+        "اللي",
+        "الذي",
+        "اسمه",
+        "اسمها",
+        "اسم",
     ];
     const TO: [&str; 4] = ["الى", "إلى", "لـ", "ل"];
     let said = basit::norm(text);
@@ -697,7 +704,9 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Rename {
         } else {
             let near: Vec<_> = files
                 .iter()
-                .filter(|(_, stem, _)| stem.contains(wanted.as_str()) || wanted.contains(stem.as_str()))
+                .filter(|(_, stem, _)| {
+                    stem.contains(wanted.as_str()) || wanted.contains(stem.as_str())
+                })
                 .cloned()
                 .collect();
             match near.len() {
