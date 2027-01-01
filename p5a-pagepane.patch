@@ -1,0 +1,50 @@
+diff --git a/crates/app/src/workspace/pages.rs b/crates/app/src/workspace/pages.rs
+index b2db7ce7..d37f3c93 100644
+--- a/crates/app/src/workspace/pages.rs
++++ b/crates/app/src/workspace/pages.rs
+@@ -371,6 +371,30 @@ impl Workspace {
+     }
+ 
+     /// The owner still exists and is still on the original folder.
++    /// The pane a card row on the Settings page acts on.
++    ///
++    /// Settings opens in a tab of its own, so while it is drawn `active_view()` is the page's own
++    /// pane: a fresh one, with the folder the page was opened on and no history behind it. A row
++    /// like «ارجع» belongs to the tab the page was opened from, which is the one the person was
++    /// looking at. Without an opener the page is shown in the pane that owns it, and that is the
++    /// one to act on.
++    pub(super) fn page_pane(&self) -> gpui::Entity<crate::explorer::Explorer> {
++        let opener = self
++            .pages
++            .settings
++            .as_ref()
++            .and_then(|page| page.owner.opener);
++        opener
++            .and_then(|id| {
++                self.tabs
++                    .iter()
++                    .flat_map(|tab| tab.panes.iter())
++                    .find(|pane| pane.view.entity_id() == id)
++                    .map(|pane| pane.view.clone())
++            })
++            .unwrap_or_else(|| self.active_view().clone())
++    }
++
+     pub(super) fn owner_alive(&self, owner: &Owner, cx: &App) -> bool {
+         self.tabs
+             .iter()
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+index 1eccad5a..54f399a8 100755
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -238,7 +238,9 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                     let Some(workspace) = workspace_of(window) else {
+                         return;
+                     };
+-                    let view = workspace.read(cx).active_view().clone();
++                    // The page's own tab is a fresh pane: a row that navigates belongs to the
++                    // tab the page was opened from.
++                    let view = workspace.read(cx).page_pane();
+                     // The rows that are the window's own work first: a paste goes through the
+                     // explorer's own paste, and a redo through its undo history, so both land
+                     // in the same places Ctrl+V and Ctrl+Y do.
