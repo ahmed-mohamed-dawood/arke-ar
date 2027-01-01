@@ -2334,6 +2334,8 @@ impl Explorer {
     /// the operation said it put it, so a job that reported success over a file that never arrived
     /// is said out loud instead of being called done.
     pub(crate) fn landed(&self, op: &FileOp) -> Result<Vec<PathBuf>, PathBuf> {
+        // The file system's own trait: `stat` is a method of it, not of the trait object.
+        use atheer_core::Fs as _;
         let here = |path: &Path| self.fs.stat(path).is_ok();
         let mut out = Vec::new();
         match op {
