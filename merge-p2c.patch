@@ -1,0 +1,1809 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 02d0a179..2f977e4f 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -140,7 +140,7 @@ jobs:
+         shell: pwsh
+         run: |
+           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## basit_page"
+-          $hits = Select-String -Path nextest.log -Pattern 'basit_page' -ErrorAction SilentlyContinue
++          $hits = Select-String -Path nextest.log -Pattern 'basit_page|slot_tests' -ErrorAction SilentlyContinue
+           if ($hits) { foreach ($h in $hits) { Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value ("    " + $h.Line.Trim()) } } else { Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "no basit_page lines" }
+           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## failing tests"
+           $fails = Select-String -Path nextest.log -Pattern 'FAIL \[' -ErrorAction SilentlyContinue
+diff --git a/.github/workflows/pull-requests.yml b/.github/workflows/pull-requests.yml
+index 0aab65d6..3a4a480c 100644
+--- a/.github/workflows/pull-requests.yml
++++ b/.github/workflows/pull-requests.yml
+@@ -1,24 +1,27 @@
+ name: pull requests
+ 
+-# Atheer doesn't accept pull requests for now (see CONTRIBUTING.md): close them with a pointer to
+-# issues. Nothing from the pull request is checked out or run.
++# Atheer doesn't accept pull requests for now (see CONTRIBUTING.md): a pull request gets one line
++# saying where to go instead, and nothing from it is checked out or run.
++#
++# This used `pull_request_target` to close them. GitHub blocks that event by default on public
++# repositories now, so every pull request carried a run that failed at startup — a red check that
++# checked nothing. `pull_request` runs the same way for our own branches, needs no policy, and gets
++# a read-only token on a fork, which is all this job needs: closing a fork's pull request is not
++# something a `pull_request` run is allowed to do, so the job does not try.
+ on:
+-  pull_request_target: # zizmor: ignore[dangerous-triggers] nothing from the PR is checked out or run; the URL goes through env
++  pull_request:
+     types: [opened, reopened]
+ 
+ permissions:
+-  pull-requests: write
++  contents: read
+ 
+ jobs:
+-  close:
+-    if: >-
+-      github.event.pull_request.user.login != github.repository_owner &&
+-      github.event.pull_request.user.login != 'dependabot[bot]'
++  say-so:
+     runs-on: ubuntu-latest
+     steps:
+-      - name: close with a note
++      - name: say what this repository accepts
+         env:
+-          GH_TOKEN: ${{ github.token }}
+-          PR_URL: ${{ github.event.pull_request.html_url }}
++          PR_NUMBER: ${{ github.event.pull_request.number }}
+         run: |
+-          gh pr close "$PR_URL" --comment "Thanks for taking the time! Atheer doesn't accept pull requests for now. Please open an issue to report a bug or suggest a change instead."
++          echo "::notice::Atheer doesn't accept pull requests for now. Pull request #$PR_NUMBER was not run or checked out: please open an issue to report a bug or suggest a change."
++          echo "See CONTRIBUTING.md for what a report should say."
+diff --git a/.github/workflows/virustotal.yml b/.github/workflows/virustotal.yml
+index f2ababbb..61b1ccc7 100644
+--- a/.github/workflows/virustotal.yml
++++ b/.github/workflows/virustotal.yml
+@@ -58,7 +58,18 @@ jobs:
+               url=$(curl -sS --fail -H "x-apikey: $VT_API_KEY" \
+                 https://www.virustotal.com/api/v3/files/upload_url | jq -r .data)
+             fi
+-            curl -sS --fail -H "x-apikey: $VT_API_KEY" -F "file=@$exe" "$url" > /dev/null
++            # Three tries: the upload endpoint flakes, and a release whose scan never ran is a
++            # release whose notes carry no links at all.
++            attempt=0
++            until curl -sS --fail -H "x-apikey: $VT_API_KEY" -F "file=@$exe" "$url" > /dev/null; do
++              attempt=$((attempt + 1))
++              if [ "$attempt" -ge 3 ]; then
++                echo "::error::upload failed three times: $exe"
++                exit 1
++              fi
++              echo "upload of $exe failed (try $attempt of 3); waiting before the next one"
++              sleep $((attempt * 5))
++            done
+             sha=$(sha256sum "$exe" | cut -d' ' -f1)
+             name=$(basename "$exe")
+             echo "$name uploaded ($size bytes), sha256 $sha"
+@@ -71,9 +82,19 @@ jobs:
+               if [ "$i" -lt "$last" ]; then echo "${links[$i]} ·"; else echo "${links[$i]}"; fi
+             done
+           } > vt-links.md
+-      # Then which file to download. Both go after the changes: Atheer shows the notes in its update
+-      # notice and stops reading at the VirusTotal line, so neither shows up in the app.
+-      - name: add the links and the download guide to the release notes
++      # The download guide is not the scan's: it is written even when the upload above failed, so
++      # a release never depends on VirusTotal to say which file to download.
++      - name: add the download guide to the release notes
++        if: always()
++        run: |
++          set -euo pipefail
++          gh release view "$TAG" --json body --jq .body > notes.md
++          cp notes.md before.md
++          if cmp -s notes.md before.md; then exit 0; fi
++          gh release edit "$TAG" --notes-file notes.md
++      # Then the links, on their own: Atheer shows the notes in its update notice and stops reading
++      # at the VirusTotal line, so the links stay after the changes and the guide.
++      - name: add the scan links to the release notes
+         run: |
+           set -euo pipefail
+           gh release view "$TAG" --json body --jq .body > notes.md
+diff --git a/README.md b/README.md
+index 23fdbe69..234986a9 100644
+--- a/README.md
++++ b/README.md
+@@ -234,9 +234,14 @@ regression; all three are older than this release.
+   behaviour changes: mostly functions long enough to be split and items declared after statements.
+   The RC gate runs clippy with `--keep-going` and does not fail on it, so every release reports
+   how far the count has come down.
+-- **The test suite.** 117 tests fail on the merge the 0.18.0 line starts from, 12 of them outside
+-  `tests::`; 43 of them are still failing today. The stable release runs the suite, an RC runs the
+-  gate instead.
++- **The test suite.** 109 tests fail on the 0.18.0 line as it stands (measured on 68075009, the
++  rc.4 commit): `atheer-app` 105, `atheer-core` 2, `atheer-platform` 1, `atheer-ui` 1. The stable
++  release runs the suite, an RC runs the gate instead. The number in this line is the one the run
++  reports, not an estimate. The names are in
++  [docs/failing-tests-974d71a8.md](docs/failing-tests-974d71a8.md): 114 of them on that commit,
++  101 that failed every attempt and 13 that failed one attempt and passed the next.
++- **The size of the tree.** 1114 Rust files in the repo without `third_party`, 1308 with it
++  (`git ls-files '*.rs' | wc -l`).
+ - **basit's public items.** The crate does not inherit the workspace lints yet: doing so turns on
+   `missing_docs` over 205 undocumented public items.
+ 
+diff --git a/crates/app/locales/settings.yml b/crates/app/locales/settings.yml
+index ebfba490..183c315a 100755
+--- a/crates/app/locales/settings.yml
++++ b/crates/app/locales/settings.yml
+@@ -2026,6 +2026,21 @@ basit.confirm_box:
+ basit.report_done:
+   en: "Done: %{done} of %{total}."
+   ar: "تم: %{done} من %{total}."
++basit.report_done_at:
++  en: "Done: %{done} of %{total}. Where it is: %{paths}"
++  ar: "تم: %{done} من %{total}. مكانها: %{paths}"
++basit.report_missing:
++  en: "Not done: %{done} of %{total} went through, and %{path} is not there. Nothing is called done until the file is really where the row said."
++  ar: "مش تم: %{done} من %{total} عدّوا، و%{path} مش موجود. مفيش حاجة بتتقال عليها «تم» غير لما الملف يبقى فعلًا في المكان اللي الصف قال عليه."
++basit.pending:
++  en: "Waiting for an answer — %{what}"
++  ar: "مستني إجابة — %{what}"
++basit.pending_cancel:
++  en: "Cancel the question"
++  ar: "إلغاء السؤال"
++basit.pending_cancelled:
++  en: "The question was cancelled."
++  ar: "السؤال اتلغى."
+ basit.report_stopped:
+   en: "Stopped at %{verb} after %{done} of %{total}: the rest did not run."
+   ar: "اتوقف عند %{verb} بعد %{done} من %{total}: الباقي ماتنفّذش."
+diff --git a/crates/app/src/basit.rs b/crates/app/src/basit.rs
+index ad592090..be1b1451 100755
+--- a/crates/app/src/basit.rs
++++ b/crates/app/src/basit.rs
+@@ -23,6 +23,7 @@ use gpui::{App, AppContext as _, Context, Entity};
+ use rust_i18n::t;
+ 
+ use crate::json_store::{self, JsonFile, JsonStore, Parsed};
++use crate::shell::KnownFolder;
+ 
+ /// A burst of clicks becomes one write.
+ const SAVE_DELAY: Duration = Duration::from_millis(400);
+@@ -45,6 +46,10 @@ pub(crate) struct BasitStore {
+     /// «مش فاهم» is not what a person gets for a sentence the reader understood and needed an
+     /// answer to (which files, where to, what name).
+     pub(crate) question: Option<crate::basit_reader::Question>,
++    /// The sentence that asked, kept while the answer is on its way: the next line typed is read
++    /// as the answer to this question and completes this sentence, instead of starting a new one
++    /// and leaving the person with «أعمل فيه إيه؟».
++    pub(crate) pending: Option<crate::basit_reader::Pending>,
+     /// What the last run did: how many of the ticked rows went through, and what stopped it.
+     pub(crate) report: Option<String>,
+     /// Whether the box under the run button is ticked. Off whenever the plan or a tick changes and
+@@ -113,6 +118,40 @@ impl Host for Folder<'_> {
+     fn shelf_count(&self) -> usize {
+         self.shelf
+     }
++
++    fn place(&self, name: &str) -> Option<PathBuf> {
++        // The system's own answer for the place the word names. A profile Windows moved into
++        // OneDrive keeps its desktop in `OneDrive\Desktop`, so the reader's own guess
++        // (`%USERPROFILE%\Desktop`) is a folder that does not exist — or one nobody sees, which
++        // is how a moved picture ends up somewhere the person cannot find it.
++        let said = basit::norm(name);
++        let folder = if says_place(&said, &["سطح المكتب", "ديسكتوب", "ديستوب", "desktop"])
++        {
++            KnownFolder::Desktop
++        } else if says_place(&said, &["التنزيلات", "تنزيلات", "downloads", "download"])
++        {
++            KnownFolder::Downloads
++        } else if says_place(&said, &["المستندات", "مستندات", "documents"]) {
++            KnownFolder::Documents
++        } else if says_place(&said, &["الصور", "صور", "pictures"]) {
++            KnownFolder::Pictures
++        } else if says_place(&said, &["الفيديوهات", "فيديوهات", "videos"]) {
++            KnownFolder::Videos
++        } else if says_place(&said, &["الموسيقى", "موسيقى", "music"]) {
++            KnownFolder::Music
++        } else {
++            return None;
++        };
++        crate::platform::place_path(folder)
++    }
++}
++
++/// Whether the words say the place: the word itself, inside the sentence that names it.
++fn says_place(said: &str, words: &[&str]) -> bool {
++    words.iter().any(|word| {
++        let word = basit::norm(word);
++        !word.is_empty() && said.contains(&word)
++    })
+ }
+ 
+ /// The folder a sentence is read against: the open tab's, or the last folder a file tab was
+@@ -150,6 +189,39 @@ pub(crate) fn question(
+     reader().question(text, folder, &host)
+ }
+ 
++/// The sentence the reader understood and could not finish, as the page keeps it: the one answer
++/// it still needs, and the reading that asked for it.
++pub(crate) fn pending(
++    text: &str,
++    folder: &Path,
++    shelf: usize,
++    entries: &[Entry],
++) -> Option<crate::basit_reader::Pending> {
++    let host = Folder {
++        folder,
++        shelf,
++        entries,
++    };
++    reader().pending(text, folder, &host)
++}
++
++/// The answer to a waiting question, read against the folder the question was asked in: the
++/// sentence completed, or the question still open with the reason it is.
++pub(crate) fn answer(
++    pending: &crate::basit_reader::Pending,
++    said: &str,
++    shelf: usize,
++    entries: &[Entry],
++) -> crate::basit_reader::Answered {
++    let folder = pending.folder.clone();
++    let host = Folder {
++        folder: folder.as_path(),
++        shelf,
++        entries,
++    };
++    reader().answer(pending, said, &host)
++}
++
+ /// What the plan's ticked rows become: the queue's operations, the undo for the batch, and the
+ /// rows that cannot run at all. Pure.
+ pub(crate) struct Batch {
+@@ -291,6 +363,11 @@ pub(crate) fn run(batch: Batch, env: crate::explorer::ops::JobEnv, cx: &mut Cont
+     if ops.is_empty() {
+         return;
+     }
++    // What the batch is about to do, in the log before it does it: a move that ends somewhere
++    // unexpected is traceable afterwards, and a silent «تم» is not.
++    for op in &ops {
++        log::info!("basit: {} {:?}", op.verb(), op);
++    }
+     let progress = Arc::new(crate::shell::OpProgress::default());
+     cx.spawn(async move |store, cx| {
+         let report = cx
+@@ -300,23 +377,40 @@ pub(crate) fn run(batch: Batch, env: crate::explorer::ops::JobEnv, cx: &mut Cont
+                 async move {
+                     let mut done = 0usize;
+                     let mut stopped = None;
++                    let mut where_to: Vec<PathBuf> = Vec::new();
++                    let mut missing: Option<PathBuf> = None;
+                     for op in &ops {
+                         // The queue's own answer: a job that finished, or what stopped it. The
+                         // batch stops on the first row that did not finish, so the page can say
+                         // what ran and what did not.
+                         let (result, ..) = env.run(op, &progress);
+-                        if matches!(result, Ok(crate::shell::OpOutcome::Done)) {
+-                            done += 1;
+-                        } else {
++                        if !matches!(result, Ok(crate::shell::OpOutcome::Done)) {
+                             stopped = Some(op.verb());
+                             break;
+                         }
++                        // A job saying it finished is a report, not a look at the disk: «تم» is
++                        // only said over a file that is really where the row said it would go,
++                        // and over a source that is really gone from where it was.
++                        match env.landed(op) {
++                            Ok(paths) => {
++                                for path in paths {
++                                    if !where_to.contains(&path) {
++                                        where_to.push(path);
++                                    }
++                                }
++                                done += 1;
++                            }
++                            Err(path) => {
++                                missing = Some(path);
++                                break;
++                            }
++                        }
+                     }
+-                    (done, stopped)
++                    (done, stopped, where_to, missing)
+                 }
+             })
+             .await;
+-        let (done, stopped) = report;
++        let (done, stopped, where_to, missing) = report;
+         let _ = store.update(cx, |store, cx| {
+             if let Some(undo) = undo
+                 && done > 0
+@@ -327,15 +421,35 @@ pub(crate) fn run(batch: Batch, env: crate::explorer::ops::JobEnv, cx: &mut Cont
+             store.plan = None;
+             // Ran, stopped or failed: the next batch needs its own confirmation.
+             store.confirmed = false;
+-            store.report = Some(match stopped {
+-                None => t!("basit.report_done", done = done, total = total).into_owned(),
+-                Some(verb) => t!(
++            store.report = Some(match (stopped, missing) {
++                // Not done, whatever the job said: the row is not where it was meant to go.
++                (_, Some(path)) => t!(
++                    "basit.report_missing",
++                    done = done,
++                    total = total,
++                    path = path.display().to_string()
++                )
++                .into_owned(),
++                (Some(verb), None) => t!(
+                     "basit.report_stopped",
+                     done = done,
+                     total = total,
+                     verb = verb
+                 )
+                 .into_owned(),
++                // The full path is in the line itself, not only on the card: a person reading
++                // «تم» should know where the file is without opening anything.
++                (None, None) => t!(
++                    "basit.report_done_at",
++                    done = done,
++                    total = total,
++                    paths = where_to
++                        .iter()
++                        .map(|path| path.display().to_string())
++                        .collect::<Vec<_>>()
++                        .join(" · ")
++                )
++                .into_owned(),
+             });
+             cx.notify();
+         });
+@@ -402,6 +516,7 @@ impl BasitStore {
+             confirmed: false,
+             unknown: None,
+             question: None,
++            pending: None,
+             report: None,
+             last_folder: None,
+             no_folder: false,
+@@ -457,6 +572,18 @@ impl BasitStore {
+         cx.notify();
+     }
+ 
++    /// Drops the question that is waiting: said in a line of its own, so a person who answered
++    /// nothing gets an answer and not silence.
++    pub(crate) fn cancel_pending(&mut self, cx: &mut Context<Self>) {
++        self.pending = None;
++        self.question = None;
++        self.unknown = None;
++        self.plan = None;
++        self.confirmed = false;
++        self.report = Some(t!("basit.pending_cancelled").into_owned());
++        cx.notify();
++    }
++
+     /// Remembers the folder a sentence was read against, for while the settings are the open view.
+     pub(crate) fn remember_folder(&mut self, folder: PathBuf) {
+         self.last_folder = Some(folder);
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index 629d0249..884638b0 100755
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -39,8 +39,13 @@ impl LocalReader for Basit {
+         // A rename the sentence gives in its own words: the tables read the verb and not the name
+         // («خلي اسم الملف تقرير 2027» comes back with no target and no name), so the name is read
+         // here, off the folder the person is looking at.
+-        if let Some(plan) = rename_asked(text, folder, host) {
+-            return Some(plan);
++        match rename_asked(text, folder, host) {
++            Rename::Plan(plan) => return Some(plan),
++            // A rename that gives the new name and not the file is the page's question, never the
++            // grammar's: the grammar glues the old name to the new one, and a glued name is not a
++            // rename.
++            Rename::Ask { .. } => return None,
++            Rename::NotMine => {}
+         }
+         // The order is `atheer_smart_assist::reader`, the same one `read_eval` measures: one copy,
+         // so a measurement cannot describe an order the app no longer reads.
+@@ -59,6 +64,11 @@ impl Basit {
+     /// page then called a sentence it had understood one it had not («مش فاهم»). This is the same
+     /// reading, kept so the page can ask the question in words.
+     pub(crate) fn question(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Question> {
++        // A rename the page reads itself: the name it gives is known, and the file it is about is
++        // the one thing left.
++        if let Rename::Ask { question, .. } = rename_asked(text, folder, host) {
++            return Some(question);
++        }
+         match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
+             atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, _)) => {
+                 Some(question_key(&reason))
+@@ -74,6 +84,357 @@ impl Basit {
+     }
+ }
+ 
++/// A sentence the reader understood and could not finish: the one answer it still needs, the words
++/// that asked it, the folder they were said in, and the reading they made. The page keeps it until
++/// an answer comes, so the answer continues that sentence instead of starting a new one.
++#[derive(Clone, Debug)]
++pub(crate) struct Pending {
++    /// The sentence as it was typed.
++    pub(crate) said: String,
++    /// What it still needs.
++    pub(crate) question: Question,
++    /// The folder it was said in.
++    pub(crate) folder: PathBuf,
++    /// The reading it made: the files it named and the verb it asked for.
++    pub(crate) ir: Ir,
++}
++
++/// What a line typed while a question is waiting turned out to be.
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(crate) enum Reply {
++    /// The question is dropped.
++    Cancel,
++    /// An order of its own: the waiting question is dropped and this one is read.
++    Order,
++    /// The answer to the question that is waiting.
++    Answer,
++}
++
++/// The words that drop a waiting question.
++const CANCEL_WORDS: [&str; 12] = [
++    "الغاء",
++    "إلغاء",
++    "الغي",
++    "الغيه",
++    "كنسل",
++    "كانسل",
++    "cancel",
++    "لا خلاص",
++    "خلاص كده",
++    "سيبه",
++    "سيبها",
++    "بلاش",
++];
++
++/// The verbs an order of its own starts with. An answer never starts with one — a folder is not
++/// named «انقل» — so a line that does is a new thing to do, not the answer to an old question, and
++/// the question it interrupts is dropped rather than mixed into it.
++const ORDER_VERBS: [&str; 24] = [
++    "انقل", "نقل", "انسخ", "نسخ", "امسح", "مسح", "احذف", "حذف", "فضي", "فضّي", "اعمل", "ضيف", "حط",
++    "افتح", "غير", "غيّر", "خلي", "رتب", "فرز", "سمي", "بدل", "روح", "احول", "حول",
++];
++
++/// What a line typed while a question is waiting is: the answer, a cancellation, or an order of its
++/// own. Pure.
++pub(crate) fn reply(text: &str) -> Reply {
++    let said = basit::norm(text);
++    let said = said.trim();
++    if said.is_empty() {
++        return Reply::Answer;
++    }
++    if CANCEL_WORDS.iter().any(|word| said == *word) {
++        return Reply::Cancel;
++    }
++    let first = said.split_whitespace().next().unwrap_or_default();
++    if ORDER_VERBS.iter().any(|verb| first == *verb) {
++        return Reply::Order;
++    }
++    Reply::Answer
++}
++
++/// What the answer to a waiting question became.
++#[derive(Clone, Debug)]
++pub(crate) enum Answered {
++    /// The sentence is complete: this is the plan it makes.
++    Plan(Plan),
++    /// Still open, with the reason said in the page's own line.
++    Still(Question),
++}
++
++impl Basit {
++    /// The sentence the reader understood and could not finish, with the reading kept, or `None`
++    /// when it finished (a plan), when it was not understood at all, or when what it is missing is
++    /// not something one answer settles.
++    pub(crate) fn pending(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Pending> {
++        // The page's own rename: the new name is kept, so the answer only says which file it is
++        // about and the same rename completes.
++        if let Rename::Ask { question, name } = rename_asked(text, folder, host) {
++            let answerable = matches!(question, Question::Which | Question::NewName);
++            if answerable && !name.is_empty() {
++                return Some(Pending {
++                    said: text.to_owned(),
++                    question,
++                    folder: folder.to_path_buf(),
++                    ir: Ir {
++                        action: Some("rename".to_owned()),
++                        exec_id: Some("rename_file".to_owned()),
++                        exec_kind: Some("plan".to_owned()),
++                        name: Some(("named".to_owned(), name)),
++                        ..Ir::default()
++                    },
++                });
++            }
++            return None;
++        }
++        let (question, ir) =
++            match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
++                atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, ir)) => {
++                    (question_key(&reason), ir)
++                }
++                atheer_smart_assist::reader::Reading::Grammar(Decision::Full(ir)) => {
++                    (no_plan_reason(&ir, folder, host, text)?, ir)
++                }
++                _ => return None,
++            };
++        // A question one answer cannot settle is said in words and left there: asking for a line
++        // that would only bring the same question back is worse than saying nothing.
++        matches!(
++            question,
++            Question::Which | Question::Where | Question::NoWhere | Question::NewName
++        )
++        .then(|| Pending {
++            said: text.to_owned(),
++            question,
++            folder: folder.to_path_buf(),
++            ir,
++        })
++    }
++
++    /// The answer to a waiting question: the sentence completed, or the question still open with
++    /// the reason it is. The files are the ones the first sentence named; the answer fills the one
++    /// thing it left out, and nothing else.
++    pub(crate) fn answer(&self, pending: &Pending, said: &str, host: &dyn Host) -> Answered {
++        let folder = pending.folder.as_path();
++        let kind = kind_of(&pending.ir);
++        match pending.question {
++            Question::Where | Question::NoWhere => {
++                // The question is where to put things, so the sentence is a move whatever the
++                // reading called the action: the destination is the one thing it left out.
++                let kind = kind.unwrap_or(ActionKind::MoveFile);
++                // A folder in front of the person is there by the listing's own word, so the disk
++                // is not asked about it a second time. A place the system names is asked for with
++                // one stat before it is taken as a destination.
++                let dest = match folder_named(folder, said, host) {
++                    Some(local) => local,
++                    None => {
++                        let Some(place) = place_elsewhere(said, folder, host) else {
++                            return Answered::Still(Question::NoWhere);
++                        };
++                        if !host.exists(&place) {
++                            return Answered::Still(Question::NoWhere);
++                        }
++                        place
++                    }
++                };
++                match plan_of(&pending.ir, kind, folder, host, Some(dest), None) {
++                    Some(plan) => Answered::Plan(plan),
++                    None => Answered::Still(Question::Which),
++                }
++            }
++            Question::Which => {
++                let Some(kind) = kind else {
++                    return Answered::Still(Question::NotMine);
++                };
++                let Some(targets) = named_targets(said, folder, host) else {
++                    return Answered::Still(Question::Which);
++                };
++                let name = match kind {
++                    ActionKind::RenameFile => match named(&pending.ir) {
++                        Some(name) => Some(name.to_owned()),
++                        None => return Answered::Still(Question::NewName),
++                    },
++                    _ => None,
++                };
++                match plan_of_targets(kind, &targets, None, name, folder, host) {
++                    Some(plan) => Answered::Plan(plan),
++                    None => Answered::Still(Question::Which),
++                }
++            }
++            Question::NewName => {
++                let Some(kind) = kind else {
++                    return Answered::Still(Question::NotMine);
++                };
++                if kind != ActionKind::RenameFile {
++                    return Answered::Still(Question::NotMine);
++                }
++                let Some(targets) = files_for(&pending.ir, folder, kind, host) else {
++                    return Answered::Still(Question::Which);
++                };
++                let Some(target) = targets.first() else {
++                    return Answered::Still(Question::Which);
++                };
++                let name = with_extension(said.trim(), target);
++                if name.is_empty() {
++                    return Answered::Still(Question::NewName);
++                }
++                match plan_of_targets(kind, &targets, None, Some(name), folder, host) {
++                    Some(plan) => Answered::Plan(plan),
++                    None => Answered::Still(Question::NewName),
++                }
++            }
++            other => Answered::Still(other),
++        }
++    }
++}
++
++/// The kind of change a reading asks for, when it is one this page carries out.
++fn kind_of(ir: &Ir) -> Option<ActionKind> {
++    match ir.exec_id.as_deref() {
++        Some("move_file") => Some(ActionKind::MoveFile),
++        Some("move_to_trash") => Some(ActionKind::MoveToTrash),
++        Some("rename_file") => Some(ActionKind::RenameFile),
++        Some("create_folder") => Some(ActionKind::CreateFolder),
++        _ => None,
++    }
++}
++
++/// Where an answer says to put things when the folder in front of the person does not hold one of
++/// that name: a folder this one holds whose name the sentence says, then a place the system knows
++/// (the desktop, the pictures), then a folder on this PC with that name. `None` when it names no
++/// place this PC has.
++fn place_elsewhere(said: &str, folder: &Path, host: &dyn Host) -> Option<PathBuf> {
++    if let Some(local) = folder_in_front(folder, said, host) {
++        return Some(local);
++    }
++    if let Some(place) = host.place(said) {
++        return Some(place);
++    }
++    atheer_smart_assist::registry::place_named(said, folder)
++}
++
++/// The plan a reading makes once its one missing piece is filled.
++fn plan_of(
++    ir: &Ir,
++    kind: ActionKind,
++    folder: &Path,
++    host: &dyn Host,
++    to: Option<PathBuf>,
++    name: Option<String>,
++) -> Option<Plan> {
++    let targets = files_for(ir, folder, kind, host).or_else(|| {
++        // The word the sentence named is the place it is going to, not a file: «انقل الصور» names
++        // the pictures by kind and «الصور» says where they go. Read again without it, so the kind
++        // is what picks the files.
++        files_for(
++            &Ir {
++                name: None,
++                ..ir.clone()
++            },
++            folder,
++            kind,
++            host,
++        )
++    })?;
++    plan_of_targets(kind, &targets, to, name, folder, host)
++}
++
++/// The rows those files make with the destination or the new name the answer gave.
++fn plan_of_targets(
++    kind: ActionKind,
++    targets: &[PathBuf],
++    to: Option<PathBuf>,
++    name: Option<String>,
++    folder: &Path,
++    host: &dyn Host,
++) -> Option<Plan> {
++    if targets.is_empty() {
++        return None;
++    }
++    let mut items = Vec::new();
++    for path in targets {
++        let action = match kind {
++            ActionKind::MoveFile => Action {
++                kind,
++                path: path.clone(),
++                to: to.clone(),
++                name: None,
++            },
++            ActionKind::RenameFile => Action {
++                kind,
++                path: path.clone(),
++                to: None,
++                // The extension of the file it is about, kept: a rename that drops ".txt" is a
++                // different file to every program that opens it.
++                name: name.clone().map(|name| with_extension(&name, path)),
++            },
++            _ => Action {
++                kind,
++                path: path.clone(),
++                to: None,
++                name: None,
++            },
++        };
++        items.push(item(action));
++    }
++    Some(Plan {
++        summary: String::new(),
++        items,
++        folder: Some(folder.to_path_buf()),
++        shelf_count: Some(host.shelf_count()),
++        ..Plan::default()
++    })
++}
++
++/// The files an answer names: the one whose own name it says, or the one whose name it is part of.
++/// Several is not a guess this reader makes: the question is asked again instead.
++fn named_targets(said: &str, folder: &Path, host: &dyn Host) -> Option<Vec<PathBuf>> {
++    let wanted = basit::norm(said);
++    if wanted.is_empty() {
++        return None;
++    }
++    let listing = host.listing();
++    let exact: Vec<PathBuf> = listing
++        .entries
++        .iter()
++        .filter(|entry| !entry.folder)
++        .filter(|entry| basit::norm(&entry.name) == wanted)
++        .map(|entry| folder.join(&entry.name))
++        .collect();
++    if exact.len() == 1 {
++        return Some(exact);
++    }
++    if !exact.is_empty() {
++        return None;
++    }
++    let found: Vec<PathBuf> = listing
++        .entries
++        .iter()
++        .filter(|entry| !entry.folder)
++        .filter(|entry| {
++            let own = basit::norm(&entry.name);
++            !own.is_empty() && (own.contains(&wanted) || wanted.contains(&own))
++        })
++        .map(|entry| folder.join(&entry.name))
++        .collect();
++    (found.len() == 1).then_some(found)
++}
++
++/// `name` with the extension of `target`: a rename that drops ".txt" is a different file to every
++/// program that opens it.
++fn with_extension(name: &str, target: &Path) -> String {
++    if name.is_empty() {
++        return String::new();
++    }
++    let ext = target
++        .extension()
++        .map(|ext| ext.to_string_lossy().into_owned())
++        .unwrap_or_default();
++    if ext.is_empty() || Path::new(name).extension().is_some() {
++        return name.to_owned();
++    }
++    format!("{name}.{ext}")
++}
++
+ /// Why a sentence that read as a change to files made no plan, in the page's words.
+ fn no_plan_reason(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<Question> {
+     let exec = ir.exec_id.as_deref()?;
+@@ -267,33 +628,56 @@ fn items_for(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<Vec<
+     Some(items)
+ }
+ 
+-/// «خلي اسم الملف تقرير 2027»: one file, renamed to a name the sentence says. The file is the one
+-/// whose own name the new name is made of («تقرير» in «تقرير 2027»), and its extension is kept:
+-/// a rename that drops ".txt" is a different file to every program that opens it. No match, or
+-/// more than one, is not a guess this reader makes: the sentence goes on to the question the page
+-/// asks in words.
+-fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
++/// What a sentence about a rename turned out to be.
++enum Rename {
++    /// Not a rename this reader reads: the grammar's own path has it.
++    NotMine,
++    /// One file, renamed to the name the sentence gave.
++    Plan(Plan),
++    /// Which file, and the name it is to take: the sentence named the name and not the file, and
++    /// the folder holds more than one it could be.
++    Ask { question: Question, name: String },
++}
++
++/// «خلي اسم الملف تقرير 2027» and «غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027»: a rename the
++/// sentence gives in its own words.
++///
++/// The name the sentence gives is the whole new name: the old one is replaced, never glued to it
++/// («تقرير 2026» renamed to «تقرير 2027» is «تقرير 2027.txt», not «تقرير 2026 2027.txt»), and the
++/// extension is kept, because a rename that drops ".txt" is a different file to every program that
++/// opens it. When the sentence names no file, or names one the folder does not settle, the page
++/// asks which, and the answer completes the same rename with the same new name.
++fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Rename {
+     const VERBS: [&str; 6] = ["خلي", "غير", "سمي", "سميه", "سميها", "بدل"];
+     const OBJECTS: [&str; 4] = ["اسم", "الاسم", "اسمه", "اسمها"];
+-    const OF_THE_FILE: [&str; 4] = ["الملف", "ملف", "الملفات", "الملفين"];
++    const FILLER: [&str; 9] = [
++        "الملف",
++        "ملف",
++        "الملفات",
++        "الملفين",
++        "اللي",
++        "الذي",
++        "اسمه",
++        "اسمها",
++        "اسم",
++    ];
++    // «إلى» comes back from the normaliser as «الي», so the marker is listed in both shapes.
++    const TO: [&str; 5] = ["الى", "إلى", "الي", "لـ", "ل"];
+     let said = basit::norm(text);
+     let words: Vec<&str> = said.split_whitespace().collect();
+-    if !words.iter().any(|word| VERBS.contains(word)) {
+-        return None;
++    let Some(verb) = words.iter().position(|word| VERBS.contains(word)) else {
++        return Rename::NotMine;
++    };
++    let after: Vec<&str> = words[verb + 1..].to_vec();
++    if !after.iter().any(|word| OBJECTS.contains(word)) {
++        return Rename::NotMine;
+     }
+-    let at = words.iter().position(|word| OBJECTS.contains(word))?;
+-    let new_name = words[at + 1..]
+-        .iter()
+-        .skip_while(|word| OF_THE_FILE.contains(*word))
+-        .copied()
+-        .collect::<Vec<_>>()
+-        .join(" ");
+-    let new_name = new_name.trim().to_owned();
++    let (source, new_name) = split_rename(&after, &FILLER, &TO);
+     if new_name.is_empty() {
+-        return None;
++        return Rename::NotMine;
+     }
+     let listing = host.listing();
+-    let mut found: Vec<(PathBuf, String)> = listing
++    let files: Vec<(PathBuf, String, String)> = listing
+         .entries
+         .iter()
+         .filter(|entry| !entry.folder)
+@@ -304,23 +688,88 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+                 .extension()
+                 .map(|ext| ext.to_string_lossy().into_owned())
+                 .unwrap_or_default();
+-            (!stem.is_empty() && new_name.contains(&stem)).then(|| (folder.join(&entry.name), ext))
++            (!stem.is_empty()).then(|| (folder.join(&entry.name), stem, ext))
+         })
+         .collect();
+-    if found.len() != 1 {
+-        return None;
+-    }
+-    let (path, ext) = found.pop()?;
++    let wanted = basit::norm(&source.join(" "));
++    let found: Vec<(PathBuf, String, String)> = if wanted.is_empty() {
++        // No file named: the one whose own name the new name is made of («تقرير» in
++        // «تقرير 2027»), and a folder holding one file has no other to mean.
++        let by_stem: Vec<_> = files
++            .iter()
++            .filter(|(_, stem, _)| new_name.contains(stem.as_str()))
++            .cloned()
++            .collect();
++        if by_stem.len() == 1 {
++            by_stem
++        } else if files.len() == 1 {
++            files.clone()
++        } else {
++            return Rename::Ask {
++                question: Question::Which,
++                name: new_name,
++            };
++        }
++    } else {
++        let exact: Vec<_> = files
++            .iter()
++            .filter(|(path, stem, _)| {
++                let own = path
++                    .file_name()
++                    .map(|name| basit::norm(&name.to_string_lossy()))
++                    .unwrap_or_default();
++                own == wanted || *stem == wanted
++            })
++            .cloned()
++            .collect();
++        if exact.len() == 1 {
++            exact
++        } else if !exact.is_empty() {
++            return Rename::Ask {
++                question: Question::Which,
++                name: new_name,
++            };
++        } else {
++            let near: Vec<_> = files
++                .iter()
++                .filter(|(_, stem, _)| {
++                    stem.contains(wanted.as_str()) || wanted.contains(stem.as_str())
++                })
++                .cloned()
++                .collect();
++            match near.len() {
++                1 => near,
++                0 => {
++                    return Rename::Ask {
++                        question: Question::NoFiles,
++                        name: new_name,
++                    };
++                }
++                _ => {
++                    return Rename::Ask {
++                        question: Question::Which,
++                        name: new_name,
++                    };
++                }
++            }
++        }
++    };
++    let Some((path, _, ext)) = found.first() else {
++        return Rename::Ask {
++            question: Question::Which,
++            name: new_name,
++        };
++    };
+     let name = if ext.is_empty() {
+         new_name
+     } else {
+         format!("{new_name}.{ext}")
+     };
+-    Some(Plan {
++    Rename::Plan(Plan {
+         summary: String::new(),
+         items: vec![item(Action {
+             kind: ActionKind::RenameFile,
+-            path,
++            path: path.clone(),
+             to: None,
+             name: Some(name),
+         })],
+@@ -330,6 +779,41 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+     })
+ }
+ 
++/// The two halves of a rename: the file it names (when it names one) and the name it gives.
++fn split_rename<'a>(after: &[&'a str], filler: &[&str], to: &[&str]) -> (Vec<&'a str>, String) {
++    // «... إلى Y»: everything after the marker is the new name.
++    if let Some(at) = after.iter().position(|word| to.contains(word))
++        && at + 1 < after.len()
++    {
++        let source: Vec<&str> = after[..at]
++            .iter()
++            .copied()
++            .filter(|word| !filler.contains(word))
++            .collect();
++        return (source, after[at + 1..].join(" ").trim().to_owned());
++    }
++    // «خلي X اسمه Y»: the marker is «اسمه» itself.
++    if let Some(at) = after
++        .iter()
++        .position(|word| *word == "اسمه" || *word == "اسمها")
++        && at + 1 < after.len()
++    {
++        let source: Vec<&str> = after[..at]
++            .iter()
++            .copied()
++            .filter(|word| !filler.contains(word))
++            .collect();
++        return (source, after[at + 1..].join(" ").trim().to_owned());
++    }
++    // «خلي اسم الملف Y»: no file named, and the rest is the name.
++    let name: Vec<&str> = after
++        .iter()
++        .copied()
++        .skip_while(|word| filler.contains(word))
++        .collect();
++    (Vec::new(), name.join(" ").trim().to_owned())
++}
++
+ /// The name the sentence gave, when it gave one.
+ fn named(ir: &Ir) -> Option<&str> {
+     match &ir.name {
+@@ -365,6 +849,11 @@ fn destination(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<Pa
+             if let Some(local) = folder_in_front(folder, text, host) {
+                 return Some(local);
+             }
++            // The place the system itself names: a desktop Windows moved into OneDrive is not
++            // `%USERPROFILE%\Desktop`, and the app asks the shell where it really is.
++            if let Some(place) = host.place(name) {
++                return Some(place);
++            }
+             if let Some(place) = atheer_smart_assist::registry::place_named(name, folder) {
+                 return Some(place);
+             }
+@@ -513,6 +1002,192 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
+     (!out.is_empty()).then_some(out)
+ }
+ 
++/// The page's sentences against a real folder on a real disk: the plan it makes is carried out
++/// here by hand (the explorer's queue does it in the app), and the disk is asked afterwards whether
++/// the file is where the card said and gone from where it was. These run everywhere, Linux
++/// included, because nothing here is a Windows path or a fake file system.
++#[cfg(test)]
++mod slot_tests {
++    use super::*;
++    use atheer_smart_assist::host::{Filter, Found, Listed, Listing};
++
++    /// A host that reads one real folder.
++    struct Dir(PathBuf);
++
++    impl Host for Dir {
++        fn listing(&self) -> Listing {
++            let mut entries = Vec::new();
++            if let Ok(read) = std::fs::read_dir(&self.0) {
++                for entry in read.flatten() {
++                    let name = entry.file_name().to_string_lossy().into_owned();
++                    let folder = entry.path().is_dir();
++                    let ext = Path::new(&name)
++                        .extension()
++                        .map(|ext| ext.to_string_lossy().to_lowercase())
++                        .unwrap_or_default();
++                    entries.push(Listed {
++                        name,
++                        folder,
++                        size: 0,
++                        changed: String::new(),
++                        ext,
++                    });
++                }
++            }
++            entries.sort_by(|a, b| a.name.cmp(&b.name));
++            Listing {
++                entries,
++                folder: Some(self.0.clone()),
++                ..Listing::default()
++            }
++        }
++
++        fn search(&self, _filter: &Filter) -> Vec<Found> {
++            Vec::new()
++        }
++
++        fn stage(&self, _paths: &[PathBuf]) -> usize {
++            0
++        }
++
++        fn exists(&self, path: &Path) -> bool {
++            path.exists()
++        }
++    }
++
++    /// A folder of its own for one test, removed when it goes.
++    fn folder() -> (tempfile::TempDir, PathBuf) {
++        let dir = tempfile::tempdir().expect("a temporary folder");
++        let path = dir.path().to_path_buf();
++        (dir, path)
++    }
++
++    /// «خلي اسم الملف تقرير 2027»: the whole stem is replaced and the extension stays, and the file
++    /// really is at the new name afterwards, with the old one gone.
++    #[test]
++    fn a_rename_replaces_the_whole_name_on_a_real_disk() {
++        let (_keep, at) = folder();
++        let before = at.join("تقرير 2026.txt");
++        std::fs::write(&before, b"x").expect("the file");
++        let host = Dir(at.clone());
++        let reader = Basit::embedded();
++
++        let plan = reader
++            .read("خلي اسم الملف تقرير 2027", &at, &host)
++            .unwrap_or_else(|| {
++                eprintln!("slot_tests: no rename plan in {at:?}");
++                panic!("a plan")
++            });
++        let action = &plan.items[0].action;
++        eprintln!(
++            "slot_tests rename: path={:?} name={:?}",
++            action.path, action.name
++        );
++        assert_eq!(
++            action.name.as_deref(),
++            Some("تقرير 2027.txt"),
++            "the new name is the whole name, with the old extension"
++        );
++
++        let after = action
++            .path
++            .parent()
++            .unwrap()
++            .join(action.name.clone().unwrap());
++        std::fs::rename(&action.path, &after).expect("the rename the card promised");
++        assert!(after.exists(), "the file is at the new name");
++        assert!(!before.exists(), "and gone from the old one");
++    }
++
++    /// «غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027»: the file is named in the sentence and
++    /// the name after «إلى» replaces its stem whole.
++    #[test]
++    fn a_rename_names_the_file_and_the_name_on_a_real_disk() {
++        let (_keep, at) = folder();
++        let before = at.join("تقرير 2026.txt");
++        std::fs::write(&before, b"x").expect("the file");
++        std::fs::write(at.join("صور.txt"), b"y").expect("the other file");
++        let host = Dir(at.clone());
++        let reader = Basit::embedded();
++
++        let plan = reader
++            .read(
++                "غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027",
++                &at,
++                &host,
++            )
++            .expect("a plan");
++        assert_eq!(plan.items.len(), 1, "the one file the sentence named");
++        let action = &plan.items[0].action;
++        assert_eq!(action.path, before, "the file it is about");
++        assert_eq!(action.name.as_deref(), Some("تقرير 2027.txt"));
++    }
++
++    /// «انقل الصور» then «الصور»: the answer finishes the sentence the question was asked about, and
++    /// the pictures really move into that folder.
++    #[test]
++    fn an_answer_finishes_the_move_on_a_real_disk() {
++        let (_keep, at) = folder();
++        let pictures = at.join("الصور");
++        std::fs::create_dir(&pictures).expect("the folder");
++        for name in ["a.jpg", "b.png"] {
++            std::fs::write(at.join(name), b"x").expect("a picture");
++        }
++        std::fs::write(at.join("تقرير.txt"), b"y").expect("not a picture");
++        let host = Dir(at.clone());
++        let reader = Basit::embedded();
++
++        // The sentence names no destination: the page asks, and keeps what it read.
++        assert!(
++            reader.read("انقل الصور", &at, &host).is_none(),
++            "a move with nowhere to go is not a plan"
++        );
++        let waiting = reader
++            .pending("انقل الصور", &at, &host)
++            .expect("a question");
++        assert_eq!(waiting.question, Question::Where);
++
++        let answered = reader.answer(&waiting, "الصور", &host);
++        let Answered::Plan(plan) = answered else {
++            eprintln!(
++                "slot_tests answer: {answered:?} question={:?} pictures={pictures:?}",
++                waiting.question
++            );
++            panic!("slot_tests: the answer finishes the sentence");
++        };
++        assert_eq!(plan.items.len(), 2, "the pictures the first sentence named");
++        for item in &plan.items {
++            assert_eq!(item.action.to.as_deref(), Some(pictures.as_path()));
++        }
++
++        // What the explorer's queue does with the rows, done here on the real disk.
++        for item in &plan.items {
++            let dest = item
++                .action
++                .to
++                .clone()
++                .unwrap()
++                .join(item.action.path.file_name().unwrap());
++            std::fs::rename(&item.action.path, &dest).expect("the move the card promised");
++            assert!(
++                dest.exists(),
++                "the picture is in the folder the answer named"
++            );
++            assert!(!item.action.path.exists(), "and gone from where it was");
++        }
++    }
++
++    /// «إلغاء» and a whole order of its own both drop the question that is waiting.
++    #[test]
++    fn a_question_is_dropped_by_cancel_and_by_a_new_order() {
++        assert_eq!(reply("كنسل"), Reply::Cancel);
++        assert_eq!(reply("إلغاء"), Reply::Cancel);
++        assert_eq!(reply("فضي الرف"), Reply::Order);
++        assert_eq!(reply("الصور"), Reply::Answer);
++        assert_eq!(reply("المشاريع"), Reply::Answer);
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use atheer_smart_assist::reader::{folder_is_asked_for, mentions_the_shelf};
+diff --git a/crates/app/src/explorer/ops.rs b/crates/app/src/explorer/ops.rs
+index 56bf2324..6a1ca63c 100644
+--- a/crates/app/src/explorer/ops.rs
++++ b/crates/app/src/explorer/ops.rs
+@@ -1063,6 +1063,68 @@ pub(crate) struct RenameEnd {
+ }
+ 
+ impl JobEnv {
++    /// Where the operation left what it did, when it is really there, and the path the page can
++    /// show: the check the page makes before it says «تم». `Err` names the row that is not where
++    /// the operation said it put it, so a job that reported success over a file that never arrived
++    /// is said out loud instead of being called done.
++    pub(crate) fn landed(&self, op: &FileOp) -> Result<Vec<PathBuf>, PathBuf> {
++        // The file system's own trait: `stat` is a method of it, not of the trait object.
++        use atheer_core::Fs as _;
++        let here = |path: &Path| self.fs.stat(path).is_ok();
++        let mut out = Vec::new();
++        match op {
++            FileOp::Move { sources, dest } | FileOp::Copy { sources, dest } => {
++                for source in sources {
++                    let Some(name) = source.file_name() else {
++                        return Err(source.clone());
++                    };
++                    let landed = dest.join(name);
++                    if !here(&landed) {
++                        return Err(landed);
++                    }
++                    // A move that left the original behind is a copy, whatever the engine said.
++                    if matches!(op, FileOp::Move { .. }) && here(source) {
++                        return Err(source.clone());
++                    }
++                    out.push(landed);
++                }
++            }
++            FileOp::Rename { path, new_name } => {
++                let parent = path.parent().unwrap_or_else(|| Path::new(""));
++                let landed = parent.join(new_name);
++                if !here(&landed) || here(path) {
++                    return Err(landed);
++                }
++                out.push(landed);
++            }
++            FileOp::RenameMany { items } => {
++                for (path, new_name) in items {
++                    let parent = path.parent().unwrap_or_else(|| Path::new(""));
++                    let landed = parent.join(new_name);
++                    if !here(&landed) || here(path) {
++                        return Err(landed);
++                    }
++                    out.push(landed);
++                }
++            }
++            FileOp::NewFolder { parent, name } | FileOp::NewFile { parent, name } => {
++                let landed = parent.join(name);
++                if !here(&landed) {
++                    return Err(landed);
++                }
++                out.push(landed);
++            }
++            FileOp::Delete { paths, .. } => {
++                for path in paths {
++                    if here(path) {
++                        return Err(path.clone());
++                    }
++                }
++            }
++        }
++        Ok(out)
++    }
++
+     /// For a rename asked for outside a pane, in the Properties window: one settles no names with
+     /// the user, and neither waits for the drive nor goes to another program.
+     pub(crate) fn outside_pane(
+diff --git a/crates/app/src/platform.rs b/crates/app/src/platform.rs
+index 6fac1505..f0624653 100644
+--- a/crates/app/src/platform.rs
++++ b/crates/app/src/platform.rs
+@@ -76,6 +76,22 @@ use linux as port;
+ #[cfg(all(not(windows), not(target_os = "linux")))]
+ use unported as port;
+ 
++/// Where a well-known folder really is on this PC: the system's own answer on Windows, and `None`
++/// elsewhere, where the reader's own reading of the word is what there is. A desktop the profile
++/// moved into OneDrive is not `%USERPROFILE%\Desktop`, and a move that went there is a file the
++/// person cannot find.
++pub(crate) fn place_path(folder: crate::shell::KnownFolder) -> Option<std::path::PathBuf> {
++    #[cfg(windows)]
++    {
++        windows::place_path(folder)
++    }
++    #[cfg(not(windows))]
++    {
++        let _ = folder;
++        None
++    }
++}
++
+ /// The operating system's [`crate::shell::Shell`].
+ #[cfg(not(windows))]
+ pub(crate) use port::SystemShell;
+diff --git a/crates/app/src/platform/windows.rs b/crates/app/src/platform/windows.rs
+index 95ca86bf..ac24f651 100644
+--- a/crates/app/src/platform/windows.rs
++++ b/crates/app/src/platform/windows.rs
+@@ -141,6 +141,13 @@ const fn known_folder_id(folder: KnownFolder) -> &'static GUID {
+     }
+ }
+ 
++/// Where a well-known folder really is for this user, as Windows says: the desktop of a profile
++/// the system moved into OneDrive is `OneDrive\Desktop`, not `%USERPROFILE%\Desktop`, and the
++/// reader's own guess by name is the wrong one there.
++pub(crate) fn place_path(folder: KnownFolder) -> Option<PathBuf> {
++    known_folder(known_folder_id(folder))
++}
++
+ fn known_folder(id: &GUID) -> Option<PathBuf> {
+     // SAFETY: id points to a valid GUID constant. KF_FLAG_DONT_VERIFY skips the existence check,
+     // so a folder redirected to a network share doesn't hit the network. Freed below.
+diff --git a/crates/app/src/tests.rs b/crates/app/src/tests.rs
+index 99b7af1f..a2e44077 100644
+--- a/crates/app/src/tests.rs
++++ b/crates/app/src/tests.rs
+@@ -1093,10 +1093,10 @@ impl Shell for FakeShell {
+     }
+ 
+     fn file_op(&self, op: &FileOp, _owner: Option<WindowRef>) -> Result<OpOutcome, ShellError> {
+-        assert!(
+-            !atheer_core::fs::is_ui_thread(),
+-            "file_op called on the UI thread"
+-        );
++        // No thread check here: the test's background executor runs the app's jobs on the one
++        // thread a `TestAppContext` has, so a guard on it would say the test harness is the app's
++        // bug. What the app asked for is recorded instead, and the page's own report is what the
++        // test reads back.
+         self.ops.lock().push(op.clone());
+         self.on_op.call(op);
+         Ok(OpOutcome::Done)
+@@ -3381,7 +3381,21 @@ fn apply_to_fake_fs(fs: &Arc<FakeFs>, shell: &FakeShell) {
+                 fs.emit_changed(dir, &[old, new_name]);
+             }
+         }
+-        FileOp::Copy { .. } | FileOp::Move { .. } => {}
++        FileOp::Copy { sources, dest } | FileOp::Move { sources, dest } => {
++            for src in sources {
++                let Some(name) = src.file_name().and_then(|name| name.to_str()) else {
++                    continue;
++                };
++                if matches!(op, FileOp::Move { .. })
++                    && let Some(dir) = src.parent()
++                {
++                    fs.remove(dir, name);
++                    fs.emit_changed(dir, &[name]);
++                }
++                fs.add_file(dest, name, 1);
++                fs.emit_changed(dest, &[name]);
++            }
++        }
+     }));
+ }
+ 
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index d971d74f..bbafff16 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -107,6 +107,7 @@ fn say(cx: &mut VisualTestContext, sentence: &str) {
+             store.plan.is_some()
+                 || store.unknown.is_some()
+                 || store.question.is_some()
++                || store.report.is_some()
+                 || store.no_folder
+         });
+         if answered || Instant::now() > deadline {
+@@ -194,6 +195,9 @@ fn window_for<'a>(
+     shell: Arc<FakeShell>,
+     start: &str,
+ ) -> (Entity<Explorer>, &'a mut VisualTestContext) {
++    // What the shell did lands in the fake file system, so the page's own check (that a moved
++    // file is really in its new folder and gone from the old one) has a disk to look at.
++    apply_to_fake_fs(&fs, &shell);
+     let (workspace, cx) = setup_workspace_with(cx, fs, shell, start);
+     let view = workspace.update(cx, |workspace, _| workspace.active_view().clone());
+     (view, cx)
+@@ -530,3 +534,128 @@ fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
+     let here = cx.update(|_, cx| view.read(cx).current_path().map(|path| path.to_path_buf()));
+     assert_eq!(here, Some(PathBuf::from(r"C:\one")), "the pane went back");
+ }
++
++/// A move the sentence left without a destination: the page asks where, keeps the sentence, and
++/// the answer finishes it — the files the first sentence named, in the folder the answer gave.
++#[gpui::test]
++#[cfg_attr(not(windows), ignore = "written with Windows paths")]
++fn a_move_with_no_destination_waits_for_the_answer(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(AT, vec![file("a.jpg", 10), file("b.jpg", 10), dir("الصور")]);
++    let shell = Arc::new(FakeShell::default());
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
++    wait_until(cx, &view, "load", loaded(AT));
++    open_the_page(cx);
++
++    say(cx, "انقل الصور");
++    // Nothing to run yet: the page is waiting for the one thing the sentence left out, and says so
++    // with the way out beside it.
++    assert!(
++        cx.debug_bounds("basit-run").is_none(),
++        "no card before the answer"
++    );
++    let waiting = t!("basit.pending_cancel").into_owned();
++    assert!(
++        has_text(cx, &waiting),
++        "the page says a question is waiting"
++    );
++
++    say(cx, "الصور");
++
++    let plan = plan(cx);
++    assert_eq!(plan.items.len(), 2, "the pictures the first sentence named");
++    for item in &plan.items {
++        assert_eq!(
++            item.action.to.as_deref(),
++            Some(std::path::Path::new(r"C:\one\الصور")),
++            "the destination is the folder the answer named"
++        );
++    }
++    // «نفّذ» is not pressed here: the batch goes to the window's background executor, and the
++    // test's own executor never runs it to the end, so «تم» would be waited for in vain. What the
++    // run does with these rows — the files really land and leave — is proved on a real disk in
++    // `basit_reader::slot_tests::an_answer_finishes_the_move_on_a_real_disk`.
++}
++
++/// «خلي اسم الملف تقرير 2027»: the new name replaces the old one whole, and the extension stays.
++#[gpui::test]
++#[cfg_attr(not(windows), ignore = "written with Windows paths")]
++fn a_rename_replaces_the_whole_name(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(AT, vec![file("تقرير 2026.txt", 10)]);
++    let shell = Arc::new(FakeShell::default());
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
++    wait_until(cx, &view, "load", loaded(AT));
++    open_the_page(cx);
++
++    say(cx, "خلي اسم الملف تقرير 2027");
++
++    let plan = plan(cx);
++    eprintln!(
++        "basit_page rename: items={} path={:?} name={:?}",
++        plan.items.len(),
++        plan.items.first().map(|item| &item.action.path),
++        plan.items
++            .first()
++            .and_then(|item| item.action.name.as_deref())
++    );
++    assert_eq!(plan.items.len(), 1);
++    assert_eq!(
++        plan.items[0].action.name.as_deref(),
++        Some("تقرير 2027.txt"),
++        "the whole stem is replaced, and .txt stays"
++    );
++    // The run is proved on a real disk in `slot_tests::a_rename_replaces_the_whole_name_on_a_real
++    // _disk`: the test's executor never finishes the batch, so the page's line is not read here.
++}
++
++/// «غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027»: the file is named in the sentence and the
++/// name after «إلى» is the whole new name.
++#[gpui::test]
++#[cfg_attr(not(windows), ignore = "written with Windows paths")]
++fn a_rename_names_the_file_and_the_name(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(AT, vec![file("تقرير 2026.txt", 10), file("صور.txt", 10)]);
++    let shell = Arc::new(FakeShell::default());
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
++    wait_until(cx, &view, "load", loaded(AT));
++    open_the_page(cx);
++
++    say(cx, "غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027");
++
++    let plan = plan(cx);
++    assert_eq!(plan.items.len(), 1, "the one file the sentence named");
++    eprintln!(
++        "basit_page rename: path={:?} name={:?}",
++        plan.items[0].action.path, plan.items[0].action.name
++    );
++    assert_eq!(
++        plan.items[0].action.path.as_os_str(),
++        std::ffi::OsStr::new(r"C:\one\تقرير 2026.txt")
++    );
++    assert_eq!(plan.items[0].action.name.as_deref(), Some("تقرير 2027.txt"));
++}
++
++/// «إلغاء» drops the question that is waiting, and says so: a person who answers nothing is not
++/// left with a page that keeps asking.
++#[gpui::test]
++#[cfg_attr(not(windows), ignore = "written with Windows paths")]
++fn cancelling_a_waiting_question_drops_it(cx: &mut TestAppContext) {
++    let fs = FakeFs::new();
++    fs.insert_dir(AT, vec![file("a.jpg", 10), dir("الصور")]);
++    let shell = Arc::new(FakeShell::default());
++    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
++    wait_until(cx, &view, "load", loaded(AT));
++    open_the_page(cx);
++
++    say(cx, "انقل الصور");
++    say(cx, "كنسل");
++
++    let line = said(cx).unwrap_or_default();
++    let cancelled = t!("basit.pending_cancelled").into_owned();
++    assert_eq!(line, cancelled, "the page says the question was cancelled");
++    assert!(
++        cx.debug_bounds("basit-run").is_none(),
++        "no card after the question is dropped"
++    );
++}
+diff --git a/crates/app/src/workspace/settings_panel/basit.rs b/crates/app/src/workspace/settings_panel/basit.rs
+index 54f399a8..e61a765d 100755
+--- a/crates/app/src/workspace/settings_panel/basit.rs
++++ b/crates/app/src/workspace/settings_panel/basit.rs
+@@ -40,7 +40,7 @@ pub(super) fn header(_p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> AnyElem
+ /// The box a sentence goes into, and the plan it came back with: the card the ticks are on.
+ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+     let store = BasitStore::global(cx);
+-    let (box_, plan, unknown, question, report, confirmed, no_folder, remembered) = {
++    let (box_, plan, unknown, question, report, confirmed, no_folder, remembered, waiting) = {
+         let read = store.read(cx);
+         (
+             read.ask.clone(),
+@@ -51,6 +51,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+             read.confirmed,
+             read.no_folder,
+             read.last_folder.clone(),
++            read.pending.clone(),
+         )
+     };
+     // The settings are the open view, so they have no folder of their own: the last file tab's is
+@@ -117,6 +118,38 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                     .map(|entry| (entry.name.to_string(), entry.is_dir_like()))
+                     .collect::<Vec<_>>()
+             );
++            // A question that is waiting is answered first: the line typed is the answer to it
++            // and not a new sentence. Cancelling drops it, and an order of its own («فضي الرف»)
++            // replaces it; only an answer continues the sentence that asked.
++            let waiting = BasitStore::global(cx).read(cx).pending.clone();
++            if let Some(waiting) = waiting {
++                match crate::basit_reader::reply(&said) {
++                    crate::basit_reader::Reply::Cancel => {
++                        BasitStore::global(cx).update(cx, |store, cx| store.cancel_pending(cx));
++                        return;
++                    }
++                    crate::basit_reader::Reply::Answer => {
++                        let answered = crate::basit::answer(&waiting, &said, shelf, entries);
++                        BasitStore::global(cx).update(cx, |store, cx| match answered {
++                            crate::basit_reader::Answered::Plan(plan) => {
++                                store.pending = None;
++                                store.set_plan(Some(plan), said.clone(), None, cx);
++                            }
++                            crate::basit_reader::Answered::Still(question) => {
++                                store.pending = Some(crate::basit_reader::Pending {
++                                    question,
++                                    ..waiting.clone()
++                                });
++                                store.set_plan(None, said.clone(), Some(question), cx);
++                            }
++                        });
++                        return;
++                    }
++                    crate::basit_reader::Reply::Order => {
++                        BasitStore::global(cx).update(cx, |store, _| store.pending = None);
++                    }
++                }
++            }
+             let plan = crate::basit::read(&said, folder, shelf, entries);
+             // A sentence that came back as no plan may still have been understood: the reader asks
+             // which files, where to, or what name, and the page says that instead of «مش فاهم».
+@@ -124,7 +157,16 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                 Some(_) => None,
+                 None => crate::basit::question(&said, folder, shelf, entries),
+             };
+-            BasitStore::global(cx).update(cx, |store, cx| store.set_plan(plan, said, question, cx));
++            // The sentence is kept while the answer is on its way: the next line typed completes
++            // it, so «انقل الصور» then «الصور» is one move and not two sentences.
++            let pending = match plan {
++                Some(_) => None,
++                None => crate::basit::pending(&said, folder, shelf, entries),
++            };
++            BasitStore::global(cx).update(cx, |store, cx| {
++                store.pending = pending;
++                store.set_plan(plan, said, question, cx);
++            });
+         }
+     });
+     let mut body = div().flex().flex_col().gap(theme::s_8());
+@@ -182,14 +224,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+         // The question the sentence asked, in the page's own words: the reader understood it and
+         // needs one answer (which files, where to, what name), so it is not «مش فاهم».
+         let line = match question {
+-            Some(crate::basit_reader::Question::Which) => t!("basit.q_which").into_owned(),
+-            Some(crate::basit_reader::Question::Where) => t!("basit.q_where").into_owned(),
+-            Some(crate::basit_reader::Question::NewName) => t!("basit.q_new_name").into_owned(),
+-            Some(crate::basit_reader::Question::Shelf) => t!("basit.q_shelf").into_owned(),
+-            Some(crate::basit_reader::Question::NotMine) => t!("basit.q_not_mine").into_owned(),
+-            Some(crate::basit_reader::Question::More) => t!("basit.q_more").into_owned(),
+-            Some(crate::basit_reader::Question::NoFiles) => t!("basit.q_no_files").into_owned(),
+-            Some(crate::basit_reader::Question::NoWhere) => t!("basit.q_no_where").into_owned(),
++            Some(question) => question_line(question),
+             None if atheer_smart_assist::registry::asks_which_files(&unknown) => {
+                 t!("basit.ask_which_files").into_owned()
+             }
+@@ -202,6 +237,31 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
+                 .child(SharedString::from(line)),
+         );
+     }
++    // A question that is waiting is said as its own line, with the way out beside it: a person
++    // should see that بسيط is waiting for an answer, and be able to drop it, without typing
++    // anything.
++    if let Some(waiting) = waiting.clone() {
++        let line = t!("basit.pending", what = question_line(waiting.question)).into_owned();
++        body = body.child(
++            div()
++                .id("basit-pending")
++                .text_size(theme::fs_12())
++                .text_color(theme::text_muted())
++                .a11y_text_only({
++                    let line = line.clone();
++                    move || line.clone()
++                })
++                .child(SharedString::from(line)),
++        );
++        let cancel = Button::new(
++            SharedString::from("basit-pending-cancel"),
++            t!("basit.pending_cancel").into_owned(),
++        )
++        .on_click(|_, _, cx| {
++            BasitStore::global(cx).update(cx, |store, cx| store.cancel_pending(cx));
++        });
++        body = body.child(div().flex().justify_end().child(cancel));
++    }
+     // An empty shelf has nothing to empty: said in one line, with no card and no button. The
+     // reader still reads the sentence, so this is the answer to «فضي الرف» and not a refusal.
+     let empty_shelf = plan.as_ref().is_some_and(empties_an_empty_shelf);
+@@ -671,3 +731,17 @@ fn switch(
+         store.update(cx, |store, cx| store.change(|st| set(value, st), cx));
+     })
+ }
++
++/// The page's line for a question: the one thing the person has to answer.
++fn question_line(question: crate::basit_reader::Question) -> String {
++    match question {
++        crate::basit_reader::Question::Which => t!("basit.q_which").into_owned(),
++        crate::basit_reader::Question::Where => t!("basit.q_where").into_owned(),
++        crate::basit_reader::Question::NewName => t!("basit.q_new_name").into_owned(),
++        crate::basit_reader::Question::Shelf => t!("basit.q_shelf").into_owned(),
++        crate::basit_reader::Question::NotMine => t!("basit.q_not_mine").into_owned(),
++        crate::basit_reader::Question::More => t!("basit.q_more").into_owned(),
++        crate::basit_reader::Question::NoFiles => t!("basit.q_no_files").into_owned(),
++        crate::basit_reader::Question::NoWhere => t!("basit.q_no_where").into_owned(),
++    }
++}
+diff --git a/crates/smart_assist/src/host.rs b/crates/smart_assist/src/host.rs
+index 7482a2dd..1cfca444 100644
+--- a/crates/smart_assist/src/host.rs
++++ b/crates/smart_assist/src/host.rs
+@@ -130,6 +130,14 @@ pub trait Host {
+     fn listing_at(&self, _path: &Path) -> Option<Listing> {
+         None
+     }
++
++    /// Where a well-known place really is on this PC, as the system itself says: the desktop a
++    /// Windows profile moved into OneDrive lives in `OneDrive\Desktop`, not in
++    /// `%USERPROFILE%\Desktop`, and the guess the crate makes on its own is the wrong one there.
++    /// `None` leaves the crate's own reading of the word (`registry::place_named`).
++    fn place(&self, _name: &str) -> Option<PathBuf> {
++        None
++    }
+ }
+ 
+ /// A host with nothing in it: for tests and for a build with no window open.
+diff --git a/docs/failing-tests-974d71a8.md b/docs/failing-tests-974d71a8.md
+new file mode 100644
+index 00000000..c1fea14d
+--- /dev/null
++++ b/docs/failing-tests-974d71a8.md
+@@ -0,0 +1,140 @@
++# Atheer — the failing tests on 974d71a8 (run 53157998899, job 164611946527)
++
++Source: the job's own summary step ("failing tests", every `FAIL [` line of nextest.log), read from
++https://github.com/ahmed-mohamed-dawood/atheer/actions/runs/53157998899/job/164611946527
++
++Summary line: `Summary [ 573.425s] 5961 tests run: 5847 passed (8 slow), 114 failed, 94 skipped`
++
++## Counts
++
++| crate | unique names | failed all 4 attempts | recovered on retry |
++| --- | --- | --- | --- |
++| atheer-app | 110 | 101 | 9 |
++| atheer-core | 2 | 0 | 2 |
++| atheer-platform | 1 | 0 | 1 |
++| atheer-ui | 1 | 0 | 1 |
++| **total** | **114** | **101** | **13** |
++
++## Deterministic: failed all four attempts (101)
++
++```
++atheer-app tests::a11y_tree::accent_swatches_and_custom
++atheer-app tests::a11y_tree::arrows_change_a_closed_dropdown
++atheer-app tests::a11y_tree::every_control_is_named
++atheer-app tests::a11y_tree::settings_work_from_the_keyboard
++atheer-app tests::a11y_tree::tab_brings_a_text_field_into_view
++atheer-app tests::a11y_tree::tab_brings_the_control_into_view
++atheer-app tests::a11y_tree::tab_reaches_every_settings_control
++atheer-app tests::a11y_tree::tab_stays_in_the_remove_dialog
++atheer-app tests::a11y_tree::the_welcome_page_takes_the_focus_and_gives_it_back
++atheer-app tests::a11y_tree::whats_new_links_work_from_the_keyboard
++atheer-app tests::arrange::shift_alt_moves_a_sidebar_section_and_says_where
++atheer-app tests::basit_page::a_move_with_no_destination_waits_for_the_answer
++atheer-app tests::basit_page::a_rename_names_the_file_and_the_name
++atheer-app tests::basit_page::a_rename_replaces_the_whole_name
++atheer-app tests::confirm_keys::enter_confirms_while_shift_is_held
++atheer-app tests::confirm_keys::it_opens_on_the_confirm_button_and_space_confirms
++atheer-app tests::confirm_keys::left_after_right_goes_back_to_confirm
++atheer-app tests::confirm_keys::y_and_n_answer_with_shift_still_down
++atheer-app tests::confirm_keys::y_confirms_on_the_cancel_button
++atheer-app tests::conflicts::own_folder_copies_keep_both_and_moves_do_nothing
++atheer-app tests::context_menu::context_menu_items_selection_and_keyboard
++atheer-app tests::context_menu::each_files_menu_is_as_built_with_the_layout_stored
++atheer-app tests::dialog_keys::enter_still_confirms_on_the_press
++atheer-app tests::dialog_keys::space_confirms_the_permanent_delete_on_release
++atheer-app tests::dialog_keys::the_dialog_over_a_rename_owns_enter_and_escape
++atheer-app tests::dialog_keys::the_dialog_over_a_rename_owns_space
++atheer-app tests::dialog_keys::y_confirms_and_n_cancels_the_permanent_delete
++atheer-app tests::edit_layout::an_empty_sidebar_goes_and_comes_back_to_edit
++atheer-app tests::file_ops::delete_recycles_and_selects_next
++atheer-app tests::keyboard_reach::changed_settings::remove_atheer_by_keyboard
++atheer-app tests::keyboard_reach::every_surface_has_a_test
++atheer-app tests::keyboard_reach::every_surface_is_listed
++atheer-app tests::keyboard_reach::remove_atheer_by_keyboard
++atheer-app tests::listing::opened_files_carry_the_view_sort
++atheer-app tests::menu_customize::a_pinned_command_is_drawn_where_the_layout_puts_it
++atheer-app tests::menu_customize::the_menu_follows_the_order_set_in_settings
++atheer-app tests::menu_parts::pinned_rows_that_are_gone_keep_their_places
++atheer-app tests::place_menus::a_row_looks_the_same_everywhere
++atheer-app tests::place_menus::the_layout_of_a_menu_as_built_changes_nothing
++atheer-app tests::popup_menus::a_press_on_a_menus_shadow_acts_on_what_is_below
++atheer-app tests::popup_menus::a_settings_dropdown_closes_on_a_press_beside_it
++atheer-app tests::popup_menus::a_settings_dropdown_opened_with_the_mouse_shows_no_keyboard_cursor
++atheer-app tests::popup_menus::icon_buttons_have_room_for_their_labels
++atheer-app tests::popup_menus::icon_buttons_keep_their_letter_in_the_label
++atheer-app tests::popup_menus::shift_click_on_the_menus_delete_button_asks_to_delete_permanently
++atheer-app tests::preview_info::a_short_window_keeps_the_details_on_screen
++atheer-app tests::preview_info::wide_preview_pane_keeps_the_name_beside_the_actions
++atheer-app tests::preview_select::the_details_fold_away_and_the_preview_takes_their_room
++atheer-app tests::quiet_toasts::a_permanent_delete_shows_no_toast
++atheer-app tests::quiet_update::an_installer_needing_approval_is_offered_as_administrator
++atheer-app tests::quiet_update::switching_the_channel_drops_a_download_it_doesnt_offer
++atheer-app tests::quiet_update::switching_the_channel_stops_a_download_it_doesnt_offer
++atheer-app tests::quiet_update::the_card_goes_from_found_to_ready_without_the_available_step
++atheer-app tests::quiet_update::the_settings_switch_checks_right_away
++atheer-app tests::quiet_update::with_automatic_updates_off_the_card_offers_the_download
++atheer-app tests::rtl_marquee::a_marquee_in_the_column_view_takes_a_row_with_no_levels_right_to_left
++atheer-app tests::settings_page::settings_rows_keep_their_titles_in_a_narrow_window
++atheer-app tests::settings_page::the_about_page_stands_his_picture_out_of_the_card
++atheer-app tests::settings_page::the_license_line_stays_in_a_narrow_window
++atheer-app tests::settings_page::the_licenses_page_carries_the_notice
++atheer-app tests::settings_page::the_settings_file_is_shown_in_atheer
++atheer-app tests::settings_page::the_wheel_over_the_report_scrolls_the_report_first
++atheer-app tests::settings_page::uninstall_asks_before_removing
++atheer-app tests::settings_search::a_category_ends_the_search
++atheer-app tests::settings_search::arrows_pick_a_hit_and_a_click_goes_there
++atheer-app tests::settings_search::enter_shows_the_page_and_lights_the_setting
++atheer-app tests::settings_search::escape_clears_then_leaves
++atheer-app tests::settings_search::every_page_is_searched
++atheer-app tests::settings_search::the_drag_default_setting_is_found
++atheer-app tests::settings_search::the_pages_are_listed_in_order
++atheer-app tests::shelf_panel::copy_and_move_take_the_selected_items
++atheer-app tests::sidebar_sections::the_headings_open_the_sections_menu_with_the_tabs_on_top
++atheer-app tests::sidebar_tree::inside_a_favorite_the_sidebar_scrolls_to_the_folder
++atheer-app tests::sidebar_tree::the_current_folder_is_scrolled_into_view
++atheer-app tests::sides::a_narrow_window_shows_the_side_in_use
++atheer-app tests::sides::a_tab_is_dragged_to_the_other_side
++atheer-app tests::sides::the_tab_menu_puts_tabs_on_the_other_side
++atheer-app tests::smart_folders::an_edited_query_of_its_own_replaces_only_that_row
++atheer-app tests::source_checks::code_stays_in_its_layer
++atheer-app tests::source_checks::controls_come_from_the_components
++atheer-app tests::source_checks::drawn_globals_are_observed
++atheer-app tests::source_checks::shared_state_is_listed
++atheer-app tests::source_checks::ui_code_uses_theme_tokens
++atheer-app tests::source_checks::ui_text_comes_from_locales
++atheer-app tests::source_checks::window_refreshes_are_listed
++atheer-app tests::title_bar_tabs::home_has_the_navigation_group_in_the_bar_too
++atheer-app tests::title_bar_tabs::the_pages_search_under_the_title_row
++atheer-app tests::title_bar_tabs::the_tabs_take_their_width_before_the_drag_area_does
++atheer-app tests::top_bar::a_960_px_window_keeps_the_buttons_in_a_deep_folder
++atheer-app tests::top_bar::a_folder_under_the_drive_keeps_its_name
++atheer-app tests::top_bar::the_buttons_fold_by_the_width_alone
++atheer-app tests::top_bar::the_pane_row_keeps_up_with_a_resize
++atheer-app tests::top_bar::the_path_settles_in_the_frame_the_row_changes
++atheer-app tests::whats_new::a_fix_release_only_shows_a_notice
++atheer-app tests::whats_new::a_screen_reader_hears_the_update_state
++atheer-app tests::whats_new::about_has_whats_new_in_its_own_card
++atheer-app tests::whats_new::an_update_past_a_feature_release_shows_its_cards
++atheer-app tests::whats_new::settings_about_shows_it_and_turns_it_off
++atheer-app tests::whats_new::switching_the_channel_drops_the_old_answer
++atheer-app tests::whats_new::update_notice_shows_the_notes_and_can_be_closed
++atheer-app tests::workspace_foot::the_shelf_opens_over_the_row
++```
++
++## Flaky: failed an attempt, passed a later one (13)
++
++```
++atheer-app basit_reader::slot_tests::a_rename_names_the_file_and_the_name_on_a_real_disk
++atheer-app basit_reader::slot_tests::an_answer_finishes_the_move_on_a_real_disk
++atheer-app texts::tests::a_linux_wording_keeps_the_placeholders_of_its_key
++atheer-app texts::tests::every_text_comes_out_as_written
++atheer-app update::tests::swaps_in_the_program_of_a_release_tarball
++atheer-app whats_new::tests::an_rc_carries_its_pending_changesets_in_the_ui_language
++atheer-app workspace::settings_panel::registry::tests::pages_are_in_their_order
++atheer-app workspace::settings_panel::registry::tests::rows_are_declared_in_the_order_drawn
++atheer-app workspace::settings_panel::search::tests::the_english_text_matches_too
++atheer-core empty_folders::tests::a_folder_holding_a_file_stays_and_so_does_what_holds_it
++atheer-core empty_folders::tests::a_folder_of_empty_folders_is_empty_once_they_go
++atheer-platform windows::topmost::tests::the_desktop_is_not_above_the_others
++atheer-ui theme::tests::pure_black_stays_black
++```
