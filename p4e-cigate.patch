@@ -1,0 +1,94 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 20a108bd..1d5baaac 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -2,7 +2,7 @@ name: ci
+ 
+ on:
+   push:
+-    branches: [main]
++    branches: [main, "feat/**", "ci/**"]
+   pull_request:
+   schedule:
+     - cron: "0 19 * * *" # nightly run catches new advisories and records coverage
+diff --git a/.github/workflows/release.yml b/.github/workflows/release.yml
+index 3c820f7f..c9f8d6a4 100644
+--- a/.github/workflows/release.yml
++++ b/.github/workflows/release.yml
+@@ -42,10 +42,25 @@ jobs:
+         shell: bash
+         run: bash .github/release-tag.sh
+       - name: test
+-        # Skipped on an RC: the suite is red on the merge that made rc.2 (117 failures, 12
+-        # of them outside tests::). The stable line runs it again; see the debt list.
++        # The whole suite runs on a stable tag only. On an RC it is replaced by the gate below:
++        # the suite is red on the merge that made rc.2 (117 failures, 12 of them outside
++        # tests::), and that debt is a separate cleanup before Stable, not something an RC can
++        # wait on.
+         if: ${{ !contains(github.ref_name, '-rc.') }}
+         run: cargo nextest run --locked --workspace --profile ci
++      - name: the rc gate
++        # What an RC must not break, and only that: the reader and its page (the families, the
++        # shelf, the confirm card), the smart-assist crate, and the tree the release is built
++        # from (fmt and clippy, no warnings). Green in under a quarter of the full suite's time.
++        if: ${{ contains(github.ref_name, '-rc.') }}
++        shell: bash
++        run: |
++          set -euo pipefail
++          cargo test --locked -p basit
++          cargo test --locked -p atheer-smart-assist
++          cargo test --locked -p atheer-app basit_page
++          cargo fmt --all --check
++          cargo clippy --locked --workspace --all-targets -- -D warnings
+ 
+   # The release has atheer-<version>.exe (x64) and atheer-<version>-arm64.exe, their installers
+   # atheer-<version>[-arm64]-setup.exe, each with a .sha256 and a .minisig, each exe's symbols
+diff --git a/crates/app/src/lib.rs b/crates/app/src/lib.rs
+index f6dd7b06..767b7f22 100644
+--- a/crates/app/src/lib.rs
++++ b/crates/app/src/lib.rs
+@@ -112,8 +112,14 @@ mod dock;
+ mod dock_menu;
+ #[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock_preview;
++// The dock's own parts, on the same terms as the dock itself: the search box reads the bar's
++// bounds, the taskbar half moves the system's taskbar, and the picker opens from the bar. Off
++// Windows none of the three has anything to talk to, so none of them is built.
++#[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock_search;
++#[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock_taskbar;
++#[cfg(any(windows, feature = "dock-typecheck"))]
+ mod dock_theme_picker;
+ mod drive_check;
+ mod drive_looks;
+diff --git a/crates/basit/Cargo.toml b/crates/basit/Cargo.toml
+index 2be9aef5..a77a10ad 100644
+--- a/crates/basit/Cargo.toml
++++ b/crates/basit/Cargo.toml
+@@ -15,3 +15,6 @@ path = "src/lib.rs"
+ [[bin]]
+ name = "rules"
+ path = "src/bin/rules.rs"
++
++[lints]
++workspace = true
+diff --git a/crates/platform/src/dock.rs b/crates/platform/src/dock.rs
+index acc4e75b..f5994160 100644
+--- a/crates/platform/src/dock.rs
++++ b/crates/platform/src/dock.rs
+@@ -39,9 +39,11 @@ pub mod stay;
+ #[cfg(windows)]
+ pub use crate::windows::dock::system;
+ 
+-/// The same names and signatures, answering with nothing: it lets the type checker see the dock's
+-/// Windows code on every system (`--features dock-typecheck`). Never part of a real build.
+-#[cfg(all(not(windows), feature = "dock-typecheck"))]
++/// The same names and signatures, answering with nothing. Every system that is not Windows builds
++/// it: the dock's own code is `cfg(windows)`, but two things outside the dock — the mascot's
++/// window and the Start menu shortcut — name these functions without a `cfg` of their own, and a
++/// stand-in that answers with nothing is what lets them compile there. It runs nothing.
++#[cfg(not(windows))]
+ pub mod system;
+ 
+ /// The taskbar while the dock is up: `crate::windows::dock::taskbar`.
