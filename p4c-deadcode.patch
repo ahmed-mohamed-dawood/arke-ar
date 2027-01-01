@@ -1,0 +1,27 @@
+From a736fbc42022774bb14d6a71ddf86a9289a895bf Mon Sep 17 00:00:00 2001
+From: Ahmed Dawood <ahmed.mohamed.dawood@gmail.com>
+Date: Fri, 1 Jan 2027 02:09:43 +0200
+Subject: [PATCH] basit: the parser loses the vocabulary check nothing called
+
+---
+ crates/basit/src/lib.rs | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/crates/basit/src/lib.rs b/crates/basit/src/lib.rs
+index 840b5e39..132489df 100755
+--- a/crates/basit/src/lib.rs
++++ b/crates/basit/src/lib.rs
+@@ -466,10 +466,6 @@ impl Parser {
+         None
+     }
+ 
+-    fn in_vocab(&self, w: &str) -> bool {
+-        self.vocab.contains(w) || self.resolve_affix(w).is_some()
+-    }
+-
+     // ------------------------------------------------------------ entry point
+ 
+     /// What the sentence carries, and what it still needs.
+-- 
+2.34.1
+
