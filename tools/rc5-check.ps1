@@ -161,10 +161,9 @@ Crop '05-delete-window' '04-delete-done' (New-Object Drawing.Rectangle 40, 730, 
 [W]::Chord(0x12, 0x26)   # Alt+Up: up to rc5work, where a, b and del are listed in that order
 Start-Sleep 2
 Screen '06-up'
-# The selection follows the folder that was left, so Home goes to the first row before counting down.
-[W]::Key(0x24)           # Home: a
-Start-Sleep 1
-[W]::Key(0x28)           # Down: a
+# The selection follows the folder that was left and Home does not move it, so Up (which stops at
+# the first row) puts it on `a` before counting down.
+1..5 | ForEach-Object { [W]::Key(0x26) }
 Start-Sleep 1
 [W]::Key(0x0D)           # Enter: open a
 Start-Sleep 2
@@ -174,9 +173,8 @@ Start-Sleep 1
 Start-Sleep 1
 [W]::Chord(0x12, 0x26)   # Alt+Up: back to rc5work
 Start-Sleep 2
-[W]::Key(0x24)           # Home: a
+1..5 | ForEach-Object { [W]::Key(0x26) }
 Start-Sleep 1
-[W]::Key(0x28)           # Down: a
 [W]::Key(0x28)           # Down: b
 Start-Sleep 1
 [W]::Key(0x0D)           # Enter: open b
@@ -195,11 +193,10 @@ Start-Sleep 1
 Start-Sleep 1
 [W]::Chord(0x12, 0x26)   # Alt+Up
 Start-Sleep 2
-[W]::Key(0x24)           # Home: a
+1..5 | ForEach-Object { [W]::Key(0x26) }
 Start-Sleep 1
 [W]::Key(0x28)
-[W]::Key(0x28)
-[W]::Key(0x28)           # Down three times: a, b, del
+[W]::Key(0x28)           # Down twice: a, b, del
 Start-Sleep 1
 [W]::Key(0x0D)           # Enter: open del
 Start-Sleep 2
