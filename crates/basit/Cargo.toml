@@ -15,6 +15,3 @@ path = "src/lib.rs"
 [[bin]]
 name = "rules"
 path = "src/bin/rules.rs"
-
-[lints]
-workspace = true
