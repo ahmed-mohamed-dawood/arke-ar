@@ -141,6 +141,13 @@ const fn known_folder_id(folder: KnownFolder) -> &'static GUID {
     }
 }
 
+/// Where a well-known folder really is for this user, as Windows says: the desktop of a profile
+/// the system moved into OneDrive is `OneDrive\Desktop`, not `%USERPROFILE%\Desktop`, and the
+/// reader's own guess by name is the wrong one there.
+pub(crate) fn place_path(folder: KnownFolder) -> Option<PathBuf> {
+    known_folder(known_folder_id(folder))
+}
+
 fn known_folder(id: &GUID) -> Option<PathBuf> {
     // SAFETY: id points to a valid GUID constant. KF_FLAG_DONT_VERIFY skips the existence check,
     // so a folder redirected to a network share doesn't hit the network. Freed below.

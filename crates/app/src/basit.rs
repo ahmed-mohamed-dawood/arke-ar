@@ -23,6 +23,7 @@ use gpui::{App, AppContext as _, Context, Entity};
 use rust_i18n::t;
 
 use crate::json_store::{self, JsonFile, JsonStore, Parsed};
+use crate::shell::KnownFolder;
 
 /// A burst of clicks becomes one write.
 const SAVE_DELAY: Duration = Duration::from_millis(400);
@@ -45,6 +46,10 @@ pub(crate) struct BasitStore {
     /// «مش فاهم» is not what a person gets for a sentence the reader understood and needed an
     /// answer to (which files, where to, what name).
     pub(crate) question: Option<crate::basit_reader::Question>,
+    /// The sentence that asked, kept while the answer is on its way: the next line typed is read
+    /// as the answer to this question and completes this sentence, instead of starting a new one
+    /// and leaving the person with «أعمل فيه إيه؟».
+    pub(crate) pending: Option<crate::basit_reader::Pending>,
     /// What the last run did: how many of the ticked rows went through, and what stopped it.
     pub(crate) report: Option<String>,
     /// Whether the box under the run button is ticked. Off whenever the plan or a tick changes and
@@ -113,6 +118,38 @@ impl Host for Folder<'_> {
     fn shelf_count(&self) -> usize {
         self.shelf
     }
+
+    fn place(&self, name: &str) -> Option<PathBuf> {
+        // The system's own answer for the place the word names. A profile Windows moved into
+        // OneDrive keeps its desktop in `OneDrive\Desktop`, so the reader's own guess
+        // (`%USERPROFILE%\Desktop`) is a folder that does not exist — or one nobody sees, which
+        // is how a moved picture ends up somewhere the person cannot find it.
+        let said = basit::norm(name);
+        let folder = if says_place(&said, &["سطح المكتب", "ديسكتوب", "ديستوب", "desktop"]) {
+            KnownFolder::Desktop
+        } else if says_place(&said, &["التنزيلات", "تنزيلات", "downloads", "download"]) {
+            KnownFolder::Downloads
+        } else if says_place(&said, &["المستندات", "مستندات", "documents"]) {
+            KnownFolder::Documents
+        } else if says_place(&said, &["الصور", "صور", "pictures"]) {
+            KnownFolder::Pictures
+        } else if says_place(&said, &["الفيديوهات", "فيديوهات", "videos"]) {
+            KnownFolder::Videos
+        } else if says_place(&said, &["الموسيقى", "موسيقى", "music"]) {
+            KnownFolder::Music
+        } else {
+            return None;
+        };
+        crate::platform::place_path(folder)
+    }
+}
+
+/// Whether the words say the place: the word itself, inside the sentence that names it.
+fn says_place(said: &str, words: &[&str]) -> bool {
+    words.iter().any(|word| {
+        let word = basit::norm(word);
+        !word.is_empty() && said.contains(&word)
+    })
 }
 
 /// The folder a sentence is read against: the open tab's, or the last folder a file tab was
@@ -148,6 +185,39 @@ pub(crate) fn question(
         entries,
     };
     reader().question(text, folder, &host)
+}
+
+/// The sentence the reader understood and could not finish, as the page keeps it: the one answer
+/// it still needs, and the reading that asked for it.
+pub(crate) fn pending(
+    text: &str,
+    folder: &Path,
+    shelf: usize,
+    entries: &[Entry],
+) -> Option<crate::basit_reader::Pending> {
+    let host = Folder {
+        folder,
+        shelf,
+        entries,
+    };
+    reader().pending(text, folder, &host)
+}
+
+/// The answer to a waiting question, read against the folder the question was asked in: the
+/// sentence completed, or the question still open with the reason it is.
+pub(crate) fn answer(
+    pending: &crate::basit_reader::Pending,
+    said: &str,
+    shelf: usize,
+    entries: &[Entry],
+) -> crate::basit_reader::Answered {
+    let folder = pending.folder.clone();
+    let host = Folder {
+        folder: folder.as_path(),
+        shelf,
+        entries,
+    };
+    reader().answer(pending, said, &host)
 }
 
 /// What the plan's ticked rows become: the queue's operations, the undo for the batch, and the
@@ -300,23 +370,40 @@ pub(crate) fn run(batch: Batch, env: crate::explorer::ops::JobEnv, cx: &mut Cont
                 async move {
                     let mut done = 0usize;
                     let mut stopped = None;
+                    let mut where_to: Vec<PathBuf> = Vec::new();
+                    let mut missing: Option<PathBuf> = None;
                     for op in &ops {
                         // The queue's own answer: a job that finished, or what stopped it. The
                         // batch stops on the first row that did not finish, so the page can say
                         // what ran and what did not.
                         let (result, ..) = env.run(op, &progress);
-                        if matches!(result, Ok(crate::shell::OpOutcome::Done)) {
-                            done += 1;
-                        } else {
+                        if !matches!(result, Ok(crate::shell::OpOutcome::Done)) {
                             stopped = Some(op.verb());
                             break;
                         }
+                        // A job saying it finished is a report, not a look at the disk: «تم» is
+                        // only said over a file that is really where the row said it would go,
+                        // and over a source that is really gone from where it was.
+                        match env.landed(op) {
+                            Ok(paths) => {
+                                for path in paths {
+                                    if !where_to.contains(&path) {
+                                        where_to.push(path);
+                                    }
+                                }
+                                done += 1;
+                            }
+                            Err(path) => {
+                                missing = Some(path);
+                                break;
+                            }
+                        }
                     }
-                    (done, stopped)
+                    (done, stopped, where_to, missing)
                 }
             })
             .await;
-        let (done, stopped) = report;
+        let (done, stopped, where_to, missing) = report;
         let _ = store.update(cx, |store, cx| {
             if let Some(undo) = undo
                 && done > 0
@@ -327,13 +414,33 @@ pub(crate) fn run(batch: Batch, env: crate::explorer::ops::JobEnv, cx: &mut Cont
             store.plan = None;
             // Ran, stopped or failed: the next batch needs its own confirmation.
             store.confirmed = false;
-            store.report = Some(match stopped {
-                None => t!("basit.report_done", done = done, total = total).into_owned(),
-                Some(verb) => t!(
+            store.report = Some(match (stopped, missing) {
+                // Not done, whatever the job said: the row is not where it was meant to go.
+                (_, Some(path)) => t!(
+                    "basit.report_missing",
+                    done = done,
+                    total = total,
+                    path = path.display().to_string()
+                )
+                .into_owned(),
+                (Some(verb), None) => t!(
                     "basit.report_stopped",
                     done = done,
                     total = total,
                     verb = verb
+                )
+                .into_owned(),
+                // The full path is in the line itself, not only on the card: a person reading
+                // «تم» should know where the file is without opening anything.
+                (None, None) => t!(
+                    "basit.report_done_at",
+                    done = done,
+                    total = total,
+                    paths = where_to
+                        .iter()
+                        .map(|path| path.display().to_string())
+                        .collect::<Vec<_>>()
+                        .join(" · ")
                 )
                 .into_owned(),
             });
@@ -402,6 +509,7 @@ impl BasitStore {
             confirmed: false,
             unknown: None,
             question: None,
+            pending: None,
             report: None,
             last_folder: None,
             no_folder: false,
@@ -454,6 +562,18 @@ impl BasitStore {
         self.unknown = None;
         self.question = None;
         self.no_folder = true;
+        cx.notify();
+    }
+
+    /// Drops the question that is waiting: said in a line of its own, so a person who answered
+    /// nothing gets an answer and not silence.
+    pub(crate) fn cancel_pending(&mut self, cx: &mut Context<Self>) {
+        self.pending = None;
+        self.question = None;
+        self.unknown = None;
+        self.plan = None;
+        self.confirmed = false;
+        self.report = Some(t!("basit.pending_cancelled").into_owned());
         cx.notify();
     }
 

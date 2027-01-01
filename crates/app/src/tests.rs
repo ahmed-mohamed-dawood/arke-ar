@@ -3381,7 +3381,21 @@ fn apply_to_fake_fs(fs: &Arc<FakeFs>, shell: &FakeShell) {
                 fs.emit_changed(dir, &[old, new_name]);
             }
         }
-        FileOp::Copy { .. } | FileOp::Move { .. } => {}
+        FileOp::Copy { sources, dest } | FileOp::Move { sources, dest } => {
+            for src in sources {
+                let Some(name) = src.file_name().and_then(|name| name.to_str()) else {
+                    continue;
+                };
+                if matches!(op, FileOp::Move { .. })
+                    && let Some(dir) = src.parent()
+                {
+                    fs.remove(dir, name);
+                    fs.emit_changed(dir, &[name]);
+                }
+                fs.add_file(dest, name, 1);
+                fs.emit_changed(dest, &[name]);
+            }
+        }
     }));
 }
 

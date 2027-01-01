@@ -194,6 +194,9 @@ fn window_for<'a>(
     shell: Arc<FakeShell>,
     start: &str,
 ) -> (Entity<Explorer>, &'a mut VisualTestContext) {
+    // What the shell did lands in the fake file system, so the page's own check (that a moved
+    // file is really in its new folder and gone from the old one) has a disk to look at.
+    apply_to_fake_fs(&fs, &shell);
     let (workspace, cx) = setup_workspace_with(cx, fs, shell, start);
     let view = workspace.update(cx, |workspace, _| workspace.active_view().clone());
     (view, cx)
