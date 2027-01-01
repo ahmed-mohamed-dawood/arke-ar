@@ -30,20 +30,20 @@ jobs:
       - name: push the tag
         env:
           TOKEN: ${{ secrets.PUSH_TOKEN }}
+          TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          tag="${{ inputs.tag }}"
-          case "$tag" in
+          case "$TAG" in
             v*-rc.*) ;;
             *)
-              echo "::error::only an rc tag is pushed here, got: $tag"
+              echo "::error::only an rc tag is pushed here, got: $TAG"
               exit 1
               ;;
           esac
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            echo "::error::tag $tag already exists"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::tag $TAG already exists"
             exit 1
           fi
-          git -c user.name="Ahmed Dawood" -c user.email="aiacu270@gmail.com" tag -a "$tag" -m "$tag"
-          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$tag"
-          echo "::notice::pushed $tag on $(git rev-parse --short HEAD)"
+          git -c user.name="Ahmed Dawood" -c user.email="aiacu270@gmail.com" tag -a "$TAG" -m "$TAG"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$TAG"
+          echo "::notice::pushed $TAG on $(git rev-parse --short HEAD)"
