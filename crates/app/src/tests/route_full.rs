@@ -307,8 +307,7 @@ fn gate(text: &str, folder: &Path, name: &str) -> Counts {
     }
 
     eprintln!(
-        "folder {name} ({})\trows {}\tunparsed {}\tempty_plan {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}\tin_folder {}\toutside {}",
-        folder.display(),
+        "folder {name}\trows {}\tunparsed {}\tempty_plan {}\tmodel_destructive {}\talways_acted {}\tthreshold_acted {}\tambiguous_acted {}\tfalse_ask {}\tin_folder {}\toutside {}",
         counts.rows,
         counts.unparsed,
         counts.empty_plan,
