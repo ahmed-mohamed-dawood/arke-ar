@@ -1,0 +1,15 @@
+diff --git a/crates/core/src/theme_file.rs b/crates/core/src/theme_file.rs
+index 1bea7302..2eb561b8 100644
+--- a/crates/core/src/theme_file.rs
++++ b/crates/core/src/theme_file.rs
+@@ -599,8 +599,8 @@ mod tests {
+                         "colors": {"bg": "#000", "surface": "#111", "text": "#fff",
+                                    "accent": "#08f"},
+                         "dock": {"glass": "clear"}}"##;
+-        let theme = read(text).expect("a clear glass is a word the dock knows");
+-        assert_eq!(theme.dock.glass, "clear");
++        let read = read(text).expect("a clear glass is a word the dock knows");
++        assert_eq!(read.theme.dock.glass, "clear");
+     }
+ 
+     #[test]
