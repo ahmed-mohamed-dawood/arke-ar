@@ -101,14 +101,16 @@ Log "version $($info.FileVersion) / $($info.ProductVersion)"
 $build = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuild
 Log "OS build $build"
 
-# A folder of its own to work in, so the pictures are of files this run made.
+# Folders of its own to work in, so the pictures are of files this run made: `del` is emptied by the
+# delete test, `a` is copied into `b`, and `b` is then cut into `del`.
 $work = 'C:\rc5work'
 Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force "$work\src" | Out-Null
-'one' | Set-Content "$work\src\one.txt"
-'two' | Set-Content "$work\src\two.txt"
-'three' | Set-Content "$work\src\three.txt"
-Log "work folder $work\src with three files"
+New-Item -ItemType Directory -Force "$work\a", "$work\b", "$work\del" | Out-Null
+'one' | Set-Content "$work\a\one.txt"
+'two' | Set-Content "$work\a\two.txt"
+'d1' | Set-Content "$work\del\d1.txt"
+'d2' | Set-Content "$work\del\d2.txt"
+Log "work folders: a (2 files), b (empty), del (2 files)"
 
 $profileDir = Join-Path $env:RUNNER_TEMP 'atheer-rc5-profile'
 Remove-Item -Recurse -Force $profileDir -ErrorAction SilentlyContinue
@@ -123,7 +125,7 @@ $settingsJson = @"
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ATHEER_NO_FOLDER_HANDLER = '1'; $env:ATHEER_UNINSTALL_SANDBOX = '1'
 
-$proc = Start-Process $Exe "`"$work\src`"" -PassThru -RedirectStandardOutput "$out\app-out.log" -RedirectStandardError "$out\app-err.log"
+$proc = Start-Process $Exe "`"$work\del`"" -PassThru -RedirectStandardOutput "$out\app-out.log" -RedirectStandardError "$out\app-err.log"
 Log "started pid $($proc.Id)"
 $window = [IntPtr]::Zero
 for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
@@ -141,47 +143,90 @@ Start-Sleep 1
 foreach ($w in [W]::Windows([uint32]$proc.Id)) { Log "window $w" }
 Screen '01-window'
 
-# The line an operation leaves behind. A copy in the same folder did nothing on the first run
-# (the three files were selected and nothing else happened), so the operation is a delete to the
-# Recycle Bin, which the app does on its own and says so when it ends.
+# 1. The line an operation leaves behind: everything in `del` goes to the Recycle Bin.
 [W]::SetForegroundWindow($window) | Out-Null
 Start-Sleep 1
 [W]::Chord(0x11, 0x41)   # Ctrl+A
 Start-Sleep 1
-Screen '02-operation-start'
+Screen '02-selected'
 [W]::Key(0x2E)           # Delete
 Start-Sleep 2
-Screen '03-operation-2s'
-Start-Sleep 5
-Screen '04-operation-done'
+Screen '03-delete-2s'
+Start-Sleep 6
+Screen '04-delete-done'
 $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-Crop '05-operation-done-window' '04-operation-done' (New-Object Drawing.Rectangle 40, 740, 1330, 150)
+Crop '05-delete-window' '04-delete-done' (New-Object Drawing.Rectangle 40, 730, 1330, 160)
 
-# The dock, as its own process, the way the app starts it.
+# 2. Copy from one folder to another, the way a person does it: everything in `a`, then `b`, paste.
+[W]::Chord(0x12, 0x26)   # Alt+Up: up to rc5work, where a, b and del are listed in that order
+Start-Sleep 2
+Screen '06-up'
+[W]::Key(0x28)           # Down: a
+Start-Sleep 1
+[W]::Key(0x0D)           # Enter: open a
+Start-Sleep 2
+[W]::Chord(0x11, 0x41)   # Ctrl+A
+Start-Sleep 1
+[W]::Chord(0x11, 0x43)   # Ctrl+C
+Start-Sleep 1
+[W]::Chord(0x12, 0x26)   # Alt+Up: back to rc5work
+Start-Sleep 2
+[W]::Key(0x28)           # Down: a
+[W]::Key(0x28)           # Down: b
+Start-Sleep 1
+[W]::Key(0x0D)           # Enter: open b
+Start-Sleep 2
+Screen '07-b-before-paste'
+[W]::Chord(0x11, 0x56)   # Ctrl+V
+Start-Sleep 2
+Screen '08-copy-2s'
+Start-Sleep 5
+Screen '09-copy-done'
+
+# 3. Cut: what is now in `b` is cut into `del`.
+[W]::Chord(0x11, 0x41)   # Ctrl+A
+Start-Sleep 1
+[W]::Chord(0x11, 0x58)   # Ctrl+X
+Start-Sleep 1
+[W]::Chord(0x12, 0x26)   # Alt+Up
+Start-Sleep 2
+[W]::Key(0x28)
+[W]::Key(0x28)
+[W]::Key(0x28)           # Down three times: a, b, del
+Start-Sleep 1
+[W]::Key(0x0D)           # Enter: open del
+Start-Sleep 2
+[W]::Chord(0x11, 0x56)   # Ctrl+V
+Start-Sleep 2
+Screen '10-cut-2s'
+Start-Sleep 5
+Screen '11-cut-done'
+
+# 4. The dock, as its own process, the way the app starts it.
 $dock = Start-Process $Exe '--dock' -PassThru -RedirectStandardOutput "$out\dock-out.log" -RedirectStandardError "$out\dock-err.log"
 Start-Sleep 8
 $dock.Refresh()
 Log "dock pid $($dock.Id) exited $($dock.HasExited)$(if ($dock.HasExited) { ' code ' + $dock.ExitCode } else { '' })"
 foreach ($w in [W]::Windows([uint32]$dock.Id)) { Log "dock window $w" }
-Screen '06-dock-screen'
-Crop '07-dock-bottom' '06-dock-screen' (New-Object Drawing.Rectangle 0, ($b.Height - 260), $b.Width, 260)
+Screen '12-dock-screen'
+Crop '13-dock-bottom' '12-dock-screen' (New-Object Drawing.Rectangle 0, ($b.Height - 260), $b.Width, 260)
 
-# The taskbar's mark of the running app, while both windows are up.
-Crop '08-taskbar' '06-dock-screen' (New-Object Drawing.Rectangle 0, ($b.Height - 60), $b.Width, 60)
+# 5. The taskbar's mark of the running app, while both windows are up.
+Crop '14-taskbar' '12-dock-screen' (New-Object Drawing.Rectangle 0, ($b.Height - 60), $b.Width, 60)
 
-# The Start menu's entry for the installed app, from cold: the app is closed first, so a window
-# that comes back is the entry's doing and not a window that was already there.
+# 6. The Start menu's entry, from cold: the app is closed first, so a window that comes back is the
+# entry's doing and not a window that was already there.
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 if ($dock.HasExited -eq $false) { Stop-Process -Id $dock.Id -Force -ErrorAction SilentlyContinue }
 Start-Sleep 4
 Log "app closed, windows left: $(([W]::Windows([uint32]$proc.Id)).Count)"
-Screen '09-app-closed'
+Screen '15-app-closed'
 [W]::Key(0x5B)          # the Windows key
 Start-Sleep 2
 $shell = New-Object -ComObject WScript.Shell
 $shell.SendKeys('atheer')
 Start-Sleep 3
-Screen '10-start-menu'
+Screen '16-start-menu'
 [W]::Key(0x0D)          # Enter on the first result
 Start-Sleep 10
 $again = Get-Process atheer -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -193,6 +238,18 @@ if ($again) {
 } else {
   Log 'after the Start entry: no atheer process'
 }
-Screen '11-after-start-entry'
+Screen '17-after-start-entry'
+
+# 7. The version the binary reports, and the About page it draws.
+$reported = & $Exe --version 2>&1 | Out-String
+Log "the binary says: $($reported.Trim())"
+# The About page is a step of its own and it may say no (it wants a release build of its own and a
+# profile it writes): its failure is not this run's, so it is logged and the rest stands.
+try {
+  & "$PWD\tools\about-shot.ps1" -Theme dark -Lang ar -Exe $Exe 2>&1 | ForEach-Object { Log "about: $_" }
+  if (Test-Path 'shots') { Copy-Item 'shots\*' $out -Force -ErrorAction SilentlyContinue; Log 'about shots copied' }
+} catch {
+  Log "about-shot.ps1 failed: $($_.Exception.Message)"
+}
 
 Log 'done'
