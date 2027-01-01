@@ -1142,7 +1142,11 @@ mod slot_tests {
 
         let answered = reader.answer(&waiting, "الصور", &host);
         let Answered::Plan(plan) = answered else {
-            panic!("the answer finishes the sentence: {answered:?}");
+            eprintln!(
+                "slot_tests answer: {answered:?} question={:?} pictures={pictures:?}",
+                waiting.question
+            );
+            panic!("slot_tests: the answer finishes the sentence");
         };
         assert_eq!(plan.items.len(), 2, "the pictures the first sentence named");
         for item in &plan.items {
