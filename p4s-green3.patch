@@ -1,0 +1,135 @@
+diff --git a/.github/workflows/basit-models.yml b/.github/workflows/basit-models.yml
+index 304940d1..b05f6246 100644
+--- a/.github/workflows/basit-models.yml
++++ b/.github/workflows/basit-models.yml
+@@ -43,11 +43,11 @@ jobs:
+     runs-on: ubuntu-latest
+     timeout-minutes: 40
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+         with:
+           persist-credentials: false
+ 
+-      - uses: actions/setup-python@v5
++      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+         with:
+           python-version: "3.11"
+ 
+@@ -160,7 +160,7 @@ jobs:
+             | tee work/models.sha256 || true
+           find work/models -maxdepth 1 -type f -printf '%10s  %p\n' | sort -k2 | tee work/models.list
+ 
+-      - uses: actions/upload-artifact@v4
++      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+         if: always()
+         with:
+           name: basit-models-${{ github.run_id }}
+@@ -196,17 +196,17 @@ jobs:
+       RUSTC_WRAPPER: sccache
+       SCCACHE_GHA_ENABLED: "true"
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+         with:
+           persist-credentials: false
+ 
+-      - uses: Swatinem/rust-cache@v2
++      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+         with:
+           shared-key: full-gate
+ 
+-      - uses: mozilla-actions/sccache-action@v0.0.11
++      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+ 
+-      - uses: actions/download-artifact@v4
++      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+         with:
+           name: basit-models-${{ github.run_id }}
+           path: work
+@@ -218,7 +218,7 @@ jobs:
+         run: |
+           cargo test -q -p atheer-app the_gate_on_the_sentence -- --nocapture 2>&1 | tee work/route-full.log
+ 
+-      - uses: actions/upload-artifact@v4
++      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+         if: always()
+         with:
+           name: basit-full-gate-${{ github.run_id }}
+diff --git a/.github/workflows/basit-route.yml b/.github/workflows/basit-route.yml
+index d7a91f51..a8bac7c5 100644
+--- a/.github/workflows/basit-route.yml
++++ b/.github/workflows/basit-route.yml
+@@ -23,20 +23,20 @@ jobs:
+       RUSTC_WRAPPER: sccache
+       SCCACHE_GHA_ENABLED: "true"
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+         with:
+           persist-credentials: false
+ 
+-      - uses: Swatinem/rust-cache@v2
++      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+         with:
+           shared-key: full-gate
+ 
+-      - uses: mozilla-actions/sccache-action@v0.0.11
++      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+ 
+       # The predictions one known `basit models` run wrote (52626253047, tree 49cee8db), so the
+       # numbers below are the gate's reading of one fixed set of sentences rather than of
+       # whatever ran last.
+-      - uses: actions/download-artifact@v4
++      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+         with:
+           name: basit-models-52626253047
+           path: work
+@@ -62,7 +62,7 @@ jobs:
+           cargo run -q -p atheer-smart-assist --example read_eval -- "$BASIT_PREDICTIONS" 2>&1 | tee work/read-empty.tsv
+           cargo run -q -p atheer-smart-assist --example read_eval -- "$BASIT_PREDICTIONS" crates/app/tests/fixtures/folder5 2>&1 | tee work/read-folder5.tsv
+ 
+-      - uses: actions/upload-artifact@v4
++      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+         if: always()
+         with:
+           name: basit-route-full
+diff --git a/.github/workflows/merge-release.yml b/.github/workflows/merge-release.yml
+index 699e17fe..2d0e4d56 100644
+--- a/.github/workflows/merge-release.yml
++++ b/.github/workflows/merge-release.yml
+@@ -47,7 +47,7 @@ jobs:
+     name: apply and report
+     runs-on: ubuntu-latest
+     steps:
+-      - uses: actions/checkout@v4
++      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+         with:
+           ref: ${{ inputs.base }}
+           fetch-depth: 0
+@@ -70,10 +70,15 @@ jobs:
+           echo "::notice::icon swap done, files changed: $(git diff --cached --name-only | wc -l)"
+           git diff --cached --stat | tail -5
+       - name: apply the feature patches
++        env:
++          # Through the environment, not expanded into the script: zizmor counts `${{ }}`
++          # inside a run block as attacker-controllable code.
++          PATCHES: ${{ inputs.patches }}
++          MESSAGE: ${{ inputs.message }}
+         run: |
+           set -euo pipefail
+           git fetch origin feat/arabic-rtl
+-          patches="${{ inputs.patches }}"
++          patches="${PATCHES}"
+           for p in $patches; do
+             git show "origin/feat/arabic-rtl:$p" > /tmp/p.patch
+             echo "patch $p: $(wc -c < /tmp/p.patch) bytes"
+@@ -91,7 +96,7 @@ jobs:
+             echo "::notice::nothing to apply; pushing the base as it stands"
+           else
+             git -c user.name="Ahmed Dawood" -c user.email="aiacu270@gmail.com" \
+-              commit -m "${{ inputs.message }}"
++              commit -m "${MESSAGE}"
+           fi
+           echo "::notice::tree ready: $(git rev-parse --short HEAD)"
+       - name: push the release line
