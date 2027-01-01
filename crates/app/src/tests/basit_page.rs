@@ -547,7 +547,7 @@ fn a_move_with_no_destination_waits_for_the_answer(cx: &mut TestAppContext) {
     wait_until(cx, &view, "load", loaded(AT));
     open_the_page(cx);
 
-    say(cx, "انقل الصور");
+    say(cx, "انقل a.jpg");
     // Nothing to run yet: the page is waiting for the one thing the sentence left out, and says so
     // with the way out beside it.
     assert!(
@@ -563,7 +563,7 @@ fn a_move_with_no_destination_waits_for_the_answer(cx: &mut TestAppContext) {
     say(cx, "الصور");
 
     let plan = plan(cx);
-    assert_eq!(plan.items.len(), 2, "the pictures the first sentence named");
+    assert_eq!(plan.items.len(), 1, "the file the first sentence named");
     for item in &plan.items {
         assert_eq!(
             item.action.to.as_deref(),

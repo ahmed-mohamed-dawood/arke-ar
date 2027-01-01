@@ -314,7 +314,20 @@ fn plan_of(
     to: Option<PathBuf>,
     name: Option<String>,
 ) -> Option<Plan> {
-    let targets = files_for(ir, folder, kind, host)?;
+    let targets = files_for(ir, folder, kind, host).or_else(|| {
+        // The word the sentence named is the place it is going to, not a file: «انقل الصور» names
+        // the pictures by kind and «الصور» says where they go. Read again without it, so the kind
+        // is what picks the files.
+        files_for(
+            &Ir {
+                name: None,
+                ..ir.clone()
+            },
+            folder,
+            kind,
+            host,
+        )
+    })?;
     plan_of_targets(kind, &targets, to, name, folder, host)
 }
 
@@ -641,7 +654,8 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Rename {
         "اسمها",
         "اسم",
     ];
-    const TO: [&str; 4] = ["الى", "إلى", "لـ", "ل"];
+    // «إلى» comes back from the normaliser as «الي», so the marker is listed in both shapes.
+    const TO: [&str; 5] = ["الى", "إلى", "الي", "لـ", "ل"];
     let said = basit::norm(text);
     let words: Vec<&str> = said.split_whitespace().collect();
     let Some(verb) = words.iter().position(|word| VERBS.contains(word)) else {
@@ -988,7 +1002,7 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
 #[cfg(test)]
 mod slot_tests {
     use super::*;
-    use atheer_smart_assist::host::{Filter, Found, Listed, Listing};
+    use atheer_smart_assist::host::{Filter, Found, Listing, Listed};
 
     /// A host that reads one real folder.
     struct Dir(PathBuf);
@@ -1068,11 +1082,7 @@ mod slot_tests {
             "the new name is the whole name, with the old extension"
         );
 
-        let after = action
-            .path
-            .parent()
-            .unwrap()
-            .join(action.name.clone().unwrap());
+        let after = action.path.parent().unwrap().join(action.name.clone().unwrap());
         std::fs::rename(&action.path, &after).expect("the rename the card promised");
         assert!(after.exists(), "the file is at the new name");
         assert!(!before.exists(), "and gone from the old one");
@@ -1090,11 +1100,7 @@ mod slot_tests {
         let reader = Basit::embedded();
 
         let plan = reader
-            .read(
-                "غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027",
-                &at,
-                &host,
-            )
+            .read("غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027", &at, &host)
             .expect("a plan");
         assert_eq!(plan.items.len(), 1, "the one file the sentence named");
         let action = &plan.items[0].action;
@@ -1144,10 +1150,7 @@ mod slot_tests {
                 .unwrap()
                 .join(item.action.path.file_name().unwrap());
             std::fs::rename(&item.action.path, &dest).expect("the move the card promised");
-            assert!(
-                dest.exists(),
-                "the picture is in the folder the answer named"
-            );
+            assert!(dest.exists(), "the picture is in the folder the answer named");
             assert!(!item.action.path.exists(), "and gone from where it was");
         }
     }
