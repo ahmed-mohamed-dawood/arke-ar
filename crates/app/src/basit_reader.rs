@@ -974,6 +974,165 @@ fn extensions_for(ir: &Ir) -> Option<Vec<String>> {
     (!out.is_empty()).then_some(out)
 }
 
+/// The page's sentences against a real folder on a real disk: the plan it makes is carried out
+/// here by hand (the explorer's queue does it in the app), and the disk is asked afterwards whether
+/// the file is where the card said and gone from where it was. These run everywhere, Linux
+/// included, because nothing here is a Windows path or a fake file system.
+#[cfg(test)]
+mod slot_tests {
+    use super::*;
+    use atheer_smart_assist::host::{Filter, Found, Listing, Listed};
+
+    /// A host that reads one real folder.
+    struct Dir(PathBuf);
+
+    impl Host for Dir {
+        fn listing(&self) -> Listing {
+            let mut entries = Vec::new();
+            if let Ok(read) = std::fs::read_dir(&self.0) {
+                for entry in read.flatten() {
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    let folder = entry.path().is_dir();
+                    let ext = Path::new(&name)
+                        .extension()
+                        .map(|ext| ext.to_string_lossy().to_lowercase())
+                        .unwrap_or_default();
+                    entries.push(Listed {
+                        name,
+                        folder,
+                        size: 0,
+                        changed: String::new(),
+                        ext,
+                    });
+                }
+            }
+            entries.sort_by(|a, b| a.name.cmp(&b.name));
+            Listing {
+                entries,
+                folder: Some(self.0.clone()),
+                ..Listing::default()
+            }
+        }
+
+        fn search(&self, _filter: &Filter) -> Vec<Found> {
+            Vec::new()
+        }
+
+        fn stage(&self, _paths: &[PathBuf]) -> usize {
+            0
+        }
+
+        fn exists(&self, path: &Path) -> bool {
+            path.exists()
+        }
+    }
+
+    /// A folder of its own for one test, removed when it goes.
+    fn folder() -> (tempfile::TempDir, PathBuf) {
+        let dir = tempfile::tempdir().expect("a temporary folder");
+        let path = dir.path().to_path_buf();
+        (dir, path)
+    }
+
+    /// «خلي اسم الملف تقرير 2027»: the whole stem is replaced and the extension stays, and the file
+    /// really is at the new name afterwards, with the old one gone.
+    #[test]
+    fn a_rename_replaces_the_whole_name_on_a_real_disk() {
+        let (_keep, at) = folder();
+        let before = at.join("تقرير 2026.txt");
+        std::fs::write(&before, b"x").expect("the file");
+        let host = Dir(at.clone());
+        let reader = Basit::embedded();
+
+        let plan = reader
+            .read("خلي اسم الملف تقرير 2027", &at, &host)
+            .expect("a plan");
+        let action = &plan.items[0].action;
+        assert_eq!(
+            action.name.as_deref(),
+            Some("تقرير 2027.txt"),
+            "the new name is the whole name, with the old extension"
+        );
+
+        let after = action.path.parent().unwrap().join(action.name.clone().unwrap());
+        std::fs::rename(&action.path, &after).expect("the rename the card promised");
+        assert!(after.exists(), "the file is at the new name");
+        assert!(!before.exists(), "and gone from the old one");
+    }
+
+    /// «غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027»: the file is named in the sentence and
+    /// the name after «إلى» replaces its stem whole.
+    #[test]
+    fn a_rename_names_the_file_and_the_name_on_a_real_disk() {
+        let (_keep, at) = folder();
+        let before = at.join("تقرير 2026.txt");
+        std::fs::write(&before, b"x").expect("the file");
+        std::fs::write(at.join("صور.txt"), b"y").expect("the other file");
+        let host = Dir(at.clone());
+        let reader = Basit::embedded();
+
+        let plan = reader
+            .read("غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027", &at, &host)
+            .expect("a plan");
+        assert_eq!(plan.items.len(), 1, "the one file the sentence named");
+        let action = &plan.items[0].action;
+        assert_eq!(action.path, before, "the file it is about");
+        assert_eq!(action.name.as_deref(), Some("تقرير 2027.txt"));
+    }
+
+    /// «انقل الصور» then «الصور»: the answer finishes the sentence the question was asked about, and
+    /// the pictures really move into that folder.
+    #[test]
+    fn an_answer_finishes_the_move_on_a_real_disk() {
+        let (_keep, at) = folder();
+        let pictures = at.join("الصور");
+        std::fs::create_dir(&pictures).expect("the folder");
+        for name in ["a.jpg", "b.png"] {
+            std::fs::write(at.join(name), b"x").expect("a picture");
+        }
+        std::fs::write(at.join("تقرير.txt"), b"y").expect("not a picture");
+        let host = Dir(at.clone());
+        let reader = Basit::embedded();
+
+        // The sentence names no destination: the page asks, and keeps what it read.
+        assert!(
+            reader.read("انقل الصور", &at, &host).is_none(),
+            "a move with nowhere to go is not a plan"
+        );
+        let waiting = reader.pending("انقل الصور", &at, &host).expect("a question");
+        assert_eq!(waiting.question, Question::Where);
+
+        let answered = reader.answer(&waiting, "الصور", &host);
+        let Answered::Plan(plan) = answered else {
+            panic!("the answer finishes the sentence: {answered:?}");
+        };
+        assert_eq!(plan.items.len(), 2, "the pictures the first sentence named");
+        for item in &plan.items {
+            assert_eq!(item.action.to.as_deref(), Some(pictures.as_path()));
+        }
+
+        // What the explorer's queue does with the rows, done here on the real disk.
+        for item in &plan.items {
+            let dest = item.action.to.clone().unwrap().join(
+                item.action.path.file_name().unwrap(),
+            );
+            std::fs::rename(&item.action.path, &dest).expect("the move the card promised");
+            assert!(dest.exists(), "the picture is in the folder the answer named");
+            assert!(!item.action.path.exists(), "and gone from where it was");
+        }
+    }
+
+    /// «إلغاء» and a whole order of its own both drop the question that is waiting.
+    #[test]
+    fn a_question_is_dropped_by_cancel_and_by_a_new_order() {
+        assert_eq!(reply("كنسل"), Reply::Cancel);
+        assert_eq!(reply("إلغاء"), Reply::Cancel);
+        assert_eq!(reply("فضي الرف"), Reply::Order);
+        assert_eq!(reply("الصور"), Reply::Answer);
+        assert_eq!(reply("المشاريع"), Reply::Answer);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use atheer_smart_assist::reader::{folder_is_asked_for, mentions_the_shelf};
