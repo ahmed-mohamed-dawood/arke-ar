@@ -466,10 +466,6 @@ impl Parser {
         None
     }
 
-    fn in_vocab(&self, w: &str) -> bool {
-        self.vocab.contains(w) || self.resolve_affix(w).is_some()
-    }
-
     // ------------------------------------------------------------ entry point
 
     /// What the sentence carries, and what it still needs.
