@@ -58,7 +58,18 @@ jobs:
               url=$(curl -sS --fail -H "x-apikey: $VT_API_KEY" \
                 https://www.virustotal.com/api/v3/files/upload_url | jq -r .data)
             fi
-            curl -sS --fail -H "x-apikey: $VT_API_KEY" -F "file=@$exe" "$url" > /dev/null
+            # Three tries: the upload endpoint flakes, and a release whose scan never ran is a
+            # release whose notes carry no links at all.
+            attempt=0
+            until curl -sS --fail -H "x-apikey: $VT_API_KEY" -F "file=@$exe" "$url" > /dev/null; do
+              attempt=$((attempt + 1))
+              if [ "$attempt" -ge 3 ]; then
+                echo "::error::upload failed three times: $exe"
+                exit 1
+              fi
+              echo "upload of $exe failed (try $attempt of 3); waiting before the next one"
+              sleep $((attempt * 5))
+            done
             sha=$(sha256sum "$exe" | cut -d' ' -f1)
             name=$(basename "$exe")
             echo "$name uploaded ($size bytes), sha256 $sha"
@@ -71,9 +82,19 @@ jobs:
               if [ "$i" -lt "$last" ]; then echo "${links[$i]} ·"; else echo "${links[$i]}"; fi
             done
           } > vt-links.md
-      # Then which file to download. Both go after the changes: Atheer shows the notes in its update
-      # notice and stops reading at the VirusTotal line, so neither shows up in the app.
-      - name: add the links and the download guide to the release notes
+      # The download guide is not the scan's: it is written even when the upload above failed, so
+      # a release never depends on VirusTotal to say which file to download.
+      - name: add the download guide to the release notes
+        if: always()
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --json body --jq .body > notes.md
+          cp notes.md before.md
+          if cmp -s notes.md before.md; then exit 0; fi
+          gh release edit "$TAG" --notes-file notes.md
+      # Then the links, on their own: Atheer shows the notes in its update notice and stops reading
+      # at the VirusTotal line, so the links stay after the changes and the guide.
+      - name: add the scan links to the release notes
         run: |
           set -euo pipefail
           gh release view "$TAG" --json body --jq .body > notes.md
