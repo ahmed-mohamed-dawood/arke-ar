@@ -1,0 +1,16 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 1d5baaac..b8087852 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -182,8 +182,10 @@ jobs:
+       - name: clippy
+         env:
+           ATHEER_UNPORTED: "1"
++        # --keep-going so one run reports every crate that fails, not only the first: the Linux
++        # port is where the lints pile up, and one list is cheaper than one run per crate.
+         run: >
+-          cargo clippy --locked --workspace --all-targets -- -D warnings
++          cargo clippy --locked --workspace --all-targets --keep-going -- -D warnings
+       - uses: taiki-e/install-action@cfdb7ed4ccc7c7dce37759eae89dc5674b469b39 # v2.90.3
+         with:
+           tool: cargo-nextest
