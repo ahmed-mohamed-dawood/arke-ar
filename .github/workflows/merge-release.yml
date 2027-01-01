@@ -119,7 +119,7 @@ jobs:
             # branch is now, so the second one lands too instead of failing on nothing.
             if ! git merge-base --is-ancestor "origin/${branch}" HEAD; then
               echo "::notice::${branch} moved while this run was building; rebasing onto it"
-              if ! git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com rebase "origin/${branch}"; then
+              if ! git -c user.name="Ahmed Dawood" -c user.email="aiacu270@gmail.com" rebase "origin/${branch}"; then
                 echo "::error::${branch} moved and this run's commit does not sit on the new head; re-run from the current head of ${branch}"
                 exit 1
               fi

@@ -524,6 +524,9 @@ fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
         "back is its own row"
     );
     press_named(cx, &t!("basit.run"));
+    // Back is a navigation, not a store update: the row lists the folder on the next tick, the
+    // same way a double-click does, so the path is read once it has landed.
+    wait_until(cx, &view, "back", loaded(r"C:\one"));
     let here = cx.update(|_, cx| view.read(cx).current_path().map(|path| path.to_path_buf()));
     assert_eq!(here, Some(PathBuf::from(r"C:\one")), "the pane went back");
 }
