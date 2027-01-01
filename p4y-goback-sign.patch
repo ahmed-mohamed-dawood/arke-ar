@@ -1,0 +1,27 @@
+diff --git a/.github/workflows/merge-release.yml b/.github/workflows/merge-release.yml
+index 2d0e4d56..2fcf4729 100644
+--- a/.github/workflows/merge-release.yml
++++ b/.github/workflows/merge-release.yml
+@@ -119,7 +119,7 @@ jobs:
+             # branch is now, so the second one lands too instead of failing on nothing.
+             if ! git merge-base --is-ancestor "origin/${branch}" HEAD; then
+               echo "::notice::${branch} moved while this run was building; rebasing onto it"
+-              if ! git -c user.name=Instinct -c user.email=instinct@users.noreply.github.com rebase "origin/${branch}"; then
++              if ! git -c user.name="Ahmed Dawood" -c user.email="aiacu270@gmail.com" rebase "origin/${branch}"; then
+                 echo "::error::${branch} moved and this run's commit does not sit on the new head; re-run from the current head of ${branch}"
+                 exit 1
+               fi
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index 4553428c..d971d74f 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -524,6 +524,9 @@ fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
+         "back is its own row"
+     );
+     press_named(cx, &t!("basit.run"));
++    // Back is a navigation, not a store update: the row lists the folder on the next tick, the
++    // same way a double-click does, so the path is read once it has landed.
++    wait_until(cx, &view, "back", loaded(r"C:\one"));
+     let here = cx.update(|_, cx| view.read(cx).current_path().map(|path| path.to_path_buf()));
+     assert_eq!(here, Some(PathBuf::from(r"C:\one")), "the pane went back");
+ }
