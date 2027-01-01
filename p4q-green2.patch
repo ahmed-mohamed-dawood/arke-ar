@@ -1,0 +1,52 @@
+diff --git a/.github/workflows/basit-models.yml b/.github/workflows/basit-models.yml
+index 479a4408..304940d1 100644
+--- a/.github/workflows/basit-models.yml
++++ b/.github/workflows/basit-models.yml
+@@ -78,6 +78,9 @@ jobs:
+           OLD: ${{ inputs.old_model }}
+           NEW: ${{ inputs.new_model }}
+           CORPUS: ${{ inputs.corpus_url || 'tools/basit/corpus/train_v3_34labels.jsonl' }}
++          # Passed through the environment, never expanded into the script: zizmor counts
++          # `${{ }}` inside a run block as attacker-controllable code.
++          LABELS: ${{ inputs.labels || 'tools/basit/labels_corpus.json' }}
+         run: |
+           set -euo pipefail
+           mkdir -p work/models_old work/models
+@@ -99,9 +102,9 @@ jobs:
+               *) cp "${CORPUS}" work/corpus.jsonl ;;
+             esac
+             python tools/basit/prep_intents.py --input work/corpus.jsonl \
+-              --labels "${{ inputs.labels || 'tools/basit/labels_corpus.json' }}" --out work/
++              --labels "${LABELS}" --out work/
+             python tools/basit/train.py --work work/ \
+-              --labels "${{ inputs.labels || 'tools/basit/labels_corpus.json' }}" --out work/models
++              --labels "${LABELS}" --out work/models
+           else
+             echo "::error::neither new_model nor corpus_url was given: there is no candidate"
+             exit 1
+diff --git a/.typos.toml b/.typos.toml
+index 7efbd28a..cc0104a8 100644
+--- a/.typos.toml
++++ b/.typos.toml
+@@ -11,6 +11,10 @@ extend-ignore-re = [
+ ]
+ 
+ [default.extend-words]
++# APPBARDATA: the Win32 appbar struct, spelled ABD in tools/dock-shots.ps1
++ABD = "ABD"
++# The WhiteSur GTK theme name in the theme registry ("white sur")
++sur = "sur"
+ # basit's parser: `lits` is the literals table (an abbreviation, not a typo)
+ lits = "lits"
+ # Arabic transliteration in the collation comments: the taa marbuta is typed as ("haa")
+@@ -69,6 +73,10 @@ extend-exclude = [
+   "THIRD_PARTY_LICENSES.md",
+   # Pinyin readings of Chinese characters (#217), not English words
+   "crates/core/data/pinyin.txt",
++  # Arabizi fixtures: "7ot 3al shelf", "hom" — Arabic typed in Latin letters and digits
++  "crates/basit/fixtures/tables.json",
++  # The smart_assist test corpus: every row marked `typo` is a misspelling on purpose
++  "crates/smart_assist/tests/atheer-corpus.tsv",
+   "crates/core/data/pinyin-more.txt",
+   "third_party",
+   "README.ja.md",
