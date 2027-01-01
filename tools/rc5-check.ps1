@@ -209,12 +209,25 @@ Screen '10-cut-2s'
 Start-Sleep 5
 Screen '11-cut-done'
 
-# 4. The dock, as its own process, the way the app starts it.
-$dock = Start-Process $Exe '--dock' -PassThru -RedirectStandardOutput "$out\dock-out.log" -RedirectStandardError "$out\dock-err.log"
-Start-Sleep 8
-$dock.Refresh()
-Log "dock pid $($dock.Id) exited $($dock.HasExited)$(if ($dock.HasExited) { ' code ' + $dock.ExitCode } else { '' })"
+# 4. The dock, as its own process, the way the app starts it. What it says before it goes is in the
+# app's own log (`%LOCALAPPDATA%\Atheer\atheer.log`), not on its output, so the log is kept too.
+$dock = Start-Process $Exe '--dock' -PassThru
+$gone = $dock.WaitForExit(15000)
+if ($gone) {
+  Log "dock pid $($dock.Id) exited with code $($dock.ExitCode)"
+} else {
+  Log "dock pid $($dock.Id) still running after 15 seconds"
+}
 foreach ($w in [W]::Windows([uint32]$dock.Id)) { Log "dock window $w" }
+foreach ($log in @("$profileDir\Local\Atheer\atheer.log", "$profileDir\Local\Atheer\atheer.old.log")) {
+  if (Test-Path $log) {
+    Copy-Item $log (Join-Path $out (Split-Path $log -Leaf)) -Force
+    Log "log kept: $log"
+  }
+}
+if (Test-Path "$profileDir\Local\Atheer\atheer.log") {
+  Get-Content "$profileDir\Local\Atheer\atheer.log" -Tail 40 | ForEach-Object { Log "applog: $_" }
+}
 Screen '12-dock-screen'
 Crop '13-dock-bottom' '12-dock-screen' (New-Object Drawing.Rectangle 0, ($b.Height - 260), $b.Width, 260)
 
