@@ -1,0 +1,40 @@
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index 2b5774f2..884638b0 100755
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -215,11 +215,12 @@ impl Basit {
+     /// thing it left out, and nothing else.
+     pub(crate) fn answer(&self, pending: &Pending, said: &str, host: &dyn Host) -> Answered {
+         let folder = pending.folder.as_path();
+-        let Some(kind) = kind_of(&pending.ir) else {
+-            return Answered::Still(Question::NotMine);
+-        };
++        let kind = kind_of(&pending.ir);
+         match pending.question {
+             Question::Where | Question::NoWhere => {
++                // The question is where to put things, so the sentence is a move whatever the
++                // reading called the action: the destination is the one thing it left out.
++                let kind = kind.unwrap_or(ActionKind::MoveFile);
+                 // A folder in front of the person is there by the listing's own word, so the disk
+                 // is not asked about it a second time. A place the system names is asked for with
+                 // one stat before it is taken as a destination.
+@@ -241,6 +242,9 @@ impl Basit {
+                 }
+             }
+             Question::Which => {
++                let Some(kind) = kind else {
++                    return Answered::Still(Question::NotMine);
++                };
+                 let Some(targets) = named_targets(said, folder, host) else {
+                     return Answered::Still(Question::Which);
+                 };
+@@ -257,6 +261,9 @@ impl Basit {
+                 }
+             }
+             Question::NewName => {
++                let Some(kind) = kind else {
++                    return Answered::Still(Question::NotMine);
++                };
+                 if kind != ActionKind::RenameFile {
+                     return Answered::Still(Question::NotMine);
+                 }
