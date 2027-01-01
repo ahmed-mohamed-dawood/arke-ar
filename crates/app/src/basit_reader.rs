@@ -1099,7 +1099,9 @@ mod slot_tests {
             reader.read("انقل الصور", &at, &host).is_none(),
             "a move with nowhere to go is not a plan"
         );
-        let waiting = reader.pending("انقل الصور", &at, &host).expect("a question");
+        let waiting = reader
+            .pending("انقل الصور", &at, &host)
+            .expect("a question");
         assert_eq!(waiting.question, Question::Where);
 
         let answered = reader.answer(&waiting, "الصور", &host);
@@ -1113,9 +1115,12 @@ mod slot_tests {
 
         // What the explorer's queue does with the rows, done here on the real disk.
         for item in &plan.items {
-            let dest = item.action.to.clone().unwrap().join(
-                item.action.path.file_name().unwrap(),
-            );
+            let dest = item
+                .action
+                .to
+                .clone()
+                .unwrap()
+                .join(item.action.path.file_name().unwrap());
             std::fs::rename(&item.action.path, &dest).expect("the move the card promised");
             assert!(dest.exists(), "the picture is in the folder the answer named");
             assert!(!item.action.path.exists(), "and gone from where it was");
