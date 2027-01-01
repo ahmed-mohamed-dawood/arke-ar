@@ -3721,4 +3721,20 @@ mod tests {
         assert_eq!(pack(usage_fill(USAGE_DANGER)), pack(signal()));
         assert_eq!(pack(usage_fill(0.95)), pack(danger()));
     }
+
+    /// The dock's bar at full opacity is each kind's own strength, not a solid fill: the numbers
+    /// are the bar's design, and the slider thins them from there. Pinned so a later change to
+    /// that strength is a decision someone made, not a drift (the default `dock_opacity` is 100).
+    #[test]
+    fn the_dock_bar_at_full_opacity_keeps_the_strength_of_its_kind() {
+        for (kind, strength) in [(0u8, 0.62f32), (1, 0.30), (2, 0.55), (3, 0.55)] {
+            let bar = dock_bar(kind, 100);
+            assert!(
+                (bar.a - strength).abs() < 1e-6,
+                "kind {kind} at 100% is {} and not {strength}",
+                bar.a
+            );
+        }
+        assert_eq!(dock_bar(4, 100).a, 0.0, "no glass has no fill at all");
+    }
 }

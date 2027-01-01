@@ -245,7 +245,7 @@ pub struct Dock {
     pub order: Vec<String>,
     /// Where the three parts stand; read only with `split: "three"`.
     pub parts: Option<Parts>,
-    /// `theme`, `dark`, `light` or `none`.
+    /// `theme`, `clear`, `dark`, `light` or `none`.
     pub glass: String,
     /// 0 to 100, percent.
     pub opacity: f32,
@@ -376,7 +376,7 @@ fn normalize(theme: Theme) -> Result<Read, ReadError> {
         (
             "dock.glass",
             &theme.dock.glass,
-            &["theme", "dark", "light", "none"][..],
+            &["theme", "clear", "dark", "light", "none"][..],
         ),
     ] {
         if !allowed.contains(&word.as_str()) {
@@ -591,6 +591,16 @@ mod tests {
                 value: "four".to_owned()
             })
         );
+    }
+
+    #[test]
+    fn a_clear_glass_is_one_the_dock_draws() {
+        let text = r##"{"schema": "atheer.theme/1", "id": "clear-one", "name": "X", "mode": "dark",
+                        "colors": {"bg": "#000", "surface": "#111", "text": "#fff",
+                                   "accent": "#08f"},
+                        "dock": {"glass": "clear"}}"##;
+        let theme = read(text).expect("a clear glass is a word the dock knows");
+        assert_eq!(theme.dock.glass, "clear");
     }
 
     #[test]
