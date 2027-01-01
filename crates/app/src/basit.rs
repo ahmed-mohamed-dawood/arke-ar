@@ -361,6 +361,11 @@ pub(crate) fn run(batch: Batch, env: crate::explorer::ops::JobEnv, cx: &mut Cont
     if ops.is_empty() {
         return;
     }
+    // What the batch is about to do, in the log before it does it: a move that ends somewhere
+    // unexpected is traceable afterwards, and a silent «تم» is not.
+    for op in &ops {
+        log::info!("basit: {} {:?}", op.verb(), op);
+    }
     let progress = Arc::new(crate::shell::OpProgress::default());
     cx.spawn(async move |store, cx| {
         let report = cx

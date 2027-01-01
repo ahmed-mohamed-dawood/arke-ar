@@ -107,6 +107,7 @@ fn say(cx: &mut VisualTestContext, sentence: &str) {
             store.plan.is_some()
                 || store.unknown.is_some()
                 || store.question.is_some()
+                || store.report.is_some()
                 || store.no_folder
         });
         if answered || Instant::now() > deadline {
@@ -532,4 +533,132 @@ fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
     wait_until(cx, &view, "back", loaded(r"C:\one"));
     let here = cx.update(|_, cx| view.read(cx).current_path().map(|path| path.to_path_buf()));
     assert_eq!(here, Some(PathBuf::from(r"C:\one")), "the pane went back");
+}
+
+/// A move the sentence left without a destination: the page asks where, keeps the sentence, and
+/// the answer finishes it — the files the first sentence named, in the folder the answer gave.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn a_move_with_no_destination_waits_for_the_answer(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(
+        AT,
+        vec![file("a.jpg", 10), file("b.jpg", 10), dir("الصور")],
+    );
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+    wait_until(cx, &view, "load", loaded(AT));
+    open_the_page(cx);
+
+    say(cx, "انقل الصور");
+    // Nothing to run yet: the page is waiting for the one thing the sentence left out, and says so
+    // with the way out beside it.
+    assert!(
+        cx.debug_bounds("basit-run").is_none(),
+        "no card before the answer"
+    );
+    let waiting = t!("basit.pending_cancel").into_owned();
+    assert!(has_text(cx, &waiting), "the page says a question is waiting");
+
+    say(cx, "الصور");
+
+    let plan = plan(cx);
+    assert_eq!(plan.items.len(), 2, "the pictures the first sentence named");
+    for item in &plan.items {
+        assert_eq!(
+            item.action.to.as_deref(),
+            Some(std::path::Path::new(r"C:\one\الصور")),
+            "the destination is the folder the answer named"
+        );
+    }
+    press_named(cx, &t!("basit.run"));
+    // «تم» is only said over a file the page found where the row said: the line carries the full
+    // path, and a row that did not land is said as not done instead.
+    let line = said(cx).unwrap_or_default();
+    assert!(
+        line.contains(r"C:\one\الصور"),
+        "the line says where they went: {line}"
+    );
+    assert!(
+        !line.contains("مش تم"),
+        "nothing is reported missing: {line}"
+    );
+}
+
+/// «خلي اسم الملف تقرير 2027»: the new name replaces the old one whole, and the extension stays.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn a_rename_replaces_the_whole_name(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(AT, vec![file("تقرير 2026.txt", 10)]);
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+    wait_until(cx, &view, "load", loaded(AT));
+    open_the_page(cx);
+
+    say(cx, "خلي اسم الملف تقرير 2027");
+
+    let plan = plan(cx);
+    assert_eq!(plan.items.len(), 1);
+    assert_eq!(
+        plan.items[0].action.name.as_deref(),
+        Some("تقرير 2027.txt"),
+        "the whole stem is replaced, and .txt stays"
+    );
+    press_named(cx, &t!("basit.run"));
+    let line = said(cx).unwrap_or_default();
+    assert!(
+        line.contains("تقرير 2027.txt"),
+        "the line names the new file in full: {line}"
+    );
+}
+
+/// «غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027»: the file is named in the sentence and the
+/// name after «إلى» is the whole new name.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn a_rename_names_the_file_and_the_name(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(AT, vec![file("تقرير 2026.txt", 10), file("صور.txt", 10)]);
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+    wait_until(cx, &view, "load", loaded(AT));
+    open_the_page(cx);
+
+    say(cx, "غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027");
+
+    let plan = plan(cx);
+    assert_eq!(plan.items.len(), 1, "the one file the sentence named");
+    assert_eq!(
+        plan.items[0].action.path.as_os_str(),
+        std::ffi::OsStr::new(r"C:\one\تقرير 2026.txt")
+    );
+    assert_eq!(
+        plan.items[0].action.name.as_deref(),
+        Some("تقرير 2027.txt")
+    );
+}
+
+/// «إلغاء» drops the question that is waiting, and says so: a person who answers nothing is not
+/// left with a page that keeps asking.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn cancelling_a_waiting_question_drops_it(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(AT, vec![file("a.jpg", 10), dir("الصور")]);
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+    wait_until(cx, &view, "load", loaded(AT));
+    open_the_page(cx);
+
+    say(cx, "انقل الصور");
+    say(cx, "كنسل");
+
+    let line = said(cx).unwrap_or_default();
+    let cancelled = t!("basit.pending_cancelled").into_owned();
+    assert_eq!(line, cancelled, "the page says the question was cancelled");
+    assert!(
+        cx.debug_bounds("basit-run").is_none(),
+        "no card after the question is dropped"
+    );
 }
