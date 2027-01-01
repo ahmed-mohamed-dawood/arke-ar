@@ -1,0 +1,82 @@
+name: rc5 check
+
+# The published release candidate, installed and run on a real Windows (Server 2022), with a
+# picture of each thing a person has to look at: the window, the line an operation leaves, the dock,
+# the taskbar's mark and the Start menu's entry. It runs the release's own installer, not a build
+# from this branch: what is checked is what was published.
+on:
+  push:
+    branches: [ci/rc5-check]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to install
+        type: string
+        default: v0.18.0-rc.5
+
+permissions:
+  contents: read
+
+jobs:
+  rc5:
+    name: rc5 on Server 2022
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: parse check
+        shell: powershell
+        run: |
+          $bad = $false
+          foreach ($f in Get-ChildItem tools -Filter *.ps1) {
+            $e = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$e)
+            if ($e) { $e | ForEach-Object { Write-Host "$($f.Name): $($_.Message)" }; $bad = $true }
+          }
+          if ($bad) { throw "parse errors in tools/*.ps1" }
+      - name: no non-ASCII in the scripts
+        shell: powershell
+        run: ./tools/check-ps1-ascii.ps1
+      - name: download the published installer
+        shell: powershell
+        env:
+          TAG: ${{ github.event.inputs.tag || 'v0.18.0-rc.5' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = "https://github.com/ahmed-mohamed-dawood/atheer/releases/download/$env:TAG"
+          curl.exe -sSL -o setup.exe "$base/atheer-0.18.0-rc.5-setup.exe"
+          curl.exe -sSL -o setup.sha256 "$base/atheer-0.18.0-rc.5-setup.exe.sha256"
+          $want = (Get-Content setup.sha256 -Raw).Split(' ')[0].Trim().ToLower()
+          $got = (Get-FileHash setup.exe -Algorithm SHA256).Hash.ToLower()
+          Write-Host "published $want"
+          Write-Host "downloaded $got"
+          if ($want -ne $got) { throw "the installer is not the published one" }
+      - name: install it
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process .\setup.exe -ArgumentList '/S' -Wait -PassThru
+          Write-Host "installer exit $($p.ExitCode)"
+          Start-Sleep 5
+          $found = @()
+          foreach ($root in @($env:LOCALAPPDATA, $env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+            if ($root) { $found += Get-ChildItem -Path $root -Filter atheer.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 }
+          }
+          $found | ForEach-Object { Write-Host "found $($_.FullName) $($_.VersionInfo.FileVersion)" }
+          if (-not $found) { throw "no atheer.exe after installing" }
+          $exe = $found[0].FullName
+          "ATHEER_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: 1920x1080
+        shell: powershell
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: what the release does
+        shell: powershell
+        run: ./tools/rc5-check.ps1 -Exe "$env:ATHEER_EXE" -Out rc5
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rc5-check
+          path: rc5/
+          if-no-files-found: warn
