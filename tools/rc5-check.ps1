@@ -161,6 +161,9 @@ Crop '05-delete-window' '04-delete-done' (New-Object Drawing.Rectangle 40, 730, 
 [W]::Chord(0x12, 0x26)   # Alt+Up: up to rc5work, where a, b and del are listed in that order
 Start-Sleep 2
 Screen '06-up'
+# The selection follows the folder that was left, so Home goes to the first row before counting down.
+[W]::Key(0x24)           # Home: a
+Start-Sleep 1
 [W]::Key(0x28)           # Down: a
 Start-Sleep 1
 [W]::Key(0x0D)           # Enter: open a
@@ -171,6 +174,8 @@ Start-Sleep 1
 Start-Sleep 1
 [W]::Chord(0x12, 0x26)   # Alt+Up: back to rc5work
 Start-Sleep 2
+[W]::Key(0x24)           # Home: a
+Start-Sleep 1
 [W]::Key(0x28)           # Down: a
 [W]::Key(0x28)           # Down: b
 Start-Sleep 1
@@ -190,6 +195,8 @@ Start-Sleep 1
 Start-Sleep 1
 [W]::Chord(0x12, 0x26)   # Alt+Up
 Start-Sleep 2
+[W]::Key(0x24)           # Home: a
+Start-Sleep 1
 [W]::Key(0x28)
 [W]::Key(0x28)
 [W]::Key(0x28)           # Down three times: a, b, del
@@ -245,6 +252,8 @@ $reported = & $Exe --version 2>&1 | Out-String
 Log "the binary says: $($reported.Trim())"
 # The About page is a step of its own and it may say no (it wants a release build of its own and a
 # profile it writes): its failure is not this run's, so it is logged and the rest stands.
+Get-Process atheer -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep 4
 try {
   & "$PWD\tools\about-shot.ps1" -Theme dark -Lang ar -Exe $Exe 2>&1 | ForEach-Object { Log "about: $_" }
   if (Test-Path 'shots') { Copy-Item 'shots\*' $out -Force -ErrorAction SilentlyContinue; Log 'about shots copied' }
@@ -253,3 +262,4 @@ try {
 }
 
 Log 'done'
+exit 0
