@@ -1,0 +1,49 @@
+name: tag rc
+
+# Pushes one v* tag on the release line. The tag is what publishes: `release.yml` builds the
+# assets from it and makes the release, and a tag with an RC suffix makes a prerelease, which
+# never takes `latest`. Nothing here builds, uploads or publishes on its own, and the guard below
+# refuses anything that is not an rc tag, so this dispatch can never cut a stable release.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "the tag to push, e.g. v0.18.0-rc.5"
+        required: true
+      commit:
+        description: "the commit on the release line the tag points at"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: push the tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: push the tag
+        env:
+          TOKEN: ${{ secrets.PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.tag }}"
+          case "$tag" in
+            v*-rc.*) ;;
+            *)
+              echo "::error::only an rc tag is pushed here, got: $tag"
+              exit 1
+              ;;
+          esac
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "::error::tag $tag already exists"
+            exit 1
+          fi
+          git -c user.name="Ahmed Dawood" -c user.email="aiacu270@gmail.com" tag -a "$tag" -m "$tag"
+          git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/tags/$tag"
+          echo "::notice::pushed $tag on $(git rev-parse --short HEAD)"
