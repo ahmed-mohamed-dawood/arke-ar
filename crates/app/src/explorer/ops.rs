@@ -1063,6 +1063,68 @@ pub(crate) struct RenameEnd {
 }
 
 impl JobEnv {
+    /// Where the operation left what it did, when it is really there, and the path the page can
+    /// show: the check the page makes before it says «تم». `Err` names the row that is not where
+    /// the operation said it put it, so a job that reported success over a file that never arrived
+    /// is said out loud instead of being called done.
+    pub(crate) fn landed(&self, op: &FileOp) -> Result<Vec<PathBuf>, PathBuf> {
+        // The file system's own trait: `stat` is a method of it, not of the trait object.
+        use atheer_core::Fs as _;
+        let here = |path: &Path| self.fs.stat(path).is_ok();
+        let mut out = Vec::new();
+        match op {
+            FileOp::Move { sources, dest } | FileOp::Copy { sources, dest } => {
+                for source in sources {
+                    let Some(name) = source.file_name() else {
+                        return Err(source.clone());
+                    };
+                    let landed = dest.join(name);
+                    if !here(&landed) {
+                        return Err(landed);
+                    }
+                    // A move that left the original behind is a copy, whatever the engine said.
+                    if matches!(op, FileOp::Move { .. }) && here(source) {
+                        return Err(source.clone());
+                    }
+                    out.push(landed);
+                }
+            }
+            FileOp::Rename { path, new_name } => {
+                let parent = path.parent().unwrap_or_else(|| Path::new(""));
+                let landed = parent.join(new_name);
+                if !here(&landed) || here(path) {
+                    return Err(landed);
+                }
+                out.push(landed);
+            }
+            FileOp::RenameMany { items } => {
+                for (path, new_name) in items {
+                    let parent = path.parent().unwrap_or_else(|| Path::new(""));
+                    let landed = parent.join(new_name);
+                    if !here(&landed) || here(path) {
+                        return Err(landed);
+                    }
+                    out.push(landed);
+                }
+            }
+            FileOp::NewFolder { parent, name } | FileOp::NewFile { parent, name } => {
+                let landed = parent.join(name);
+                if !here(&landed) {
+                    return Err(landed);
+                }
+                out.push(landed);
+            }
+            FileOp::Delete { paths, .. } => {
+                for path in paths {
+                    if here(path) {
+                        return Err(path.clone());
+                    }
+                }
+            }
+        }
+        Ok(out)
+    }
+
     /// For a rename asked for outside a pane, in the Properties window: one settles no names with
     /// the user, and neither waits for the drive nor goes to another program.
     pub(crate) fn outside_pane(

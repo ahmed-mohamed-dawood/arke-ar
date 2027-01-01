@@ -76,6 +76,22 @@ use linux as port;
 #[cfg(all(not(windows), not(target_os = "linux")))]
 use unported as port;
 
+/// Where a well-known folder really is on this PC: the system's own answer on Windows, and `None`
+/// elsewhere, where the reader's own reading of the word is what there is. A desktop the profile
+/// moved into OneDrive is not `%USERPROFILE%\Desktop`, and a move that went there is a file the
+/// person cannot find.
+pub(crate) fn place_path(folder: crate::shell::KnownFolder) -> Option<std::path::PathBuf> {
+    #[cfg(windows)]
+    {
+        windows::place_path(folder)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = folder;
+        None
+    }
+}
+
 /// The operating system's [`crate::shell::Shell`].
 #[cfg(not(windows))]
 pub(crate) use port::SystemShell;

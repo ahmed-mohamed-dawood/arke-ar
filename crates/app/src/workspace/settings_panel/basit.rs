@@ -40,7 +40,7 @@ pub(super) fn header(_p: &Page<'_>, _cx: &mut Context<SettingsPanel>) -> AnyElem
 /// The box a sentence goes into, and the plan it came back with: the card the ticks are on.
 pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     let store = BasitStore::global(cx);
-    let (box_, plan, unknown, question, report, confirmed, no_folder, remembered) = {
+    let (box_, plan, unknown, question, report, confirmed, no_folder, remembered, waiting) = {
         let read = store.read(cx);
         (
             read.ask.clone(),
@@ -51,6 +51,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             read.confirmed,
             read.no_folder,
             read.last_folder.clone(),
+            read.pending.clone(),
         )
     };
     // The settings are the open view, so they have no folder of their own: the last file tab's is
@@ -117,6 +118,38 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                     .map(|entry| (entry.name.to_string(), entry.is_dir_like()))
                     .collect::<Vec<_>>()
             );
+            // A question that is waiting is answered first: the line typed is the answer to it
+            // and not a new sentence. Cancelling drops it, and an order of its own («فضي الرف»)
+            // replaces it; only an answer continues the sentence that asked.
+            let waiting = BasitStore::global(cx).read(cx).pending.clone();
+            if let Some(waiting) = waiting {
+                match crate::basit_reader::reply(&said) {
+                    crate::basit_reader::Reply::Cancel => {
+                        BasitStore::global(cx).update(cx, |store, cx| store.cancel_pending(cx));
+                        return;
+                    }
+                    crate::basit_reader::Reply::Answer => {
+                        let answered = crate::basit::answer(&waiting, &said, shelf, entries);
+                        BasitStore::global(cx).update(cx, |store, cx| match answered {
+                            crate::basit_reader::Answered::Plan(plan) => {
+                                store.pending = None;
+                                store.set_plan(Some(plan), said.clone(), None, cx);
+                            }
+                            crate::basit_reader::Answered::Still(question) => {
+                                store.pending = Some(crate::basit_reader::Pending {
+                                    question,
+                                    ..waiting.clone()
+                                });
+                                store.set_plan(None, said.clone(), Some(question), cx);
+                            }
+                        });
+                        return;
+                    }
+                    crate::basit_reader::Reply::Order => {
+                        BasitStore::global(cx).update(cx, |store, _| store.pending = None);
+                    }
+                }
+            }
             let plan = crate::basit::read(&said, folder, shelf, entries);
             // A sentence that came back as no plan may still have been understood: the reader asks
             // which files, where to, or what name, and the page says that instead of «مش فاهم».
@@ -124,7 +157,16 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                 Some(_) => None,
                 None => crate::basit::question(&said, folder, shelf, entries),
             };
-            BasitStore::global(cx).update(cx, |store, cx| store.set_plan(plan, said, question, cx));
+            // The sentence is kept while the answer is on its way: the next line typed completes
+            // it, so «انقل الصور» then «الصور» is one move and not two sentences.
+            let pending = match plan {
+                Some(_) => None,
+                None => crate::basit::pending(&said, folder, shelf, entries),
+            };
+            BasitStore::global(cx).update(cx, |store, cx| {
+                store.pending = pending;
+                store.set_plan(plan, said, question, cx);
+            });
         }
     });
     let mut body = div().flex().flex_col().gap(theme::s_8());
@@ -182,14 +224,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         // The question the sentence asked, in the page's own words: the reader understood it and
         // needs one answer (which files, where to, what name), so it is not «مش فاهم».
         let line = match question {
-            Some(crate::basit_reader::Question::Which) => t!("basit.q_which").into_owned(),
-            Some(crate::basit_reader::Question::Where) => t!("basit.q_where").into_owned(),
-            Some(crate::basit_reader::Question::NewName) => t!("basit.q_new_name").into_owned(),
-            Some(crate::basit_reader::Question::Shelf) => t!("basit.q_shelf").into_owned(),
-            Some(crate::basit_reader::Question::NotMine) => t!("basit.q_not_mine").into_owned(),
-            Some(crate::basit_reader::Question::More) => t!("basit.q_more").into_owned(),
-            Some(crate::basit_reader::Question::NoFiles) => t!("basit.q_no_files").into_owned(),
-            Some(crate::basit_reader::Question::NoWhere) => t!("basit.q_no_where").into_owned(),
+            Some(question) => question_line(question),
             None if atheer_smart_assist::registry::asks_which_files(&unknown) => {
                 t!("basit.ask_which_files").into_owned()
             }
@@ -201,6 +236,31 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                 .text_color(theme::text_muted())
                 .child(SharedString::from(line)),
         );
+    }
+    // A question that is waiting is said as its own line, with the way out beside it: a person
+    // should see that بسيط is waiting for an answer, and be able to drop it, without typing
+    // anything.
+    if let Some(waiting) = waiting.clone() {
+        let line = t!("basit.pending", what = question_line(waiting.question)).into_owned();
+        body = body.child(
+            div()
+                .id("basit-pending")
+                .text_size(theme::fs_12())
+                .text_color(theme::text_muted())
+                .a11y_text_only({
+                    let line = line.clone();
+                    move || line.clone()
+                })
+                .child(SharedString::from(line)),
+        );
+        let cancel = Button::new(
+            SharedString::from("basit-pending-cancel"),
+            t!("basit.pending_cancel").into_owned(),
+        )
+        .on_click(|_, _, cx| {
+            BasitStore::global(cx).update(cx, |store, cx| store.cancel_pending(cx));
+        });
+        body = body.child(div().flex().justify_end().child(cancel));
     }
     // An empty shelf has nothing to empty: said in one line, with no card and no button. The
     // reader still reads the sentence, so this is the answer to «فضي الرف» and not a refusal.
@@ -670,4 +730,18 @@ fn switch(
         let store = BasitStore::global(cx);
         store.update(cx, |store, cx| store.change(|st| set(value, st), cx));
     })
+}
+
+/// The page's line for a question: the one thing the person has to answer.
+fn question_line(question: crate::basit_reader::Question) -> String {
+    match question {
+        crate::basit_reader::Question::Which => t!("basit.q_which").into_owned(),
+        crate::basit_reader::Question::Where => t!("basit.q_where").into_owned(),
+        crate::basit_reader::Question::NewName => t!("basit.q_new_name").into_owned(),
+        crate::basit_reader::Question::Shelf => t!("basit.q_shelf").into_owned(),
+        crate::basit_reader::Question::NotMine => t!("basit.q_not_mine").into_owned(),
+        crate::basit_reader::Question::More => t!("basit.q_more").into_owned(),
+        crate::basit_reader::Question::NoFiles => t!("basit.q_no_files").into_owned(),
+        crate::basit_reader::Question::NoWhere => t!("basit.q_no_where").into_owned(),
+    }
 }

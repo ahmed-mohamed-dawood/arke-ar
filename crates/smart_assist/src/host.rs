@@ -130,6 +130,14 @@ pub trait Host {
     fn listing_at(&self, _path: &Path) -> Option<Listing> {
         None
     }
+
+    /// Where a well-known place really is on this PC, as the system itself says: the desktop a
+    /// Windows profile moved into OneDrive lives in `OneDrive\Desktop`, not in
+    /// `%USERPROFILE%\Desktop`, and the guess the crate makes on its own is the wrong one there.
+    /// `None` leaves the crate's own reading of the word (`registry::place_named`).
+    fn place(&self, _name: &str) -> Option<PathBuf> {
+        None
+    }
 }
 
 /// A host with nothing in it: for tests and for a build with no window open.

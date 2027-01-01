@@ -234,9 +234,14 @@ regression; all three are older than this release.
   behaviour changes: mostly functions long enough to be split and items declared after statements.
   The RC gate runs clippy with `--keep-going` and does not fail on it, so every release reports
   how far the count has come down.
-- **The test suite.** 117 tests fail on the merge the 0.18.0 line starts from, 12 of them outside
-  `tests::`; 43 of them are still failing today. The stable release runs the suite, an RC runs the
-  gate instead.
+- **The test suite.** 109 tests fail on the 0.18.0 line as it stands (measured on 68075009, the
+  rc.4 commit): `atheer-app` 105, `atheer-core` 2, `atheer-platform` 1, `atheer-ui` 1. The stable
+  release runs the suite, an RC runs the gate instead. The number in this line is the one the run
+  reports, not an estimate. The names are in
+  [docs/failing-tests-974d71a8.md](docs/failing-tests-974d71a8.md): 114 of them on that commit,
+  101 that failed every attempt and 13 that failed one attempt and passed the next.
+- **The size of the tree.** 1114 Rust files in the repo without `third_party`, 1308 with it
+  (`git ls-files '*.rs' | wc -l`).
 - **basit's public items.** The crate does not inherit the workspace lints yet: doing so turns on
   `missing_docs` over 205 undocumented public items.
 
