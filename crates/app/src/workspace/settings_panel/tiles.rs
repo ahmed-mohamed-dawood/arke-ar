@@ -175,15 +175,14 @@ pub(in crate::workspace) fn radio_group_with(
             if event.keystroke.modifiers.modified() || count == 0 {
                 return;
             }
-            let at = selected.unwrap_or(0);
-            let to = match event.keystroke.key.as_str() {
-                // None picked yet (a custom color): the first.
-                "left" | "up" | "right" | "down" if selected.is_none() => 0,
-                "left" | "up" => (at + count - 1) % count,
-                "right" | "down" => (at + 1) % count,
-                "home" => 0,
-                "end" => count - 1,
-                _ => return,
+            let Some(to) = arrow_pick(
+                &event.keystroke.key,
+                selected.unwrap_or(0),
+                count,
+                selected.is_some(),
+                atheer_ui::direction::is_rtl(),
+            ) else {
+                return;
             };
             cx.stop_propagation();
             picks[to](cx);
@@ -192,6 +191,29 @@ pub(in crate::workspace) fn radio_group_with(
         .flex_wrap()
         .gap(theme::s_8())
         .children(tiles)
+}
+
+/// The tile an arrow key picks out of `count`, `at` being the picked one (or where a first press
+/// starts). In a right-to-left row the arrows point at the other neighbour, the reading the
+/// toolbar and the layout editor already give them (`explorer/toolbar.rs`, `edit_layout.rs`).
+fn arrow_pick(key: &str, at: usize, count: usize, picked: bool, rtl: bool) -> Option<usize> {
+    if count == 0 {
+        return None;
+    }
+    let at = at % count;
+    let back = (at + count - 1) % count;
+    let on = (at + 1) % count;
+    Some(match key {
+        // None picked yet (a custom color): the first.
+        "left" | "up" | "right" | "down" if !picked => 0,
+        "left" if rtl => on,
+        "right" if rtl => back,
+        "left" | "up" => back,
+        "right" | "down" => on,
+        "home" => 0,
+        "end" => count - 1,
+        _ => return None,
+    })
 }
 
 /// Tile shared by the theme, accent and tint options: `preview` on top (`size` is its width and
@@ -394,4 +416,33 @@ pub(super) fn swatch(
         .border_color(if *ring { theme::text() } else { theme::clear() })
         .child(swatch_ring(selected, dot.into_any_element()))
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::arrow_pick;
+
+    /// A right-to-left row reads left and right the other way round; up and down stay put.
+    #[test]
+    fn a_right_to_left_row_reads_the_arrows_the_other_way() {
+        assert_eq!(arrow_pick("right", 1, 3, true, false), Some(2));
+        assert_eq!(arrow_pick("left", 1, 3, true, false), Some(0));
+        assert_eq!(arrow_pick("right", 1, 3, true, true), Some(0));
+        assert_eq!(arrow_pick("left", 1, 3, true, true), Some(2));
+        assert_eq!(arrow_pick("down", 1, 3, true, true), Some(2));
+        assert_eq!(arrow_pick("up", 1, 3, true, true), Some(0));
+    }
+
+    /// The ends wrap, a first press takes the first tile, and a key that is not an arrow picks
+    /// nothing.
+    #[test]
+    fn the_ends_wrap_and_a_first_press_takes_the_first() {
+        assert_eq!(arrow_pick("right", 2, 3, true, false), Some(0));
+        assert_eq!(arrow_pick("left", 0, 3, true, true), Some(1));
+        assert_eq!(arrow_pick("left", 0, 3, false, true), Some(0));
+        assert_eq!(arrow_pick("home", 2, 3, true, true), Some(0));
+        assert_eq!(arrow_pick("end", 0, 3, true, true), Some(2));
+        assert_eq!(arrow_pick("tab", 0, 3, true, true), None);
+        assert_eq!(arrow_pick("left", 0, 0, true, true), None);
+    }
 }
