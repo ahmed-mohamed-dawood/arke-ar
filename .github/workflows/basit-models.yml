@@ -78,6 +78,9 @@ jobs:
           OLD: ${{ inputs.old_model }}
           NEW: ${{ inputs.new_model }}
           CORPUS: ${{ inputs.corpus_url || 'tools/basit/corpus/train_v3_34labels.jsonl' }}
+          # Passed through the environment, never expanded into the script: zizmor counts
+          # `${{ }}` inside a run block as attacker-controllable code.
+          LABELS: ${{ inputs.labels || 'tools/basit/labels_corpus.json' }}
         run: |
           set -euo pipefail
           mkdir -p work/models_old work/models
@@ -99,9 +102,9 @@ jobs:
               *) cp "${CORPUS}" work/corpus.jsonl ;;
             esac
             python tools/basit/prep_intents.py --input work/corpus.jsonl \
-              --labels "${{ inputs.labels || 'tools/basit/labels_corpus.json' }}" --out work/
+              --labels "${LABELS}" --out work/
             python tools/basit/train.py --work work/ \
-              --labels "${{ inputs.labels || 'tools/basit/labels_corpus.json' }}" --out work/models
+              --labels "${LABELS}" --out work/models
           else
             echo "::error::neither new_model nor corpus_url was given: there is no candidate"
             exit 1
