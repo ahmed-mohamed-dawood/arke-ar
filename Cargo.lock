@@ -561,7 +561,7 @@ dependencies = [
  "atheer-smart-assist",
  "atheer-ui",
  "atheer-video",
- "base64 0.22.1",
+ "base64 0.23.1",
  "basit",
  "embed-resource",
  "env_logger",
@@ -702,7 +702,7 @@ name = "atheer-remote"
 version = "0.0.0"
 dependencies = [
  "atheer-core",
- "base64 0.22.1",
+ "base64 0.23.1",
  "encoding_rs",
  "flume",
  "jiff",
@@ -9671,7 +9671,7 @@ dependencies = [
  "anyhow",
  "atheer-lang",
  "atheer-notes",
- "base64 0.22.1",
+ "base64 0.23.1",
  "minisign",
  "serde-saphyr",
  "serde_json",
