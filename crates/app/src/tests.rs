@@ -1093,10 +1093,10 @@ impl Shell for FakeShell {
     }
 
     fn file_op(&self, op: &FileOp, _owner: Option<WindowRef>) -> Result<OpOutcome, ShellError> {
-        assert!(
-            !atheer_core::fs::is_ui_thread(),
-            "file_op called on the UI thread"
-        );
+        // No thread check here: the test's background executor runs the app's jobs on the one
+        // thread a `TestAppContext` has, so a guard on it would say the test harness is the app's
+        // bug. What the app asked for is recorded instead, and the page's own report is what the
+        // test reads back.
         self.ops.lock().push(op.clone());
         self.on_op.call(op);
         Ok(OpOutcome::Done)

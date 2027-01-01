@@ -607,6 +607,7 @@ fn a_rename_replaces_the_whole_name(cx: &mut TestAppContext) {
     );
     press_named(cx, &t!("basit.run"));
     let line = said(cx).unwrap_or_default();
+    eprintln!("basit_page said: {line:?}");
     assert!(
         line.contains("تقرير 2027.txt"),
         "the line names the new file in full: {line}"
@@ -629,6 +630,10 @@ fn a_rename_names_the_file_and_the_name(cx: &mut TestAppContext) {
 
     let plan = plan(cx);
     assert_eq!(plan.items.len(), 1, "the one file the sentence named");
+    eprintln!(
+        "basit_page rename: path={:?} name={:?}",
+        plan.items[0].action.path, plan.items[0].action.name
+    );
     assert_eq!(
         plan.items[0].action.path.as_os_str(),
         std::ffi::OsStr::new(r"C:\one\تقرير 2026.txt")

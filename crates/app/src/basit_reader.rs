@@ -220,12 +220,21 @@ impl Basit {
         };
         match pending.question {
             Question::Where | Question::NoWhere => {
-                let Some(dest) = place_from(said, folder, host) else {
-                    return Answered::Still(Question::NoWhere);
+                // A folder in front of the person is there by the listing's own word, so the disk
+                // is not asked about it a second time. A place the system names is asked for with
+                // one stat before it is taken as a destination.
+                let dest = match folder_named(folder, said, host) {
+                    Some(local) => local,
+                    None => {
+                        let Some(place) = place_elsewhere(said, folder, host) else {
+                            return Answered::Still(Question::NoWhere);
+                        };
+                        if !host.exists(&place) {
+                            return Answered::Still(Question::NoWhere);
+                        }
+                        place
+                    }
                 };
-                if !host.exists(&dest) {
-                    return Answered::Still(Question::NoWhere);
-                }
                 match plan_of(&pending.ir, kind, folder, host, Some(dest), None) {
                     Some(plan) => Answered::Plan(plan),
                     None => Answered::Still(Question::Which),
@@ -282,13 +291,11 @@ fn kind_of(ir: &Ir) -> Option<ActionKind> {
     }
 }
 
-/// Where an answer says to put things: a folder in front of the person, then a folder this one
-/// holds whose name the sentence says, then a place the system knows (the desktop, the pictures),
-/// then a folder on this PC with that name. `None` when it names no place this PC has.
-fn place_from(said: &str, folder: &Path, host: &dyn Host) -> Option<PathBuf> {
-    if let Some(local) = folder_named(folder, said, host) {
-        return Some(local);
-    }
+/// Where an answer says to put things when the folder in front of the person does not hold one of
+/// that name: a folder this one holds whose name the sentence says, then a place the system knows
+/// (the desktop, the pictures), then a folder on this PC with that name. `None` when it names no
+/// place this PC has.
+fn place_elsewhere(said: &str, folder: &Path, host: &dyn Host) -> Option<PathBuf> {
     if let Some(local) = folder_in_front(folder, said, host) {
         return Some(local);
     }
@@ -1046,8 +1053,15 @@ mod slot_tests {
 
         let plan = reader
             .read("خلي اسم الملف تقرير 2027", &at, &host)
-            .expect("a plan");
+            .unwrap_or_else(|| {
+                eprintln!("slot_tests: no rename plan in {at:?}");
+                panic!("a plan")
+            });
         let action = &plan.items[0].action;
+        eprintln!(
+            "slot_tests rename: path={:?} name={:?}",
+            action.path, action.name
+        );
         assert_eq!(
             action.name.as_deref(),
             Some("تقرير 2027.txt"),
