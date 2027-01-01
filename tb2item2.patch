@@ -1,0 +1,64 @@
+diff --git a/crates/core/src/theme_file.rs b/crates/core/src/theme_file.rs
+index 3c21f48f..1bea7302 100644
+--- a/crates/core/src/theme_file.rs
++++ b/crates/core/src/theme_file.rs
+@@ -245,7 +245,7 @@ pub struct Dock {
+     pub order: Vec<String>,
+     /// Where the three parts stand; read only with `split: "three"`.
+     pub parts: Option<Parts>,
+-    /// `theme`, `dark`, `light` or `none`.
++    /// `theme`, `clear`, `dark`, `light` or `none`.
+     pub glass: String,
+     /// 0 to 100, percent.
+     pub opacity: f32,
+@@ -376,7 +376,7 @@ fn normalize(theme: Theme) -> Result<Read, ReadError> {
+         (
+             "dock.glass",
+             &theme.dock.glass,
+-            &["theme", "dark", "light", "none"][..],
++            &["theme", "clear", "dark", "light", "none"][..],
+         ),
+     ] {
+         if !allowed.contains(&word.as_str()) {
+@@ -593,6 +593,16 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn a_clear_glass_is_one_the_dock_draws() {
++        let text = r##"{"schema": "atheer.theme/1", "id": "clear-one", "name": "X", "mode": "dark",
++                        "colors": {"bg": "#000", "surface": "#111", "text": "#fff",
++                                   "accent": "#08f"},
++                        "dock": {"glass": "clear"}}"##;
++        let theme = read(text).expect("a clear glass is a word the dock knows");
++        assert_eq!(theme.dock.glass, "clear");
++    }
++
+     #[test]
+     fn a_number_outside_its_range_is_brought_into_it() {
+         let text = r##"{"schema": "atheer.theme/1", "id": "big-one", "name": "X", "mode": "dark",
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index 3b0fe13d..91ac2aef 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -3721,4 +3721,20 @@ mod tests {
+         assert_eq!(pack(usage_fill(USAGE_DANGER)), pack(signal()));
+         assert_eq!(pack(usage_fill(0.95)), pack(danger()));
+     }
++
++    /// The dock's bar at full opacity is each kind's own strength, not a solid fill: the numbers
++    /// are the bar's design, and the slider thins them from there. Pinned so a later change to
++    /// that strength is a decision someone made, not a drift (the default `dock_opacity` is 100).
++    #[test]
++    fn the_dock_bar_at_full_opacity_keeps_the_strength_of_its_kind() {
++        for (kind, strength) in [(0u8, 0.62f32), (1, 0.30), (2, 0.55), (3, 0.55)] {
++            let bar = dock_bar(kind, 100);
++            assert!(
++                (bar.a - strength).abs() < 1e-6,
++                "kind {kind} at 100% is {} and not {strength}",
++                bar.a
++            );
++        }
++        assert_eq!(dock_bar(4, 100).a, 0.0, "no glass has no fill at all");
++    }
+ }
