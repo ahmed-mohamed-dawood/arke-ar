@@ -595,7 +595,9 @@ fn a_rename_replaces_the_whole_name(cx: &mut TestAppContext) {
         "basit_page rename: items={} path={:?} name={:?}",
         plan.items.len(),
         plan.items.first().map(|item| &item.action.path),
-        plan.items.first().and_then(|item| item.action.name.as_deref())
+        plan.items
+            .first()
+            .and_then(|item| item.action.name.as_deref())
     );
     assert_eq!(plan.items.len(), 1);
     assert_eq!(
