@@ -1,4 +1,4 @@
-<#
+﻿<#
   How fast this machine copies, three ways, on one drive: the drive itself, robocopy, and Atheer's
   engine. Run in PowerShell 7 as a normal user:
 

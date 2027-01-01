@@ -1,9 +1,9 @@
-# Fails when a script carries something that only breaks at run time.
+﻿# Fails when a script carries something that only breaks at run time.
 #
-# 1. A non-ASCII character outside a comment. Windows PowerShell 5.1 reads a file without a BOM as
-#    ANSI, so an Arabic literal is not the text that was written: «حول» arrives as "ØÙˆÙ„", the
-#    settings search finds nothing, and the run photographs the wrong page. Arabic a script needs is
-#    built from its code points instead (`Ar @(0x062D, ...)`).
+# 1. A character outside ASCII in a file without a UTF-8 BOM. Windows PowerShell 5.1 reads such a
+#    file as ANSI, so an Arabic literal is not the text that was written: «حول» arrives as "ØÙˆÙ„",
+#    the settings search finds nothing, and the run photographs the wrong page. The BOM is the fix,
+#    not deleting the Arabic: a script may say «حول» as long as the file starts with EF BB BF.
 # 2. A call through a type the file does not define. `[A]::SetProcessDPIAware()` in a file whose
 #    Add-Type block names the class `W` parses perfectly and dies at run time with "Unable to find
 #    type [A]" — after the build, which is the expensive half of the run.
@@ -14,13 +14,17 @@ $bad = @()
 foreach ($file in Get-ChildItem tools -Filter *.ps1 -Recurse) {
   $name = $file.Name
   $lines = [IO.File]::ReadAllLines($file.FullName)
+  $bytes = [IO.File]::ReadAllBytes($file.FullName)
+  $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+  if (-not $bom -and ([IO.File]::ReadAllText($file.FullName) -match '[^\x00-\x7F]')) {
+    $bad += "$name : characters outside ASCII in a file without a UTF-8 BOM (PowerShell 5.1 reads them as ANSI)"
+  }
   $defined = @()
   foreach ($line in $lines) {
     foreach ($m in [regex]::Matches($line, 'public\s+static\s+class\s+([A-Za-z_]\w*)')) { $defined += $m.Groups[1].Value }
   }
   for ($i = 0; $i -lt $lines.Count; $i++) {
     if ($lines[$i].TrimStart().StartsWith('#')) { continue }
-    if ($lines[$i] -match '[^\x00-\x7F]') { $bad += "$name : line $($i + 1) : non-ASCII outside a comment" }
     foreach ($m in [regex]::Matches($lines[$i], '\[([A-Za-z_])\]::')) {
       $type = $m.Groups[1].Value
       if ($defined -notcontains $type) {
@@ -68,4 +72,4 @@ if ($bad.Count -gt 0) {
   $bad | ForEach-Object { Write-Host $_ }
   throw 'a .ps1 has a defect that only shows at run time'
 }
-Write-Host 'the scripts: no non-ASCII outside comments, every bracketed type call is defined, nothing declared twice'
+Write-Host 'the scripts: every file with non-ASCII has a UTF-8 BOM, every bracketed type call is defined, nothing declared twice'

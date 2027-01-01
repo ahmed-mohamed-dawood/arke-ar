@@ -1,4 +1,4 @@
-# Starts a built Atheer (target\debug\atheer.exe) with a throwaway profile and takes the screenshot the
+﻿# Starts a built Atheer (target\debug\atheer.exe) with a throwaway profile and takes the screenshot the
 # About page is judged by: the hero card and the author's portrait over its top edge.
 #
 # The page is opened the way a person opens it — Settings (Ctrl+,), then the settings search — so the
