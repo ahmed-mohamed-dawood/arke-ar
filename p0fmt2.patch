@@ -1,0 +1,14 @@
+diff --git a/crates/app/src/basit.rs b/crates/app/src/basit.rs
+index 7b312832..be1b1451 100755
+--- a/crates/app/src/basit.rs
++++ b/crates/app/src/basit.rs
+@@ -125,7 +125,8 @@ impl Host for Folder<'_> {
+         // (`%USERPROFILE%\Desktop`) is a folder that does not exist — or one nobody sees, which
+         // is how a moved picture ends up somewhere the person cannot find it.
+         let said = basit::norm(name);
+-        let folder = if says_place(&said, &["سطح المكتب", "ديسكتوب", "ديستوب", "desktop"]) {
++        let folder = if says_place(&said, &["سطح المكتب", "ديسكتوب", "ديستوب", "desktop"])
++        {
+             KnownFolder::Desktop
+         } else if says_place(&said, &["التنزيلات", "تنزيلات", "downloads", "download"])
+         {
