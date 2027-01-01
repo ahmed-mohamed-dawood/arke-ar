@@ -67,7 +67,9 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $p = Start-Process .\setup.exe -ArgumentList '/S' -Wait -PassThru
+          # Inno Setup (`installer/atheer.iss`), not NSIS: `/S` is not a switch it knows, so it
+          # opened its wizard and waited for a person who never came. These are its silent ones.
+          $p = Start-Process .\setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
           Write-Host "installer exit $($p.ExitCode)"
           Start-Sleep 5
           # Where it went: the uninstall entry knows, and the folders a per-user or a machine-wide
