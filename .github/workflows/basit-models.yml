@@ -128,12 +128,18 @@ jobs:
       - name: what the new model gets wrong
         run: |
           set -euo pipefail
-          OLD=""
-          if [ -f work/models_old/intents_ar_en.ftz ]; then OLD="--old work/models_old/intents_ar_en.ftz"; fi
-          python tools/basit/measure.py $OLD --new work/models/intents_ar_en.ftz \
-            --dump-wrong work/wrong.jsonl --dump-wrong-dir work/wrong \
-            --dump-predictions work/predictions.jsonl \
-            2>&1 | tee work/measure.log
+          if [ -f work/models_old/intents_ar_en.ftz ]; then
+            python tools/basit/measure.py --old work/models_old/intents_ar_en.ftz \
+              --new work/models/intents_ar_en.ftz \
+              --dump-wrong work/wrong.jsonl --dump-wrong-dir work/wrong \
+              --dump-predictions work/predictions.jsonl \
+              2>&1 | tee work/measure.log
+          else
+            python tools/basit/measure.py --new work/models/intents_ar_en.ftz \
+              --dump-wrong work/wrong.jsonl --dump-wrong-dir work/wrong \
+              --dump-predictions work/predictions.jsonl \
+              2>&1 | tee work/measure.log
+          fi
 
       # The numbers that decide whether a model may ship are the gate's, not the model's: this
       # reads the predictions just written and asks the app's own gate what it would do with each.
@@ -149,7 +155,7 @@ jobs:
           set -euo pipefail
           sha256sum work/models/intents_ar_en.ftz work/models/*.bin 2>/dev/null \
             | tee work/models.sha256 || true
-          ls -l work/models | tee work/models.list
+          find work/models -maxdepth 1 -type f -printf '%10s  %p\n' | sort -k2 | tee work/models.list
 
       - uses: actions/upload-artifact@v4
         if: always()

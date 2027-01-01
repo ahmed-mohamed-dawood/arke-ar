@@ -11,6 +11,8 @@ extend-ignore-re = [
 ]
 
 [default.extend-words]
+# basit's parser: `lits` is the literals table (an abbreviation, not a typo)
+lits = "lits"
 # Arabic transliteration in the collation comments: the taa marbuta is typed as ("haa")
 haa = "haa"
 # Windows shell API: FOF_* flags of SHFILEOPSTRUCT, and the `fo` variable holding one
