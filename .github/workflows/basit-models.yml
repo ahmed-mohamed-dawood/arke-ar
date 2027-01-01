@@ -160,7 +160,7 @@ jobs:
             | tee work/models.sha256 || true
           find work/models -maxdepth 1 -type f -printf '%10s  %p\n' | sort -k2 | tee work/models.list
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: basit-models-${{ github.run_id }}
@@ -218,7 +218,7 @@ jobs:
         run: |
           cargo test -q -p atheer-app the_gate_on_the_sentence -- --nocapture 2>&1 | tee work/route-full.log
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: basit-full-gate-${{ github.run_id }}
