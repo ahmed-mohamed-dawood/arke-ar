@@ -1656,9 +1656,8 @@ impl Parser {
                 {
                     action = Some("copy_to_path".into());
                 } else if any_has(&t, &["الكليب بورد", "كليب بورد", "الحافظه", "حافظه"])
+                    || has(&t, "قص مش نسخ")
                 {
-                    action = Some("cut".into());
-                } else if has(&t, "قص مش نسخ") {
                     action = Some("cut".into());
                 } else if any_has(
                     &t,
