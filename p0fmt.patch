@@ -1,0 +1,98 @@
+diff --git a/crates/app/src/basit.rs b/crates/app/src/basit.rs
+index dfb95c8b..7b312832 100755
+--- a/crates/app/src/basit.rs
++++ b/crates/app/src/basit.rs
+@@ -127,7 +127,8 @@ impl Host for Folder<'_> {
+         let said = basit::norm(name);
+         let folder = if says_place(&said, &["سطح المكتب", "ديسكتوب", "ديستوب", "desktop"]) {
+             KnownFolder::Desktop
+-        } else if says_place(&said, &["التنزيلات", "تنزيلات", "downloads", "download"]) {
++        } else if says_place(&said, &["التنزيلات", "تنزيلات", "downloads", "download"])
++        {
+             KnownFolder::Downloads
+         } else if says_place(&said, &["المستندات", "مستندات", "documents"]) {
+             KnownFolder::Documents
+diff --git a/crates/app/src/basit_reader.rs b/crates/app/src/basit_reader.rs
+index 64f69445..9c2c2177 100755
+--- a/crates/app/src/basit_reader.rs
++++ b/crates/app/src/basit_reader.rs
+@@ -130,9 +130,8 @@ const CANCEL_WORDS: [&str; 12] = [
+ /// named «انقل» — so a line that does is a new thing to do, not the answer to an old question, and
+ /// the question it interrupts is dropped rather than mixed into it.
+ const ORDER_VERBS: [&str; 24] = [
+-    "انقل", "نقل", "انسخ", "نسخ", "امسح", "مسح", "احذف", "حذف", "فضي", "فضّي", "اعمل",
+-    "ضيف", "حط", "افتح", "غير", "غيّر", "خلي", "رتب", "فرز", "سمي", "بدل", "روح", "احول",
+-    "حول",
++    "انقل", "نقل", "انسخ", "نسخ", "امسح", "مسح", "احذف", "حذف", "فضي", "فضّي", "اعمل", "ضيف", "حط",
++    "افتح", "غير", "غيّر", "خلي", "رتب", "فرز", "سمي", "بدل", "روح", "احول", "حول",
+ ];
+ 
+ /// What a line typed while a question is waiting is: the answer, a cancellation, or an order of its
+@@ -625,7 +624,15 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Rename {
+     const VERBS: [&str; 6] = ["خلي", "غير", "سمي", "سميه", "سميها", "بدل"];
+     const OBJECTS: [&str; 4] = ["اسم", "الاسم", "اسمه", "اسمها"];
+     const FILLER: [&str; 9] = [
+-        "الملف", "ملف", "الملفات", "الملفين", "اللي", "الذي", "اسمه", "اسمها", "اسم",
++        "الملف",
++        "ملف",
++        "الملفات",
++        "الملفين",
++        "اللي",
++        "الذي",
++        "اسمه",
++        "اسمها",
++        "اسم",
+     ];
+     const TO: [&str; 4] = ["الى", "إلى", "لـ", "ل"];
+     let said = basit::norm(text);
+@@ -697,7 +704,9 @@ fn rename_asked(text: &str, folder: &Path, host: &dyn Host) -> Rename {
+         } else {
+             let near: Vec<_> = files
+                 .iter()
+-                .filter(|(_, stem, _)| stem.contains(wanted.as_str()) || wanted.contains(stem.as_str()))
++                .filter(|(_, stem, _)| {
++                    stem.contains(wanted.as_str()) || wanted.contains(stem.as_str())
++                })
+                 .cloned()
+                 .collect();
+             match near.len() {
+diff --git a/crates/app/src/tests/basit_page.rs b/crates/app/src/tests/basit_page.rs
+index fae9f5d5..e637ac52 100644
+--- a/crates/app/src/tests/basit_page.rs
++++ b/crates/app/src/tests/basit_page.rs
+@@ -541,10 +541,7 @@ fn going_back_from_the_card_goes_back(cx: &mut TestAppContext) {
+ #[cfg_attr(not(windows), ignore = "written with Windows paths")]
+ fn a_move_with_no_destination_waits_for_the_answer(cx: &mut TestAppContext) {
+     let fs = FakeFs::new();
+-    fs.insert_dir(
+-        AT,
+-        vec![file("a.jpg", 10), file("b.jpg", 10), dir("الصور")],
+-    );
++    fs.insert_dir(AT, vec![file("a.jpg", 10), file("b.jpg", 10), dir("الصور")]);
+     let shell = Arc::new(FakeShell::default());
+     let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+     wait_until(cx, &view, "load", loaded(AT));
+@@ -558,7 +555,10 @@ fn a_move_with_no_destination_waits_for_the_answer(cx: &mut TestAppContext) {
+         "no card before the answer"
+     );
+     let waiting = t!("basit.pending_cancel").into_owned();
+-    assert!(has_text(cx, &waiting), "the page says a question is waiting");
++    assert!(
++        has_text(cx, &waiting),
++        "the page says a question is waiting"
++    );
+ 
+     say(cx, "الصور");
+ 
+@@ -633,10 +633,7 @@ fn a_rename_names_the_file_and_the_name(cx: &mut TestAppContext) {
+         plan.items[0].action.path.as_os_str(),
+         std::ffi::OsStr::new(r"C:\one\تقرير 2026.txt")
+     );
+-    assert_eq!(
+-        plan.items[0].action.name.as_deref(),
+-        Some("تقرير 2027.txt")
+-    );
++    assert_eq!(plan.items[0].action.name.as_deref(), Some("تقرير 2027.txt"));
+ }
+ 
+ /// «إلغاء» drops the question that is waiting, and says so: a person who answers nothing is not
