@@ -125,6 +125,25 @@ $settingsJson = @"
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ATHEER_NO_FOLDER_HANDLER = '1'; $env:ATHEER_UNINSTALL_SANDBOX = '1'
 
+# The dock alone, before any other Atheer is up. With one already running it hands off and goes
+# with code 0, which says nothing about the dock: this is the only way to hear what it says itself.
+$dockAlone = Start-Process $Exe '--dock' -PassThru
+$aloneGone = $dockAlone.WaitForExit(20000)
+if ($aloneGone) {
+  Log "dock alone: pid $($dockAlone.Id) exited with code $($dockAlone.ExitCode)"
+} else {
+  Log "dock alone: pid $($dockAlone.Id) still running after 20 seconds"
+  foreach ($w in [W]::Windows([uint32]$dockAlone.Id)) { Log "dock alone window $w" }
+  Screen '00-dock-alone'
+}
+$dockLog = "$profileDir\Local\Atheer\atheer.log"
+if (Test-Path $dockLog) {
+  Copy-Item $dockLog (Join-Path $out 'dock-alone.log') -Force
+  Get-Content $dockLog -Tail 30 | ForEach-Object { Log "docklog: $_" }
+}
+if (-not $aloneGone) { Stop-Process -Id $dockAlone.Id -Force -ErrorAction SilentlyContinue }
+Start-Sleep 3
+
 $proc = Start-Process $Exe "`"$work\del`"" -PassThru -RedirectStandardOutput "$out\app-out.log" -RedirectStandardError "$out\app-err.log"
 Log "started pid $($proc.Id)"
 $window = [IntPtr]::Zero
