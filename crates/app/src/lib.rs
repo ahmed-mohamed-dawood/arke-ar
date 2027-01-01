@@ -112,8 +112,14 @@ mod dock;
 mod dock_menu;
 #[cfg(any(windows, feature = "dock-typecheck"))]
 mod dock_preview;
+// The dock's own parts, on the same terms as the dock itself: the search box reads the bar's
+// bounds, the taskbar half moves the system's taskbar, and the picker opens from the bar. Off
+// Windows none of the three has anything to talk to, so none of them is built.
+#[cfg(any(windows, feature = "dock-typecheck"))]
 mod dock_search;
+#[cfg(any(windows, feature = "dock-typecheck"))]
 mod dock_taskbar;
+#[cfg(any(windows, feature = "dock-typecheck"))]
 mod dock_theme_picker;
 mod drive_check;
 mod drive_looks;
