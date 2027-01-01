@@ -1,0 +1,28 @@
+From abf82a1612880cf949aebc1175e50161194b5036 Mon Sep 17 00:00:00 2001
+From: Ahmed Dawood <ahmed.mohamed.dawood@gmail.com>
+Date: Fri, 1 Jan 2027 02:50:01 +0200
+Subject: [PATCH] basit: the two ways to say cut are one branch
+
+---
+ crates/basit/src/lib.rs | 3 +--
+ 1 file changed, 1 insertion(+), 2 deletions(-)
+
+diff --git a/crates/basit/src/lib.rs b/crates/basit/src/lib.rs
+index 132489df..e0ead13d 100755
+--- a/crates/basit/src/lib.rs
++++ b/crates/basit/src/lib.rs
+@@ -1656,10 +1656,9 @@ impl Parser {
+                 {
+                     action = Some("copy_to_path".into());
+                 } else if any_has(&t, &["الكليب بورد", "كليب بورد", "الحافظه", "حافظه"])
++                    || has(&t, "قص مش نسخ")
+                 {
+                     action = Some("cut".into());
+-                } else if has(&t, "قص مش نسخ") {
+-                    action = Some("cut".into());
+                 } else if any_has(
+                     &t,
+                     &[
+-- 
+2.34.1
+
