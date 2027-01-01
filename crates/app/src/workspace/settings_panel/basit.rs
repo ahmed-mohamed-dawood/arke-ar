@@ -235,7 +235,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                 let plan = plan.clone();
                 let folder = folder.clone();
                 move |_, window, cx| {
-                    let Some(workspace) = workspace_of(cx) else {
+                    let Some(workspace) = workspace_of(window) else {
                         return;
                     };
                     let view = workspace.read(cx).active_view().clone();
@@ -473,9 +473,13 @@ fn plan_card(plan: &Plan, ticked: usize, cx: &mut Context<SettingsPanel>) -> Any
     card.into_any_element()
 }
 
-/// The window this page is in, so the batch runs in the queue of the tab the person is looking at.
-fn workspace_of(cx: &App) -> Option<gpui::Entity<crate::workspace::Workspace>> {
-    crate::app_windows::last_window(cx).and_then(|window| window.entity(cx).ok())
+/// The workspace this page is drawn in, taken from the window the handler already holds.
+///
+/// Asking the app for the last window and reading it back here panics: the page is drawn inside
+/// that window, so reading it again puts it on the stack twice — `attempted to read a window that
+/// is already on the stack`. The window the click arrives with is the one the person is looking at.
+fn workspace_of(window: &gpui::Window) -> Option<gpui::Entity<crate::workspace::Workspace>> {
+    window.root::<crate::workspace::Workspace>().flatten()
 }
 
 /// What the card says before it asks: why this batch is not one tick away from running.
