@@ -70,13 +70,38 @@ jobs:
           $p = Start-Process .\setup.exe -ArgumentList '/S' -Wait -PassThru
           Write-Host "installer exit $($p.ExitCode)"
           Start-Sleep 5
-          $found = @()
-          foreach ($root in @($env:LOCALAPPDATA, $env:ProgramFiles, ${env:ProgramFiles(x86)})) {
-            if ($root) { $found += Get-ChildItem -Path $root -Filter atheer.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 5 }
+          # Where it went: the uninstall entry knows, and the folders a per-user or a machine-wide
+          # install uses are the fallback. A search of Program Files took the runner past 15 minutes
+          # and found nothing, so nothing here walks a tree.
+          $exe = $null
+          $roots = @(
+            'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          )
+          foreach ($root in $roots) {
+            $hit = Get-ItemProperty $root -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Atheer*' } | Select-Object -First 1
+            if (-not $hit) { continue }
+            Write-Host "uninstall entry: $($hit.DisplayName) $($hit.DisplayVersion) at $($hit.InstallLocation)"
+            foreach ($guess in @($hit.InstallLocation, ($hit.DisplayIcon -split ',')[0].Trim('"'))) {
+              if (-not $guess) { continue }
+              foreach ($c in @((Join-Path $guess 'atheer.exe'), $guess)) {
+                if (-not $exe -and (Test-Path $c -PathType Leaf) -and $c -like '*atheer.exe') { $exe = $c }
+              }
+            }
           }
-          $found | ForEach-Object { Write-Host "found $($_.FullName) $($_.VersionInfo.FileVersion)" }
-          if (-not $found) { throw "no atheer.exe after installing" }
-          $exe = $found[0].FullName
+          if (-not $exe) {
+            foreach ($c in @(
+              "$env:LOCALAPPDATA\Programs\Atheer\atheer.exe",
+              "$env:LOCALAPPDATA\Atheer\atheer.exe",
+              "$env:ProgramFiles\Atheer\atheer.exe",
+              "${env:ProgramFiles(x86)}\Atheer\atheer.exe"
+            )) {
+              if (Test-Path $c) { $exe = $c; break }
+            }
+          }
+          if (-not $exe) { throw "no atheer.exe after installing" }
+          Write-Host "exe $exe $((Get-Item $exe).VersionInfo.FileVersion)"
           "ATHEER_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: 1920x1080
         shell: powershell
