@@ -160,38 +160,43 @@ if (-not $aloneGone) {
     # middle is 61 px in from the right edge and 22 down from the top.
     $x = $right - 61
     $y = $top + 22
-    # A click on the row that has to have a result before the one being checked: the app icon
-    # beside the Start button starts its program. Without it, a click that opens nothing says
-    # nothing about the Start button - it says the click never landed on the dock at all.
-    $before = @(Get-Process | ForEach-Object { $_.Id })
-    [W]::Click(($right - 127), $y)
-    Start-Sleep 6
-    $newPids = @(Get-Process | Where-Object { $before -notcontains $_.Id } | ForEach-Object { $_.Id })
-    Log "control: the click on the app icon beside the Start button started $($newPids.Count) process(es): $($newPids -join ',')"
-    foreach ($w in [W]::Windows([uint32]$dockAlone.Id)) { Log "control window $w" }
-    Screen '00-dock-control'
-    foreach ($p in $newPids) { Stop-Process -Id $p -Force -ErrorAction SilentlyContinue }
-    Start-Sleep 3
-    Log "clicking the dock's start button at $x,$y (bar $left,$top-$right,$bottom)"
-    [W]::Click($x, $y)
-    Start-Sleep 3
-    Screen '00-dock-menu'
-    # Every window the dock process has now, with its rectangle: the page is a window of its own,
-    # 660 x 430 design px, so it is in this list when it opens and missing when it does not.
-    foreach ($w in [W]::Windows([uint32]$dockAlone.Id)) { Log "after the Start click: $w" }
-    # A second click, after the pointer has left the bar and come back: a hand arrives at a button
-    # that way, and the cell answers a click that follows a move.
-    [W]::SetCursorPos(300, 500)
-    Start-Sleep 1
-    [W]::Click($x, $y)
-    Start-Sleep 3
-    Screen '00-dock-menu-2'
-    foreach ($w in [W]::Windows([uint32]$dockAlone.Id)) { Log "after the second Start click: $w" }
+    # The page opens on a click, so a click that opens nothing has to be told apart from a click
+    # that never arrived. The sweep is that test: the same click at every place the row can be
+    # pressed - the app icons, the middle of the bar, the Start button and the space beside it -
+    # with the processes and the windows counted after each one. A click that lands on an app
+    # starts it, so a process is the sign that clicks reach the dock at all; the page is a window
+    # 660 x 430 design px, so a window taller than 300 px is the sign that the Start button opened.
+    $hit = $false
+    foreach ($dx in -305, -235, -170, -100, -66, 0, 20, 45) {
+      $cx = $x + $dx
+      $cy = $y
+      [W]::SetCursorPos(300, 500)
+      Start-Sleep -Milliseconds 500
+      $before = @(Get-Process | ForEach-Object { $_.Id })
+      $windowsBefore = @([W]::Windows([uint32]$dockAlone.Id)).Count
+      [W]::Click($cx, $cy)
+      Start-Sleep 3
+      $newPids = @(Get-Process | Where-Object { $before -notcontains $_.Id } | ForEach-Object { $_.Id })
+      $ws = @([W]::Windows([uint32]$dockAlone.Id))
+      $tall = @($ws | Where-Object { $r = ($_ -split '\|')[3] -split ','; ([int]$r[3] - [int]$r[1]) -ge 300 })
+      Log "click $cx,$cy: $($newPids.Count) new process(es) $($newPids -join ','); windows $windowsBefore -> $($ws.Count); tall $($tall.Count)"
+      if ($tall.Count -gt 0) {
+        foreach ($t in $tall) { Log "the page: $t" }
+        Screen "00-dock-menu-at-$cx"
+        $hit = $true
+        break
+      }
+      if ($newPids.Count -gt 0) {
+        foreach ($p in $newPids) { Stop-Process -Id $p -Force -ErrorAction SilentlyContinue }
+        Start-Sleep 2
+      }
+    }
+    if (-not $hit) { Log 'no click on the row opened a page' }
     # The log the dock writes while it runs, read after the clicks: whatever it said about the
     # Start menu is in here, and the copy above was taken before the first click.
     if (Test-Path $dockLog) {
       Copy-Item $dockLog (Join-Path $out 'dock-menu.log') -Force
-      Get-Content $dockLog -Tail 20 | ForEach-Object { Log "menulog: $_" }
+      Get-Content $dockLog -Tail 25 | ForEach-Object { Log "menulog: $_" }
     }
     [W]::Key(0x1B)   # Esc: the menu closes
     Start-Sleep 1
