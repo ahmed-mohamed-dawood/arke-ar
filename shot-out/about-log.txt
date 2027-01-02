@@ -1,5 +1,5 @@
 OS build 20348, theme dark, language ar, exe D:\a\atheer\atheer\atheer-0.18.0-rc.6.exe
-exe written 1/2/2027 11:45:27 AM, 80,164,864 bytes
+exe written 1/2/2027 11:47:42 AM, 80,164,864 bytes
 settings: {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
  "open_folders_in_atheer":false,"welcome_seen":true,"theme":"dark","language":"ar",
  "window":{"x":20,"y":20,"width":1240,"height":800,"maximized":false},
