@@ -1,0 +1,36 @@
+name: hams probe
+
+# Presses the «؟» mark beside the toolbar on a real Windows desktop and reads the app's own log to
+# see whether Hams opened and was told what to explain. The mark is the element the app names «؟»
+# (hams/guide.rs), not a control that happens to be called Help.
+on:
+  push:
+    branches: [ci/hams-probe]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: the «؟» mark (Server 2022)
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: hams-probe
+          save-if: false
+      - name: Build
+        run: cargo build -p atheer-app
+      - name: The «؟» mark
+        shell: powershell
+        run: ./tools/hams-probe.ps1 -Enforce
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: hams-probe-${{ github.sha }}
+          path: hams-probe

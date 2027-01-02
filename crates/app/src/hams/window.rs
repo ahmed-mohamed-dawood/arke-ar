@@ -105,6 +105,10 @@ pub(crate) fn open(cx: &mut App) {
     match cx.open_window(options, |window, cx| cx.new(|cx| Hams::new(window, cx))) {
         Ok(handle) => {
             cx.default_global::<Open>().0 = Some(handle);
+            // Hams has no title bar, no keyboard and nothing in the taskbar, so a probe has no
+            // other way to tell that he opened: this line is the answer, and it comes before the
+            // window is fitted or moved.
+            log::info!("hams: the window opened");
             let _ = handle.update(cx, |hams, window, cx| {
                 hams.fit(window, cx);
                 hams.watch(cx);
@@ -121,6 +125,9 @@ pub(crate) fn explain(anchor: Anchor, cx: &mut App) {
     let Some(handle) = cx.default_global::<Open>().0 else {
         return;
     };
+    // Which «؟» was reached: a probe that clicked a mark reads this, and a mark that was never
+    // found leaves the line out rather than passing for one that was.
+    log::info!("hams: explaining {}", anchor.id);
     let _ = handle.update(cx, |hams, window, cx| hams.fly_to(anchor, window, cx));
 }
 
