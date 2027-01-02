@@ -1,26 +1,40 @@
-# Fails when a .ps1 carries a non-ASCII character outside a comment.
+# Fails when a .ps1 says something outside ASCII and does not start with a UTF-8 BOM.
 #
 # Windows PowerShell 5.1 reads a file without a BOM as ANSI, so an Arabic literal in a script is not
 # the text that was written: the word for "About" arrives as mojibake, the settings search finds
-# nothing, and the run ends up photographing the wrong page. Comments are left alone -- they are not
-# read as data -- and every Arabic word a script needs is built from its code points instead
-# (`[string][char]0x062D + [char]0x0648`), which keeps the script itself ASCII.
+# nothing, and the run ends up photographing the wrong page. The BOM is the fix, not deleting the
+# Arabic: a script may carry the words it needs as long as the file starts with EF BB BF. A script
+# that has to stay ASCII builds its words from code points instead
+# (`[string][char]0x062D + [char]0x0648`), which is what the installer's page names do.
 #
 # Scripts only. This reads the *.ps1 files under tools/ and nothing else: the interface's own texts
 # (crates/*/locales/*.yml) are Arabic on purpose and the app reads them as UTF-8, so they are not
-# this check's business. `-SelfTest` holds both halves: a script with an Arabic literal outside a
-# comment fails it, a comment does not, and an Arabic interface text is never read by it.
+# this check's business. `-SelfTest` holds both halves: a script with Arabic and no BOM fails it, the
+# same script with a BOM passes, a script that is ASCII passes, and an Arabic interface text is
+# never read by it.
 param(
   [string]$Root = (Join-Path $PSScriptRoot '..'),
   [switch]$SelfTest
 )
 
-# The line numbers of one file that carry non-ASCII outside a comment.
+# Whether one file says something outside ASCII without a UTF-8 BOM to say how it is written.
+function Test-Encoding($Path) {
+  $bytes = [IO.File]::ReadAllBytes($Path)
+  if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+    return $false
+  }
+  foreach ($b in $bytes) {
+    if ($b -gt 0x7F) { return $true }
+  }
+  return $false
+}
+
+# The line numbers of one file that carry non-ASCII: what the self-test reads to prove that a probe
+# really carries the word it is testing with, and that an interface text really is Arabic.
 function Get-NonAsciiLine($Path) {
   $bad = @()
   $lines = [IO.File]::ReadAllLines($Path)
   for ($i = 0; $i -lt $lines.Count; $i++) {
-    if ($lines[$i].TrimStart().StartsWith('#')) { continue }
     if ($lines[$i] -match '[^\x00-\x7F]') { $bad += ($i + 1) }
   }
   return $bad
@@ -41,9 +55,7 @@ function Test-Scripts($Root) {
   }
   $bad = @()
   foreach ($file in $scripts) {
-    foreach ($line in (Get-NonAsciiLine $file.FullName)) {
-      $bad += "$($file.Name) : line $line"
-    }
+    if (Test-Encoding $file.FullName) { $bad += $file.Name }
   }
   return @{ Scripts = $scripts.Count; Bad = $bad }
 }
@@ -55,17 +67,24 @@ function Invoke-SelfTest($Root) {
   New-Item -ItemType Directory -Path $temp | Out-Null
   try {
     $utf8 = [Text.UTF8Encoding]::new($false)
-    # A script with an Arabic literal outside a comment must be reported.
+    $utf8Bom = [Text.UTF8Encoding]::new($true)
+    # A script that carries Arabic and no BOM is read as ANSI: it must be reported.
     $probe = Join-Path $temp 'probe.ps1'
     [IO.File]::WriteAllText($probe, "Write-Host '$arabic'`r`n", $utf8)
-    if ((Get-NonAsciiLine $probe).Count -eq 0) {
-      throw 'the check passed a script with an Arabic literal outside a comment'
+    if (-not (Test-Encoding $probe)) {
+      throw 'the check passed a script that carries Arabic and no BOM'
     }
-    # The same word inside a comment is not data: the check leaves it alone.
-    $comment = Join-Path $temp 'comment.ps1'
-    [IO.File]::WriteAllText($comment, "# $arabic`r`nWrite-Host 'ok'`r`n", $utf8)
-    if ((Get-NonAsciiLine $comment).Count -ne 0) {
-      throw 'the check failed a script whose Arabic is in a comment'
+    # The same script with a BOM is the one PowerShell reads as written: it must pass.
+    $bomProbe = Join-Path $temp 'bom.ps1'
+    [IO.File]::WriteAllText($bomProbe, "Write-Host '$arabic'`r`n", $utf8Bom)
+    if (Test-Encoding $bomProbe) {
+      throw 'the check failed a script that starts with a BOM'
+    }
+    # A script with nothing outside ASCII needs no BOM: it must pass.
+    $plain = Join-Path $temp 'plain.ps1'
+    [IO.File]::WriteAllText($plain, "Write-Host 'ok'`r`n", $utf8)
+    if (Test-Encoding $plain) {
+      throw 'the check failed a script that is ASCII'
     }
     # An interface text in Arabic is not a script: it is not in the list, and it really is Arabic,
     # so a scope that widened to it would break a valid build.
@@ -83,7 +102,7 @@ function Invoke-SelfTest($Root) {
         throw "the check reads a file that is not a script: $($script.FullName)"
       }
     }
-    Write-Host "self-test: a script with Arabic fails, a comment passes, and $($arabicText.Name) is not read"
+    Write-Host "self-test: Arabic without a BOM fails, the same file with a BOM passes, ASCII passes, and $($arabicText.Name) is not read"
   }
   finally {
     Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue
@@ -94,7 +113,7 @@ if ($SelfTest) { Invoke-SelfTest $Root }
 
 $result = Test-Scripts $Root
 if ($result.Bad.Count -gt 0) {
-  $result.Bad | ForEach-Object { Write-Host "non-ASCII outside a comment: $_" }
-  throw 'a .ps1 carries non-ASCII outside a comment: PowerShell 5.1 reads it as ANSI'
+  $result.Bad | ForEach-Object { Write-Host "non-ASCII without a UTF-8 BOM: $_" }
+  throw 'a .ps1 carries non-ASCII without a UTF-8 BOM: PowerShell 5.1 reads it as ANSI'
 }
-Write-Host "no non-ASCII outside comments in $($result.Scripts) scripts"
+Write-Host "every one of $($result.Scripts) scripts is ASCII or starts with a UTF-8 BOM"

@@ -75,6 +75,13 @@ jobs:
         with:
           shared-key: window-shots
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Before anything is built: a script with characters outside ASCII and no UTF-8 BOM is read
+      # as ANSI by PowerShell 5.1, and the About shot below photographs the wrong page.
+      - name: the scripts
+        shell: powershell
+        # The self-test first: it proves the check still tells an Arabic script without a BOM from
+        # the same script with one, so a check that passes has been shown to be able to fail.
+        run: ./tools/check-ps1-ascii.ps1 -SelfTest
       - name: Build
         run: cargo build -p atheer-app
       # The About page is photographed from a release build: that is the binary a person runs, and a
