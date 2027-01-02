@@ -1,0 +1,14 @@
+OS build 20348, theme dark, language ar, exe D:\a\atheer\atheer\atheer-0.18.0-rc.6.exe
+exe written 1/2/2027 11:04:42 AM, 80,164,864 bytes
+settings: {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
+ "open_folders_in_atheer":false,"welcome_seen":true,"theme":"dark","language":"ar",
+ "window":{"x":20,"y":20,"width":1240,"height":800,"maximized":false},
+ "sidebar_order":["home","favorites","recycle_bin","shelf","this_pc","network","smart_folders","tabs"]}
+consoles minimized: 1
+00-folder window 19,16-1261,817 size 1242x801
+01-settings window 19,16-1261,817 size 1242x801
+02-search window 19,16-1261,817 size 1242x801
+03-about window 19,16-1261,817 size 1242x801
+03-about-hero window 19,16-1261,817 size 1242x801
+page says: ??? ??????????
+done: 03-about.png is the page, and its heading was read from the window; 03-about-hero.png is its top 360 px
