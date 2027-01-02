@@ -75,7 +75,12 @@ pub(crate) fn open(cx: &mut App, bar: Bounds<gpui::Pixels>) {
         window_background: WindowBackgroundAppearance::Transparent,
         ..Default::default()
     };
-    match cx.open_window(options, |_, cx| cx.new(Picker::new)) {
+    match cx.open_window(options, |window, cx| {
+        // The list is a window of the app, so it wears the app's theme: without this it kept the
+        // palette the process started with, which in a dock-only run is the built-in light one.
+        crate::workspace::apply_theme(window, cx);
+        cx.new(Picker::new)
+    }) {
         Ok(handle) => cx.set_global(Open(Some(handle))),
         Err(err) => log::error!("the dock's theme list could not be opened: {err:#}"),
     }

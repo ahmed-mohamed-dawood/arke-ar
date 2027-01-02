@@ -176,6 +176,9 @@ pub(crate) struct StartMenu {
 
 impl StartMenu {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        // The page is a window of the app, so it wears the app's theme: without this it kept the
+        // palette the process started with, which in a dock-only run is the built-in light one.
+        crate::workspace::apply_theme(window, cx);
         let input = cx.new(|cx| TextInput::new(t!("start_menu.search").to_string(), cx));
         let focus = input.read(cx).focus_handle(cx);
         cx.subscribe_in(&input, window, |this, _, event, window, cx| match event {
@@ -228,6 +231,14 @@ impl StartMenu {
                 self.icons.insert(pin.target.clone(), picture);
             }
         }
+        // What the worker found, in the app's own log: a page that shows nothing has to say whether
+        // it was handed nothing or never handed anything at all.
+        log::info!(
+            "start menu: {} pins, {} recent, {} places",
+            content.pins.len(),
+            content.recent.len(),
+            content.places.len()
+        );
         self.content = Some(content);
     }
 

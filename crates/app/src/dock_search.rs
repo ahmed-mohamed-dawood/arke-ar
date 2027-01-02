@@ -23,6 +23,8 @@ use gpui::{
     prelude::*, px, size,
 };
 
+use rust_i18n::t;
+
 use crate::global_search::GlobalSearch;
 
 /// The rows the list shows at once.
@@ -31,10 +33,8 @@ const ROWS: usize = 8;
 const WIDTH: f32 = 460.0;
 const ROW: f32 = 34.0;
 const FIELD: f32 = 40.0;
-/// Said at the bottom of an empty list while the "this PC" index is off, and the switch that
-/// turns it on beside it. The list never hands the user to another window to fix this.
-const OFF_NOTE: &str = "شغّل فهرس الجهاز عشان تلاقي أي حاجة";
-const OFF_SWITCH: &str = "شغّله";
+// The words this page says are `t!` keys like every other page's: `dock_search.placeholder`,
+// `dock_search.empty`, `dock_search.nothing`, `dock_search.off_note`, `dock_search.off_switch`.
 
 /// The room around the list's own edges, and between the bar and the list.
 const PAD: f32 = 8.0;
@@ -110,7 +110,11 @@ pub(crate) struct DockSearch {
 
 impl DockSearch {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| TextInput::new("Search this PC", cx));
+        // The page is a window of the app, so it wears the app's theme. Until this call it wore
+        // whatever palette the process happened to start with, which in a dock-only run is the
+        // built-in light one: the pages came out light while the file window was dark.
+        crate::workspace::apply_theme(window, cx);
+        let input = cx.new(|cx| TextInput::new(t!("dock_search.placeholder").to_string(), cx));
         let focus = input.read(cx).focus_handle(cx);
         cx.subscribe_in(&input, window, |this, _, event, window, cx| match event {
             InputEvent::Changed => this.ask(cx),
@@ -219,6 +223,28 @@ impl Render for DockSearch {
         for (index, hit) in self.hits.iter().enumerate() {
             list = list.child(self.row(index, hit, cx));
         }
+        // A list with nothing in it says why, in both cases: the index is off, or the box has no
+        // answer yet. An empty white box under the field looks broken, not quiet.
+        if !self.off && self.hits.is_empty() {
+            let said = if self.input.read(cx).query_text().trim().is_empty() {
+                t!("dock_search.empty")
+            } else {
+                t!("dock_search.nothing")
+            };
+            list = list.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .h(px(ROW))
+                    .px(px(12.0))
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(theme::text_muted())
+                            .child(said.to_string()),
+                    ),
+            );
+        }
         if self.off {
             list = list.child(
                 div()
@@ -231,7 +257,7 @@ impl Render for DockSearch {
                         div()
                             .text_xs()
                             .text_color(theme::text_muted())
-                            .child(OFF_NOTE),
+                            .child(t!("dock_search.off_note").to_string()),
                     )
                     .child(
                         div()
@@ -248,7 +274,7 @@ impl Render for DockSearch {
                                 this.off = false;
                                 this.ask(cx);
                             }))
-                            .child(OFF_SWITCH),
+                            .child(t!("dock_search.off_switch").to_string()),
                     ),
             );
         }

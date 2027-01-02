@@ -5,6 +5,23 @@ _version: 2
 # language to crates/lang and writes the texts to translate.
 # %{name} is substituted; %USERPROFILE% (no braces) is left as is.
 
+# ─── The dock's own pages: the search list
+dock_search.placeholder:
+  en: "Search this PC"
+  ar: "ابحث في هذا الكمبيوتر"
+dock_search.empty:
+  en: "Type a name to search for"
+  ar: "اكتب اسم تبحث عنه"
+dock_search.nothing:
+  en: "Nothing by that name"
+  ar: "مفيش حاجة بالاسم ده"
+dock_search.off_note:
+  en: "Turn the device index on to find anything"
+  ar: "شغّل فهرس الجهاز عشان تلاقي أي حاجة"
+dock_search.off_switch:
+  en: "Turn it on"
+  ar: "شغّله"
+
 # ─── The dock's Start and power buttons
 dock.start:
   en: Start
