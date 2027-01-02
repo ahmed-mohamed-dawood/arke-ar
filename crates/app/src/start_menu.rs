@@ -157,6 +157,23 @@ fn read_content() -> Content {
 }
 
 /// A file or folder's name, as a row says it.
+/// A place's name as the interface says it. The shell's own folders are known by name in every
+/// language Windows ships, and a folder the user pinned themselves keeps the name it has on disk.
+fn place_name(path: &Path) -> String {
+    let Some(name) = path.file_name().map(|n| n.to_string_lossy().to_lowercase()) else {
+        return name_of(path);
+    };
+    match name.as_str() {
+        "desktop" => t!("start_menu.place_desktop").to_string(),
+        "downloads" => t!("start_menu.place_downloads").to_string(),
+        "documents" => t!("start_menu.place_documents").to_string(),
+        "pictures" => t!("start_menu.place_pictures").to_string(),
+        "music" => t!("start_menu.place_music").to_string(),
+        "videos" => t!("start_menu.place_videos").to_string(),
+        _ => name_of(path),
+    }
+}
+
 fn name_of(path: &Path) -> String {
     path.file_name().map_or_else(
         || path.display().to_string(),
@@ -234,8 +251,9 @@ impl StartMenu {
         // What the worker found, in the app's own log: a page that shows nothing has to say whether
         // it was handed nothing or never handed anything at all.
         log::info!(
-            "start menu: {} pins, {} recent, {} places",
+            "start menu: {} pins, {} of them with a picture, {} recent, {} places",
             content.pins.len(),
+            self.icons.len(),
             content.recent.len(),
             content.places.len()
         );
@@ -377,7 +395,7 @@ impl StartMenu {
             .unwrap_or_default()
             .into_iter()
             .enumerate()
-            .filter(|(_, path)| query.is_empty() || name_of(path).to_lowercase().contains(query))
+            .filter(|(_, path)| query.is_empty() || place_name(path).to_lowercase().contains(query))
             .collect()
     }
 
@@ -389,7 +407,7 @@ impl StartMenu {
             .unwrap_or_default()
             .into_iter()
             .enumerate()
-            .filter(|(_, path)| query.is_empty() || name_of(path).to_lowercase().contains(query))
+            .filter(|(_, path)| query.is_empty() || place_name(path).to_lowercase().contains(query))
             .collect()
     }
 
@@ -532,12 +550,23 @@ impl StartMenu {
         if has_places {
             let rows = places
                 .into_iter()
-                .map(|(at, path)| self.row(("start-menu-place", at), name_of(&path), path, cx))
+                .map(|(at, path)| self.row(("start-menu-place", at), place_name(&path), path, cx))
                 .collect();
             side = side.child(self.block(t!("start_menu.places").to_string(), rows));
         }
 
-        let empty = self.content.is_some() && pins.is_empty() && !has_recent;
+        // Why the grid is empty is three different things to say: nothing has been read yet, there
+        // is nothing pinned, or a search found no app by that name. One sentence for all three read
+        // as a search that failed, in a section about pins.
+        let empty_said = if self.content.is_none() {
+            Some(t!("start_menu.reading").to_string())
+        } else if pins.is_empty() && query.is_empty() {
+            Some(t!("start_menu.no_pins").to_string())
+        } else if pins.is_empty() {
+            Some(t!("start_menu.empty").to_string())
+        } else {
+            None
+        };
         // The apps stay on the right of the page and the recent files and places beside them, in
         // either direction, as the design draws them. The row mirrors for Arabic, so the grid is
         // written first there and the lists first in English: the same page, drawn twice.
@@ -559,12 +588,12 @@ impl StartMenu {
                     .text_color(theme::text_muted())
                     .child(t!("start_menu.pinned").to_string()),
             )
-            .when(empty, |grid| {
+            .when_some(empty_said, |grid, said| {
                 grid.child(
                     div()
                         .text_size(theme::fs_12())
                         .text_color(theme::text_muted())
-                        .child(t!("start_menu.empty").to_string()),
+                        .child(said),
                 )
             })
             .child(grid);
@@ -626,7 +655,7 @@ impl StartMenu {
             let rows = places
                 .into_iter()
                 .map(|(at, path)| {
-                    let name = name_of(&path);
+                    let name = place_name(&path);
                     self.letter_row(
                         ("start-menu-column-place", at),
                         name,

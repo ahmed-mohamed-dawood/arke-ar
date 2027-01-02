@@ -51,6 +51,30 @@ start_menu.recent:
 start_menu.places:
   en: "Places"
   ar: "الأماكن"
+start_menu.reading:
+  en: "Reading what is pinned"
+  ar: "بيقرا المثبّتات"
+start_menu.no_pins:
+  en: "No apps are pinned yet"
+  ar: "مفيش تطبيقات مثبتة لحد دلوقتي"
+start_menu.place_desktop:
+  en: "Desktop"
+  ar: "سطح المكتب"
+start_menu.place_downloads:
+  en: "Downloads"
+  ar: "التنزيلات"
+start_menu.place_documents:
+  en: "Documents"
+  ar: "المستندات"
+start_menu.place_pictures:
+  en: "Pictures"
+  ar: "الصور"
+start_menu.place_music:
+  en: "Music"
+  ar: "الموسيقى"
+start_menu.place_videos:
+  en: "Videos"
+  ar: "الفيديو"
 start_menu.empty:
   en: "Nothing by that name"
   ar: "مفيش حاجة بالاسم ده"
