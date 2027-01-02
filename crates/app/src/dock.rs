@@ -1927,6 +1927,10 @@ impl Dock {
         cx.spawn(async move |this, cx| {
             while let Ok(read) = pins.recv_async().await {
                 let _ = this.update(cx, |dock, cx| {
+                    // What the dock itself read, on its own thread: the Start page reads the same
+                    // list on one of its own, and a page that shows nothing is only a bug if the
+                    // bar beside it found something.
+                    log::info!("dock: {} pins read", read.len());
                     dock.pins = read;
                     dock.refresh(cx);
                 });
