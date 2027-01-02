@@ -95,6 +95,10 @@ jobs:
       - name: Build (release, for the About page)
         env:
           ATHEER_VERSION: 0.18.0-rc.7
+          # The channel pill is read from the build (`build_info::built_channel`), never from the
+          # settings file: a build made without this prints the stable pill, and the page a person
+          # downloads says RC. Set here only, like the version above.
+          ATHEER_CHANNEL: rc
         run: cargo build --release -p atheer-app
       # The About page with the new photograph: the search box, then the page, then a crop of the
       # hero. The script says in about-log.txt which page it reached and which exe it ran, so a shot

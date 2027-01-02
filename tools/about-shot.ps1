@@ -12,6 +12,8 @@
 #   02-search.png     the page name typed into the settings search
 #   03-about.png      the whole window, once Enter was pressed
 #   03-about-hero.png the same window's top 360 px at 1:1: the card, the head over it, and the paper above it
+#   03-about-lower.png the same window with the page scrolled once: the changes card and the updates card
+#   03-about-bottom.png the same window at the foot of the page: the source and credits card
 # It logs the window rect and the language, and fails if no window opened at all. It cannot fail on the
 # page not being About — look at 03-about.png and the log says which step the shots are from.
 param(
@@ -56,6 +58,15 @@ public static class A {
     int n = 0;
     EnumWindows((h, l) => { if (IsWindowVisible(h) && Class(h) == "ConsoleWindowClass") { ShowWindow(h, 6); n++; } return true; }, IntPtr.Zero);
     return n;
+  }
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, uint dx, uint dy, int d, IntPtr e);
+  // The wheel over a point in the window: the settings page scrolls on it, and a key sent to the
+  // focused control does not scroll it (PageDown lands in the search box and moves the caret).
+  public static void Wheel(int x, int y, int notches) {
+    SetCursorPos(x, y);
+    int step = notches > 0 ? -120 : 120;
+    for (int i = 0; i < Math.Abs(notches); i++) { mouse_event(0x0800, 0, 0, step, IntPtr.Zero); System.Threading.Thread.Sleep(60); }
   }
   public static IntPtr WindowOf(uint pid) {
     IntPtr best = IntPtr.Zero; long area = 0;
@@ -153,6 +164,21 @@ function PageSays($needles) {
 
 function Key($k) { [System.Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 1200 }
 
+# Turns the wheel over the page itself, so the cards below the fold are photographed where they are
+# drawn rather than inferred from the first screen. The window is asked for again every time, like
+# every other step: a stale handle measures 0x0 and scrolls nothing.
+function ScrollPage($notches) {
+  $script:window = FindWindow
+  if ($script:window -eq [IntPtr]::Zero) { throw 'scroll: no Atheer window' }
+  $f = [A]::Frame($script:window)
+  $x = [int](($f.l + $f.r) / 2)
+  $y = [int]($f.t + ($f.b - $f.t) * 0.6)
+  [A]::SetForegroundWindow($script:window) | Out-Null
+  Start-Sleep -Milliseconds 400
+  [A]::Wheel($x, $y, $notches)
+  Start-Sleep -Milliseconds 900
+}
+
 $script:window = FindWindow
 if ($script:window -eq [IntPtr]::Zero) { throw 'no Atheer window at launch' }
 [A]::SetForegroundWindow($script:window) | Out-Null; Start-Sleep 2
@@ -182,6 +208,14 @@ Shot '03-about-hero' 360
 $wanted = if ($Lang -eq 'ar') { @('حول', 'المؤلف', 'الإصدار') } else { @('About', 'Author', 'Version') }
 if (-not (PageSays $wanted)) { throw 'the page on screen is not About: its heading is not in the window' }
 
+# The page is taller than the window: the changes card, the updates card and the source and credits
+# card all sit below the fold, and a shot of the first screen says nothing about them. Two more
+# shots, one after a short scroll and one at the foot of the page, are what those cards are judged by.
+ScrollPage 10
+Shot '03-about-lower' $null
+ScrollPage 50
+Shot '03-about-bottom' $null
+
 try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch { Log "stop: $_" }
 Copy-Item "$profileDir\Local\Atheer\atheer.log" $out -ErrorAction SilentlyContinue
-Log 'done: 03-about.png is the page, and its heading was read from the window; 03-about-hero.png is its top 360 px'
+Log 'done: 03-about.png is the page, and its heading was read from the window; 03-about-hero.png is its top 360 px; 03-about-lower.png and 03-about-bottom.png are the cards below the fold'
