@@ -155,14 +155,44 @@ if (-not $aloneGone) {
   if ($bar) {
     $parts = ($bar -split '\|')[3] -split ','
     $left = [int]$parts[0]; $top = [int]$parts[1]; $right = [int]$parts[2]; $bottom = [int]$parts[3]
-    # Where the last button is, measured on the picture of the bar: 61 px in from its right edge
-    # and 21 down from its top. The middle of the bar is the app icons, not the grid.
+    # Where the last button is, measured on the picture of the bar: the grid's own ink runs
+    # 1079..1092 across and 1020..1033 down in a bar whose rectangle starts at 774,1004, so its
+    # middle is 61 px in from the right edge and 22 down from the top.
     $x = $right - 61
-    $y = $top + 21
+    $y = $top + 22
+    # A click on the row that has to have a result before the one being checked: the app icon
+    # beside the Start button starts its program. Without it, a click that opens nothing says
+    # nothing about the Start button - it says the click never landed on the dock at all.
+    $before = @(Get-Process | ForEach-Object { $_.Id })
+    [W]::Click(($right - 127), $y)
+    Start-Sleep 6
+    $newPids = @(Get-Process | Where-Object { $before -notcontains $_.Id } | ForEach-Object { $_.Id })
+    Log "control: the click on the app icon beside the Start button started $($newPids.Count) process(es): $($newPids -join ',')"
+    foreach ($w in [W]::Windows([uint32]$dockAlone.Id)) { Log "control window $w" }
+    Screen '00-dock-control'
+    foreach ($p in $newPids) { Stop-Process -Id $p -Force -ErrorAction SilentlyContinue }
+    Start-Sleep 3
     Log "clicking the dock's start button at $x,$y (bar $left,$top-$right,$bottom)"
     [W]::Click($x, $y)
     Start-Sleep 3
     Screen '00-dock-menu'
+    # Every window the dock process has now, with its rectangle: the page is a window of its own,
+    # 660 x 430 design px, so it is in this list when it opens and missing when it does not.
+    foreach ($w in [W]::Windows([uint32]$dockAlone.Id)) { Log "after the Start click: $w" }
+    # A second click, after the pointer has left the bar and come back: a hand arrives at a button
+    # that way, and the cell answers a click that follows a move.
+    [W]::SetCursorPos(300, 500)
+    Start-Sleep 1
+    [W]::Click($x, $y)
+    Start-Sleep 3
+    Screen '00-dock-menu-2'
+    foreach ($w in [W]::Windows([uint32]$dockAlone.Id)) { Log "after the second Start click: $w" }
+    # The log the dock writes while it runs, read after the clicks: whatever it said about the
+    # Start menu is in here, and the copy above was taken before the first click.
+    if (Test-Path $dockLog) {
+      Copy-Item $dockLog (Join-Path $out 'dock-menu.log') -Force
+      Get-Content $dockLog -Tail 20 | ForEach-Object { Log "menulog: $_" }
+    }
     [W]::Key(0x1B)   # Esc: the menu closes
     Start-Sleep 1
   } else {
