@@ -8,7 +8,7 @@ on:
   # The screenshots of a release candidate run from its own branch: the workflow file has to be on
   # the default branch to be dispatched by hand, and this one is only on the release branches.
   push:
-    branches: [ci/rel-0170, ci/dock-2, ci/about-photo]
+    branches: [ci/rel-0170, ci/dock-2, ci/about-photo, ci/shots-default, ci/shots-theme]
   workflow_dispatch:
     inputs:
       theme:
@@ -26,6 +26,10 @@ on:
         type: choice
         options: [frame, features]
         default: frame
+      theme_file:
+        description: Theme file to read instead of the built-in palette (repo-relative, empty for the built-in)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -96,7 +100,10 @@ jobs:
           THEME: ${{ inputs.theme || 'dark' }}
           SHOT_LANG: ${{ inputs.lang || 'ar' }}
           SHOT_KIND: ${{ inputs.shots || 'features' }}
-        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:SHOT_LANG -Shots $env:SHOT_KIND
+          # A push run photographs the theme's own radii when the branch carries the file, and the
+          # built-in ones when it does not: the same two branches are the pair to compare.
+          SHOT_THEME_FILE: ${{ inputs.theme_file || 'themes/shots-radius.json' }}
+        run: ./tools/window-shots.ps1 -Theme $env:THEME -Lang $env:SHOT_LANG -Shots $env:SHOT_KIND -ThemeFile $env:SHOT_THEME_FILE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

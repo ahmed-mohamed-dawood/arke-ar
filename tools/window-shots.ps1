@@ -8,7 +8,10 @@ param(
   # 'frame' is the window border pair the window-shots workflow compares. 'features' opens the
   # pages a release note talks about: the drive's Properties, the folder's Properties, the
   # sidebar with a saved search in it, and the list's own menu.
-  [ValidateSet('frame', 'features')] [string] $Shots = 'frame'
+  [ValidateSet('frame', 'features')] [string] $Shots = 'frame',
+  # A theme file to read instead of the built-in palette, so a shot can show what a theme's own
+  # numbers draw. Repo-relative; empty (or a file the branch does not carry) is the built-in theme.
+  [string] $ThemeFile = $env:SHOT_THEME_FILE
 )
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
@@ -66,9 +69,19 @@ $profileDir = Join-Path $env:RUNNER_TEMP 'atheer-profile'
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Atheer", "$profileDir\Local" | Out-Null
 # Written as text, not through ConvertTo-Json: the nested arrays have to come out exactly as the
 # settings reader takes them (a smart folder is three strings, a limit is a folder and a byte count).
+# The theme file is a settings field (`theme_file`), so it goes in the profile's settings rather
+# than on the command line. The backslashes are doubled because this is written as JSON text.
+$themeFileField = ''
+if ($ThemeFile -and (Test-Path $ThemeFile)) {
+  $full = (Resolve-Path $ThemeFile).Path -replace '\\', '\\\\'
+  $themeFileField = ',"theme_file":"' + $full + '"'
+  Log "theme file: $full"
+} elseif ($ThemeFile) {
+  Log "theme file '$ThemeFile' is not on this branch: the built-in palette"
+}
 $settingsJson = @"
 {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
- "open_folders_in_atheer":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang",
+ "open_folders_in_atheer":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang"$themeFileField,
  "window":{"x":120,"y":110,"width":900,"height":760,"maximized":false},
  "sidebar_order":["home","favorites","recycle_bin","shelf","this_pc","network","smart_folders","tabs"],
  "smart_folders":[["PDFs","C:\\Windows","ext:dll"]],
