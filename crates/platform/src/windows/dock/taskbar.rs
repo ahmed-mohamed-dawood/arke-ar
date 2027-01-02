@@ -145,11 +145,7 @@ pub fn set_autohide(autohide: bool, always_on_top: bool) -> Answer {
     let took = (unsafe { SHAppBarMessage(ABM_SETSTATE, &mut data) }) != 0;
     // SAFETY: GetLastError reads this thread's last error, which the call above set.
     let error = unsafe { GetLastError() }.0;
-    Answer {
-        took,
-        flags,
-        error,
-    }
+    Answer { took, flags, error }
 }
 
 /// Shows the taskbar, or takes it off the screen. `false` when there is no taskbar to move, and
