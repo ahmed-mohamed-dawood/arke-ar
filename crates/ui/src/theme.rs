@@ -1334,6 +1334,25 @@ fn luminance(c: Rgba) -> f32 {
     0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b)
 }
 
+/// Text over a fill: `on` when it reads against `behind` at [`ACCENT_CONTRAST`], and otherwise the
+/// black or white that does, so a theme cannot pair its accent with a label that disappears on it.
+///
+/// The replacement is on purpose, and it is the only colour this file overrules: every other
+/// colour a file names is drawn as written, readable or not. A file that names no `accent_text`
+/// keeps the palette's own label, and only loses it when that label does not read on the accent
+/// the file chose. Pure.
+fn readable_on(on: Rgba, behind: Rgba) -> Rgba {
+    if contrast(on, behind) >= ACCENT_CONTRAST {
+        return on;
+    }
+    let (white, black) = (hex(0xffffff), hex(0x000000));
+    if contrast(white, behind) >= contrast(black, behind) {
+        white
+    } else {
+        black
+    }
+}
+
 /// WCAG contrast; a translucent `fg` is composited onto `bg` first.
 fn contrast(fg: Rgba, bg: Rgba) -> f32 {
     let fg = mix(bg, Rgba { a: 1., ..fg }, fg.a);
@@ -1630,14 +1649,21 @@ impl Palette {
         let pick = |value: &Option<String>, fallback: Rgba| {
             value.as_deref().and_then(hex_str).unwrap_or(fallback)
         };
+        let signal = pick(&colors.accent, base.signal);
         Palette {
             ground: pick(&colors.bg, base.ground),
             surface: pick(&colors.surface, base.surface),
             // the floating layers: a theme's chrome is what stands over its paper
             overlay: pick(&colors.chrome, base.overlay),
             ink: pick(&colors.text, base.ink),
-            signal: pick(&colors.accent, base.signal),
-            on_signal: pick(&colors.accent_text, base.on_signal),
+            signal,
+            danger: pick(&colors.danger, base.danger),
+            // the green check on a file that is on this device, which the file calls its success
+            synced: pick(&colors.success, base.synced),
+            // The label over the accent, and this is a deliberate override: a file's own pairing
+            // is kept when it reads (4.5:1, [`ACCENT_CONTRAST`]) and replaced with black or white
+            // when it does not, rather than left unreadable on the file's accent.
+            on_signal: readable_on(pick(&colors.accent_text, base.on_signal), signal),
             ..*base
         }
     }
@@ -1732,8 +1758,9 @@ fn dark_shade() -> &'static DarkShade {
 static THEME: AtomicPtr<Palette> = AtomicPtr::new(core::ptr::null_mut());
 
 fn p() -> &'static Palette {
-    // A theme is data over the built-in palettes: its four colours are the ground, the paper, the
-    // ink and the accent, and everything else (the alphas, the danger and diff colours) stays the
+    // A theme is data over the built-in palettes: its own colours are the ground, the paper, the
+    // ink, the accent, the danger and the success, and the label over the accent is made readable
+    // when the file's own pairing is not. Everything else (the alphas, the diff colours) stays the
     // palette's own, so contrast targets keep holding.
     let theme = THEME.load(Ordering::Relaxed);
     if !theme.is_null() {
@@ -3055,6 +3082,56 @@ mod tests {
     }
 
     #[test]
+    fn a_theme_carries_its_own_danger_and_success_colours() {
+        let mut c = colors();
+        c.danger = Some("#ff3b30".into());
+        c.success = Some("#34c759".into());
+        let painted = Palette::from_theme(&theme(c, Some("light")), &LIGHT);
+        assert_eq!(painted.danger, hex(0xff3b30));
+        assert_eq!(painted.synced, hex(0x34c759), "success is the synced check");
+    }
+
+    #[test]
+    fn a_label_the_theme_pairs_with_its_accent_is_kept_when_it_reads() {
+        let mut c = colors();
+        c.accent = Some("#1f2937".into());
+        c.accent_text = Some("#ffffff".into());
+        let painted = Palette::from_theme(&theme(c, Some("dark")), &DARK);
+        assert_eq!(painted.on_signal, hex(0xffffff), "kept as written");
+    }
+
+    #[test]
+    fn a_label_that_cannot_be_read_on_the_accent_turns_black_or_white() {
+        let mut c = colors();
+        c.accent = Some("#f5d90a".into());
+        c.accent_text = Some("#ffe97a".into());
+        let painted = Palette::from_theme(&theme(c, Some("light")), &LIGHT);
+        assert_eq!(
+            painted.on_signal,
+            hex(0x000000),
+            "black is what reads on a bright yellow"
+        );
+        assert!(contrast(painted.on_signal, painted.signal) >= ACCENT_CONTRAST);
+    }
+
+    #[test]
+    fn a_theme_that_names_neither_danger_nor_success_keeps_the_palettes() {
+        // Every theme written before the file could name these: the palette's own colours, exactly,
+        // so reading a file back never changes what the window already drew.
+        let mut c = colors();
+        c.bg = Some("#fbfbfd".into());
+        c.accent = Some("#0a5aa4".into());
+        let painted = Palette::from_theme(&theme(c, Some("light")), &LIGHT);
+        assert_eq!(painted.danger, LIGHT.danger);
+        assert_eq!(painted.synced, LIGHT.synced);
+        assert_eq!(painted.danger_surface, LIGHT.danger_surface);
+        assert_eq!(
+            painted.on_signal, LIGHT.on_signal,
+            "a pair that reads is kept"
+        );
+    }
+
+    #[test]
     fn what_a_theme_leaves_out_stays_arkes_own() {
         let mut c = colors();
         c.bg = Some("#ffffff".into());
@@ -3720,5 +3797,21 @@ mod tests {
         assert_eq!(pack(usage_fill(0.)), pack(signal()));
         assert_eq!(pack(usage_fill(USAGE_DANGER)), pack(signal()));
         assert_eq!(pack(usage_fill(0.95)), pack(danger()));
+    }
+
+    /// The dock's bar at full opacity is each kind's own strength, not a solid fill: the numbers
+    /// are the bar's design, and the slider thins them from there. Pinned so a later change to
+    /// that strength is a decision someone made, not a drift (the default `dock_opacity` is 100).
+    #[test]
+    fn the_dock_bar_at_full_opacity_keeps_the_strength_of_its_kind() {
+        for (kind, strength) in [(0u8, 0.62f32), (1, 0.30), (2, 0.55), (3, 0.55)] {
+            let bar = dock_bar(kind, 100);
+            assert!(
+                (bar.a - strength).abs() < 1e-6,
+                "kind {kind} at 100% is {} and not {strength}",
+                bar.a
+            );
+        }
+        assert_eq!(dock_bar(4, 100).a, 0.0, "no glass has no fill at all");
     }
 }
