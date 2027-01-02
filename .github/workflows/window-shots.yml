@@ -88,7 +88,13 @@ jobs:
       # debug build cannot draw the page at all (GPUI's `hover()` is a `debug_assert!`, and one div
       # here takes a hover style twice, so a debug build aborts). The rest of the shots stay on the
       # debug build, which is the faster one.
+      # The version the About page prints comes from this variable, and a build made here without
+      # it reports the Cargo.toml version (0.17.54) instead of the release candidate being looked
+      # at. Set here only: the branch is for pictures, the value dies with the job, no tag and no
+      # release is made from it.
       - name: Build (release, for the About page)
+        env:
+          ATHEER_VERSION: 0.18.0-rc.7
         run: cargo build --release -p atheer-app
       # The About page with the new photograph: the search box, then the page, then a crop of the
       # hero. The script says in about-log.txt which page it reached and which exe it ran, so a shot
