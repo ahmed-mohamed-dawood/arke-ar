@@ -393,7 +393,9 @@ pub(super) fn cards(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement
     cards = if narrow {
         cards.flex_col()
     } else {
-        cards.h(card_h())
+        // The row is as tall as the drawn card, and taller when a card needs it: a fixed height
+        // clipped the changes card's own "see all" line at the foot of the card.
+        cards.min_h(card_h())
     };
     cards
         .child(changes_card(cx))
@@ -447,7 +449,6 @@ fn frame(id: &'static str) -> gpui::Div {
         .debug_selector(move || id.to_owned())
         .flex_1()
         .min_w_0()
-        .h_full()
         .rounded(card_r())
         .bg(theme::card())
         .border_1()
