@@ -1,4 +1,4 @@
-# Starts a built Atheer (target\debug\atheer.exe) with a throwaway profile and presses the «؟» mark
+﻿# Starts a built Atheer (target\debug\atheer.exe) with a throwaway profile and presses the «؟» mark
 # beside the toolbar's refresh button, then reads the app's own log for the two lines Hams writes
 # when he opens and when he is told what to explain. Used by hams-probe.yml.
 #
@@ -18,8 +18,25 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $err = Join-Path $out 'app-err.log'
 function Say($m) { Write-Host $m; Add-Content "$out\log.txt" $m }
 function Sum($m) { if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY $m } }
+# The window as pixels, saved beside the log. Hams has no title bar, no keyboard and nothing in the
+# taskbar, so a picture is the only thing that shows he actually came up and with what in him.
+function Shot([string] $name) {
+  if ($window -eq [IntPtr]::Zero) { Say "picture skipped: no window handle"; return }
+  $r = [W+R]::new()
+  if (-not [W]::GetWindowRect($window, [ref]$r)) { Say "picture skipped: the window has no rectangle"; return }
+  $w = $r.r - $r.l; $h = $r.b - $r.t
+  if ($w -le 0 -or $h -le 0) { Say "picture skipped: the rectangle is ${w}x${h}"; return }
+  try {
+    $bmp = New-Object System.Drawing.Bitmap $w, $h
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($r.l, $r.t, 0, 0, (New-Object System.Drawing.Size $w, $h))
+    $bmp.Save((Join-Path $out "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $g.Dispose(); $bmp.Dispose()
+    Say "picture: $name.png ${w}x${h}"
+  } catch { Say "picture failed: $($_.Exception.Message)" }
+}
 
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
 using System; using System.Runtime.InteropServices; using System.Text;
 public static class W {
@@ -104,7 +121,9 @@ Say "consoles minimized: $([W]::HideConsoles())"
 
 # ---- The «؟» mark, by the name the app gives it ----
 $root = [System.Windows.Automation.AutomationElement]::FromHandle($window)
-$byName = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, [char]0x061F)
+# -ArgumentList, and a [string] for the value: New-Object boxes a bare [char] and the constructor
+# refuses it ("PropertyCondition value ... must be 'String'"), which is how the first run died here.
+$byName = New-Object System.Windows.Automation.PropertyCondition -ArgumentList @([System.Windows.Automation.AutomationElement]::NameProperty, [string]([char]0x061F))
 $found = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $byName)
 Say "marks named «؟» in the window: $($found.Count)"
 if ($found.Count -eq 0) {
@@ -133,6 +152,7 @@ if ($found.Count -gt 0) {
   }
 }
 Start-Sleep 3
+Shot 'hams-after-press'
 
 # ---- What the app says it did ----
 $log = if (Test-Path $err) { Get-Content $err -Raw } else { '' }
@@ -141,6 +161,19 @@ $explained = $log -match 'hams: explaining '
 $said = ($log -split "`n" | Where-Object { $_ -match 'hams: ' } | Select-Object -First 5) -join ' | '
 Say "log says opened=$opened explained=$explained :: $said"
 if (-not $log) { Say "the app wrote no log to $err" }
+# The first complaint about a cell already being borrowed, with every line before it, so the report
+# carries what led up to it and not only the message.
+if ($log) {
+  $lines = @($log -split "`r?`n")
+  $borrow = -1
+  for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match 'RefCell already borrowed') { $borrow = $i; break } }
+  if ($borrow -ge 0) {
+    $from = [Math]::Max(0, $borrow - 40)
+    Say "---- app-log line $($borrow + 1) is the first 'RefCell already borrowed'; lines $($from + 1) to $($borrow + 1) follow ----"
+    for ($i = $from; $i -le $borrow; $i++) { Say $lines[$i] }
+    Say '---- end ----'
+  } else { Say "no 'RefCell already borrowed' in the app log" }
+}
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 
 Sum @"
@@ -150,6 +183,7 @@ Sum @"
 |---|---|
 | marks named «؟» found | $($found.Count) |
 | pressed | $pressed |
+| picture | hams-after-press.png (also on ci/hams-shot) |
 | ``hams: the window opened`` | $opened |
 | ``hams: explaining …`` | $explained |
 "@
