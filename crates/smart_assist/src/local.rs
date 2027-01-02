@@ -70,11 +70,30 @@ pub fn allowed(text: &str, plan: &Plan) -> bool {
 }
 
 /// A reader of commands that needs no network.
+/// What a sentence is read in: the folder on screen and the machine that knows its names.
+///
+/// One value, carried from the page to the reader and down through its stages, so a stage cannot be
+/// handed the folder of one sentence and the host of another. It borrows: nothing here owns a path.
+#[derive(Clone, Copy)]
+pub struct Selection<'a> {
+    /// The folder the person is looking at.
+    pub folder: &'a Path,
+    /// The machine: the folder's listing, the shelf, the names on it.
+    pub host: &'a dyn crate::host::Host,
+}
+
+impl<'a> Selection<'a> {
+    /// The folder and the machine it is read against.
+    pub fn new(folder: &'a Path, host: &'a dyn crate::host::Host) -> Self {
+        Self { folder, host }
+    }
+}
+
 pub trait LocalReader: Send + Sync {
-    /// The plan `text` asks for, when this PC can work it out on its own: `folder` is the one the
-    /// user is looking at, `host` is the machine the name in the sentence is looked up on, and
-    /// `None` means this is not a command it knows.
-    fn read(&self, text: &str, folder: &Path, host: &dyn crate::host::Host) -> Option<Plan>;
+    /// The plan `text` asks for, when this PC can work it out on its own: `at` is the folder the
+    /// user is looking at and the machine the name in the sentence is looked up on, and `None`
+    /// means this is not a command it knows.
+    fn read(&self, text: &str, at: &Selection<'_>) -> Option<Plan>;
 }
 
 /// A question about what is in the folder, answered without a model: no key, no network, no
