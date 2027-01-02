@@ -1,0 +1,17 @@
+diff --git a/crates/ui/src/theme.rs b/crates/ui/src/theme.rs
+index 19681603..3674792b 100644
+--- a/crates/ui/src/theme.rs
++++ b/crates/ui/src/theme.rs
+@@ -3125,7 +3125,11 @@ mod tests {
+         assert_eq!(painted.danger, LIGHT.danger);
+         assert_eq!(painted.synced, LIGHT.synced);
+         assert_eq!(painted.danger_surface, LIGHT.danger_surface);
+-        assert_eq!(painted.on_signal, LIGHT.on_signal, "a pair that reads is kept");
++        assert_eq!(
++            painted.on_signal,
++            LIGHT.on_signal,
++            "a pair that reads is kept"
++        );
+     }
+ 
+     #[test]
