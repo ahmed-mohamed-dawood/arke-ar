@@ -40,13 +40,12 @@ jobs:
         if: always()
         shell: bash
         run: |
-          f=hams-probe/hams-after-press.png
-          if [ ! -f "$f" ]; then echo "no picture was taken"; exit 0; fi
+          ls hams-probe/*.png >/dev/null 2>&1 || { echo "no picture was taken"; exit 0; }
           git config user.name "atheer ci"
           git config user.email "ci@users.noreply.github.com"
           git fetch origin +refs/heads/ci/hams-shot:refs/remotes/origin/ci/hams-shot || true
           git checkout -B ci/hams-shot origin/ci/hams-shot 2>/dev/null || git checkout -B ci/hams-shot
-          cp "$f" hams-after-press.png
-          git add -f hams-after-press.png
+          cp hams-probe/*.png .
+          git add -f *.png
           git commit -m "ci: the picture the hams probe took ($GITHUB_SHA)" || true
           git push origin ci/hams-shot

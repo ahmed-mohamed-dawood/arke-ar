@@ -36,7 +36,21 @@ function Shot([string] $name) {
   } catch { Say "picture failed: $($_.Exception.Message)" }
 }
 
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+# Hams draws in a window of his own, not inside Atheer's, so a picture of Atheer's rectangle cannot
+# show him. This one is the whole screen, which can.
+function ShotScreen([string] $name) {
+  try {
+    $v = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $bmp = New-Object System.Drawing.Bitmap $v.Width, $v.Height
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($v.X, $v.Y, 0, 0, (New-Object System.Drawing.Size $v.Width, $v.Height))
+    $bmp.Save((Join-Path $out "$name.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $g.Dispose(); $bmp.Dispose()
+    Say "picture: $name.png $($v.Width)x$($v.Height) (the whole screen)"
+  } catch { Say "screen picture failed: $($_.Exception.Message)" }
+}
+
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
 Add-Type @'
 using System; using System.Runtime.InteropServices; using System.Text;
 public static class W {
@@ -179,6 +193,7 @@ if ($log) {
 }
 # Last, and only after the log has been read: a picture that fails must not cost the answer.
 Shot 'hams-after-press'
+ShotScreen 'hams-screen'
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 
 Sum @"
@@ -188,7 +203,7 @@ Sum @"
 |---|---|
 | marks named «؟» found | $($found.Count) |
 | pressed | $pressed |
-| picture | hams-after-press.png (also on ci/hams-shot) |
+| picture | hams-after-press.png and hams-screen.png (also on ci/hams-shot) |
 | ``hams: the window opened`` | $opened |
 | ``hams: explaining …`` | $explained |
 "@
