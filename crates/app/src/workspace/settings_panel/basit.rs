@@ -64,7 +64,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     // what the person sees, and nothing on this page reads the disk on the window's thread.
     // The tab on that folder, not the open view: while this page is drawn the settings are the
     // open view, and a view of its own has no listing.
-    let listed = p.panel.workspace.upgrade().and_then(|workspace| {
+    let (listed, chosen) = p.panel.workspace.upgrade().and_then(|workspace| {
         let workspace = workspace.read(cx);
         #[cfg(test)]
         {
@@ -83,7 +83,24 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         workspace.tab_views().find_map(|view| {
             let view = view.read(cx);
             let model = view.model.as_ref()?;
-            (Some(model.path.as_path()) == folder.as_deref()).then(|| Arc::clone(&model.entries))
+            if Some(model.path.as_path()) != folder.as_deref() {
+                return None;
+            }
+            // What the person has picked in that folder, as the paths the page draws them at: a
+            // sentence about «المحدد» is about these rows, and the reader is handed them with the
+            // folder instead of having to guess which ones were meant.
+            let picked: Vec<std::path::PathBuf> = view
+                .selection
+                .names()
+                .filter_map(|name| {
+                    model
+                        .entries
+                        .iter()
+                        .find(|entry| entry.name.as_ref() == name.as_ref())
+                        .map(|entry| model.path.join(entry.name.as_ref()))
+                })
+                .collect();
+            Some((Arc::clone(&model.entries), picked))
         })
     });
     let understand = Button::new(
@@ -94,6 +111,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
         let box_ = box_.clone();
         let folder = folder.clone();
         let listed = listed.clone();
+        let chosen = chosen.clone();
         move |_, _, cx| {
             let said = box_.read(cx).text().to_owned();
             let said = said.trim().to_owned();
@@ -109,6 +127,9 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             let entries = listed
                 .as_deref()
                 .map_or(&[][..], |entries| entries.as_slice());
+            let chosen = chosen
+                .as_deref()
+                .map_or(&[][..], |chosen| chosen.as_slice());
             #[cfg(test)]
             eprintln!(
                 "basit_page click: folder={folder:?} listed={} entries={:?}",
@@ -150,18 +171,18 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                     }
                 }
             }
-            let plan = crate::basit::read(&said, folder, shelf, entries);
+            let plan = crate::basit::read(&said, folder, shelf, entries, chosen);
             // A sentence that came back as no plan may still have been understood: the reader asks
             // which files, where to, or what name, and the page says that instead of «مش فاهم».
             let question = match plan {
                 Some(_) => None,
-                None => crate::basit::question(&said, folder, shelf, entries),
+                None => crate::basit::question(&said, folder, shelf, entries, chosen),
             };
             // The sentence is kept while the answer is on its way: the next line typed completes
             // it, so «انقل الصور» then «الصور» is one move and not two sentences.
             let pending = match plan {
                 Some(_) => None,
-                None => crate::basit::pending(&said, folder, shelf, entries),
+                None => crate::basit::pending(&said, folder, shelf, entries, chosen),
             };
             BasitStore::global(cx).update(cx, |store, cx| {
                 store.pending = pending;

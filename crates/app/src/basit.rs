@@ -163,13 +163,19 @@ pub(crate) fn folder_for(open: Option<PathBuf>, remembered: Option<&PathBuf>) ->
 
 /// One sentence, read without a model and without the network: the plan it asks for, or `None`
 /// when it is not a change this PC can carry out (a question, or words the reader does not know).
-pub(crate) fn read(text: &str, folder: &Path, shelf: usize, entries: &[Entry]) -> Option<Plan> {
+pub(crate) fn read(
+    text: &str,
+    folder: &Path,
+    shelf: usize,
+    entries: &[Entry],
+    chosen: &[std::path::PathBuf],
+) -> Option<Plan> {
     let host = Folder {
         folder,
         shelf,
         entries,
     };
-    let at = Selection::new(folder, &host);
+    let at = Selection::with_chosen(folder, &host, chosen);
     reader().read(text, &at)
 }
 
@@ -181,13 +187,14 @@ pub(crate) fn question(
     folder: &Path,
     shelf: usize,
     entries: &[Entry],
+    chosen: &[std::path::PathBuf],
 ) -> Option<crate::basit_reader::Question> {
     let host = Folder {
         folder,
         shelf,
         entries,
     };
-    let at = Selection::new(folder, &host);
+    let at = Selection::with_chosen(folder, &host, chosen);
     reader().question(text, &at)
 }
 
@@ -198,13 +205,14 @@ pub(crate) fn pending(
     folder: &Path,
     shelf: usize,
     entries: &[Entry],
+    chosen: &[std::path::PathBuf],
 ) -> Option<crate::basit_reader::Pending> {
     let host = Folder {
         folder,
         shelf,
         entries,
     };
-    let at = Selection::new(folder, &host);
+    let at = Selection::with_chosen(folder, &host, chosen);
     reader().pending(text, &at)
 }
 

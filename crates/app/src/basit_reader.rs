@@ -1167,6 +1167,32 @@ mod slot_tests {
         );
     }
 
+    /// «انسخ تقرير.txt لمشروع»: the sentence any person would write — one file named, a folder in
+    /// front of them as the destination. The grammar reads it as `copy_file` with the file's name
+    /// (`free`) and `folder.المشروع` as the place, and the card is the copy of that one file.
+    #[test]
+    fn a_copy_of_a_named_file_lands_in_the_folder_the_sentence_names() {
+        let (_keep, at) = folder();
+        std::fs::create_dir(at.join("المشروع")).expect("the destination folder");
+        let report = at.join("تقرير.txt");
+        std::fs::write(&report, b"x").expect("the file");
+        std::fs::write(at.join("صور.txt"), b"y").expect("a file the copy is not about");
+        let host = Dir(at.clone());
+        let reader = Basit::embedded();
+
+        let plan = reader
+            .read("انسخ تقرير.txt لمشروع", &Selection::new(&at, &host))
+            .expect("a plan");
+        assert_eq!(plan.items.len(), 1, "the one file the sentence named");
+        let action = &plan.items[0].action;
+        assert_eq!(action.kind, ActionKind::CopyFile, "a copy, not a move");
+        assert_eq!(action.path, report, "the file it names");
+        assert!(
+            action.to.is_some(),
+            "the folder it named is the destination, not a copy with nowhere to go"
+        );
+    }
+
     /// «انقل الصور» then «الصور»: the answer finishes the sentence the question was asked about, and
     /// the pictures really move into that folder.
     #[test]
