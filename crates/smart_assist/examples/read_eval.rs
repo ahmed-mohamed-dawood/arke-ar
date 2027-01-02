@@ -41,7 +41,6 @@ use std::io::{BufRead, Write};
 use std::path::Path;
 
 use atheer_smart_assist::host::Empty;
-use atheer_smart_assist::local::Selection;
 use atheer_smart_assist::reader::Reading;
 
 /// The exec ids the app's reader can turn into a plan (`items_for` in `basit_reader.rs`).
@@ -86,34 +85,34 @@ fn main() -> std::io::Result<()> {
 
         // The order is the app's own (`atheer_smart_assist::reader`), not a copy of it: a copy
         // measures the order it was written against, and the app moves on without it.
-        let at = Selection::new(folder, &Empty);
-        let (stage, exec) = match atheer_smart_assist::reader::read_stage(&parser, text, &at) {
-            Reading::Compound(plan) => ("compound", planned(&plan)),
-            Reading::Question => ("question", String::new()),
-            Reading::Registry(plan) => ("registry", planned(&plan)),
-            // A name the sentence gives, looked up on the machine: the measurement's host holds
-            // nothing, so this stage never fires here and is counted if it ever does.
-            Reading::Named(_) => ("named", String::new()),
-            Reading::Shelf => ("shelf", String::new()),
-            // The grammar's own reason, so a run can be read by why and not only by how many.
-            Reading::Grammar(decision) => match decision {
-                basit::Decision::Full(ir) => plan_of(ir),
-                basit::Decision::Plan(steps) => steps
-                    .iter()
-                    .map(|ir| plan_of(ir.clone()).0)
-                    .find(|stage| *stage != "readable")
-                    .map_or(("readable", String::new()), |stage| (stage, String::new())),
-                decision @ (basit::Decision::Question(..) | basit::Decision::Out(..)) => {
-                    let stage = if matches!(decision, basit::Decision::Question(..)) {
-                        "parse_question"
-                    } else {
-                        "parse_out"
-                    };
-                    let verb = decision.ir().action.clone().unwrap_or_default();
-                    (stage, format!("{verb}|{}", decision.reason()))
-                }
-            },
-        };
+        let (stage, exec) =
+            match atheer_smart_assist::reader::read_stage(&parser, text, folder, &Empty) {
+                Reading::Compound(plan) => ("compound", planned(&plan)),
+                Reading::Question => ("question", String::new()),
+                Reading::Registry(plan) => ("registry", planned(&plan)),
+                // A name the sentence gives, looked up on the machine: the measurement's host holds
+                // nothing, so this stage never fires here and is counted if it ever does.
+                Reading::Named(_) => ("named", String::new()),
+                Reading::Shelf => ("shelf", String::new()),
+                // The grammar's own reason, so a run can be read by why and not only by how many.
+                Reading::Grammar(decision) => match decision {
+                    basit::Decision::Full(ir) => plan_of(ir),
+                    basit::Decision::Plan(steps) => steps
+                        .iter()
+                        .map(|ir| plan_of(ir.clone()).0)
+                        .find(|stage| *stage != "readable")
+                        .map_or(("readable", String::new()), |stage| (stage, String::new())),
+                    decision @ (basit::Decision::Question(..) | basit::Decision::Out(..)) => {
+                        let stage = if matches!(decision, basit::Decision::Question(..)) {
+                            "parse_question"
+                        } else {
+                            "parse_out"
+                        };
+                        let verb = decision.ir().action.clone().unwrap_or_default();
+                        (stage, format!("{verb}|{}", decision.reason()))
+                    }
+                },
+            };
         *counts.entry(stage).or_default() += 1;
         writeln!(out, "{stage}\t{want}\t{top1}\t{exec}\t{text}")?;
     }
