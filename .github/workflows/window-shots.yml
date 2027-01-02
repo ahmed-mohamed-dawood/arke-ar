@@ -102,6 +102,52 @@ jobs:
       # The About page with the new photograph: the search box, then the page, then a crop of the
       # hero. The script says in about-log.txt which page it reached and which exe it ran, so a shot
       # of the wrong page is caught by the log rather than trusted by the picture.
+      # The runner's screen is 1024x768, and Windows clamps every window to it, so every picture of
+      # Atheer taken here is of a 1030-wide window. This asks for 1280x1024 and says what it got. It
+      # never fails the run: a harness that cannot change the display still has a picture to give.
+      - name: A bigger screen
+        shell: powershell
+        run: |
+          try {
+            Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class Display {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+            public struct DEVMODE {
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+              public short dmSpecVersion; public short dmDriverVersion; public short dmSize;
+              public short dmDriverExtra; public int dmFields;
+              public int dmPositionX; public int dmPositionY; public int dmDisplayOrientation;
+              public int dmDisplayFixedOutput; public short dmColor; public short dmDuplex;
+              public short dmYResolution; public short dmTTOption; public short dmCollate;
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+              public short dmLogPixels; public int dmBitsPerPel; public int dmPelsWidth;
+              public int dmPelsHeight; public int dmDisplayFlags; public int dmDisplayFrequency;
+              public int dmICMMethod; public int dmICMIntent; public int dmMediaType;
+              public int dmDitherType; public int dmReserved1; public int dmReserved2;
+              public int dmPanningWidth; public int dmPanningHeight;
+            }
+            [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+            public static extern bool EnumDisplaySettings(string device, int mode, ref DEVMODE dm);
+            [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+            public static extern int ChangeDisplaySettings(ref DEVMODE dm, int flags);
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+            public static string Set(int w, int h) {
+              DEVMODE dm = new DEVMODE();
+              dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+              if (!EnumDisplaySettings(null, -1, ref dm)) { return "could not read the current mode"; }
+              dm.dmPelsWidth = w; dm.dmPelsHeight = h;
+              dm.dmFields = 0x00080000 | 0x00100000;
+              int rc = ChangeDisplaySettings(ref dm, 0);
+              return "ChangeDisplaySettings " + rc + ", the screen is now " + GetSystemMetrics(0) + "x" + GetSystemMetrics(1);
+            }
+          }
+          '@
+            Write-Host ("display: asked for 1280x1024, " + [Display]::Set(1280, 1024))
+          } catch {
+            Write-Host "display: could not change to 1280x1024, staying at $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width)x$([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height) ($($_.Exception.Message))"
+          }
       - name: About shot
         shell: powershell
         run: ./tools/about-shot.ps1 -Theme dark -Lang ar -Exe 'target\release\atheer.exe'

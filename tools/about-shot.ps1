@@ -21,7 +21,11 @@ param(
   # it: GPUI's `hover()` is a `debug_assert!`, and one div on this page gets a hover style twice, so
   # a debug build aborts on the page a release build draws. Default is the debug build, for a quick
   # look; the workflow passes the release one, because that is the binary a person runs.
-  [string] $Exe = ''
+  [string] $Exe = '',
+  # The window the page is photographed in. Windows clamps it to the screen, so the runner's display
+  # has to be at least this wide or the shot is of a narrower window than the one asked for.
+  [int] $Width = 1240,
+  [int] $Height = 800
 )
 $ErrorActionPreference = 'Stop'
 $out = Join-Path $PWD 'shots'
@@ -80,7 +84,7 @@ New-Item -ItemType Directory -Force "$profileDir\Roaming\Atheer", "$profileDir\L
 $settingsJson = @"
 {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
  "open_folders_in_atheer":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang",
- "window":{"x":20,"y":20,"width":1240,"height":860,"maximized":false},
+ "window":{"x":20,"y":20,"width":$Width,"height":$Height,"maximized":false},
  "sidebar_order":["home","favorites","recycle_bin","shelf","this_pc","network","smart_folders","tabs"]}
 "@
 [IO.File]::WriteAllText("$profileDir\Roaming\Atheer\settings.json", $settingsJson)

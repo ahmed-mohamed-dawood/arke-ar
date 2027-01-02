@@ -12,8 +12,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: The release tag to photograph
-        default: v0.18.0-rc.6
+        description: The release tag to photograph. Empty takes the newest prerelease.
+        default: '' 
 
 permissions:
   contents: write
@@ -27,12 +27,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: true
-      - name: Download the release and check it
+      - name: Which release
+        id: pick
         shell: pwsh
         env:
           TAG: ${{ inputs.tag }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $tag = $env:TAG
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            $headers = @{ 'User-Agent' = 'atheer-ci'; 'Accept' = 'application/vnd.github+json' }
+            $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$($env:GITHUB_REPOSITORY)/releases?per_page=30" -Headers $headers
+            $pick = $releases | Where-Object { $_.prerelease } | Sort-Object { [datetime]$_.published_at } -Descending | Select-Object -First 1
+            if (-not $pick) { throw 'there is no prerelease to photograph' }
+            $tag = $pick.tag_name
+            Write-Host "no tag was given, so the newest prerelease is taken: $tag (published $($pick.published_at))"
+          } else {
+            Write-Host "the tag given: $tag"
+          }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+      - name: Download the release and check it
+        shell: pwsh
+        env:
+          TAG: ${{ steps.pick.outputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host "photographing $env:TAG"
           $version = $env:TAG -replace '^v', ''
           $exe = "atheer-$version.exe"
           $url = "https://github.com/ahmed-mohamed-dawood/atheer/releases/download/$($env:TAG)/$exe"
@@ -42,17 +62,63 @@ jobs:
           Write-Host "$exe $((Get-Item $exe).Length) bytes"
           Write-Host "the release says $want, the download is $got"
           if ($want -ne $got) { throw 'the download does not match the sha256 the release publishes' }
+      # The runner's screen is 1024x768, and Windows clamps every window to it, so every picture of
+      # Atheer taken here is of a 1030-wide window. This asks for 1280x1024 and says what it got. It
+      # never fails the run: a harness that cannot change the display still has a picture to give.
+      - name: A bigger screen
+        shell: powershell
+        run: |
+          try {
+            Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class Display {
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+            public struct DEVMODE {
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+              public short dmSpecVersion; public short dmDriverVersion; public short dmSize;
+              public short dmDriverExtra; public int dmFields;
+              public int dmPositionX; public int dmPositionY; public int dmDisplayOrientation;
+              public int dmDisplayFixedOutput; public short dmColor; public short dmDuplex;
+              public short dmYResolution; public short dmTTOption; public short dmCollate;
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+              public short dmLogPixels; public int dmBitsPerPel; public int dmPelsWidth;
+              public int dmPelsHeight; public int dmDisplayFlags; public int dmDisplayFrequency;
+              public int dmICMMethod; public int dmICMIntent; public int dmMediaType;
+              public int dmDitherType; public int dmReserved1; public int dmReserved2;
+              public int dmPanningWidth; public int dmPanningHeight;
+            }
+            [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+            public static extern bool EnumDisplaySettings(string device, int mode, ref DEVMODE dm);
+            [DllImport("user32.dll", CharSet = CharSet.Ansi)]
+            public static extern int ChangeDisplaySettings(ref DEVMODE dm, int flags);
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+            public static string Set(int w, int h) {
+              DEVMODE dm = new DEVMODE();
+              dm.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE));
+              if (!EnumDisplaySettings(null, -1, ref dm)) { return "could not read the current mode"; }
+              dm.dmPelsWidth = w; dm.dmPelsHeight = h;
+              dm.dmFields = 0x00080000 | 0x00100000;
+              int rc = ChangeDisplaySettings(ref dm, 0);
+              return "ChangeDisplaySettings " + rc + ", the screen is now " + GetSystemMetrics(0) + "x" + GetSystemMetrics(1);
+            }
+          }
+          '@
+            Write-Host ("display: asked for 1280x1024, " + [Display]::Set(1280, 1024))
+          } catch {
+            Write-Host "display: could not change to 1280x1024, staying at $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width)x$([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height) ($($_.Exception.Message))"
+          }
       - name: About shot
         shell: powershell
         env:
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ steps.pick.outputs.tag }}
         run: |
           $version = $env:TAG -replace '^v', ''
           ./tools/about-shot.ps1 -Theme dark -Lang ar -Exe "atheer-$version.exe"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: about-published-${{ inputs.tag }}
+          name: about-published-${{ steps.pick.outputs.tag }}
           path: shots
       # An artifact cannot be opened from outside GitHub, so the picture is also kept on a branch.
       - name: Keep the shots
@@ -66,5 +132,5 @@ jobs:
           git checkout -B ci/about-rc origin/ci/about-rc 2>/dev/null || git checkout -B ci/about-rc
           rm -rf shot-out && mkdir -p shot-out && cp -r shots/. shot-out/
           git add -f shot-out
-          git commit -m "ci: the About page of ${{ inputs.tag }} ($GITHUB_SHA)" || true
+          git commit -m "ci: the About page of ${{ steps.pick.outputs.tag }} ($GITHUB_SHA)" || true
           git push origin ci/about-rc
