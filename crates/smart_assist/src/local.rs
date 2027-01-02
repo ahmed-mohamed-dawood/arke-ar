@@ -119,6 +119,90 @@ impl<'a> Selection<'a> {
     }
 }
 
+/// What an answer to «the picked rows, or everything of that kind» chose.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Picked {
+    /// The rows the person picked in the folder, and nothing else.
+    Only,
+    /// Everything the sentence's kind resolves to in the folder.
+    All,
+}
+
+/// Which of the two a line answers, when it answers that at all. Read as an answer, never as a
+/// sentence: «الكل» is not a thing to do.
+pub fn picked_or_all(text: &str) -> Option<Picked> {
+    let said = normalise(text);
+    let said = said.trim();
+    const ONLY: [&str; 9] = [
+        "المنتقى",
+        "المنتقي",
+        "المحدد",
+        "المختار",
+        "اللي مختار",
+        "اللي مختاره",
+        "المظلل",
+        "picked",
+        "selected",
+    ];
+    const ALL: [&str; 7] = [
+        "الكل",
+        "كله",
+        "كلهم",
+        "كل الملفات",
+        "كل حاجة",
+        "كل حاجه",
+        "all",
+    ];
+    if ONLY.iter().any(|word| said == *word) {
+        return Some(Picked::Only);
+    }
+    ALL.iter().any(|word| said == *word).then_some(Picked::All)
+}
+
+/// Whether the sentence asks for everything in the folder: «كل حاجة», «كل الملفات», «كلهم». A
+/// person who said that has already answered the question the picked rows would raise, so the
+/// page asks nothing.
+pub fn says_everything(text: &str) -> bool {
+    let said = normalise(text);
+    [
+        "كل حاجة",
+        "كل حاجه",
+        "كل الملفات",
+        "كلهم",
+        "كله",
+        "everything",
+        "all of them",
+    ]
+    .iter()
+    .any(|word| said.contains(word))
+}
+
+/// Whether the plan is a kind's whole list while the person has picked some of it and not all of
+/// it. This is the one case where «الصور» means two things at once: the folder's pictures, or the
+/// two of them the person picked. The page asks instead of choosing.
+pub fn picked_against_kind(plan: &Plan, chosen: &[PathBuf]) -> bool {
+    !chosen.is_empty()
+        && chosen.len() < plan.items.len()
+        && chosen
+            .iter()
+            .all(|path| plan.items.iter().any(|item| item.action.path == *path))
+}
+
+/// The same plan with only the rows the person picked, or `None` when none of them is on it: a
+/// card with nothing on it answers nothing.
+pub fn only_picked(plan: &Plan, chosen: &[PathBuf]) -> Option<Plan> {
+    let items: Vec<crate::plan::PlanItem> = plan
+        .items
+        .iter()
+        .filter(|item| chosen.iter().any(|path| *path == item.action.path))
+        .cloned()
+        .collect();
+    (!items.is_empty()).then(|| Plan {
+        items,
+        ..plan.clone()
+    })
+}
+
 /// A reader this PC runs without a model: it is handed the folder the person is looking at, the
 /// machine that folder is on, and the rows they have picked, and answers with a plan or with
 /// nothing at all.
@@ -2075,6 +2159,91 @@ mod selection_tests {
         let at = Selection::new(Path::new("/tmp/at"), &Empty);
         assert!(at.chosen().is_empty());
         assert!(!at.is_chosen(Path::new("/tmp/at/صورة.png")));
+    }
+
+    /// A plan of pictures, for the two tests below.
+    fn pictures(paths: &[&str]) -> crate::plan::Plan {
+        use crate::plan::{Action, ActionKind, PlanItem};
+        crate::plan::Plan {
+            summary: "نقل لسلة المحذوفات".to_owned(),
+            items: paths
+                .iter()
+                .map(|path| PlanItem {
+                    action: Action {
+                        kind: ActionKind::MoveToTrash,
+                        path: PathBuf::from(path),
+                        to: None,
+                        name: None,
+                    },
+                    selected: true,
+                    clash: None,
+                    refused: None,
+                })
+                .collect(),
+            ..crate::plan::Plan::default()
+        }
+    }
+
+    /// «امسح الصور» with two of the folder's three pictures picked: the kind resolves to three and
+    /// the person marked two, so the page asks which was meant instead of choosing.
+    #[test]
+    fn two_of_three_picked_asks_which_ones_the_sentence_meant() {
+        let plan = pictures(&["/tmp/at/a.jpg", "/tmp/at/b.jpg", "/tmp/at/c.png"]);
+        let picked = [
+            PathBuf::from("/tmp/at/a.jpg"),
+            PathBuf::from("/tmp/at/b.jpg"),
+        ];
+        assert!(
+            super::picked_against_kind(&plan, &picked),
+            "two picked of the kind's three is the case the page asks about"
+        );
+        let all = [
+            PathBuf::from("/tmp/at/a.jpg"),
+            PathBuf::from("/tmp/at/b.jpg"),
+            PathBuf::from("/tmp/at/c.png"),
+        ];
+        assert!(
+            !super::picked_against_kind(&plan, &all),
+            "everything picked is no disagreement: the card is the plan as it is"
+        );
+        assert!(
+            !super::picked_against_kind(&plan, &[]),
+            "nothing picked is the kind's plain reading"
+        );
+        assert!(
+            !super::picked_against_kind(&plan, &[PathBuf::from("/tmp/at/تقرير.txt")]),
+            "a row the plan is not about: the sentence named something else"
+        );
+        assert!(
+            super::says_everything("امسح كل حاجة"),
+            "«كل حاجة» is the person's own answer, so nothing is asked"
+        );
+        assert!(!super::says_everything("امسح الصور"));
+    }
+
+    /// «المنتقى» keeps the picked rows and «الكل» keeps the plan whole; a word that is neither
+    /// answers neither.
+    #[test]
+    fn the_answer_keeps_the_picked_rows_or_the_whole_kind() {
+        let plan = pictures(&["/tmp/at/a.jpg", "/tmp/at/b.jpg", "/tmp/at/c.png"]);
+        let picked = [
+            PathBuf::from("/tmp/at/a.jpg"),
+            PathBuf::from("/tmp/at/b.jpg"),
+        ];
+        assert_eq!(super::picked_or_all("المنتقى"), Some(super::Picked::Only));
+        assert_eq!(super::picked_or_all(" الكل "), Some(super::Picked::All));
+        assert_eq!(super::picked_or_all("مش عارف"), None);
+        let only = super::only_picked(&plan, &picked).expect("two rows are a card");
+        assert_eq!(
+            only.items.len(),
+            2,
+            "the picked rows, not the folder's three"
+        );
+        assert_eq!(only.summary, plan.summary, "and the sentence's own line");
+        assert!(
+            super::only_picked(&plan, &[PathBuf::from("/tmp/at/تقرير.txt")]).is_none(),
+            "a card with nothing on it is not an answer"
+        );
     }
 }
 
