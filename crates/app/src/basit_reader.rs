@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use atheer_smart_assist::host::Host;
-use atheer_smart_assist::local::LocalReader;
+use atheer_smart_assist::local::{LocalReader, Selection};
 use atheer_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
 use atheer_smart_assist::reader::folder_is_asked_for;
 use basit::tables::Slot;
@@ -35,7 +35,9 @@ impl Basit {
 }
 
 impl LocalReader for Basit {
-    fn read(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Plan> {
+    fn read(&self, text: &str, at: &Selection<'_>) -> Option<Plan> {
+        let folder = at.folder;
+        let host = at.host;
         // A rename the sentence gives in its own words: the tables read the verb and not the name
         // («خلي اسم الملف تقرير 2027» comes back with no target and no name), so the name is read
         // here, off the folder the person is looking at.
@@ -49,7 +51,7 @@ impl LocalReader for Basit {
         }
         // The order is `atheer_smart_assist::reader`, the same one `read_eval` measures: one copy,
         // so a measurement cannot describe an order the app no longer reads.
-        match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
+        match atheer_smart_assist::reader::read_stage(&self.parser, text, at) {
             atheer_smart_assist::reader::Reading::Grammar(decision) => {
                 grammar(decision, text, folder, host)
             }
@@ -63,13 +65,15 @@ impl Basit {
     /// asked none. A question is not a plan: `read` answers `None` for every one of them, and the
     /// page then called a sentence it had understood one it had not («مش فاهم»). This is the same
     /// reading, kept so the page can ask the question in words.
-    pub(crate) fn question(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Question> {
+    pub(crate) fn question(&self, text: &str, at: &Selection<'_>) -> Option<Question> {
+        let folder = at.folder;
+        let host = at.host;
         // A rename the page reads itself: the name it gives is known, and the file it is about is
         // the one thing left.
         if let Rename::Ask { question, .. } = rename_asked(text, folder, host) {
             return Some(question);
         }
-        match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
+        match atheer_smart_assist::reader::read_stage(&self.parser, text, at) {
             atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, _)) => {
                 Some(question_key(&reason))
             }
@@ -165,7 +169,9 @@ impl Basit {
     /// The sentence the reader understood and could not finish, with the reading kept, or `None`
     /// when it finished (a plan), when it was not understood at all, or when what it is missing is
     /// not something one answer settles.
-    pub(crate) fn pending(&self, text: &str, folder: &Path, host: &dyn Host) -> Option<Pending> {
+    pub(crate) fn pending(&self, text: &str, at: &Selection<'_>) -> Option<Pending> {
+        let folder = at.folder;
+        let host = at.host;
         // The page's own rename: the new name is kept, so the answer only says which file it is
         // about and the same rename completes.
         if let Rename::Ask { question, name } = rename_asked(text, folder, host) {
@@ -186,16 +192,15 @@ impl Basit {
             }
             return None;
         }
-        let (question, ir) =
-            match atheer_smart_assist::reader::read_stage(&self.parser, text, folder, host) {
-                atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, ir)) => {
-                    (question_key(&reason), ir)
-                }
-                atheer_smart_assist::reader::Reading::Grammar(Decision::Full(ir)) => {
-                    (no_plan_reason(&ir, folder, host, text)?, ir)
-                }
-                _ => return None,
-            };
+        let (question, ir) = match atheer_smart_assist::reader::read_stage(&self.parser, text, at) {
+            atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, ir)) => {
+                (question_key(&reason), ir)
+            }
+            atheer_smart_assist::reader::Reading::Grammar(Decision::Full(ir)) => {
+                (no_plan_reason(&ir, folder, host, text)?, ir)
+            }
+            _ => return None,
+        };
         // A question one answer cannot settle is said in words and left there: asking for a line
         // that would only bring the same question back is worse than saying nothing.
         matches!(
@@ -549,12 +554,14 @@ fn grammar(decision: Decision, text: &str, folder: &Path, host: &dyn Host) -> Op
     if items.is_empty() {
         return None;
     }
-    // A move with nowhere to go is not a plan: the card would read "move to" and then the file,
-    // with the destination missing.
-    if items
-        .iter()
-        .any(|item| item.action.kind == ActionKind::MoveFile && item.action.to.is_none())
-    {
+    // A move or a copy with nowhere to go is not a plan: the card would read "to" and then the
+    // file, with the destination missing.
+    if items.iter().any(|item| {
+        matches!(
+            item.action.kind,
+            ActionKind::MoveFile | ActionKind::CopyFile
+        ) && item.action.to.is_none()
+    }) {
         return None;
     }
     Some(Plan {
@@ -585,8 +592,10 @@ fn items_for(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<Vec<
         Some("move_to_trash") => ActionKind::MoveToTrash,
         Some("rename_file") => ActionKind::RenameFile,
         Some("create_folder") => ActionKind::CreateFolder,
-        // Copy is not a kind the assistant's plan has yet, and a name it does not know is not a
-        // plan it can build.
+        // Copy: the original stays where it is and the rows are the copies, in the destination the
+        // sentence named. It is a change to files like a move, so it is built the same way.
+        Some("copy_file") => ActionKind::CopyFile,
+        // A name the app has no arm for is not a plan it can build.
         _ => return None,
     };
     if kind == ActionKind::CreateFolder {
@@ -610,7 +619,7 @@ fn items_for(ir: &Ir, folder: &Path, host: &dyn Host, text: &str) -> Option<Vec<
                 to: None,
                 name: Some(named(ir)?.to_owned()),
             },
-            ActionKind::MoveFile => Action {
+            ActionKind::MoveFile | ActionKind::CopyFile => Action {
                 kind,
                 path,
                 to: to.clone(),
@@ -1073,7 +1082,7 @@ mod slot_tests {
         let reader = Basit::embedded();
 
         let plan = reader
-            .read("خلي اسم الملف تقرير 2027", &at, &host)
+            .read("خلي اسم الملف تقرير 2027", &Selection::new(&at, &host))
             .unwrap_or_else(|| {
                 eprintln!("slot_tests: no rename plan in {at:?}");
                 panic!("a plan")
@@ -1113,14 +1122,75 @@ mod slot_tests {
         let plan = reader
             .read(
                 "غير اسم الملف اللي اسمه تقرير 2026 إلى تقرير 2027",
-                &at,
-                &host,
+                &Selection::new(&at, &host),
             )
             .expect("a plan");
         assert_eq!(plan.items.len(), 1, "the one file the sentence named");
         let action = &plan.items[0].action;
         assert_eq!(action.path, before, "the file it is about");
         assert_eq!(action.name.as_deref(), Some("تقرير 2027.txt"));
+    }
+
+    /// «انسخ الصور لمشروع»: the pictures are copied into the folder the sentence named and the
+    /// originals stay where they are. Before this, `copy_file` was a kind the plan had and nothing
+    /// produced, so the row could never appear on a card.
+    #[test]
+    fn a_copy_names_the_pictures_and_the_folder_they_go_to() {
+        let (_keep, at) = folder();
+        std::fs::create_dir(at.join("مشروع")).expect("the destination folder");
+        let picture = at.join("صورة.png");
+        std::fs::write(&picture, b"x").expect("the picture");
+        std::fs::write(at.join("تقرير.txt"), b"y").expect("a file the copy is not about");
+        let host = Dir(at.clone());
+        let reader = Basit::embedded();
+
+        let plan = reader
+            .read("انسخ الصور لمشروع", &Selection::new(&at, &host))
+            .expect("a plan");
+        assert_eq!(plan.items.len(), 1, "the one picture in the folder");
+        let action = &plan.items[0].action;
+        assert_eq!(action.kind, ActionKind::CopyFile, "a copy, not a move");
+        assert_eq!(action.path, picture, "the file the sentence is about");
+        let to = action
+            .to
+            .as_ref()
+            .and_then(|to| to.file_name())
+            .map(|name| name.to_string_lossy().into_owned());
+        assert_eq!(
+            to.as_deref(),
+            Some("مشروع"),
+            "the folder the sentence named"
+        );
+        assert!(
+            action.path.exists(),
+            "a copy leaves the original where it is"
+        );
+    }
+
+    /// «انسخ تقرير.txt لمشروع»: the sentence any person would write — one file named, a folder in
+    /// front of them as the destination. The grammar reads it as `copy_file` with the file's name
+    /// (`free`) and `folder.المشروع` as the place, and the card is the copy of that one file.
+    #[test]
+    fn a_copy_of_a_named_file_lands_in_the_folder_the_sentence_names() {
+        let (_keep, at) = folder();
+        std::fs::create_dir(at.join("المشروع")).expect("the destination folder");
+        let report = at.join("تقرير.txt");
+        std::fs::write(&report, b"x").expect("the file");
+        std::fs::write(at.join("صور.txt"), b"y").expect("a file the copy is not about");
+        let host = Dir(at.clone());
+        let reader = Basit::embedded();
+
+        let plan = reader
+            .read("انسخ تقرير.txt لمشروع", &Selection::new(&at, &host))
+            .expect("a plan");
+        assert_eq!(plan.items.len(), 1, "the one file the sentence named");
+        let action = &plan.items[0].action;
+        assert_eq!(action.kind, ActionKind::CopyFile, "a copy, not a move");
+        assert_eq!(action.path, report, "the file it names");
+        assert!(
+            action.to.is_some(),
+            "the folder it named is the destination, not a copy with nowhere to go"
+        );
     }
 
     /// «انقل الصور» then «الصور»: the answer finishes the sentence the question was asked about, and
@@ -1139,11 +1209,13 @@ mod slot_tests {
 
         // The sentence names no destination: the page asks, and keeps what it read.
         assert!(
-            reader.read("انقل الصور", &at, &host).is_none(),
+            reader
+                .read("انقل الصور", &Selection::new(&at, &host))
+                .is_none(),
             "a move with nowhere to go is not a plan"
         );
         let waiting = reader
-            .pending("انقل الصور", &at, &host)
+            .pending("انقل الصور", &Selection::new(&at, &host))
             .expect("a question");
         assert_eq!(waiting.question, Question::Where);
 

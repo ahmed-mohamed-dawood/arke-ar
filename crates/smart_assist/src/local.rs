@@ -9,7 +9,7 @@
 //! then the model, then a plain answer) does not change when it lands. Nothing here calls a
 //! model and nothing here reaches the network.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::plan::Plan;
 
@@ -70,11 +70,63 @@ pub fn allowed(text: &str, plan: &Plan) -> bool {
 }
 
 /// A reader of commands that needs no network.
+/// What a sentence is read in: the folder on screen and the machine that knows its names.
+///
+/// One value, carried from the page to the reader and down through its stages, so a stage cannot be
+/// handed the folder of one sentence and the host of another. It borrows: nothing here owns a path.
+#[derive(Clone, Copy)]
+pub struct Selection<'a> {
+    /// The folder the person is looking at.
+    pub folder: &'a Path,
+    /// The machine: the folder's listing, the shelf, the names on it.
+    pub host: &'a dyn crate::host::Host,
+    /// The rows the person has picked in that folder, as the paths the page draws them at. A
+    /// sentence about «المحدد» is about these and nothing else; empty means nothing is picked.
+    pub chosen: &'a [PathBuf],
+}
+
+impl<'a> Selection<'a> {
+    /// The folder and the machine it is read against, with nothing picked.
+    pub fn new(folder: &'a Path, host: &'a dyn crate::host::Host) -> Self {
+        Self {
+            folder,
+            host,
+            chosen: &[],
+        }
+    }
+
+    /// The same, with the rows the person picked in the folder.
+    pub fn with_chosen(
+        folder: &'a Path,
+        host: &'a dyn crate::host::Host,
+        chosen: &'a [PathBuf],
+    ) -> Self {
+        Self {
+            folder,
+            host,
+            chosen,
+        }
+    }
+
+    /// The rows the person picked, in the order the page shows them.
+    pub fn chosen(&self) -> &'a [PathBuf] {
+        self.chosen
+    }
+
+    /// Whether `path` is one of the picked rows.
+    pub fn is_chosen(&self, path: &Path) -> bool {
+        self.chosen.iter().any(|own| own == path)
+    }
+}
+
+/// A reader this PC runs without a model: it is handed the folder the person is looking at, the
+/// machine that folder is on, and the rows they have picked, and answers with a plan or with
+/// nothing at all.
 pub trait LocalReader: Send + Sync {
-    /// The plan `text` asks for, when this PC can work it out on its own: `folder` is the one the
-    /// user is looking at, `host` is the machine the name in the sentence is looked up on, and
-    /// `None` means this is not a command it knows.
-    fn read(&self, text: &str, folder: &Path, host: &dyn crate::host::Host) -> Option<Plan>;
+    /// The plan `text` asks for, when this PC can work it out on its own: `at` is the folder the
+    /// user is looking at and the machine the name in the sentence is looked up on, and `None`
+    /// means this is not a command it knows.
+    fn read(&self, text: &str, at: &Selection<'_>) -> Option<Plan>;
 }
 
 /// A question about what is in the folder, answered without a model: no key, no network, no
@@ -1984,6 +2036,49 @@ fn breakdown(tally: &crate::prompt::Tally, lang: crate::settings::Lang) -> Strin
     clippy::unwrap_used,
     reason = "a test that cannot set up its own data should fail loudly, not return early"
 )]
+#[cfg(test)]
+mod selection_tests {
+    use super::Selection;
+    use crate::host::Empty;
+    use std::path::{Path, PathBuf};
+
+    /// The rows the person picked travel to the reader with the folder, and a sentence about
+    /// «المحدد» is about exactly these: two picked rows, and one in the folder that is not.
+    #[test]
+    fn a_selection_carries_the_rows_the_person_picked() {
+        let picked = [
+            PathBuf::from("/tmp/at/صورة.png"),
+            PathBuf::from("/tmp/at/تقرير.txt"),
+        ];
+        let at = Selection::with_chosen(Path::new("/tmp/at"), &Empty, &picked);
+        assert_eq!(
+            at.chosen(),
+            picked.as_slice(),
+            "both rows, in the page's order"
+        );
+        assert!(at.is_chosen(Path::new("/tmp/at/صورة.png")));
+        assert!(
+            !at.is_chosen(Path::new("/tmp/at/ملف.txt")),
+            "a row nobody picked"
+        );
+        assert_eq!(
+            at.folder,
+            Path::new("/tmp/at"),
+            "and the folder it was read in"
+        );
+    }
+
+    /// Nothing picked is nothing picked: a reader handed a plain selection must not be given a row
+    /// the person never marked.
+    #[test]
+    fn a_selection_with_nothing_picked_carries_no_rows() {
+        let at = Selection::new(Path::new("/tmp/at"), &Empty);
+        assert!(at.chosen().is_empty());
+        assert!(!at.is_chosen(Path::new("/tmp/at/صورة.png")));
+    }
+}
+
+#[cfg(test)]
 mod tests {
     #![allow(clippy::print_stdout)]
     use super::*;
