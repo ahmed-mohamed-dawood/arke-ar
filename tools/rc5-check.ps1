@@ -62,6 +62,13 @@ public static class W {
     EnumWindows((h, l) => { if (IsWindowVisible(h) && Class(h) == "ConsoleWindowClass") { ShowWindow(h, 6); n++; } return true; }, IntPtr.Zero);
     return n;
   }
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, IntPtr e);
+  public static void Click(int x, int y) {
+    SetCursorPos(x, y); System.Threading.Thread.Sleep(150);
+    mouse_event(0x0002, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(90);
+    mouse_event(0x0004, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(150);
+  }
   public static void Key(byte vk) {
     keybd_event(vk, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(60);
     keybd_event(vk, 0, 2, IntPtr.Zero); System.Threading.Thread.Sleep(60);
@@ -141,7 +148,26 @@ if (Test-Path $dockLog) {
   Copy-Item $dockLog (Join-Path $out 'dock-alone.log') -Force
   Get-Content $dockLog -Tail 30 | ForEach-Object { Log "docklog: $_" }
 }
-if (-not $aloneGone) { Stop-Process -Id $dockAlone.Id -Force -ErrorAction SilentlyContinue }
+# The dock's own start menu: the last button on the bar. Its rectangle is the one the log printed,
+# so the click lands on the button and not on a guess about where the bar is.
+if (-not $aloneGone) {
+  $bar = [W]::Windows([uint32]$dockAlone.Id) | Where-Object { $_ -like '*ArkeWindow.Popup*shown*' } | Select-Object -First 1
+  if ($bar) {
+    $parts = ($bar -split '\|')[3] -split ','
+    $left = [int]$parts[0]; $top = [int]$parts[1]; $right = [int]$parts[2]; $bottom = [int]$parts[3]
+    $x = $right - 40
+    $y = [int](($top + $bottom) / 2)
+    Log "clicking the dock's start button at $x,$y (bar $left,$top-$right,$bottom)"
+    [W]::Click($x, $y)
+    Start-Sleep 3
+    Screen '00-dock-menu'
+    [W]::Key(0x1B)   # Esc: the menu closes
+    Start-Sleep 1
+  } else {
+    Log 'no dock bar window to click'
+  }
+  Stop-Process -Id $dockAlone.Id -Force -ErrorAction SilentlyContinue
+}
 Start-Sleep 3
 
 $proc = Start-Process $Exe "`"$work\del`"" -PassThru -RedirectStandardOutput "$out\app-out.log" -RedirectStandardError "$out\app-err.log"
