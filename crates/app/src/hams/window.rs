@@ -106,9 +106,18 @@ pub(crate) fn open(cx: &mut App) {
         Ok(handle) => {
             cx.default_global::<Open>().0 = Some(handle);
             let _ = handle.update(cx, |hams, window, cx| {
-                hams.fit(window, cx);
                 hams.watch(cx);
                 hams.act(cx);
+            });
+            // The window is placed from a deferred callback rather than here. `fit` moves it
+            // (`place`) and cuts its region (`set_region`), and Windows answers SetWindowPos and
+            // SetWindowRgn with WM_MOVE and WM_SIZE on this same thread, at once. This runs inside
+            // `App::run`, which holds the App borrowed for the whole of it
+            // (`third_party/gpui-pre/src/app.rs:319`), so gpui's handler for those messages borrows
+            // the App again and panics with "RefCell already borrowed": the move, the resize and
+            // the frame that follows are dropped, and nothing of the window is ever presented.
+            cx.defer(move |cx| {
+                let _ = handle.update(cx, |hams, window, cx| hams.fit(window, cx));
             });
         }
         Err(err) => log::error!("hams: the window could not be opened: {err:#}"),

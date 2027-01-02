@@ -1,0 +1,78 @@
+name: hams probe
+
+# What Hams says, and whether it is on screen: the app's own `hams:` lines from launch to a second
+# after the help button is pressed, beside the whole screen at 1.5 s and at 3 s.
+#
+# Run by hand (Actions › hams probe › Run workflow) on the branch that carries the probe patch. It
+# builds a release binary, sets the screen to 1920x1080 first, and fails when the button is not in
+# the tree — a picture of a screen with no bubble and no log is not evidence of anything.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/hams-defer-fit, ci/hams-before]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: the bubble on screen (Server 2022)
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: hams-probe
+
+      # The whole screen is the picture, so the screen has to be the size that was asked for.
+      - name: 1920x1080
+        shell: powershell
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 3
+          Add-Type -AssemblyName System.Windows.Forms
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "screen $($b.Width)x$($b.Height)"
+          if ($b.Width -ne 1920 -or $b.Height -ne 1080) { throw "the screen is $($b.Width)x$($b.Height), not 1920x1080" }
+
+      # A script that does not parse never gets to run: the parser names the file and the line before
+      # the probe spends twenty minutes on a build and then dies on a typo.
+      - name: parse check
+        shell: powershell
+        run: |
+          $bad = $false
+          Get-ChildItem tools -Filter *.ps1 -Recurse | ForEach-Object {
+            $f = $_.FullName
+            $errs = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($f, [ref]$null, [ref]$errs) | Out-Null
+            if ($errs) {
+              $bad = $true
+              $errs | ForEach-Object { Write-Host "$f : $($_.ToString())" }
+            }
+          }
+          if ($bad) { throw "parse errors in tools/*.ps1" }
+          Write-Host "every .ps1 parses"
+
+      - name: Build
+        run: cargo build --release -p atheer-app
+
+      # A script with an Arabic literal outside a comment is read as ANSI by PowerShell 5.1 and types
+      # mojibake: this is the check that stops that before a run spends twenty minutes on a build.
+      - name: no non-ASCII in the scripts
+        shell: powershell
+        run: ./tools/check-ps1-ascii.ps1
+      - name: Hams probe
+        shell: powershell
+        run: ./tools/hams-probe.ps1 -Exe 'target\release\atheer.exe'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hams-probe-${{ github.sha }}
+          path: shots
+          if-no-files-found: warn
+          retention-days: 14
