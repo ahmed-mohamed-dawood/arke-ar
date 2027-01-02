@@ -13,8 +13,9 @@
 #   * the dock is centred on the work area, and its bottom edge is a few pixels above the work
 #     area's (the 4 px margin `layout::MARGIN_BOTTOM` keeps).
 #
-# It never hides, moves or restarts the taskbar, and the dock has no code that could: phase 1 only
-# floats above it. Used by window-shots.yml.
+# It never hides, moves or restarts the taskbar itself: the dock is asked to, through the settings
+# it is started with, and the run then checks the bar is really out of the way and really back.
+# Used by window-shots.yml.
 param(
   [ValidateSet('light', 'dark')] [string] $Theme = 'dark'
 )
@@ -97,7 +98,7 @@ public static class D {
 $profileDir = Join-Path $env:RUNNER_TEMP 'atheer-dock-profile'
 New-Item -ItemType Directory -Force "$profileDir\Roaming\Atheer", "$profileDir\Local" | Out-Null
 $settings = @{ whats_new_auto = $false; keep_running = $false; update_auto = $false; open_folders_in_atheer = $false
-  welcome_seen = $true; theme = $Theme; dock_taskbar_custom = $true; dock_hide_taskbar = $false }
+  welcome_seen = $true; theme = $Theme; dock_taskbar_custom = $true; dock_hide_taskbar = $true }
 [IO.File]::WriteAllText("$profileDir\Roaming\Atheer\settings.json", ($settings | ConvertTo-Json -Depth 4))
 $env:APPDATA = "$profileDir\Roaming"; $env:LOCALAPPDATA = "$profileDir\Local"
 $env:ATHEER_NO_FOLDER_HANDLER = '1'; $env:ATHEER_UNINSTALL_SANDBOX = '1'
@@ -108,7 +109,14 @@ $bar = [D]::Rect($taskbar)
 $barStateBefore = [D]::BarState()
 Log ("taskbar $($bar.l),$($bar.t)-$($bar.r),$($bar.b), visible $([D]::Visible($taskbar)), state 0x{0:X}" -f $barStateBefore)
 
-$proc = Start-Process (Join-Path $PWD 'target\debug\atheer.exe') '--dock --no-resident' -PassThru
+# The app's own log is the only thing that says WHY a step did not happen, and a console the runner
+# owns keeps none of it: both streams go to files beside the pictures, so a failed run carries the
+# reason with it. `ATHEER_LOG_STDERR` is the app's own switch for writing its log to stderr.
+$atheerOut = Join-Path $out 'atheer-stdout.txt'
+$atheerErr = Join-Path $out 'atheer-stderr.txt'
+$env:ATHEER_LOG_STDERR = '1'
+$proc = Start-Process (Join-Path $PWD 'target\debug\atheer.exe') '--dock --no-resident' -PassThru -RedirectStandardOutput $atheerOut -RedirectStandardError $atheerErr
+Log ("atheer's own output goes to " + $atheerErr)
 $window = [IntPtr]::Zero
 for ($i = 0; $i -lt 120 -and $window -eq [IntPtr]::Zero; $i++) {
   Start-Sleep -Milliseconds 500
@@ -213,4 +221,4 @@ if ($fail.Count -gt 0) {
   foreach ($why in $fail) { Log "FAIL: $why" }
   exit 1
 }
-Log 'done: the dock floats above a taskbar that is still there'
+Log 'done: the dock floats above a taskbar that is out of its way'
