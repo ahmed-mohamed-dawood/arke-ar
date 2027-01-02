@@ -47,15 +47,14 @@ pub(crate) fn close(cx: &mut App) {
     let _ = handle.update(cx, |_, window, _| window.remove_window());
 }
 
-/// Opens the list over the dock's bar, or closes it when it is already up.
-pub(crate) fn open(cx: &mut App) {
+/// Opens the list over the dock's bar, or closes it when it is already up. `bar` is the bar's own
+/// rectangle, handed in by the dock that was clicked: asking its window for it from inside its own
+/// click finds nothing (`dock::Dock::bar_rect` says why).
+pub(crate) fn open(cx: &mut App, bar: Bounds<gpui::Pixels>) {
     if cx.default_global::<Open>().0.is_some() {
         close(cx);
         return;
     }
-    let Some(bar) = crate::dock::bar_bounds(cx) else {
-        return;
-    };
     let height = PAD * 2.0 + ROW * 5.0 + 4.0 * 2.0;
     let bounds = Bounds::new(
         Point::new(

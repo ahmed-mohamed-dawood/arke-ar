@@ -63,14 +63,11 @@ pub(crate) fn close(cx: &mut App) {
 /// Opens the list over the dock's bar, or closes it when it is already up. The list opens even
 /// with the "this PC" index off: an empty list says why it is empty and offers the switch, and no
 /// dead end here hands the user to Atheer's own window.
-pub(crate) fn open(cx: &mut App) {
+pub(crate) fn open(cx: &mut App, bar: Bounds<gpui::Pixels>) {
     if is_open(cx) {
         close(cx);
         return;
     }
-    let Some(bar) = crate::dock::bar_bounds(cx) else {
-        return;
-    };
     let height = PAD * 2.0 + FIELD + 4.0 + ROWS as f32 * ROW + (ROWS as f32 - 1.0) * 2.0;
     let bounds = Bounds::new(
         Point::new(

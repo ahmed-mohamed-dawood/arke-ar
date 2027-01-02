@@ -72,14 +72,17 @@ pub(crate) fn close(cx: &mut App) {
 }
 
 /// Opens the page over the dock's bar, or closes it when it is already up.
-pub(crate) fn open(cx: &mut App) {
+///
+/// `bar` is the bar's own rectangle in window coordinates, handed in by whoever has it. It is not
+/// read back from the dock's window here: the dock opens this page from a click on its Start cell,
+/// and a click is handled inside that window's own event dispatch, where the window is taken out of
+/// the app for the length of the call (`app.rs`, `update_window_erased`). Asking the window for its
+/// bounds from in there finds nothing and returns `None`, which is a Start cell that opens nothing.
+pub(crate) fn open(cx: &mut App, bar: Bounds<gpui::Pixels>) {
     if is_open(cx) {
         close(cx);
         return;
     }
-    let Some(bar) = crate::dock::bar_bounds(cx) else {
-        return;
-    };
     // The window is the shape's own size: the columns look is one narrow list, the page is wide.
     let (width, height) = match crate::settings::SettingsStore::global(cx)
         .read(cx)

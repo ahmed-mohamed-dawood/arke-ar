@@ -413,25 +413,6 @@ pub(crate) fn menu_chose(ix: usize, choice: MenuChoice, cx: &mut App) {
     });
 }
 
-/// Where the dock's bar is on the screen, in the dock window's own pixels: a window that belongs
-/// to the dock — its search — stands over it. `None` while the dock has no window.
-pub(crate) fn bar_bounds(cx: &mut App) -> Option<Bounds<gpui::Pixels>> {
-    let handle = cx.default_global::<Open>().0?;
-    handle
-        .update(cx, |dock, window, _| {
-            let scale = window.scale_factor();
-            let glass = dock.place.glass;
-            Bounds::new(
-                Point::new(px(glass.left as f32 / scale), px(glass.top as f32 / scale)),
-                size(
-                    px((glass.right - glass.left) as f32 / scale),
-                    px((glass.bottom - glass.top) as f32 / scale),
-                ),
-            )
-        })
-        .ok()
-}
-
 /// Opens the dock's window, or says why it could not. UI thread, once, after the app is up.
 fn open_window(cx: &mut App) -> Option<gpui::WindowHandle<Dock>> {
     let options = WindowOptions {
@@ -1400,6 +1381,25 @@ impl Dock {
         }
     }
 
+    /// The bar's rectangle in window coordinates: what a page opened from a cell stands over.
+    ///
+    /// It is read from the dock's own placement and not from its window. Every page here opens from
+    /// a click on the bar, a click is handled inside that window's event dispatch, and for the
+    /// length of that call the window is taken out of the app (`app.rs`, `update_window_erased`):
+    /// a `WindowHandle::update` on it from in there finds nothing, returns `None`, and the page
+    /// never opens. The dock holds the bar it was placed at, so it hands that over instead.
+    fn bar_rect(&self) -> Bounds<gpui::Pixels> {
+        let scale = if self.scale > 0.0 { self.scale } else { 1.0 };
+        let glass = self.place.glass;
+        Bounds::new(
+            Point::new(px(glass.left as f32 / scale), px(glass.top as f32 / scale)),
+            size(
+                px((glass.right - glass.left) as f32 / scale),
+                px((glass.bottom - glass.top) as f32 / scale),
+            ),
+        )
+    }
+
     /// The pointer moved inside the dock's window: where it is across the row, in design px from
     /// the row's start edge, and a frame to draw it. The system sends these at its own rate, which
     /// is the rate the curve has to be drawn at; the loop's tick is a fifth of a second, and at
@@ -1639,8 +1639,11 @@ impl Dock {
         match slot {
             DockSlot::Start => {
                 // Atheer's own Start menu, over the bar (`start_menu.rs`), in the shape Settings
-                // names: a second click on the cell closes it again.
-                crate::start_menu::open(cx);
+                // names: a second click on the cell closes it again. The bar's rectangle is handed
+                // over here, from the dock's own placement: the page needs it, and this click runs
+                // inside the dock window's event dispatch, where that window is out of the app and
+                // cannot be asked for anything (`start_menu::open` says the same in its own words).
+                crate::start_menu::open(cx, self.bar_rect());
             }
             DockSlot::Power => {
                 self.power_open = !self.power_open;
@@ -2653,8 +2656,8 @@ impl Render for Dock {
                                     .justify_center()
                                     .child(search_glyph())
                                     .on_click(cx.listener(
-                                        |_: &mut Dock, _: &ClickEvent, _window, cx| {
-                                            crate::dock_search::open(cx)
+                                        |dock: &mut Dock, _: &ClickEvent, _window, cx| {
+                                            crate::dock_search::open(cx, dock.bar_rect())
                                         },
                                     ))
                                     .into_any_element(),
@@ -2764,7 +2767,9 @@ impl Render for Dock {
                     // the change is seen.
                     .on_mouse_down(
                         gpui::MouseButton::Right,
-                        cx.listener(|_, _, _, cx| crate::dock_theme_picker::open(cx)),
+                        cx.listener(|dock: &mut Dock, _, _, cx| {
+                            crate::dock_theme_picker::open(cx, dock.bar_rect())
+                        }),
                     )
                     .children(backdrop_layer(&self.look, radius))
                     // The lit lip, one pixel, inside the corner: drawn over the fill and under the
