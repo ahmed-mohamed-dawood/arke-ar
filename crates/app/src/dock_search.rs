@@ -232,17 +232,12 @@ impl Render for DockSearch {
                 t!("dock_search.nothing")
             };
             list = list.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .h(px(ROW))
-                    .px(px(12.0))
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(theme::text_muted())
-                            .child(said.to_string()),
-                    ),
+                div().flex().items_center().h(px(ROW)).px(px(12.0)).child(
+                    div()
+                        .text_xs()
+                        .text_color(theme::text_muted())
+                        .child(said.to_string()),
+                ),
             );
         }
         if self.off {
