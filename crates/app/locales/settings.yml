@@ -1069,7 +1069,7 @@ settings.about_check:
   ar: "تحقق من التحديثات"
 settings.about_star:
   en: "Star Atheer on GitHub"
-  ar: "ضع نجمة لـ أثير على GitHub"
+  ar: "ضع نجمة لأثير على GitHub"
 settings.about_role:
   en: "Builder & maintainer"
   ar: "مطوّر ومشرف مشروع أثير"
@@ -1119,8 +1119,8 @@ settings.about_reopen:
   en: "Reopen Welcome page"
   ar: "إعادة فتح صفحة الترحيب"
 settings.about_route:
-  en: "Download route: Default (GitHub directly)"
-  ar: "مسار التنزيل: الافتراضي (GitHub مباشرة)"
+  en: "Download route: GitHub"
+  ar: "مسار التنزيل: GitHub"
 settings.about_source:
   en: "Source & Attribution"
   ar: "المصدر والحقوق"

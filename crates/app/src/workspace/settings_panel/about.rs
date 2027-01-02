@@ -358,7 +358,7 @@ pub(super) fn hero(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement 
         // when the interface is Arabic, so the text is on the right and the portrait on the left
         // there, and the other way round in English. Swapping them here as well mirrored the
         // Arabic page twice, which put the portrait back on the right.
-        card.h(hero_h())
+        card.min_h(hero_h())
             .flex_row()
             .items_end()
             .child(text)
@@ -837,28 +837,6 @@ fn on_accent() -> gpui::Rgba {
     } else {
         gpui::white().into()
     }
-}
-
-/// The version beside the page's title, in the settings panel's own header.
-pub(super) fn title_badge() -> AnyElement {
-    div()
-        .debug_selector(|| "about-title-badge".to_owned())
-        .flex_none()
-        .font_family(theme::mono_font())
-        .rounded_full()
-        .bg(theme::wash())
-        .px(theme::s_8())
-        .py(theme::s_2())
-        .text_size(theme::fs_11())
-        .text_color(theme::text_muted())
-        .child(readable(
-            t!(
-                "settings.version_badge",
-                version = crate::build_info::VERSION
-            )
-            .into_owned(),
-        ))
-        .into_any_element()
 }
 
 impl SettingsPanel {

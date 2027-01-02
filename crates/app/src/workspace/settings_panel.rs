@@ -1744,11 +1744,9 @@ impl SettingsPanel {
                     .pb(theme::s_12())
                     .flex()
                     .items_center()
-                    // About wears its version right beside its title (about::title_badge), so its
-                    // row starts at the title and the badge instead of pushing the pair to the far
-                    // edge; a spacer keeps the reset button at the row's end as on other pages.
-                    .when(def.id == registry::PageId::About, |d| d.justify_start())
-                    .when(def.id != registry::PageId::About, |d| d.justify_between())
+                    // The version is said once on the About page, in the hero's own pills beside
+                    // the commit; the header keeps the title alone, as every other page does.
+                    .justify_between()
                     .gap(theme::s_16())
                     .children(self.previous.filter(|ix| *ix != self.category).map(|previous| {
                         let panel = cx.entity().downgrade();
@@ -1783,15 +1781,7 @@ impl SettingsPanel {
                                     .map(theme::type_page_title)
                                     .child(title),
                             )
-                            // About and updates wears the version it is beside its title: the
-                            // one number a reader looks for on that page.
-                            .children(
-                                (def.id == registry::PageId::About).then(about::title_badge),
-                            ),
                     )
-                    .when(def.id == registry::PageId::About, |d| {
-                        d.child(div().flex_1())
-                    })
                     .children(reset)
                     .into_any_element(),
                 div()
