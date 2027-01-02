@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use atheer_core::Entry;
 use atheer_smart_assist::host::{Found, Host, Listed, Listing};
-use atheer_smart_assist::local::LocalReader as _;
+use atheer_smart_assist::local::{LocalReader as _, Selection};
 use atheer_smart_assist::plan::Plan;
 use atheer_smart_assist::prompt::Tally;
 use atheer_smart_assist::settings::{PermissionMode, Settings};
@@ -169,7 +169,8 @@ pub(crate) fn read(text: &str, folder: &Path, shelf: usize, entries: &[Entry]) -
         shelf,
         entries,
     };
-    reader().read(text, folder, &host)
+    let at = Selection::new(folder, &host);
+    reader().read(text, &at)
 }
 
 /// The question the sentence asked, as the key of the page's line for it: the same reading `read`
@@ -186,7 +187,8 @@ pub(crate) fn question(
         shelf,
         entries,
     };
-    reader().question(text, folder, &host)
+    let at = Selection::new(folder, &host);
+    reader().question(text, &at)
 }
 
 /// The sentence the reader understood and could not finish, as the page keeps it: the one answer
@@ -202,7 +204,8 @@ pub(crate) fn pending(
         shelf,
         entries,
     };
-    reader().pending(text, folder, &host)
+    let at = Selection::new(folder, &host);
+    reader().pending(text, &at)
 }
 
 /// The answer to a waiting question, read against the folder the question was asked in: the

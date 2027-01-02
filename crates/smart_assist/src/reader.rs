@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 use basit::{Decision, Parser};
 
-use crate::host::Host;
+use crate::local::Selection;
 use crate::plan::{Action, ActionKind, Plan, PlanItem};
 
 /// Where the reader stopped, and what it had when it stopped there.
@@ -48,7 +48,9 @@ impl Reading {
 }
 
 /// The reader's order: the plan, or the stage that refused it.
-pub fn read_stage(parser: &Parser, text: &str, folder: &Path, host: &dyn Host) -> Reading {
+pub fn read_stage(parser: &Parser, text: &str, at: &Selection<'_>) -> Reading {
+    let folder = at.folder;
+    let host = at.host;
     // A sentence that asks for several things at once comes first: it has its own test for a
     // question, one that reads the words whole — "ملفين" holds "فين" and is not one.
     if let Some(plan) = crate::compound::read(text, folder) {

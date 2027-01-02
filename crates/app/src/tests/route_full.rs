@@ -52,7 +52,7 @@
 use std::path::{Path, PathBuf};
 
 use atheer_smart_assist::host::Empty;
-use atheer_smart_assist::local::LocalReader;
+use atheer_smart_assist::local::{LocalReader, Selection};
 use atheer_smart_assist::plan::ActionKind;
 
 use crate::basit_reader::Basit;
@@ -187,7 +187,7 @@ fn gate(text: &str, folder: &Path, name: &str) -> Counts {
         let close = top1 - top2 < CLOSE;
 
         counts.rows += 1;
-        let Some(plan) = reader.read(sentence, folder, &Empty) else {
+        let Some(plan) = reader.read(sentence, &Selection::new(folder, &Empty)) else {
             counts.unparsed += 1;
             // One line per row, in `read_eval`'s shape (`stage <TAB> sentence`): a count says how
             // many sentences the reader made no plan of, and only the rows say which.
