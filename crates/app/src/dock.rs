@@ -544,6 +544,9 @@ impl Dock {
         if !system::register(hwnd) {
             log::warn!("the dock's window could not be registered as an app bar");
         }
+        // The strip has a window now, so the taskbar's request can name it: the one `put_aside`
+        // sent went out before this window existed.
+        crate::dock_taskbar::name_window(hwnd);
         dock.refresh(cx);
         dock.relayout(cx);
         // The window is shown by the placement `relayout` asked for, once the loop applies it: a

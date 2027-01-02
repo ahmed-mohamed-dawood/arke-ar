@@ -16,8 +16,19 @@ pub struct State {
 pub fn state() -> Option<State> {
     None
 }
-pub fn set_autohide(autohide: bool, always_on_top: bool) -> bool {
-    false
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Answer {
+    pub took: bool,
+    pub flags: isize,
+    pub error: u32,
+}
+
+pub fn set_window(hwnd: isize) {
+    let _ = hwnd;
+}
+pub fn set_autohide(autohide: bool, always_on_top: bool) -> Answer {
+    let _ = (autohide, always_on_top);
+    Answer::default()
 }
 pub fn set_hidden(hidden: bool) -> bool {
     false
