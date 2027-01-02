@@ -57,7 +57,15 @@ jobs:
           $exe = "atheer-$version.exe"
           $url = "https://github.com/ahmed-mohamed-dawood/atheer/releases/download/$($env:TAG)/$exe"
           Invoke-WebRequest -Uri $url -OutFile $exe
-          $want = ((Invoke-WebRequest -Uri "$url.sha256").Content -split '\s+')[0].Trim().ToLowerInvariant()
+          # The .sha256 is served as an octet-stream, so .Content arrives as byte[]: splitting that
+          # on whitespace reads the first byte (55, the character '7') instead of the hash.
+          $sha = Invoke-WebRequest -Uri "$url.sha256"
+          $text = if ($sha.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($sha.Content) } else { [string]$sha.Content }
+          $text = $text.Trim()
+          $want = ($text -split '\s+')[0].ToLowerInvariant()
+          if ($want -notmatch '^[0-9a-f]{64}$') {
+            throw "the release's sha256 file is unreadable: $($text.Substring(0, [Math]::Min(80, $text.Length)))"
+          }
           $got = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           Write-Host "$exe $((Get-Item $exe).Length) bytes"
           Write-Host "the release says $want, the download is $got"
