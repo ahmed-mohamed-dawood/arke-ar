@@ -8,10 +8,15 @@ param(
   # 'frame' is the window border pair the window-shots workflow compares. 'features' opens the
   # pages a release note talks about: the drive's Properties, the folder's Properties, the
   # sidebar with a saved search in it, and the list's own menu.
-  [ValidateSet('frame', 'features')] [string] $Shots = 'frame'
+  [ValidateSet('frame', 'features')] [string] $Shots = 'frame',
+  # The dark style: 'black' (the default), 'gray', or 'pure', which is #000000 edge to edge and is
+  # photographed on its own so the list's edge can be looked at where the black has no lift.
+  [ValidateSet('black', 'gray', 'pure')] [string] $Shade = 'black',
+  # Where the pictures go, so a second pass in another style does not overwrite the first.
+  [string] $Out = 'shots'
 )
 $ErrorActionPreference = 'Stop'
-$out = Join-Path $PWD 'shots'
+$out = Join-Path $PWD $Out
 New-Item -ItemType Directory -Force $out | Out-Null
 function Log($m) { Write-Host $m; Add-Content "$out\log.txt" $m }
 $exe = Join-Path (Join-Path (Join-Path $PWD 'target') 'debug') 'atheer.exe'
@@ -68,7 +73,7 @@ New-Item -ItemType Directory -Force "$profileDir\Roaming\Atheer", "$profileDir\L
 # settings reader takes them (a smart folder is three strings, a limit is a folder and a byte count).
 $settingsJson = @"
 {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
- "open_folders_in_atheer":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang",
+ "open_folders_in_atheer":false,"welcome_seen":true,"theme":"$Theme","language":"$Lang","dark_shade":"$Shade",
  "window":{"x":120,"y":110,"width":900,"height":760,"maximized":false},
  "sidebar_order":["home","favorites","recycle_bin","shelf","this_pc","network","smart_folders","tabs"],
  "smart_folders":[["PDFs","C:\\Windows","ext:dll"]],
