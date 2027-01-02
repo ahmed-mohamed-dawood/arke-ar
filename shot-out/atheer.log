@@ -1,43 +1,43 @@
-[2027-01-02T13:42:14.615+00:00 INFO  atheer_app::crashlog] main started (0.18.0-rc.7 D:\***\atheer\atheer\***\***\atheer.exe)
-[2027-01-02T13:42:14.616+00:00 INFO  atheer_platform::windows::app_id] taskbar: process AppUserModelID Koimsurai.Arke.ab5f80f0d295bc9d set
-[2027-01-02T13:42:14.617+00:00 INFO  atheer_platform::windows::elevation] running as administrator like the desktop shell: starting as usual
-[2027-01-02T13:42:14.617+00:00 INFO  atheer_app::open_request] opened with ["C:\\Windows"]
-[2027-01-02T13:42:14.618+00:00 INFO  atheer_app] resident mode
-[2027-01-02T13:42:14.623+00:00 INFO  atheer_core::service] listed 104 entries (4 hidden): enumerate 0.7 ms, sort 0.2 ms, C:\Windows
-[2027-01-02T13:42:14.623+00:00 INFO  gpui_windows::directx_devices] Using GPU: Microsoft Basic Render Driver
-[2027-01-02T13:42:14.626+00:00 INFO  gpui_windows::direct_write] Use Segoe UI as UI font.
-[2027-01-02T13:42:14.628+00:00 INFO  gpui_windows::directx_devices] Created device with Direct3D 11.1 feature level.
-[2027-01-02T13:42:14.628+00:00 INFO  gpui_windows::directx_devices] DirectX devices made in 9.4 ms on another thread
-[2027-01-02T13:42:14.640+00:00 INFO  gpui_windows::directx_devices] renderer shaders made in 12.0 ms on another thread
-[2027-01-02T13:42:14.653+00:00 INFO  atheer_platform::windows::openinfolder] shell window registered for C:\***
-[2027-01-02T13:42:14.672+00:00 INFO  atheer_app::session_state] moved the recent folders and the last session out of the settings
-[2027-01-02T13:42:14.683+00:00 INFO  atheer_platform::windows::devnotify] watching 1 drives for removal
-[2027-01-02T13:42:14.693+00:00 INFO  atheer_app::tray] notification area icon added
-[2027-01-02T13:42:14.694+00:00 INFO  atheer_app::global_hotkey] global hotkey: ctrl-shift-space registered for global_search
-[2027-01-02T13:42:14.694+00:00 INFO  atheer_app::global_hotkey] global hotkey: ctrl-win-t registered for always_on_top
-[2027-01-02T13:42:14.694+00:00 INFO  atheer_app::platform::windows::folder_handler] folder handler: disabled by the environment
-[2027-01-02T13:42:14.694+00:00 INFO  atheer_app::open_request] open from first launch (command line, shortcut, jump list or file association): C:\Windows
-[2027-01-02T13:42:14.694+00:00 INFO  atheer_app::platform::windows] taskbar pins: 0 of 0 shortcuts given Koimsurai.Arke.ab5f80f0d295bc9d, 0 could not be
-[2027-01-02T13:42:14.694+00:00 INFO  gpui_windows::directx_devices] waited 0.0 ms for the DirectX devices, 75.6 ms after they were started
-[2027-01-02T13:42:14.779+00:00 INFO  atheer_platform::windows::app_id] taskbar: window property store set
-[2027-01-02T13:42:14.780+00:00 INFO  atheer_platform::windows::app_id] taskbar: window AppUserModelID set
-[2027-01-02T13:42:14.780+00:00 INFO  atheer_platform::windows::app_id] taskbar: window RelaunchCommand set
-[2027-01-02T13:42:14.780+00:00 INFO  atheer_platform::windows::app_id] taskbar: window RelaunchDisplayNameResource set
-[2027-01-02T13:42:14.780+00:00 INFO  atheer_platform::windows::app_id] taskbar: window RelaunchIconResource set
-[2027-01-02T13:42:14.789+00:00 INFO  atheer_app::platform::windows] cloud folders: sync roots [], pinned [], shown []
-[2027-01-02T13:42:14.820+00:00 INFO  atheer_app::workspace::sidebar::layout] smart folders: 0 saved, 0 rows drawn
-[2027-01-02T13:42:14.822+00:00 INFO  atheer_app::explorer::frame] cold start: first frame 206.5 ms
-[2027-01-02T13:42:14.822+00:00 INFO  atheer_app::explorer::frame] cold start: first full listing 206.6 ms (104 items)
-[2027-01-02T13:42:14.825+00:00 INFO  atheer_app::platform::windows::overlay_host] TortoiseOverlays marks files: C:\Program Files\***\***\***.dll (9 kinds)
-[2027-01-02T13:42:14.844+00:00 ERROR gpui-pre/src/window.rs:2208] handling move for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2206:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2027-01-02T13:42:14.844+00:00 ERROR gpui-pre/src/window.rs:2199] handling resize for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2197:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2027-01-02T13:42:14.844+00:00 ERROR gpui-pre/src/window.rs:1985] reading power state for frame request for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:1978:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2027-01-02T13:42:14.844+00:00 ERROR gpui-pre/src/window.rs:2126] presenting frame for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2119:26; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2027-01-02T13:42:14.844+00:00 ERROR gpui-pre/src/window.rs:2144] scheduling follow-up frame for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2130:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2027-01-02T13:42:14.845+00:00 ERROR gpui-pre/src/window.rs:2199] handling resize for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2197:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2027-01-02T13:42:14.845+00:00 ERROR gpui-pre/src/window.rs:2208] handling move for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2206:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
-[2027-01-02T13:42:14.917+00:00 INFO  atheer_app::quick_access] synced 4 Quick Access pins
-[2027-01-02T13:42:17.661+00:00 INFO  atheer_platform::windows::openinfolder] shell window for C:\Windows: 0 items selected, closed after 3008 ms
-[2027-01-02T13:42:24.514+00:00 INFO  atheer_core::service] listed 104 entries (4 hidden): enumerate 0.2 ms, sort 0.1 ms, C:\Windows
-[2027-01-02T13:42:31.417+00:00 WARN  atheer_app::resource_growth] Process resources doubled (handles, USER objects, threads): 710 handles, 56 GDI objects, 40 USER objects, 42 threads (at the last line: 190 handles, 0 GDI objects, 4 USER objects, 11 threads)
-[2027-01-02T13:42:41.194+00:00 INFO  gpui::window] Accessibility activated
+[2027-01-02T14:14:43.938+00:00 INFO  atheer_app::crashlog] main started (0.18.0-rc.7 D:\***\atheer\atheer\***\***\atheer.exe)
+[2027-01-02T14:14:43.938+00:00 INFO  atheer_platform::windows::app_id] taskbar: process AppUserModelID Koimsurai.Arke.ab5f80f0d295bc9d set
+[2027-01-02T14:14:43.939+00:00 INFO  atheer_platform::windows::elevation] running as administrator like the desktop shell: starting as usual
+[2027-01-02T14:14:43.939+00:00 INFO  atheer_app::open_request] opened with ["C:\\Windows"]
+[2027-01-02T14:14:43.940+00:00 INFO  atheer_app] resident mode
+[2027-01-02T14:14:43.944+00:00 INFO  gpui_windows::directx_devices] Using GPU: Microsoft Basic Render Driver
+[2027-01-02T14:14:43.944+00:00 INFO  atheer_core::service] listed 106 entries (4 hidden): enumerate 1.8 ms, sort 0.2 ms, C:\Windows
+[2027-01-02T14:14:43.947+00:00 INFO  gpui_windows::direct_write] Use Segoe UI as UI font.
+[2027-01-02T14:14:43.948+00:00 INFO  gpui_windows::directx_devices] Created device with Direct3D 11.1 feature level.
+[2027-01-02T14:14:43.948+00:00 INFO  gpui_windows::directx_devices] DirectX devices made in 7.8 ms on another thread
+[2027-01-02T14:14:43.958+00:00 INFO  gpui_windows::directx_devices] renderer shaders made in 9.9 ms on another thread
+[2027-01-02T14:14:43.969+00:00 INFO  atheer_platform::windows::openinfolder] shell window registered for C:\***
+[2027-01-02T14:14:43.986+00:00 INFO  atheer_app::session_state] moved the recent folders and the last session out of the settings
+[2027-01-02T14:14:43.995+00:00 INFO  atheer_platform::windows::devnotify] watching 1 drives for removal
+[2027-01-02T14:14:44.003+00:00 INFO  atheer_app::tray] notification area icon added
+[2027-01-02T14:14:44.004+00:00 INFO  atheer_app::global_hotkey] global hotkey: ctrl-shift-space registered for global_search
+[2027-01-02T14:14:44.004+00:00 INFO  atheer_app::global_hotkey] global hotkey: ctrl-win-t registered for always_on_top
+[2027-01-02T14:14:44.004+00:00 INFO  atheer_app::platform::windows::folder_handler] folder handler: disabled by the environment
+[2027-01-02T14:14:44.004+00:00 INFO  atheer_app::open_request] open from first launch (command line, shortcut, jump list or file association): C:\Windows
+[2027-01-02T14:14:44.004+00:00 INFO  atheer_app::platform::windows] taskbar pins: 0 of 0 shortcuts given Koimsurai.Arke.ab5f80f0d295bc9d, 0 could not be
+[2027-01-02T14:14:44.004+00:00 INFO  gpui_windows::directx_devices] waited 0.0 ms for the DirectX devices, 63.9 ms after they were started
+[2027-01-02T14:14:44.070+00:00 INFO  atheer_platform::windows::app_id] taskbar: window property store set
+[2027-01-02T14:14:44.070+00:00 INFO  atheer_platform::windows::app_id] taskbar: window AppUserModelID set
+[2027-01-02T14:14:44.070+00:00 INFO  atheer_platform::windows::app_id] taskbar: window RelaunchCommand set
+[2027-01-02T14:14:44.071+00:00 INFO  atheer_platform::windows::app_id] taskbar: window RelaunchDisplayNameResource set
+[2027-01-02T14:14:44.071+00:00 INFO  atheer_platform::windows::app_id] taskbar: window RelaunchIconResource set
+[2027-01-02T14:14:44.075+00:00 INFO  atheer_app::platform::windows] cloud folders: sync roots [], pinned [], shown []
+[2027-01-02T14:14:44.115+00:00 INFO  atheer_app::workspace::sidebar::layout] smart folders: 0 saved, 0 rows drawn
+[2027-01-02T14:14:44.116+00:00 INFO  atheer_app::explorer::frame] cold start: first frame 178.8 ms
+[2027-01-02T14:14:44.116+00:00 INFO  atheer_app::explorer::frame] cold start: first full listing 178.8 ms (106 items)
+[2027-01-02T14:14:44.119+00:00 INFO  atheer_app::platform::windows::overlay_host] TortoiseOverlays marks files: C:\Program Files\***\***\***.dll (9 kinds)
+[2027-01-02T14:14:44.135+00:00 ERROR gpui-pre/src/window.rs:2208] handling move for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2206:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2027-01-02T14:14:44.135+00:00 ERROR gpui-pre/src/window.rs:2199] handling resize for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2197:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2027-01-02T14:14:44.135+00:00 ERROR gpui-pre/src/window.rs:1985] reading power state for frame request for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:1978:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2027-01-02T14:14:44.135+00:00 ERROR gpui-pre/src/window.rs:2126] presenting frame for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2119:26; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2027-01-02T14:14:44.135+00:00 ERROR gpui-pre/src/window.rs:2144] scheduling follow-up frame for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2130:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2027-01-02T14:14:44.136+00:00 ERROR gpui-pre/src/window.rs:2199] handling resize for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2197:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2027-01-02T14:14:44.136+00:00 ERROR gpui-pre/src/window.rs:2208] handling move for window WindowId(2v1): RefCell already borrowed: attempted mutable App borrow at third_party\gpui-pre\src\window.rs:2206:22; existing mutable borrow group began at third_party\gpui-pre\src\app.rs:319:33
+[2027-01-02T14:14:44.217+00:00 INFO  atheer_app::quick_access] synced 4 Quick Access pins
+[2027-01-02T14:14:46.972+00:00 INFO  atheer_platform::windows::openinfolder] shell window for C:\Windows: 0 items selected, closed after 3003 ms
+[2027-01-02T14:14:53.753+00:00 INFO  atheer_core::service] listed 106 entries (4 hidden): enumerate 0.3 ms, sort 0.1 ms, C:\Windows
+[2027-01-02T14:15:00.604+00:00 WARN  atheer_app::resource_growth] Process resources doubled (handles, USER objects, threads): 721 handles, 56 GDI objects, 40 USER objects, 43 threads (at the last line: 189 handles, 0 GDI objects, 4 USER objects, 10 threads)
+[2027-01-02T14:15:10.394+00:00 INFO  gpui::window] Accessibility activated
