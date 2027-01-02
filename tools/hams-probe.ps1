@@ -65,9 +65,31 @@ public static class W {
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; }
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   delegate bool Each(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
   static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
+  static string Title(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString(); }
+  // Every top-level window the app owns, with where it is and whether it is see-through: Hams is a
+  // window of his own, so this is what says whether he exists at all after a press, and where.
+  public static string[] WindowsOf(uint pid) {
+    var list = new System.Collections.Generic.List<string>();
+    EnumWindows((h, l) => {
+      uint p; GetWindowThreadProcessId(h, out p);
+      if (p == pid) {
+        R r; GetWindowRect(h, out r);
+        int ex = GetWindowLong(h, -20);
+        IntPtr owner = GetWindow(h, 4);
+        list.Add(string.Format("hwnd=0x{0:X} class={1} visible={2} rect={3},{4} {5}x{6} layered={7} owner=0x{8:X} title='{9}'",
+          h.ToInt64(), Class(h), IsWindowVisible(h), r.l, r.t, r.r - r.l, r.b - r.t,
+          (ex & 0x00080000) != 0, owner.ToInt64(), Title(h)));
+      }
+      return true;
+    }, IntPtr.Zero);
+    return list.ToArray();
+  }
   public static int HideConsoles() {
     int n = 0;
     EnumWindows((h, l) => { if (IsWindowVisible(h) && Class(h) == "ConsoleWindowClass") { ShowWindow(h, 6); n++; } return true; }, IntPtr.Zero);
@@ -169,6 +191,9 @@ if ($found.Count -gt 0) {
     Say 'the mark has no invokable pattern and no rectangle'
   }
 }
+$vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+Say ("screen: virtual {0},{1} {2}x{3}; primary {4}x{5}" -f $vs.X, $vs.Y, $vs.Width, $vs.Height, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height)
+Say ("app window rect: {0},{1} {2}x{3} (a window wider than the screen puts what it places to its right off it)" -f $r.l, $r.t, ($r.r - $r.l), ($r.b - $r.t))
 Start-Sleep 3
 
 # ---- What the app says it did ----
@@ -194,6 +219,13 @@ if ($log) {
 # Last, and only after the log has been read: a picture that fails must not cost the answer.
 Shot 'hams-after-press'
 ShotScreen 'hams-screen'
+Say '---- the app''s windows, 3 s after the press ----'
+foreach ($line in [W]::WindowsOf([uint32]$proc.Id)) { Say $line }
+Start-Sleep 3
+# A second look: an appearance animation caught at 3 s would be a picture of nothing.
+ShotScreen 'hams-screen-6s'
+Say '---- the app''s windows, 6 s after the press ----'
+foreach ($line in [W]::WindowsOf([uint32]$proc.Id)) { Say $line }
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 
 Sum @"
@@ -203,7 +235,7 @@ Sum @"
 |---|---|
 | marks named «؟» found | $($found.Count) |
 | pressed | $pressed |
-| picture | hams-after-press.png and hams-screen.png (also on ci/hams-shot) |
+| picture | hams-after-press.png, hams-screen.png, hams-screen-6s.png (also on ci/hams-shot) |
 | ``hams: the window opened`` | $opened |
 | ``hams: explaining …`` | $explained |
 "@
