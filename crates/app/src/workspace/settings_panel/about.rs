@@ -760,9 +760,9 @@ fn source_card() -> AnyElement {
                         .child(readable(t!("settings.about_built_on").into_owned())),
                 ),
         )
-        // The room between the licence line and the two links is filled with what the licence
-        // asks of whoever takes the code, so the card is not a frame around an empty middle.
-        .child(div().flex_1())
+        // What the licence asks of whoever takes the code, under the line it explains: one
+        // deliberate gap below it, with the two links at the card's foot. Two gaps, one above the
+        // note and one under it, read as two accidental holes rather than one footer.
         .child(
             div()
                 .min_w_0()
