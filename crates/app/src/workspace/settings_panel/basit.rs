@@ -64,22 +64,8 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
     // what the person sees, and nothing on this page reads the disk on the window's thread.
     // The tab on that folder, not the open view: while this page is drawn the settings are the
     // open view, and a view of its own has no listing.
-    let (listed, chosen) = p.panel.workspace.upgrade().and_then(|workspace| {
+    let seen = p.panel.workspace.upgrade().and_then(|workspace| {
         let workspace = workspace.read(cx);
-        #[cfg(test)]
-        {
-            let seen: Vec<(Option<std::path::PathBuf>, usize)> = workspace
-                .tab_views()
-                .map(|view| {
-                    let view = view.read(cx);
-                    (
-                        view.model.as_ref().map(|model| model.path.clone()),
-                        view.model.as_ref().map_or(0, |model| model.entries.len()),
-                    )
-                })
-                .collect();
-            eprintln!("basit_page tabs: {seen:?} folder={folder:?}");
-        }
         workspace.tab_views().find_map(|view| {
             let view = view.read(cx);
             let model = view.model.as_ref()?;
@@ -103,6 +89,12 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             Some((Arc::clone(&model.entries), picked))
         })
     });
+    // No window to read, or no tab on that folder: the sentence is read against no listing at all,
+    // so the reader asks instead of planning on rows it cannot see. The card is drawn either way.
+    let (listed, chosen) = match seen {
+        Some((entries, picked)) => (Some(entries), Some(picked)),
+        None => (None, None),
+    };
     let understand = Button::new(
         SharedString::from("basit-understand"),
         t!("basit.understand").into_owned(),
