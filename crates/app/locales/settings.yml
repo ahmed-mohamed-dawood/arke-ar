@@ -1485,6 +1485,9 @@ settings.about_source_attribution:
 settings.about_built_on:
   en: "Built on Koimsurai's original project"
   ar: "مبني على مشروع Koimsurai الأصلي"
+settings.about_agpl_note:
+  en: "AGPL-3.0: whoever changes this code and ships it has to publish those changes under the same licence."
+  ar: "AGPL-3.0: أي حد يعدّل الكود وينشر النسخة المعدّلة، لازم ينشر تعديلاته بنفس الترخيص."
 settings.about_dock_via:
   en: "Dock via %{project} (%{license})"
   ar: "الشريط عبر %{project} (%{license})"
