@@ -3851,11 +3851,19 @@ mod tests {
         };
         set_radii(&shape);
         assert_eq!(r_paper(), scaled_px(14.), "the file's window radius");
-        assert_eq!(r_row(), scaled_px(0.), "the file's item radius, square here");
+        assert_eq!(
+            r_row(),
+            scaled_px(0.),
+            "the file's item radius, square here"
+        );
         assert_eq!(r_photo(), scaled_px(0.));
 
         set_radii(&atheer_core::theme_file::Shape::default());
-        assert_eq!(r_paper(), by_room(6., 8., 12.), "clearing gives the density back");
+        assert_eq!(
+            r_paper(),
+            by_room(6., 8., 12.),
+            "clearing gives the density back"
+        );
     }
 
     /// A drive's usage bar wears the accent, and turns red only above 90% (the sidebar and Home
