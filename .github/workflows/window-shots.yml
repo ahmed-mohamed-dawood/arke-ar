@@ -28,7 +28,7 @@ on:
         default: frame
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
@@ -42,7 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
+          persist-credentials: true
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: window-shots
@@ -62,6 +62,22 @@ jobs:
         with:
           name: dock-shots-${{ github.sha }}
           path: shots
+      # An artifact cannot be opened from outside GitHub, so the pictures are also kept on a branch
+      # of their own, where they can simply be looked at.
+      - name: Keep the shots
+        if: always()
+        shell: bash
+        run: |
+          [ -d shots ] || { echo "no shots were taken"; exit 0; }
+          git config user.name "atheer ci"
+          git config user.email "ci@users.noreply.github.com"
+          git fetch origin +refs/heads/ci/shots-dock:refs/remotes/origin/ci/shots-dock || true
+          git checkout -B ci/shots-dock origin/ci/shots-dock 2>/dev/null || git checkout -B ci/shots-dock
+          rm -rf shot-out && mkdir -p shot-out && cp -r shots/. shot-out/
+          git add -f shot-out
+          git commit -m "ci: the dock shots ($GITHUB_SHA)" || true
+          git push origin ci/shots-dock
+
 
   shots:
     name: window shots (Server 2022)
@@ -70,7 +86,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
+          persist-credentials: true
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: window-shots
@@ -109,3 +125,19 @@ jobs:
         with:
           name: window-shots-${{ inputs.shots }}-${{ inputs.theme }}-${{ github.sha }}
           path: shots
+      # An artifact cannot be opened from outside GitHub, so the pictures are also kept on a branch
+      # of their own, where they can simply be looked at.
+      - name: Keep the shots
+        if: always()
+        shell: bash
+        run: |
+          [ -d shots ] || { echo "no shots were taken"; exit 0; }
+          git config user.name "atheer ci"
+          git config user.email "ci@users.noreply.github.com"
+          git fetch origin +refs/heads/ci/shots-window:refs/remotes/origin/ci/shots-window || true
+          git checkout -B ci/shots-window origin/ci/shots-window 2>/dev/null || git checkout -B ci/shots-window
+          rm -rf shot-out && mkdir -p shot-out && cp -r shots/. shot-out/
+          git add -f shot-out
+          git commit -m "ci: the window shots ($GITHUB_SHA)" || true
+          git push origin ci/shots-window
+
