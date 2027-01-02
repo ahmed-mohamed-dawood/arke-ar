@@ -3126,8 +3126,7 @@ mod tests {
         assert_eq!(painted.synced, LIGHT.synced);
         assert_eq!(painted.danger_surface, LIGHT.danger_surface);
         assert_eq!(
-            painted.on_signal,
-            LIGHT.on_signal,
+            painted.on_signal, LIGHT.on_signal,
             "a pair that reads is kept"
         );
     }
