@@ -1911,13 +1911,11 @@ pub fn paper() -> Rgba {
         return hex(WHITE);
     }
     if !mica() {
-        // Pure black ([`PURE`]) is #000000 for the surface, and a list left at it is then the one
-        // part of the window with no lift at all: the sidebar and the frame stand
-        // [`HERE_LIFT_DARK`] above it, so the middle read as a hole in the screen. It takes the
-        // same lift, so the window is one colour from edge to edge.
-        if is_dark() && dark_style() == DarkStyle::Pure {
-            return mix(surface(), p().ink, HERE_LIFT_DARK);
-        }
+        // Pure black ([`PURE`]) is #000000 for the surface and stays that, edge to edge: the
+        // promise the style is named for, held by `pure_black_stays_black`. It used to take the
+        // lift the sidebar stands on ([`HERE_LIFT_DARK`]) so the middle would not read as a hole
+        // in the screen; the edge is drawn instead (a column's `border_r_1` in [`line`],
+        // `explorer/columns.rs`), which separates the list without tinting the black.
         return surface();
     }
     let base = paper_tint(2).unwrap_or_else(|| {
