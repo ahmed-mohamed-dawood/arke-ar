@@ -120,15 +120,6 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
                 .as_deref()
                 .map_or(&[][..], |entries| entries.as_slice());
             let chosen = chosen.as_deref().map_or(&[][..], |chosen| chosen);
-            #[cfg(test)]
-            eprintln!(
-                "basit_page click: folder={folder:?} listed={} entries={:?}",
-                listed.as_ref().map_or(usize::MAX, |entries| entries.len()),
-                entries
-                    .iter()
-                    .map(|entry| (entry.name.to_string(), entry.is_dir_like()))
-                    .collect::<Vec<_>>()
-            );
             // A question that is waiting is answered first: the line typed is the answer to it
             // and not a new sentence. Cancelling drops it, and an order of its own («فضي الرف»)
             // replaces it; only an answer continues the sentence that asked.
