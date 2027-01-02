@@ -1,0 +1,14 @@
+OS build 20348, theme dark
+taskbar 0,728-1024,768, visible True, state 0x0
+consoles minimized: 2
+dock window extended style 0x08200188: tool window True, no activate True
+dock window 299,692-725,772
+note: the window rect reaches 44 px below the taskbar's top edge; that part is the window's transparent margin, so the pixels decide
+while the dock runs: taskbar state 0x0, rect 0,728-1024,768, visible True
+the shell's answer to ABM_GETSTATE: rc=0 lParam=0x0
+no marker: the dock never got as far as moving the taskbar
+dock colour 163,189,201; pixels in the 2 rows just above the taskbar match it: True
+note: the dock did not close on its own, so it is ended and the taskbar has to come back on the next start
+after the dock stopped: taskbar state 0x0, rect 0,728-1024,768, visible True
+FAIL: the taskbar did not get out of the dock's way
+FAIL: the dock covers the top of the taskbar
