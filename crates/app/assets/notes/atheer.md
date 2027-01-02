@@ -2,13 +2,14 @@
 
 ## 0.18.0-rc.6 (2027-01-02)
 
-- The dock's own pages speak the interface's language and wear its theme, and each page takes the bar it stands over instead of asking for it from inside the click.
-- The Start menu's places are named in Arabic, and an empty grid says which kind of empty it is.
-- A theme file can name a clear dock glass, set its own danger and success colours, and the text drawn on the accent stays readable when the contrast falls short.
+- The dock's own pages speak the interface's language and wear its theme.
+- The Start menu's places are named in Arabic, and an empty grid says what is empty.
+- A theme file can give the dock a clear glass, set its own danger and success colours, and keep the text on the accent readable.
 
 ## 0.17.54 (2026-12-29)
 
-- Basit's page asks before a change that cannot be undone: the Recycle Bin and a shell verb ask every time; a move asks when it is more than one file, another drive, outside the folder, or a place Windows lives in; and emptying a shelf of three or more.
+- Basit's page asks before any change that cannot be undone.
+- What it asks about: the Recycle Bin, a shell verb, a move of more than one file or to another drive or outside the folder, and emptying a shelf of three or more.
 - Settings search finds a row by its Arabic text.
 
 ## 0.17.53 (2026-12-29)
