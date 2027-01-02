@@ -119,9 +119,7 @@ pub(super) fn ask(p: &Page<'_>, cx: &mut Context<SettingsPanel>) -> AnyElement {
             let entries = listed
                 .as_deref()
                 .map_or(&[][..], |entries| entries.as_slice());
-            let chosen = chosen
-                .as_deref()
-                .map_or(&[][..], |chosen| chosen.as_slice());
+            let chosen = chosen.as_deref().map_or(&[][..], |chosen| chosen);
             #[cfg(test)]
             eprintln!(
                 "basit_page click: folder={folder:?} listed={} entries={:?}",
