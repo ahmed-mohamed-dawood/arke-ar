@@ -473,6 +473,71 @@ fn the_page_says_which_folder_it_reads_against(cx: &mut TestAppContext) {
     assert!(has_text(cx, &line), "the folder is said before the box");
 }
 
+/// «انسخ الصور لفولدر الصور» with two of the folder's three pictures picked: the kind resolves to
+/// three and the screen says two are picked, so the page asks which was meant instead of drawing a
+/// card of the whole folder. «المنتقى» then answers it, and the card is the two rows.
+#[gpui::test]
+#[cfg_attr(not(windows), ignore = "written with Windows paths")]
+fn picking_two_of_three_pictures_makes_the_page_ask_which_ones(cx: &mut TestAppContext) {
+    let fs = FakeFs::new();
+    fs.insert_dir(
+        AT,
+        vec![
+            file("a.jpg", 10),
+            file("b.jpg", 10),
+            file("c.png", 10),
+            dir("الصور"),
+        ],
+    );
+    let shell = Arc::new(FakeShell::default());
+    let (view, cx) = window_for(cx, fs, Arc::clone(&shell), AT);
+    wait_until(cx, &view, "load", loaded(AT));
+    open_the_page(cx);
+
+    // The two rows the person marked in the folder, out of its three pictures.
+    view.update(cx, |view, cx| {
+        view.selection.clear();
+        view.selection.select_names(
+            ["a.jpg", "b.jpg"]
+                .iter()
+                .map(|name| Arc::<str>::from(*name)),
+        );
+        cx.notify();
+    });
+    cx.run_until_parked();
+
+    say(cx, "انسخ الصور لفولدر الصور");
+
+    assert_eq!(
+        said(cx).unwrap_or_default(),
+        t!("basit.q_picked_or_all").into_owned(),
+        "two rows picked and three pictures in the folder: the page asks which was meant"
+    );
+    assert!(
+        cx.debug_bounds("basit-run").is_none(),
+        "no card while the question is waiting"
+    );
+
+    say(cx, "المنتقى");
+
+    let rows: Vec<String> = plan(cx)
+        .items
+        .iter()
+        .map(|item| {
+            item.action
+                .path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        vec!["a.jpg".to_owned(), "b.jpg".to_owned()],
+        "the two rows picked, not the folder's three pictures"
+    );
+}
+
 #[gpui::test]
 #[cfg_attr(not(windows), ignore = "written with Windows paths")]
 fn with_no_folder_the_page_says_so_instead_of_blaming_the_words(cx: &mut TestAppContext) {

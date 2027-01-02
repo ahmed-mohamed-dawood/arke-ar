@@ -14,7 +14,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use atheer_smart_assist::host::Host;
-use atheer_smart_assist::local::{LocalReader, Selection};
+use atheer_smart_assist::local::{
+    LocalReader, Picked, Selection, only_picked, picked_against_kind, picked_or_all,
+    says_everything,
+};
 use atheer_smart_assist::plan::{Action, ActionKind, Plan, PlanItem};
 use atheer_smart_assist::reader::folder_is_asked_for;
 use basit::tables::Slot;
@@ -36,6 +39,22 @@ impl Basit {
 
 impl LocalReader for Basit {
     fn read(&self, text: &str, at: &Selection<'_>) -> Option<Plan> {
+        let plan = self.read_the_sentence(text, at)?;
+        // The sentence named a kind and the person picked some of it, not all of it: the card
+        // would carry the folder's whole list while the screen says two rows are picked. The page
+        // asks which was meant instead of choosing for them, and a question is not a plan.
+        if picked_against_kind(&plan, at.chosen) && !says_everything(text) {
+            return None;
+        }
+        Some(plan)
+    }
+}
+
+impl Basit {
+    /// The plan the sentence makes on its own, before the picked rows are weighed against it: the
+    /// one reading the page, the question and the answer all share, so the question cannot be
+    /// asked about a sentence that would not have made this plan.
+    fn read_the_sentence(&self, text: &str, at: &Selection<'_>) -> Option<Plan> {
         let folder = at.folder;
         let host = at.host;
         // A rename the sentence gives in its own words: the tables read the verb and not the name
@@ -68,6 +87,12 @@ impl Basit {
     pub(crate) fn question(&self, text: &str, at: &Selection<'_>) -> Option<Question> {
         let folder = at.folder;
         let host = at.host;
+        // The picked rows and the kind disagree: that is the question, and the sentence itself was
+        // understood, so nothing else is asked about it.
+        if let Some(plan) = self.read_the_sentence(text, at) {
+            return (picked_against_kind(&plan, at.chosen) && !says_everything(text))
+                .then_some(Question::PickedOrAll);
+        }
         // A rename the page reads itself: the name it gives is known, and the file it is about is
         // the one thing left.
         if let Rename::Ask { question, .. } = rename_asked(text, folder, host) {
@@ -99,6 +124,9 @@ pub(crate) struct Pending {
     pub(crate) question: Question,
     /// The folder it was said in.
     pub(crate) folder: PathBuf,
+    /// The rows the person had picked when it was said: «المنتقى» answers with these, so the page
+    /// does not have to remember them until the answer comes.
+    pub(crate) chosen: Vec<PathBuf>,
     /// The reading it made: the files it named and the verb it asked for.
     pub(crate) ir: Ir,
 }
@@ -181,6 +209,7 @@ impl Basit {
                     said: text.to_owned(),
                     question,
                     folder: folder.to_path_buf(),
+                    chosen: at.chosen.to_vec(),
                     ir: Ir {
                         action: Some("rename".to_owned()),
                         exec_id: Some("rename_file".to_owned()),
@@ -191,6 +220,22 @@ impl Basit {
                 });
             }
             return None;
+        }
+        // A plan the picked rows disagree with is a question one answer settles, so it is kept
+        // like the grammar's own: the sentence was understood, only the line differs.
+        // `if let` and not `?`: a sentence with no plan of its own may still be a question the
+        // grammar asked, and that one is kept below like any other.
+        if let Some(plan) = self.read_the_sentence(text, at)
+            && picked_against_kind(&plan, at.chosen)
+            && !says_everything(text)
+        {
+            return Some(Pending {
+                said: text.to_owned(),
+                question: Question::PickedOrAll,
+                folder: folder.to_path_buf(),
+                chosen: at.chosen.to_vec(),
+                ir: Ir::default(),
+            });
         }
         let (question, ir) = match atheer_smart_assist::reader::read_stage(&self.parser, text, at) {
             atheer_smart_assist::reader::Reading::Grammar(Decision::Question(reason, ir)) => {
@@ -205,12 +250,17 @@ impl Basit {
         // that would only bring the same question back is worse than saying nothing.
         matches!(
             question,
-            Question::Which | Question::Where | Question::NoWhere | Question::NewName
+            Question::Which
+                | Question::Where
+                | Question::NoWhere
+                | Question::NewName
+                | Question::PickedOrAll
         )
         .then(|| Pending {
             said: text.to_owned(),
             question,
             folder: folder.to_path_buf(),
+            chosen: at.chosen.to_vec(),
             ir,
         })
     }
@@ -285,6 +335,24 @@ impl Basit {
                 match plan_of_targets(kind, &targets, None, Some(name), folder, host) {
                     Some(plan) => Answered::Plan(plan),
                     None => Answered::Still(Question::NewName),
+                }
+            }
+            Question::PickedOrAll => {
+                let Some(choice) = picked_or_all(said) else {
+                    return Answered::Still(Question::PickedOrAll);
+                };
+                // The sentence is read again as it was said: the answer only decides which of its
+                // two readings the card carries, the folder's whole kind or the picked rows.
+                let at = Selection::with_chosen(folder, host, &pending.chosen);
+                let Some(plan) = self.read_the_sentence(&pending.said, &at) else {
+                    return Answered::Still(Question::Which);
+                };
+                match choice {
+                    Picked::All => Answered::Plan(plan),
+                    Picked::Only => match only_picked(&plan, &pending.chosen) {
+                        Some(only) => Answered::Plan(only),
+                        None => Answered::Still(Question::Which),
+                    },
                 }
             }
             other => Answered::Still(other),
@@ -478,6 +546,9 @@ pub(crate) enum Question {
     NotMine,
     /// Something the sentence left out that no single answer settles.
     More,
+    /// The sentence named a kind and the person picked some of it, not all of it: the picked rows,
+    /// or everything of that kind.
+    PickedOrAll,
     /// The folder holds nothing of the kind the sentence names.
     NoFiles,
     /// The destination the sentence names is not in this folder and is no place this PC has.
@@ -494,6 +565,7 @@ impl Question {
             Self::Shelf => "basit.q_shelf",
             Self::NotMine => "basit.q_not_mine",
             Self::More => "basit.q_more",
+            Self::PickedOrAll => "basit.q_picked_or_all",
             Self::NoFiles => "basit.q_no_files",
             Self::NoWhere => "basit.q_no_where",
         }

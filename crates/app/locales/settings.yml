@@ -1978,6 +1978,9 @@ basit.q_not_mine:
 basit.q_more:
   en: "Say a little more: which files, and what to do with them."
   ar: "قولّي أكتر شوية: أنهي ملفات، وأعمل فيها إيه."
+basit.q_picked_or_all:
+  en: "Some of the files of that kind are picked and some are not: the picked rows, or all of them? Say «المنتقى» or «الكل»."
+  ar: "في ملفات من النوع ده مختارة وفي غيرها مش: أنفّذ على المنتقى ولا على الكل؟ اكتب «المنتقى» أو «الكل»."
 basit.q_no_files:
   en: "There is nothing of that kind in this folder."
   ar: "مفيش ملفات من النوع ده في الفولدر ده."
