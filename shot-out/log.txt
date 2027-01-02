@@ -1,19 +1,19 @@
-OS build 20348, theme dark, language ar
+OS build 20348, theme light, language system
 settings: {"version":0,"whats_new_auto":false,"keep_running":false,"update_auto":false,
- "open_folders_in_atheer":false,"welcome_seen":true,"theme":"dark","language":"ar","dark_shade":"black",
+ "open_folders_in_atheer":false,"welcome_seen":true,"theme":"light","language":"system","dark_shade":"black",
  "window":{"x":120,"y":110,"width":900,"height":760,"maximized":false},
  "sidebar_order":["home","favorites","recycle_bin","shelf","this_pc","network","smart_folders","tabs"],
  "smart_folders":[["PDFs","C:\\Windows","ext:dll"]],
  "folder_limits":[["C:\\Windows",1073741824]]}
 consoles minimized: 2
 active frame 119,106-1021,867
-  top    0374DC 0374DC 0374DC 101012 101012 101012
-  left   00B8FE 00B8FE 2B87AA 0F0F11 0F0F10 0F0F10
-  right  0540B8 0540B8 2D4A86 101012 101012 101012
+  top    0374DC 0374DC 0374DC F2F2F2 F2F2F2 F2F2F2
+  left   00B8FE 00B8FE 2B87AA F3F3F3 F3F3F3 F3F3F3
+  right  0540B8 0540B8 2D4A86 EDEDED EDEDED EDEDED
   bottom 000000 000000 000000 000000 000000 000000
 inactive frame 119,106-1021,867
-  top    0374DC 0374DC 0374DC 101012 101012 101012
-  left   00B8FE 00B8FE 2B87AA 0F0F11 0F0F10 0F0F10
-  right  0540B8 0540B8 2D4A86 101012 101012 101012
+  top    0374DC 0374DC 0374DC F2F2F2 F2F2F2 F2F2F2
+  left   00B8FE 00B8FE 2B87AA F3F3F3 F3F3F3 F3F3F3
+  right  0540B8 0540B8 2D4A86 EDEDED EDEDED EDEDED
   bottom 000000 000000 000000 000000 000000 000000
 done
