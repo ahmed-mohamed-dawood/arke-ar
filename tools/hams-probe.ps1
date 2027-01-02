@@ -21,12 +21,12 @@ function Sum($m) { if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_
 # The window as pixels, saved beside the log. Hams has no title bar, no keyboard and nothing in the
 # taskbar, so a picture is the only thing that shows he actually came up and with what in him.
 function Shot([string] $name) {
-  if ($window -eq [IntPtr]::Zero) { Say "picture skipped: no window handle"; return }
-  $r = [W+R]::new()
-  if (-not [W]::GetWindowRect($window, [ref]$r)) { Say "picture skipped: the window has no rectangle"; return }
-  $w = $r.r - $r.l; $h = $r.b - $r.t
-  if ($w -le 0 -or $h -le 0) { Say "picture skipped: the rectangle is ${w}x${h}"; return }
   try {
+    if ($window -eq [IntPtr]::Zero) { Say "picture skipped: no window handle"; return }
+    $r = [W+R]::new()
+    if (-not [W]::GetWindowRect($window, [ref]$r)) { Say "picture skipped: the window has no rectangle"; return }
+    $w = $r.r - $r.l; $h = $r.b - $r.t
+    if ($w -le 0 -or $h -le 0) { Say "picture skipped: the rectangle is ${w}x${h}"; return }
     $bmp = New-Object System.Drawing.Bitmap $w, $h
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.CopyFromScreen($r.l, $r.t, 0, 0, (New-Object System.Drawing.Size $w, $h))
@@ -50,7 +50,7 @@ public static class W {
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   [StructLayout(LayoutKind.Sequential)] public struct R { public int l, t, r, b; }
-  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r);
   delegate bool Each(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l);
   static string Class(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
@@ -126,6 +126,10 @@ $root = [System.Windows.Automation.AutomationElement]::FromHandle($window)
 $byName = New-Object System.Windows.Automation.PropertyCondition -ArgumentList @([System.Windows.Automation.AutomationElement]::NameProperty, [string]([char]0x061F))
 $found = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $byName)
 Say "marks named «؟» in the window: $($found.Count)"
+for ($i = 0; $i -lt $found.Count; $i++) {
+  $m = $found.Item($i); $mr = $m.Current.BoundingRectangle
+  Say ("mark[{0}] role={1} rect={2},{3} {4}x{5}" -f $i, $m.Current.ControlType.ProgrammaticName, [int]$mr.X, [int]$mr.Y, [int]$mr.Width, [int]$mr.Height)
+}
 if ($found.Count -eq 0) {
   # What the tree does have, so a miss says what it looked at rather than only that it missed.
   $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
@@ -152,7 +156,6 @@ if ($found.Count -gt 0) {
   }
 }
 Start-Sleep 3
-Shot 'hams-after-press'
 
 # ---- What the app says it did ----
 $log = if (Test-Path $err) { Get-Content $err -Raw } else { '' }
@@ -174,6 +177,8 @@ if ($log) {
     Say '---- end ----'
   } else { Say "no 'RefCell already borrowed' in the app log" }
 }
+# Last, and only after the log has been read: a picture that fails must not cost the answer.
+Shot 'hams-after-press'
 Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 
 Sum @"
