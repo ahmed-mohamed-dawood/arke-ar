@@ -759,6 +759,16 @@ fn source_card() -> AnyElement {
                         .child(readable(t!("settings.about_built_on").into_owned())),
                 ),
         )
+        // The room between the licence line and the two links is filled with what the licence
+        // asks of whoever takes the code, so the card is not a frame around an empty middle.
+        .child(div().flex_1())
+        .child(
+            div()
+                .min_w_0()
+                .text_size(theme::fs_12())
+                .text_color(theme::text_subtle())
+                .child(readable(t!("settings.about_agpl_note").into_owned())),
+        )
         .child(div().flex_1())
         .child(
             div()
