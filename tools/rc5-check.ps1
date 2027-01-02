@@ -155,8 +155,10 @@ if (-not $aloneGone) {
   if ($bar) {
     $parts = ($bar -split '\|')[3] -split ','
     $left = [int]$parts[0]; $top = [int]$parts[1]; $right = [int]$parts[2]; $bottom = [int]$parts[3]
-    $x = $right - 40
-    $y = [int](($top + $bottom) / 2)
+    # Where the last button is, measured on the picture of the bar: 61 px in from its right edge
+    # and 21 down from its top. The middle of the bar is the app icons, not the grid.
+    $x = $right - 61
+    $y = $top + 21
     Log "clicking the dock's start button at $x,$y (bar $left,$top-$right,$bottom)"
     [W]::Click($x, $y)
     Start-Sleep 3
