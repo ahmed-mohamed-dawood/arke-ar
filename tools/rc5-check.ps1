@@ -179,7 +179,7 @@ if (-not $aloneGone) {
       $newPids = @(Get-Process | Where-Object { $before -notcontains $_.Id } | ForEach-Object { $_.Id })
       $ws = @([W]::Windows([uint32]$dockAlone.Id))
       $tall = @($ws | Where-Object { $r = ($_ -split '\|')[3] -split ','; ([int]$r[3] - [int]$r[1]) -ge 300 })
-      Log "click $cx,$cy: $($newPids.Count) new process(es) $($newPids -join ','); windows $windowsBefore -> $($ws.Count); tall $($tall.Count)"
+      Log "click $cx,$cy -> $($newPids.Count) new process(es) $($newPids -join ','); windows $windowsBefore -> $($ws.Count); tall $($tall.Count)"
       if ($tall.Count -gt 0) {
         foreach ($t in $tall) { Log "the page: $t" }
         Screen "00-dock-menu-at-$cx"
