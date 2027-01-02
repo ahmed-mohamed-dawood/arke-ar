@@ -745,5 +745,9 @@ fn question_line(question: crate::basit_reader::Question) -> String {
         crate::basit_reader::Question::More => t!("basit.q_more").into_owned(),
         crate::basit_reader::Question::NoFiles => t!("basit.q_no_files").into_owned(),
         crate::basit_reader::Question::NoWhere => t!("basit.q_no_where").into_owned(),
+        // The picked rows and the kind disagree: the line asks which of the two was meant. This
+        // match and `Question::key` are the same list in two places, and a variant added to one
+        // has to be added to the other.
+        crate::basit_reader::Question::PickedOrAll => t!("basit.q_picked_or_all").into_owned(),
     }
 }
