@@ -119,6 +119,9 @@ impl<'a> Selection<'a> {
     }
 }
 
+/// A reader this PC runs without a model: it is handed the folder the person is looking at, the
+/// machine that folder is on, and the rows they have picked, and answers with a plan or with
+/// nothing at all.
 pub trait LocalReader: Send + Sync {
     /// The plan `text` asks for, when this PC can work it out on its own: `at` is the folder the
     /// user is looking at and the machine the name in the sentence is looked up on, and `None`
