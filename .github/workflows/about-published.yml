@@ -1,0 +1,70 @@
+name: about the published exe
+
+# Photographs the About page of the file people actually download. The exe built here is not the one
+# that ships: ATHEER_VERSION is set by the release, so a build made in a workflow reports the
+# Cargo.toml version instead. This one downloads the published asset, checks it against the release's
+# own sha256, and runs the same about-shot.ps1 on it.
+on:
+  # A push to the branch that carries this file is how it gets run: a workflow_dispatch entry only
+  # appears in the UI when the file is on the default branch, and this one is not.
+  push:
+    branches: [ci/about-published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to photograph
+        default: v0.18.0-rc.6
+
+permissions:
+  contents: write
+
+jobs:
+  about:
+    name: the published exe (Server 2022)
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+      - name: Download the release and check it
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:TAG -replace '^v', ''
+          $exe = "atheer-$version.exe"
+          $url = "https://github.com/ahmed-mohamed-dawood/atheer/releases/download/$($env:TAG)/$exe"
+          Invoke-WebRequest -Uri $url -OutFile $exe
+          $want = ((Invoke-WebRequest -Uri "$url.sha256").Content -split '\s+')[0].Trim().ToLowerInvariant()
+          $got = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "$exe $((Get-Item $exe).Length) bytes"
+          Write-Host "the release says $want, the download is $got"
+          if ($want -ne $got) { throw 'the download does not match the sha256 the release publishes' }
+      - name: About shot
+        shell: powershell
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          $version = $env:TAG -replace '^v', ''
+          ./tools/about-shot.ps1 -Theme dark -Lang ar -Exe "atheer-$version.exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: about-published-${{ inputs.tag }}
+          path: shots
+      # An artifact cannot be opened from outside GitHub, so the picture is also kept on a branch.
+      - name: Keep the shots
+        if: always()
+        shell: bash
+        run: |
+          [ -d shots ] || { echo "no shots were taken"; exit 0; }
+          git config user.name "atheer ci"
+          git config user.email "ci@users.noreply.github.com"
+          git fetch origin +refs/heads/ci/about-rc:refs/remotes/origin/ci/about-rc || true
+          git checkout -B ci/about-rc origin/ci/about-rc 2>/dev/null || git checkout -B ci/about-rc
+          rm -rf shot-out && mkdir -p shot-out && cp -r shots/. shot-out/
+          git add -f shot-out
+          git commit -m "ci: the About page of ${{ inputs.tag }} ($GITHUB_SHA)" || true
+          git push origin ci/about-rc
